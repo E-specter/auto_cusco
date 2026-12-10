@@ -14,6 +14,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 - **Un coordinator, sus dev y su audit** solo tocan su módulo: el código y los documentos de `docs/modulos/<m>/`.
   - Si el corte necesita algo de herramientas o de otro módulo, el coordinator lo pide en su informe, no lo toca.
   - Las piezas compartidas del frontend (`ui.css`, Navegacion, AvisoVolver, EditorTexto, TextosGuardados, avisos, tablas) las especifica leader_designer y las implementa dev_frontend_herramientas, por medio de coordinator_herramientas.
+- **Un hook limita dónde escribe cada rol** (`docs/agents/roles.md`, «Límites conocidos»). Si te rechaza una escritura, no la hagas por Bash ni por otro camino: pídela en tu informe.
 - **Toda regla de plataforma** (VoIP, SMS, WhatsApp, correo) que no esté en `docs/atomics-requirements.md` ni en los requerimientos del módulo se levanta con el dueño, por medio de leader_architec. No se inventa.
 - **Una decisión del dueño** se le presenta con opciones, pros, contras, costo, riesgo y una recomendación.
 
@@ -39,7 +40,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
    - El informe del coordinator nombra la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`), y leader_architec se la pasa a leader_designer.
    - leader_designer responde con una de tres salidas: `aprobado`, `retoques` o `no aprobado`, con los cambios numerados.
    - Si es `no aprobado`, leader_architec relanza al coordinator con esos cambios, y va una ronda nueva.
-9. **leader_architec cierra:** hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
 
 **Dudas de interfaz en medio del corte.** Una duda de diseño o de textos del dev o del coordinator va en su informe. leader_architec se la pasa a leader_designer, y la respuesta vuelve al corte. Nadie la resuelve inventando.
 
@@ -94,6 +95,7 @@ python backend/scripts/turno.py estado
 
 - **`tomar` rechaza** si otro agente tiene el turno o si falta memoria: 2 GB libres para pytest, mutación y conbase, 3 GB para Vitest y 4 GB para Playwright.
 - **Si lo rechaza,** espera y reintenta, o informa. No lo fuerces.
+- **La corrida va encadenada a `tomar` con `&&`:** si el turno no se concede, no corre nada. Nunca `;`, ni un reintento que pueda seguir sin turno.
 - **Suelta siempre,** también si la corrida falla.
 - **Sin turno** solo valen `ruff`, `tsc`, `astro check` y `grep`.
 - **Playwright** corre con 1 worker y su propio `PLAYWRIGHT_PUERTO`.
@@ -119,6 +121,7 @@ Corre `turno.py` con el intérprete del repo principal (sección 3), que no escr
   - `MEMORY.md` es solo un índice, con una línea por archivo.
   - Cada lección va en su propio archivo, con el qué, el porqué y cómo aplicarla.
   - Nunca guarda datos, secretos ni estado pasajero.
+  - Se guarda en el `.claude/agent-memory/` del árbol principal, aunque trabajes en un worktree. La commitea leader_architec, con el corte.
 - **El estado del módulo** (dónde quedó y qué sigue) va en `docs/modulos/<m>/README.md`. Las tareas van en `docs/modulos/<m>/tareas.md`, y cada corte en `docs/modulos/<m>/cortes/<ID>.md`. Así, quien retome el módulo lee primero el README.
 - **Si creas una ruta nueva en `docs/`,** suma su fila en `docs/agents/_registry.md` en el mismo cambio.
 - **Lo que vale para todos** no va a una memoria: va a esta skill o a `AGENTS.md`, y lo cambia leader_architec.

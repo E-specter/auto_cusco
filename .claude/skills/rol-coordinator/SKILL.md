@@ -27,11 +27,11 @@ Un corte es un cambio que se verifica solo y entra en un commit.
    - las capas de verificación que le aplican, según la skill `verificar`;
    - lo que queda fuera del corte.
 2. **Crea el worktree del corte** (`operacion-multiagente`, sección 3), con sus junctions si hay frontend.
-3. **Lanza al audit y al dev en paralelo,** con la ruta del worktree:
+3. **Lanza al audit y al dev en paralelo,** con la ruta del worktree, **en el mismo mensaje y sin pedir segundo plano**: corren a la vez y tú esperas los dos informes. Si terminas mientras ellos trabajan, entregas un corte a medias.
    - al audit le das el archivo del corte y la regla de interfaz;
    - al dev le das además el plan.
    Ninguno recibe el informe del otro antes de tiempo.
-4. **Cuando el dev entrega,** pídele al audit que corra sus pruebas sobre ese código. Para no repetir contexto, continúa al mismo agente con SendMessage, sin lanzar uno nuevo.
+4. **Cuando el dev entrega,** lanza la fase 2 del audit como un encargo nuevo, también en primer plano: el archivo del corte, la lista de sus archivos de prueba y el worktree. No uses SendMessage para esto: en una sesión de fondo, el agente retomado corre en segundo plano y su informe le llega al leader, no a ti (pasó en T-WM-F7). Lo mismo vale para devolverle al dev una prueba que falla.
 5. **Cruza los informes:**
    - si una prueba del audit falla, se la devuelves al dev tal cual;
    - si el dev cree que una prueba está mal, decides tú, y si es de negocio, escalas;
@@ -47,6 +47,7 @@ Tu informe sigue el formato de `operacion-multiagente`, sección 9, y además ll
 - el veredicto del audit, con las pruebas que agregó, y si alguna prueba resultó débil al romper a propósito;
 - las capas que el leader tiene que correr: `@postgres`, `-ConBase`, Playwright completo, y las de otros módulos si tocaste herramientas;
 - la línea de estado para `docs/modulos/<m>/README.md` y las filas de `tareas.md` que cambian. Las actualizas tú en el worktree del corte.
+- la lista de archivos de cada uno: los del dev y los del audit. El leader la compara con `git status` antes de commitear.
 
 ## Qué no haces
 

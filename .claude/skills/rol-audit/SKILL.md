@@ -22,14 +22,19 @@ Esta fase va en paralelo con el dev.
      - teclado y foco;
      - los textos por su clave: cada clave usada existe en `en.json` y no repite el español, salvo las que la regla deja en español a propósito (por ejemplo, las del formulario de WhatsMKT).
 3. **Verificas que la interfaz cumple la regla; no juzgas la estética.** Un «se ve raro» que no rompe una regla va como hallazgo para leader_designer, no como falla.
-4. **Los nombres de tus archivos** llevan el corte o el criterio, para que se sepa que son tuyos. No toques archivos de código del dev.
+4. **Los nombres de tus archivos** llevan el corte o el criterio, para que se sepa que son tuyos. En el worktree del corte solo escribes tus archivos de prueba y tu fila de `evidencias/INDICE.md`. Nunca editas un archivo del dev, ni para probar.
 5. **Si un criterio no se puede probar** con la interfaz pública dada, no adivines: pídele al coordinator que la complete.
 
 ## Fase 2: correr contra el código del dev
 
 1. **Con turno,** corre tus pruebas y las existentes del módulo.
-2. **Por cada prueba nueva que importa,** rompe a propósito el comportamiento que cubre en el código, comprueba que la prueba falla por el motivo correcto y deshaz el cambio. Esa es la prueba de mutación del proyecto (skill `verificar`). Una prueba que no falla así es débil: corrígela o dilo.
-3. **Deja el worktree como lo encontraste,** salvo tus archivos de prueba.
+2. **Rompe a propósito en una copia, nunca en el worktree del dev.** Es la prueba de mutación del proyecto (skill `verificar`).
+   - Arma la copia de mutación desde el commit del corte, con ruta absoluta: `git -C "<worktree del corte>" worktree add --detach "<worktree del corte>_mut" HEAD`.
+   - Copia ahí los archivos modificados y nuevos que lista `git status --porcelain` en el worktree del corte. Si hay frontend, enlaza los `node_modules` con junctions (`operacion-multiagente`, sección 3).
+   - Por cada prueba nueva que importa, con turno de tipo `mutacion`: rompe en la copia el comportamiento que cubre, comprueba que la prueba falla por el motivo correcto y deshaz el cambio.
+   - Una prueba que no falla así es débil: corrígela en el worktree del corte, o dilo.
+   - Al terminar, quita las junctions con `rmdir` sin `/s` y borra la copia con `git worktree remove --force`.
+3. **Deja el worktree del corte como lo encontraste,** salvo tus archivos de prueba. Tu informe lista los archivos que escribiste.
 
 ## Veredicto
 

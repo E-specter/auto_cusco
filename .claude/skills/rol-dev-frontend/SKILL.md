@@ -34,11 +34,11 @@ Implementas el corte que te da el coordinator de tu módulo, en el worktree que 
 ## Antes de entregar
 
 1. Corre, sin turno, `npm run tipos` (astro sync y tsc) y `astro check`.
-2. Con turno, corre Vitest. Corre también las specs de Playwright del módulo, con 1 worker.
+2. Con turno, corre Vitest **completo** (`npx vitest run`), no solo tus pruebas, y las specs de Playwright del módulo, con 1 worker.
 3. **Capturas.**
    - Toma las combinaciones que pide la regla. Si no dice, claro y oscuro, a 1280 y 360 px, en es y en, de cada estado nuevo.
    - Cada vuelta va en una ronda nueva (`r<n>`), con la convención de `evidencias/INDICE.md`.
    - Los PNG van al `evidencias/` del repo principal, y tu fila al `evidencias/INDICE.md` del worktree.
    - En tu informe di qué estados de la regla no capturaste.
 4. Pasa la regex de teléfonos y corre `git diff --check`, también sobre los archivos nuevos.
-5. Arma el informe de `operacion-multiagente`, sección 9.
+5. Arma el informe de `operacion-multiagente`, sección 9, con la lista de archivos que tocaste.

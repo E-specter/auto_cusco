@@ -24,8 +24,8 @@ Implementas el corte que te da el coordinator de tu módulo, en el worktree que 
 ## Antes de entregar
 
 1. Corre `ruff format` y `ruff check`.
-2. Con turno, corre pytest: tus pruebas y las del módulo. Sin `@postgres`, que es del leader.
+2. Con turno, corre la **suite completa** del backend sin base (`python -m pytest -q` desde `backend/`), no solo tus pruebas: un cambio puede romper otra prueba, o una prueba nueva puede depender del orden. Sin `@postgres`, que es del leader.
 3. Pasa la regex de teléfonos sobre lo que tocaste.
 4. Corre `git diff --check`, también sobre los archivos nuevos.
 5. Si tocaste claves i18n, corre los espejos del backend.
-6. Arma el informe de `operacion-multiagente`, sección 9. Incluye qué `@postgres` tiene que correr el leader y qué no hiciste o no verificaste.
+6. Arma el informe de `operacion-multiagente`, sección 9. Incluye la lista de archivos que tocaste, qué `@postgres` tiene que correr el leader y qué no hiciste o no verificaste.
