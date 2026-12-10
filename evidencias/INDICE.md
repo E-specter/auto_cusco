@@ -24,7 +24,7 @@ Ejemplo: `evidencias/whatsmkt/T-WM-F4/r2/configuracion-errores-claro-1280-es.png
 
 ## Cómo se llena
 
-Una fila por ronda. La escribe quien toma las capturas (el dev o el audit del corte). leader_designer completa «Diseño» al revisar y leader_architec completa «Usuario» y «Commit».
+Una fila por ronda. Va en el `INDICE.md` del worktree del corte y entra con su commit: nadie edita el índice del árbol principal. La escribe quien toma las capturas (el dev o el audit del corte). leader_designer completa «Diseño» al revisar y leader_architec completa «Usuario» y «Commit».
 
 - **Diseño:**
   - `aprobado`;

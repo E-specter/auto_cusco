@@ -13,7 +13,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 - **leader_architec y leader_designer** abarcan todo el repositorio. leader_designer es transversal a los módulos.
 - **Un coordinator, sus dev y su audit** solo tocan su módulo: el código y los documentos de `docs/modulos/<m>/`.
   - Si el corte necesita algo de herramientas o de otro módulo, el coordinator lo pide en su informe, no lo toca.
-  - Las piezas compartidas del frontend (`ui.css`, Navegacion, EditorTexto, TextosGuardados, avisos, tablas) son de leader_designer y de herramientas.
+  - Las piezas compartidas del frontend (`ui.css`, Navegacion, AvisoVolver, EditorTexto, TextosGuardados, avisos, tablas) las especifica leader_designer y las implementa dev_frontend_herramientas, por medio de coordinator_herramientas.
 - **Toda regla de plataforma** (VoIP, SMS, WhatsApp, correo) que no esté en `docs/atomics-requirements.md` ni en los requerimientos del módulo se levanta con el dueño, por medio de leader_architec. No se inventa.
 - **Una decisión del dueño** se le presenta con opciones, pros, contras, costo, riesgo y una recomendación.
 
@@ -23,7 +23,8 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 2. **leader_architec lanza al coordinator del módulo,** con el objetivo y lo que ya está decidido.
 3. **El coordinator prepara el corte:**
    - escribe `docs/modulos/<m>/cortes/<ID>.md`, con el objetivo, los RF y los criterios de aceptación numerados;
-   - fija la interfaz pública: endpoints, códigos de error, claves i18n, rutas y nombres de servicio;
+   - fija la interfaz pública: endpoints, códigos de error, rutas y nombres de servicio;
+   - toma las claves i18n y sus textos del `docs/*-interfaz.md`. Si el corte necesita una clave que no está, se la pide a leader_designer, por medio de leader_architec, antes de lanzar al dev;
    - marca la complejidad;
    - crea el worktree del corte (sección 3).
 4. **El coordinator lanza al audit y al dev,** que pueden ir en paralelo:
@@ -34,8 +35,13 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 7. **El coordinator cruza los dos informes.**
    - Si algo falla, devuelve al dev la prueba que falla, como máximo dos vueltas.
    - Después de eso, o ante una duda de negocio, escala a leader_architec.
-8. **Las capturas.** Si el corte tiene pantalla, el dev o el audit las toma (sección 7) y leader_designer las revisa.
-9. **leader_architec cierra:** hace la verificación final, muestra las capturas al dueño y espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+8. **Las capturas.** Si el corte tiene pantalla, el dev o el audit las toma (sección 7).
+   - El informe del coordinator nombra la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`), y leader_architec se la pasa a leader_designer.
+   - leader_designer responde con una de tres salidas: `aprobado`, `retoques` o `no aprobado`, con los cambios numerados.
+   - Si es `no aprobado`, leader_architec relanza al coordinator con esos cambios, y va una ronda nueva.
+9. **leader_architec cierra:** hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+
+**Dudas de interfaz en medio del corte.** Una duda de diseño o de textos del dev o del coordinator va en su informe. leader_architec se la pasa a leader_designer, y la respuesta vuelve al corte. Nadie la resuelve inventando.
 
 Nadie más que leader_architec commitea, corre `-ConBase` o `@postgres` (sobre `auto_cusco_test`), ni consulta `auto_cusco`, y en esa base solo hace conteos de lectura.
 
@@ -103,7 +109,8 @@ Corre `turno.py` con el intérprete del repo principal (sección 3), que no escr
 - **Capturas.**
   - Van a `C:/Users/ASUS 2/Documents/projects/auto_cusco/evidencias/`, del repo principal. Las del worktree se pierden al borrarlo.
   - Siguen la convención de `evidencias/INDICE.md`: módulo, corte, ronda, pantalla, estado, tema, ancho e idioma.
-  - Quien captura suma su fila al índice.
+  - Los PNG van al `evidencias/` del repo principal, que está fuera de git.
+  - La **fila** del índice va en el `evidencias/INDICE.md` del worktree del corte, y entra con su commit. Quien captura escribe la fila, leader_designer completa «Diseño» en esa misma fila del worktree, y leader_architec completa «Usuario» y «Commit» al commitear. Nadie edita el índice del árbol principal.
   - Siempre con datos sintéticos, contra la API falsa de los e2e o `auto_cusco_test`.
 
 ## 8. Memoria

@@ -20,9 +20,10 @@ Esta fase va en paralelo con el dev.
      - axe en claro, en oscuro y a 360 px;
      - nada que desborde a 360 px;
      - teclado y foco;
-     - los textos es/en por su clave.
-3. **Los nombres de tus archivos** llevan el corte o el criterio, para que se sepa que son tuyos. No toques archivos de código del dev.
-4. **Si un criterio no se puede probar** con la interfaz pública dada, no adivines: pídele al coordinator que la complete.
+     - los textos por su clave: cada clave usada existe en `en.json` y no repite el español, salvo las que la regla deja en español a propósito (por ejemplo, las del formulario de WhatsMKT).
+3. **Verificas que la interfaz cumple la regla; no juzgas la estética.** Un «se ve raro» que no rompe una regla va como hallazgo para leader_designer, no como falla.
+4. **Los nombres de tus archivos** llevan el corte o el criterio, para que se sepa que son tuyos. No toques archivos de código del dev.
+5. **Si un criterio no se puede probar** con la interfaz pública dada, no adivines: pídele al coordinator que la complete.
 
 ## Fase 2: correr contra el código del dev
 

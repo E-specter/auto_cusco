@@ -12,6 +12,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - `textos_guardados/`, `selecciones/`.
 - **Frontend:**
   - `frontend/src/components/`: EditorTexto, TextosGuardados, MapeadorEncabezados, GestionCamposAdicionales, SelectorSeleccion, VariantesSegmento;
+  - lo compartido de la interfaz: Navegacion, AvisoVolver y `frontend/src/styles/ui.css`. Lo especifica leader_designer y lo implementa este módulo;
   - las páginas `columnas.astro`, `generar-carga.astro` y `cargas.astro`.
 - **Documentos:**
   - [motor-texto-enriquecido.md](../../motor-texto-enriquecido.md) y [su interfaz](../../motor-texto-enriquecido-interfaz.md);

@@ -21,7 +21,8 @@ Un corte es un cambio que se verifica solo y entra en un commit.
 1. **Escribe `docs/modulos/<m>/cortes/<ID>.md`:**
    - el objetivo y los RF que cubre;
    - la complejidad: `normal`, o `alta` si toca una migración, el contrato de la API, concurrencia o dinero;
-   - la **interfaz pública** que el audit puede probar sin leer la solución: endpoints, cuerpos, códigos de error, claves i18n, rutas y nombres de servicio o función;
+   - la **interfaz pública** que el audit puede probar sin leer la solución: endpoints, cuerpos, códigos de error, rutas y nombres de servicio o función;
+   - las claves i18n, tomadas del `docs/*-interfaz.md`. Si falta una, pídela a leader_designer, por medio del leader, antes de lanzar al dev;
    - los **criterios de aceptación** numerados, cada uno verificable con una prueba;
    - las capas de verificación que le aplican, según la skill `verificar`;
    - lo que queda fuera del corte.
@@ -35,7 +36,8 @@ Un corte es un cambio que se verifica solo y entra en un commit.
    - si una prueba del audit falla, se la devuelves al dev tal cual;
    - si el dev cree que una prueba está mal, decides tú, y si es de negocio, escalas;
    - como máximo dos vueltas: después, escala.
-6. **Si hay pantalla,** pide las capturas según `evidencias/INDICE.md`. Las revisa leader_designer, por medio del leader.
+6. **Si hay pantalla,** pide las capturas según `evidencias/INDICE.md` y nombra en tu informe la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`). Las revisa leader_designer, por medio del leader. Si las rechaza, te relanzan con sus cambios y va una ronda nueva.
+7. **Dudas de diseño o de textos.** Las tuyas o las del dev van en tu informe, para leader_designer. No las resuelvas inventando.
 
 ## Entregar a leader_architec
 

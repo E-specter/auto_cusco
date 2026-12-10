@@ -20,8 +20,8 @@ Es el conector de SMS por MOWA MES, el primer conector del proyecto. Cubre la co
 
 ## Dónde quedó (2026-12-10)
 
-El conector está completo en main. El speech usa el editor común desde la fase A2 del motor. No hay tareas abiertas.
+El conector está completo en main. El speech usa el editor común desde la fase A2 del motor.
 
 ## Qué sigue
 
-Nada planeado. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).
+Una tarea chica de interfaz: quitar el aviso de transición de la configuración (T-MM-F14). Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).
