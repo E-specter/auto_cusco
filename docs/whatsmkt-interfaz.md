@@ -216,7 +216,21 @@ Es el seguimiento de MOWA ([mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.2 y 
 
 Arriba, un `.notice--info`: «Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla:», con los tres enlaces. No nombra la sección «Herramientas»: en la barra ese nombre no se ve (es el `aria-label` de la lista), y un texto no manda a un lugar que no se lee.
 
-Cada bloque se guarda por separado, como en MOWA. Los paneles van en este orden:
+Cada bloque se guarda por separado, como en MOWA.
+
+**Llegar desde la campaña** (T-WM-F8). «Editar en la configuración» (§3.4) y «Configurar el WhatsApp de contacto» (§7, `sin_whatsapp`) abren la configuración con `?volver=`, validado con `volverValido` como en las herramientas (§12.1 del motor). El `volver` es el de las herramientas (`volverActual`): lleva la selección guardada, y el resto del formulario vuelve como nuevo, como desde Cartera.
+
+- **La configuración no vuelve sola al guardar.** Se guarda por bloques, y un viaje puede necesitar más de uno: el mensaje y el WhatsApp, por ejemplo. Volver al primer guardado cortaría el segundo. Además, no hay nada que devolver: la campaña toma los mensajes de cada segmento y el WhatsApp de la configuración al cargarse, por su texto guardado y no por su versión, y pide de nuevo la previsualización, así que ve lo guardado. Es el patrón de Supervisores (§12.3 del motor), no el de Columnas.
+- **El aviso:** un `.notice--info` arriba, antes del aviso de las herramientas, con `whatsmkt.configuracion.volver.aviso` y el enlace `.btn--sm` con `chevron-left`, `whatsmkt.configuracion.volver.enlace`. El marcado es el de §12.2 del motor.
+- **Con cambios sin guardar** en cualquier bloque, el enlace pasa antes por la confirmación de siempre (`selector.descartar.*`, con «Seguir editando»). Sin cambios, vuelve directo a `volver` tal como llegó.
+- **Adónde llega:**
+  - «Editar en la configuración» de un segmento lleva al panel «Segmentos y mensajes», con el `.segmented` en ese segmento; el del `select` global, al panel «Mensajes globales». El panel queda a la vista (`scrollIntoView`) y el foco en su título (`tabindex="-1"`).
+  - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo.
+  - El destino viaja como `?ir=segmento:<clave>`, `?ir=globales` o `?ir=whatsapp`. Un valor que no se reconoce se ignora: la página se abre arriba, con el aviso.
+  - No se abre un mensaje concreto en el editor: el analista elige cuál editar. Si el usuario lo pide, se suma después.
+- **Un `volver` inválido** se ignora: sin aviso, y `ir` sigue valiendo.
+
+Los paneles van en este orden:
 
 1. **Segmentos y mensajes** (RF-WM-20 y RF-WM-21):
    - La tabla de segmentos, apilable, con Segmento, «Desde (días)» y «Hasta (días)» (días de atraso ajustados), editables. Un límite vacío se lee como par: el «Desde» del preventivo dice «sin mínimo», y el «Hasta» de «Tramos mayores al 2» dice «sin máximo». Una tabla que deja huecos o se superpone se rechaza con su código, bajo la fila.
@@ -569,6 +583,8 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.configuracion.definicion.hint` | La definición de columnas con la que parte cada campaña de WhatsMKT. En la campaña se puede elegir otra. | The column definition every WhatsMKT campaign starts from. Another one can be chosen in the campaign. |
 | `whatsmkt.configuracion.guardarDefinicion` | Guardar definición | Save definition |
 | `whatsmkt.configuracion.definicion.elegidaSinGuardar` | Se eligió {nombreCitado}, versión {n}. Falta guardarla como definición por defecto. | {nombreCitado}, version {n}, was chosen. It still has to be saved as the default definition. |
+| `whatsmkt.configuracion.volver.aviso` | Llegaste desde la campaña. Guarda cada bloque que cambies antes de volver: lo que no guardes se pierde. | You came from the campaign. Save each section you change before going back: anything you do not save is lost. |
+| `whatsmkt.configuracion.volver.enlace` | Volver a la campaña | Back to the campaign |
 | `whatsmkt.configuracion.topes` | Topes | Limits |
 | `whatsmkt.configuracion.tope.mensaje` | Largo máximo del mensaje | Maximum message length |
 | `whatsmkt.configuracion.tope.mensajeHint` | Valor inicial: el largo de un mensaje de WhatsApp (4096). No es un dato verificado de WhatsMKT. | Initial value: the length of a WhatsApp message (4096). It is not a verified WhatsMKT figure. |
