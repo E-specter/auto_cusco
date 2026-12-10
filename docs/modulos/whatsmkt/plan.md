@@ -185,3 +185,36 @@ Esperan el contrato publicado del corte de backend del que dependen y las reglas
 ## 5. Cierre (T-WM-C1)
 
 Revisión RF por RF contra `requerimientos-whatsmkt.md`, con las respuestas a las DU-WM incorporadas, y aceptación con los datos del 29.10 en la máquina de `architec`, según los criterios del plan v2 §8.
+
+## 6. Fase B del motor: el mensaje con variables y funciones (RF-WM-45 a 52)
+
+Con A3 en `main` (T-WM-B9, B9b y F4), el mensaje ya usa el editor común en el contexto `whatsmkt.mensaje`, sin funciones. La fase B le suma las variables de la cartera con sus funciones: insertar «Nombres del titular · mayúsculas» agrega a la definición una columna de macro con esa expresión, o reusa una idéntica, y el mensaje sigue guardando `[$MACROn$]` (RF-WM-17).
+
+### 6.1 Decisiones de diseño técnico
+
+- **Columna reusable:** su contenido es exactamente una variable con su cadena de funciones (la misma variable, las mismas funciones en el mismo orden y los mismos parámetros), sin texto fijo ni otra variable. Una columna compuesta o con un valor fijo nunca se reusa ni se crea desde el mensaje: se sigue editando en el constructor (RF-WM-52).
+- **Columna nueva:** va al final de la definición, con el formato de celda texto, la etiqueta armada con la variable y sus funciones, y el encabezado `[$MARCROn$]` por su posición (RF-WM-11).
+- **Al abrir un mensaje,** `[$MACROn$]` se muestra como la píldora de la expresión de la columna n si esa columna es reusable, y como «MACROn · etiqueta» si no lo es (compuesta, valor fijo). Una macro que la definición no tiene sigue como «MACROn» en error (F4).
+- **Guardado conjunto (RF-WM-48):** primero la versión nueva de la definición, después la del mensaje, en dos llamadas a los servicios que ya existen (`DefinicionesColumnasService.agregar_version` y `TextosGuardadosService.agregar_version`). No hace falta una transacción entre los dos: si falla el mensaje, queda una columna que nadie usa, que no rompe nada (RF-WM-25 permite macros sin usar).
+- **Carrera de dos guardados:** dos mensajes guardados a la vez desde la misma versión de la definición no pueden pisarse las columnas. El guardado lleva la versión de la definición sobre la que se armó, y si ya no es la vigente responde 409 con un código nuevo; la página vuelve a pedir el resumen y lo reintenta. Así un mensaje nunca apunta a una columna que otro guardado borró.
+- **Nunca se modifica una columna existente:** cambiar la función de una píldora crea o reusa otra columna (RF-WM-49). Quitar una píldora no borra su columna (RF-WM-50).
+- **Tope de 5 macros distintas por mensaje** (RF-WM-47, S-WM-11): `[whatsapp]` no cuenta y una macro repetida cuenta una vez. Lo valida el backend al guardar el mensaje y al crear o previsualizar la campaña; el editor avisa al insertar la sexta.
+- **Definición destino** (S-WM-10): la definición por defecto de la configuración. Elegir otra queda fuera de esta fase salvo que el usuario lo pida.
+
+### 6.2 Cortes
+
+| Corte | Qué | Dueño | Depende de |
+|---|---|---|---|
+| **T-WM-D2** | Especificación de interfaz de la fase B: la píldora con su macro secundaria, el aviso al insertar («Se agregó la columna 3…» / «Usa la columna 2…»), el aviso de la sexta macro, el resumen antes de confirmar el guardado, el 409 de la carrera, y en la configuración qué mensajes usan cada macro. Textos es/en. | leader_designer | — |
+| **T-WM-B10** | Núcleo puro: `resolver_macros(definicion, expresion)` devuelve el texto plano, las columnas nuevas y las reusadas, con las reglas de 6.1; el tope de 5 macros en los validadores del mensaje (código nuevo); el contexto `whatsmkt.mensaje` pasa a `admite_funciones=True` y suma las variables de la cartera por tema, como el speech de MOWA. Pruebas de propiedades: ida y vuelta, idempotencia (resolver dos veces no agrega columnas), nunca modifica una columna existente. | dev_backend_whatsmkt | — |
+| **T-WM-B11** | API: `POST …/mensajes/resumen-guardado` (sin escribir: qué versión de mensaje y de definición, qué columnas nuevas y reusadas) y `POST …/mensajes/{id}/guardar-con-columnas` (definición y después mensaje, con la versión base y el 409 de la carrera); `GET` del uso de cada macro por mensaje (RF-WM-50). Contrato, `npm run contrato` y tipos. Pruebas `@postgres` del orden de guardado y de la carrera. | dev_backend_whatsmkt | B10 |
+| **T-WM-F5** | El editor del mensaje con funciones: cargar `[$MACROn$]` como la expresión de su columna, el aviso al insertar, el de la sexta macro, el resumen antes de confirmar y el guardado conjunto con el reintento ante el 409. Si el editor común necesita un gancho nuevo (por ejemplo, al insertar una pieza), se pide a herramientas con su revisión §13 antes de tocar `editor-texto.ts`. | dev_frontend_whatsmkt | D2, B11 y el gancho de herramientas si hace falta |
+| **T-WM-F6** | La configuración marca qué mensajes usan cada macro (RF-WM-50), junto al enlace al constructor (RF-WM-52). | dev_frontend_whatsmkt | D2, B11 |
+
+B10 y D2 arrancan en paralelo. F5 y F6 van en serie, con un solo dev. Cada corte de frontend lleva su Vitest, las specs de mensajes, configuración, campaña y accesibilidad, y las capturas para leader_designer y el usuario.
+
+### 6.3 Riesgos
+
+- **La definición crece** con columnas casi iguales. Lo mitiga reusar la idéntica; si molesta, el constructor ya permite borrar las que nadie usa (RF-WM-50 dice cuáles).
+- **Archivos más anchos:** las columnas sin usar viajan en el archivo de contactos. WhatsMKT ignora las macros que el mensaje no nombra (RF-WM-25), pero conviene confirmarlo con el primer envío real.
+- **Campañas ya creadas:** congelan su versión de mensaje y de definición (RF-WM-19), así que la fase B no las altera.

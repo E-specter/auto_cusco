@@ -14,7 +14,7 @@ Estados: `pendiente`, `en progreso`, `bloqueado`. Las lleva leader_architec.
 
 | ID | Qué | Rol | Depende de | Estado | Notas |
 |---|---|---|---|---|---|
-| T-ORG-1 | Piloto de la organización nueva con la fase B de WhatsMKT: medir tokens y la calidad de las pruebas del audit, y ajustar modelos o esfuerzo en `roles.md` | leader_architec | Plan §6 de whatsmkt en main | pendiente | Decisión del 2026-12-10 |
+| T-ORG-1 | Piloto de la organización nueva con la fase B de WhatsMKT: medir tokens y la calidad de las pruebas del audit, y ajustar modelos o esfuerzo en `roles.md` | leader_architec | — | pendiente | Decisión del 2026-12-10 |
 | T-ORG-2 | Hook que impida escribir fuera de las rutas del módulo | leader_architec | Decisión del usuario | bloqueado | Propuesta |
 
 ## Historial

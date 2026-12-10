@@ -26,7 +26,7 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - una columna existente nunca se modifica;
   - hay un tope de 5 macros por mensaje;
   - el guardado es conjunto: primero la definición y después el mensaje, con reintento ante el 409.
-- **El plan de la fase B** (§6 de [plan.md](plan.md)) está redactado y sin commitear, en el worktree `auto_cusco_wt_wmplanb` (rama `docs-wm-plan-faseb`). Su cambio está sobre la ruta vieja `docs/agents/coordinador_modulo_whatsmkt/plan.md`: se porta a `docs/modulos/whatsmkt/plan.md` al commitearlo.
+- **El plan de la fase B** está en el §6 de [plan.md](plan.md).
 
 ## Qué sigue
 
