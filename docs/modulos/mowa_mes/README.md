@@ -22,6 +22,8 @@ Es el conector de SMS por MOWA MES, el primer conector del proyecto. Cubre la co
 
 El conector está completo en main. El speech usa el editor común desde la fase A2 del motor.
 
+**Auditoría de completitud:** las 42 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Quedaron pendientes de las revisiones C10 y C11 sin fila (ahora T-MM-B16 y T-MM-S1), dos claves sin uso y el plan viejo.
+
 ## Qué sigue
 
-Una tarea chica de interfaz: quitar el aviso de transición de la configuración (T-MM-F14). Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).
+Tareas chicas: T-MM-F14 y F16 juntas, con el mismo dev; T-MM-B16; y T-MM-F15, de prioridad baja. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).

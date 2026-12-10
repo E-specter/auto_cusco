@@ -1,0 +1,1 @@
+- [Parámetros de los códigos](feedback_parametros_de_codigos.md) — comprobar que el helper llena todos los {placeholders} de un whatsmkt.codigo.*

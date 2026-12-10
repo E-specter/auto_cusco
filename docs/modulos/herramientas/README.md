@@ -27,7 +27,8 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 
 - **La fase A del motor de texto está cerrada en los tres lugares:** Columnas de carga, el speech de MOWA y el mensaje de WhatsMKT. El último commit es `d23a8ce` (T-WM-F4).
 - **La fase B** (variables de la cartera con funciones en el mensaje de WhatsMKT) la lleva el módulo whatsmkt. Puede pedirle a herramientas un gancho en el editor para insertar piezas.
+- **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue
 
-Ver [tareas.md](tareas.md): una función Sí/No, el editor de párrafos real y los campos de la sábana que faltan esperan una decisión del usuario.
+Ver [tareas.md](tareas.md). Esperan una decisión del usuario la función Sí/No, el editor de párrafos real, los campos de la sábana que faltan y cuatro supuestos (T-HI-S2). Mientras no haya un coordinator del núcleo, este módulo lleva también sus cortes de código (T-NUC-B1 en el [tablero general](../../agents/tasks.md)).

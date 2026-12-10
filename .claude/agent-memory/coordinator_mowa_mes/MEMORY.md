@@ -1,0 +1,1 @@
+- [Estados viejos del tablero archivado](tablero_archivado_estados_viejos.md) — «sin commit» en filas T-MM de septiembre es texto viejo; verificar con git log

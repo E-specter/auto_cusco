@@ -27,7 +27,8 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - hay un tope de 5 macros por mensaje;
   - el guardado es conjunto: primero la definición y después el mensaje, con reintento ante el 409.
 - **El plan de la fase B** está en el §6 de [plan.md](plan.md).
+- **Auditoría de completitud:** las 24 filas hechas tienen su commit. Hay un error, el texto de la foto con medidas incorrectas (T-WM-F7), y dos pedidos a medias: ir y volver a la configuración (T-WM-F8) y la lista con tope de 500 campañas (T-WM-B12).
 
 ## Qué sigue
 
-La fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).
+Primero el arreglo T-WM-F7. Después, la fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).

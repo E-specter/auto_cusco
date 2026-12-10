@@ -1,0 +1,2 @@
+- [Auditar el tablero archivado](auditar_tablero_archivado.md) — las notas son fotos de la entrega; verificar con git log --grep y el commit
+- [Claves huerfanas de Columnas](i18n_claves_huerfanas_columnas.md) — solo el motor tiene espejo i18n en las dos direcciones; en columnas.* y generarCarga.* buscar la clave vieja a mano
