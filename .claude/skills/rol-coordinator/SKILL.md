@@ -38,6 +38,8 @@ Un corte es un cambio que se verifica solo y entra en un commit.
    - como máximo dos vueltas: después, escala.
 6. **Si hay pantalla,** pide las capturas según `evidencias/INDICE.md` y nombra en tu informe la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`). Las revisa leader_designer, por medio del leader. Si las rechaza, te relanzan con sus cambios y va una ronda nueva.
 7. **Dudas de diseño o de textos.** Las tuyas o las del dev van en tu informe, para leader_designer. No las resuelvas inventando.
+8. **Valida lo que documentaron los dev** en `docs/modulos/<m>/tecnico/`: que sea cierto, que no repita otro documento y que no cambie un criterio ni una regla. Si no lo está, corrígelo tú o devuélveselo al dev. Si el documento es nuevo, suma su fila en `docs/agents/_registry.md`.
+9. **Solo lanzas y le escribes a los agentes de tu módulo:** `dev_backend_<m>`, `dev_frontend_<m>` y `audit_<m>`, más Explore o Plan para leer. Lo que necesites de otro módulo o de leader_designer lo pides en tu informe.
 
 ## Entregar a leader_architec
 
@@ -48,6 +50,7 @@ Tu informe sigue el formato de `operacion-multiagente`, sección 9, y además ll
 - las capas que el leader tiene que correr: `@postgres`, `-ConBase`, Playwright completo, y las de otros módulos si tocaste herramientas;
 - la línea de estado para `docs/modulos/<m>/README.md` y las filas de `tareas.md` que cambian. Las actualizas tú en el worktree del corte.
 - la lista de archivos de cada uno: los del dev y los del audit. El leader la compara con `git status` antes de commitear.
+- los documentos de `tecnico/` que validaste, y los cambios a otros documentos que pidieron los dev.
 
 ## Qué no haces
 

@@ -117,12 +117,14 @@ Los perfiles y documentos de trabajo de esas sesiones pasaron a `docs/modulos/<m
 
 - **Carpeta de confianza.** Los MCP definidos dentro de un agente solo cargan si el usuario confía en la carpeta del repo. En una sesión con `-p` o desde el SDK no cargan.
 - **Nombres de skills de plugin.** Los que se precargan con prefijo (`ponytail:ponytail`, `design:*`, `superpowers:*`) no están documentados para el frontmatter. Si uno no carga, el agente lo invoca a pedido con la herramienta Skill.
-- **Alcance de cada rol.** El hook `.claude/hooks/alcance.py` (en `.claude/settings.json`) rechaza que un audit, un dev o un coordinator escriba con Edit, Write o NotebookEdit fuera de su alcance:
+- **Alcance de cada rol.** El hook `.claude/hooks/alcance.py` (en `.claude/settings.json`) mantiene a cada audit, dev y coordinator dentro de su módulo. Rechaza que escriba con Edit, Write o NotebookEdit fuera de su alcance:
   - **audit:** solo pruebas (`backend/tests/`, `frontend/tests/`, `frontend/e2e/`) y `evidencias/INDICE.md`. En su copia de mutación (`*_mut`) escribe libre;
-  - **dev_backend:** `backend/`, `contratos/`, `frontend/src/i18n/` y `docs/`. **dev_frontend:** `frontend/`, `evidencias/INDICE.md` y `docs/`;
-  - **coordinator:** `docs/` (de los módulos, solo el suyo) y `evidencias/INDICE.md`;
-  - **ninguno** toca `.claude/` (salvo su memoria), `AGENTS.md`, `CLAUDE.md`, `docs/agents/` (salvo el coordinator, `_registry.md`), las reglas de interfaz ni los cortes y tableros de `docs/modulos/` que no son suyos;
+  - **dev_backend:** `backend/`, `contratos/` y `frontend/src/i18n/`. **dev_frontend:** `frontend/` y `evidencias/INDICE.md`. Documentación, los dos solo en `docs/modulos/<m>/tecnico/`, y la valida su coordinator;
+  - **coordinator:** `docs/modulos/<m>/`, los documentos de la raíz de `docs/` que son de su módulo (lista en el hook), `docs/agents/_registry.md` y `evidencias/INDICE.md`;
+  - **ninguno** toca `.claude/` (salvo su memoria), `AGENTS.md`, `CLAUDE.md`, los documentos generales ni las reglas de interfaz;
   - **en el árbol principal,** solo su memoria.
+
+  También rechaza el contacto fuera del módulo: un coordinator solo lanza a su `dev_backend_<m>`, `dev_frontend_<m>` y `audit_<m>` (más Explore o Plan, que solo leen), y ningún agente de rol le escribe con SendMessage a otro módulo ni a leader_designer.
 
   Lo que el hook no cubre:
   - lo escrito por Bash, que revisa leader_architec al comparar `git status` con las listas de archivos antes del commit;

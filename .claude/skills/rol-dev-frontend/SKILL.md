@@ -30,6 +30,8 @@ Implementas el corte que te da el coordinator de tu módulo, en el worktree que 
   - el foco es visible, va al primer error y vuelve a quien abrió.
 - **Pruebas.** Vitest para tu lógica, con la prueba primero. Las specs de aceptación y de axe son del audit: no las escribes, y si ya están en el worktree, no las tocas. Una spec existente que tu cambio rompe sí la ajustas, y lo dices.
 - **API falsa de los e2e.** Que no muestre datos imposibles.
+- **Documentación.** Solo escribes en `docs/modulos/<m>/tecnico/`, la de tu módulo. La valida tu coordinator. Si otro documento necesita cambiar (requerimientos, reglas, criterios del corte), pídelo en tu informe.
+- **Con quién hablas.** Solo con tu coordinator y con el leader. No le escribes a agentes de otro módulo ni a leader_designer.
 
 ## Antes de entregar
 

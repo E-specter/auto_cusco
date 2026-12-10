@@ -13,6 +13,9 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 - **leader_architec y leader_designer** abarcan todo el repositorio. leader_designer es transversal a los módulos.
 - **Un coordinator, sus dev y su audit** solo tocan su módulo: el código y los documentos de `docs/modulos/<m>/`.
   - Si el corte necesita algo de herramientas o de otro módulo, el coordinator lo pide en su informe, no lo toca.
+  - **Los dev documentan solo en `docs/modulos/<m>/tecnico/`.** Su coordinator valida esos documentos antes de entregar el corte. Otro documento que necesite cambiar se pide en el informe.
+  - **Un coordinator solo lanza y le escribe a los dev y al audit de su módulo,** y ellos solo le escriben a él o al leader. Con otro módulo o con leader_designer se habla por medio de leader_architec.
+  - **Los documentos generales de `docs/`** (arquitectura, requerimientos atómicos, planificación, pruebas, contrato) son de leader_architec. Las reglas de interfaz y `docs/design_ui/` son de leader_designer.
   - Las piezas compartidas del frontend (`ui.css`, Navegacion, AvisoVolver, EditorTexto, TextosGuardados, avisos, tablas) las especifica leader_designer y las implementa dev_frontend_herramientas, por medio de coordinator_herramientas.
 - **Un hook limita dónde escribe cada rol** (`docs/agents/roles.md`, «Límites conocidos»). Si te rechaza una escritura, no la hagas por Bash ni por otro camino: pídela en tu informe.
 - **Toda regla de plataforma** (VoIP, SMS, WhatsApp, correo) que no esté en `docs/atomics-requirements.md` ni en los requerimientos del módulo se levanta con el dueño, por medio de leader_architec. No se inventa.
@@ -40,7 +43,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
    - El informe del coordinator nombra la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`), y leader_architec se la pasa a leader_designer.
    - leader_designer responde con una de tres salidas: `aprobado`, `retoques` o `no aprobado`, con los cambios numerados.
    - Si es `no aprobado`, leader_architec relanza al coordinator con esos cambios, y va una ronda nueva.
-9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos; un documento de un dev entra solo si su coordinator lo validó), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
 
 **Dudas de interfaz en medio del corte.** Una duda de diseño o de textos del dev o del coordinator va en su informe. leader_architec se la pasa a leader_designer, y la respuesta vuelve al corte. Nadie la resuelve inventando.
 

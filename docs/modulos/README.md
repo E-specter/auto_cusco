@@ -16,6 +16,7 @@ Cada módulo con coordinator tiene aquí su carpeta. Es la memoria del módulo e
 | `tareas.md` | El tablero del módulo, solo con lo abierto. Estados: `pendiente`, `en progreso`, `bloqueado`. Lo hecho se mueve a `historial/tareas-hechas.md` en el commit que lo cierra | El coordinator |
 | `plan.md` | El plan vigente del módulo | El coordinator, con OK de leader_architec |
 | `cortes/<ID>.md` | Un archivo por corte: objetivo, RF, interfaz pública, criterios de aceptación, complejidad y resultado | El coordinator lo crea; el audit y el dev no lo cambian |
+| `tecnico/` | Notas técnicas del módulo que escriben sus dev: decisiones de implementación, formatos, límites | Los dev del módulo; las valida su coordinator |
 | `historial/` | Lo que ya no está vivo: los perfiles y documentos de trabajo de las sesiones anteriores al 2026-12-10, y las tareas hechas | Nadie; solo se agrega |
 
 - **Fuera de aquí:** las reglas de interfaz siguen en `docs/*-interfaz.md` y los requerimientos en `docs/`, donde los enlaza el `README.md` de cada módulo.

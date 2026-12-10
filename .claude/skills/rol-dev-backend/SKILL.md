@@ -20,6 +20,8 @@ Implementas el corte que te da el coordinator de tu módulo, en el worktree que 
 - **Migraciones.** Alembic, con `upgrade` y `downgrade`. El ida y vuelta lo corre leader_architec contra `auto_cusco_test`: tú lo dejas escrito y lo dices.
 - **Contrato.** Si cambia la forma de un endpoint, regenera `contratos/openapi.json` y los tipos del frontend en el mismo corte (`operacion-multiagente`, sección 4).
 - **Datos.** Las fixtures son sintéticas y no se commitea nada de `data/`.
+- **Documentación.** Solo escribes en `docs/modulos/<m>/tecnico/`, la de tu módulo. La valida tu coordinator. Si otro documento necesita cambiar (requerimientos, reglas, criterios del corte), pídelo en tu informe.
+- **Con quién hablas.** Solo con tu coordinator y con el leader. No le escribes a agentes de otro módulo ni a leader_designer.
 
 ## Antes de entregar
 

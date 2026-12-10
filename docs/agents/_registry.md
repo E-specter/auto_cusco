@@ -41,7 +41,7 @@
 | /docs/agents/tasks.md | Doc | Tablero general: índice de los tableros por módulo y tareas fuera de los módulos | leader_architec | 2026-12-10 |
 | /docs/agents/roles.md | Doc | Roles, alcances, modelo y esfuerzo, skills, MCP y CLI por rol y por módulo; nombres anteriores | leader_architec | 2026-12-10 |
 | /docs/agents/historial/ | Carpeta | Lo anterior al 2026-12-10: el tablero completo (`tasks-hasta-2026-12-10.md`) y los documentos de `architec` | leader_architec | 2026-12-10 |
-| /docs/modulos/ | Carpeta | Un módulo con coordinator por carpeta: `README.md` (índice y estado), `tareas.md`, `plan.md`, `cortes/` e `historial/` | leader_architec | 2026-12-10 |
+| /docs/modulos/ | Carpeta | Un módulo con coordinator por carpeta: `README.md` (índice y estado), `tareas.md`, `plan.md`, `cortes/`, `tecnico/` (notas de los dev, validadas por el coordinator) e `historial/` | leader_architec | 2026-12-10 |
 | /docs/modulos/herramientas/ | Carpeta | Módulo de piezas compartidas (motor de texto, columnas, cargas, mapeador…) | coordinator_herramientas | 2026-12-10 |
 | /docs/modulos/whatsmkt/ | Carpeta | Módulo del conector WhatsMKT | coordinator_whatsmkt | 2026-12-10 |
 | /docs/modulos/mowa_mes/ | Carpeta | Módulo del conector MOWA MES | coordinator_mowa_mes | 2026-12-10 |
