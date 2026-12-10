@@ -262,7 +262,7 @@ El orden lo fija el coordinador. El editor empieza apenas el backend fije el con
 
 ## 9. Contrato de montaje y decisiones de detalle
 
-Respuestas a las dudas de `dev_frontend_herramientas_implementadas` (`docs/agents/dev_frontend_herramientas_implementadas/dudas-designer.md`), 2026-10-02. Son vinculantes como el resto del documento.
+Respuestas a las dudas de `dev_frontend_herramientas_implementadas` (`docs/modulos/herramientas/historial/dev_frontend/dudas-designer.md`), 2026-10-02. Son vinculantes como el resto del documento.
 
 ### 9.1 Variantes por segmento (D-1, D-4)
 

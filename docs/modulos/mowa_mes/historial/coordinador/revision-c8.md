@@ -1,10 +1,10 @@
 # Revisión de los campos adicionales en el speech (T-MM-C8)
 
-> **Revisada el 2026-10-27.** Decisiones D-CA-0 a D-CA-3 del usuario (`d999698`, §28 del plan del motor y el registro de cambios de RF-65). Plan: §7 de [plan.md](plan.md), aprobado en `91fc3d0`. Cierra la parte de MOWA MES de RF-64 a RF-66.
+> **Revisada el 2026-10-27.** Decisiones D-CA-0 a D-CA-3 del usuario (`d999698`, §28 del plan del motor y el registro de cambios de RF-65). Plan: §7 de [plan.md](../../plan.md), aprobado en `91fc3d0`. Cierra la parte de MOWA MES de RF-64 a RF-66.
 > - **T-MM-B12** (backend): `fdc2e5d`.
 > - **T-MM-F11** (frontend): `74fe23c` (punto 1, el texto del motivo) y `03babbb` (el resto).
 
-Coordinador: `coordinador_modulo_mowa_mes`. Reporta a `architec`. Requerimientos: [atomics-requirements.md](../../atomics-requirements.md) RF-64 a RF-66; [mowa-mes.md](../../mowa-mes.md) §19.
+Coordinador: `coordinador_modulo_mowa_mes`. Reporta a `architec`. Requerimientos: [atomics-requirements.md](../../../../atomics-requirements.md) RF-64 a RF-66; [mowa-mes.md](../../../../mowa-mes.md) §19.
 
 ## 1. Cortes
 

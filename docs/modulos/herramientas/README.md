@@ -1,0 +1,31 @@
+# Módulo herramientas
+
+Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta a whatsmkt y a mowa_mes: el informe de cada corte dice a cuáles, y leader_architec corre sus pruebas antes de commitear.
+
+## Dónde está
+
+- **Backend** (`backend/app/core/services/` y su router en `backend/app/api/`):
+  - `texto_enriquecido/`, `contextos_texto.py`, `previsualizar_texto.py`, `texto_valido.py`: motor de texto;
+  - `definiciones_columnas/`: constructor de columnas de carga;
+  - `borradores_carga/`, `generacion_cargas/`: archivos de carga;
+  - `mapeador/`, `mapeo_campos/`;
+  - `textos_guardados/`, `selecciones/`.
+- **Frontend:**
+  - `frontend/src/components/`: EditorTexto, TextosGuardados, MapeadorEncabezados, GestionCamposAdicionales, SelectorSeleccion, VariantesSegmento;
+  - las páginas `columnas.astro`, `generar-carga.astro` y `cargas.astro`.
+- **Documentos:**
+  - [motor-texto-enriquecido.md](../../motor-texto-enriquecido.md) y [su interfaz](../../motor-texto-enriquecido-interfaz.md);
+  - [generacion-cargas.md](../../generacion-cargas.md), [mapeo-campos.md](../../mapeo-campos.md);
+  - [mapeador-encabezados.md](../../mapeador-encabezados.md) y [su interfaz](../../mapeador-encabezados-interfaz.md);
+  - [campos-adicionales-interfaz.md](../../campos-adicionales-interfaz.md), [filtro-valores-interfaz.md](../../filtro-valores-interfaz.md);
+  - [textos-guardados.md](../../textos-guardados.md), [selecciones-guardadas.md](../../selecciones-guardadas.md).
+- **Plan y tablero:** [plan.md](plan.md), [tareas.md](tareas.md). Lo anterior al 2026-12-10 está en [historial/](historial/), y las tareas hechas en el [tablero archivado](../../agents/historial/tasks-hasta-2026-12-10.md) (secciones del motor, del mapeador, de los campos adicionales y del filtro de valores, y las filas `T-HI`).
+
+## Dónde quedó (2026-12-10)
+
+- **La fase A del motor de texto está cerrada en los tres lugares:** Columnas de carga, el speech de MOWA y el mensaje de WhatsMKT. El último commit es `d23a8ce` (T-WM-F4).
+- **La fase B** (variables de la cartera con funciones en el mensaje de WhatsMKT) la lleva el módulo whatsmkt. Puede pedirle a herramientas un gancho en el editor para insertar piezas.
+
+## Qué sigue
+
+Ver [tareas.md](tareas.md): una función Sí/No, el editor de párrafos real y los campos de la sábana que faltan esperan una decisión del usuario.

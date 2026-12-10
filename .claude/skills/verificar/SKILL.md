@@ -70,6 +70,8 @@ Además de las clásicas de arriba:
 
 ## Comandos
 
+Antes de una corrida pesada (pytest, Vitest, Playwright, mutación o `-ConBase`), toma el turno de máquina con `backend/scripts/turno.py`, y suéltalo al terminar (skill `operacion-multiagente`, sección 6).
+
 Desde `backend/`:
 
 ```powershell

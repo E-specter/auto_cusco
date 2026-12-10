@@ -2,8 +2,8 @@
 
 > Índice vivo de todo lo que existe bajo `/docs`. Cualquier agente que agregue
 > o descubra una ruta nueva debe añadir/actualizar una fila aquí en la misma
-> sesión en que lo detecta (protocolo de autoactualización, skill
-> `coordinador-multiagente`, sección 5). No borrar filas salvo que la ruta
+> sesión en que lo detecta (protocolo de autoactualización; desde el 2026-12-10, skill
+> `operacion-multiagente`, sección 8). No borrar filas salvo que la ruta
 > haya sido eliminada del proyecto y el usuario lo confirme.
 
 | Ruta | Tipo | Propósito | Agente/rol que la creó o mantiene | Última actualización |
@@ -34,37 +34,43 @@
 | /docs/skills/ | Carpeta | Catálogo de skills reutilizables del proyecto | usuario | 2026-09-13 |
 | /docs/skills/coordinador-multiagente.skill | Skill (paquete comprimido) | Coordinación multiagente y estructura de `/docs` | usuario | 2026-09-13 |
 | /docs/skills/actualizar-requerimientos-rf.skill | Skill (paquete comprimido) | Integrar requerimientos informales al documento de RF | usuario | 2026-09-13 |
-| /docs/agents/ | Carpeta | Coordinación y espacio de trabajo por agente | architec (docs) | 2026-09-13 |
+| /docs/agents/ | Carpeta | Organización multiagente: roles, tablero general, registro e historial | leader_architec | 2026-12-10 |
 | /docs/agents/README.md | Doc | Convención multiagente: AGENTS.md, firma e informe de commits | architec (docs), designer | 2026-09-12 |
 | /docs/agents/_registry.md | Doc | Este registro | architec (docs) | 2026-09-13 |
-| /docs/agents/tasks.md | Doc | Tablero compartido de subtareas multiagente | architec (docs); cada agente actualiza sus filas | 2026-09-13 |
-| /docs/agents/architec/profile.md | Doc | Perfil del agente `architec` (arquitectura, requisitos, coordinación general) | architec | 2026-09-13 |
-| /docs/agents/coordinador_modulo_mowa_mes/profile.md | Doc | Perfil del coordinador del módulo `mowa_mes` | architec; coordinador_modulo_mowa_mes | 2026-09-13 |
-| /docs/agents/dev_backend_modulo_mowa_mes/profile.md | Doc | Perfil del desarrollador backend del módulo `mowa_mes` (E2E y calidad de código) | architec; dev_backend_modulo_mowa_mes | 2026-09-13 |
-| /docs/agents/dev_frontend_modulo_mowa_mes/profile.md | Doc | Perfil del desarrollador frontend del módulo `mowa_mes` (pruebas unitarias, coordinación con designer) | architec; dev_frontend_modulo_mowa_mes | 2026-09-13 |
-| /docs/agents/coordinador_modulo_mowa_mes/plan.md | Doc | Plan de ejecución del módulo `mowa_mes` (T-MM-C1): diseño confirmado, secuencia, criterio de listo y consultas escaladas | coordinador_modulo_mowa_mes | 2026-09-13 |
-| /docs/agents/coordinador_modulo_mowa_mes/briefs-agregados.md | Doc | Encargos listos para enviar de los agregados RF-MM-23 a 26 (F6-A, B8 y F6-B), con las reglas de interfaz de `designer` | coordinador_modulo_mowa_mes | 2026-09-28 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c3.md | Doc | Revisión de los agregados RF-MM-23 a 26 (T-MM-C3): commits, trazabilidad, decisiones, rendimiento y pasada manual | coordinador_modulo_mowa_mes | 2026-09-28 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c4.md | Doc | Revisión de GSM-7 (RF-MM-27, RF-MM-19 ampliado), M3 (RF-MM-17) y la parte de MOWA MES de RF-55 (T-MM-C4): commits, trazabilidad, decisiones, rendimiento y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-24 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c5.md | Doc | Revisión de los extendidos de GSM-7 transliterados (RF-MM-27 ampliado, cierra S-MM-9; T-MM-C5): cortes, trazabilidad, constantes que cambian, decisiones, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c6.md | Doc | Revisión de la descripción de campaña de hasta 100 caracteres y el botón «Copiar» (RF-MM-04 ampliado, cierra S-MM-3; T-MM-C6): cortes, trazabilidad, decisiones, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c7.md | Doc | Revisión de la descripción de campaña de una sola línea (RF-MM-04, T-MM-C7): cortes, trazabilidad, decisiones, atajos aceptados, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
-| /docs/agents/coordinador_modulo_mowa_mes/revision-c2.md | Doc | Revisión integral del módulo `mowa_mes` (T-MM-C2): commits, trazabilidad de RF con pruebas, decisiones y pendientes | coordinador_modulo_mowa_mes | 2026-09-19 |
+| /docs/agents/tasks.md | Doc | Tablero general: índice de los tableros por módulo y tareas fuera de los módulos | leader_architec | 2026-12-10 |
+| /docs/agents/roles.md | Doc | Roles, alcances, modelo y esfuerzo, skills, MCP y CLI por rol y por módulo; nombres anteriores | leader_architec | 2026-12-10 |
+| /docs/agents/historial/ | Carpeta | Lo anterior al 2026-12-10: el tablero completo (`tasks-hasta-2026-12-10.md`) y los documentos de `architec` | leader_architec | 2026-12-10 |
+| /docs/modulos/ | Carpeta | Un módulo con coordinator por carpeta: `README.md` (índice y estado), `tareas.md`, `plan.md`, `cortes/` e `historial/` | leader_architec | 2026-12-10 |
+| /docs/modulos/herramientas/ | Carpeta | Módulo de piezas compartidas (motor de texto, columnas, cargas, mapeador…) | coordinator_herramientas | 2026-12-10 |
+| /docs/modulos/whatsmkt/ | Carpeta | Módulo del conector WhatsMKT | coordinator_whatsmkt | 2026-12-10 |
+| /docs/modulos/mowa_mes/ | Carpeta | Módulo del conector MOWA MES | coordinator_mowa_mes | 2026-12-10 |
+| /docs/agents/historial/architec/profile.md | Doc | Perfil del agente `architec` (arquitectura, requisitos, coordinación general) | architec | 2026-09-13 |
+| /docs/modulos/mowa_mes/historial/coordinador/profile.md | Doc | Perfil del coordinador del módulo `mowa_mes` | architec; coordinador_modulo_mowa_mes | 2026-09-13 |
+| /docs/modulos/mowa_mes/historial/dev_backend/profile.md | Doc | Perfil del desarrollador backend del módulo `mowa_mes` (E2E y calidad de código) | architec; dev_backend_modulo_mowa_mes | 2026-09-13 |
+| /docs/modulos/mowa_mes/historial/dev_frontend/profile.md | Doc | Perfil del desarrollador frontend del módulo `mowa_mes` (pruebas unitarias, coordinación con designer) | architec; dev_frontend_modulo_mowa_mes | 2026-09-13 |
+| /docs/modulos/mowa_mes/plan.md | Doc | Plan de ejecución del módulo `mowa_mes` (T-MM-C1): diseño confirmado, secuencia, criterio de listo y consultas escaladas | coordinador_modulo_mowa_mes | 2026-09-13 |
+| /docs/modulos/mowa_mes/historial/coordinador/briefs-agregados.md | Doc | Encargos listos para enviar de los agregados RF-MM-23 a 26 (F6-A, B8 y F6-B), con las reglas de interfaz de `designer` | coordinador_modulo_mowa_mes | 2026-09-28 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c3.md | Doc | Revisión de los agregados RF-MM-23 a 26 (T-MM-C3): commits, trazabilidad, decisiones, rendimiento y pasada manual | coordinador_modulo_mowa_mes | 2026-09-28 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c4.md | Doc | Revisión de GSM-7 (RF-MM-27, RF-MM-19 ampliado), M3 (RF-MM-17) y la parte de MOWA MES de RF-55 (T-MM-C4): commits, trazabilidad, decisiones, rendimiento y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-24 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c5.md | Doc | Revisión de los extendidos de GSM-7 transliterados (RF-MM-27 ampliado, cierra S-MM-9; T-MM-C5): cortes, trazabilidad, constantes que cambian, decisiones, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c6.md | Doc | Revisión de la descripción de campaña de hasta 100 caracteres y el botón «Copiar» (RF-MM-04 ampliado, cierra S-MM-3; T-MM-C6): cortes, trazabilidad, decisiones, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c7.md | Doc | Revisión de la descripción de campaña de una sola línea (RF-MM-04, T-MM-C7): cortes, trazabilidad, decisiones, atajos aceptados, verificación y lo que encontró la revisión | coordinador_modulo_mowa_mes | 2026-10-27 |
+| /docs/modulos/mowa_mes/historial/coordinador/revision-c2.md | Doc | Revisión integral del módulo `mowa_mes` (T-MM-C2): commits, trazabilidad de RF con pruebas, decisiones y pendientes | coordinador_modulo_mowa_mes | 2026-09-19 |
 | /docs/motor-texto-enriquecido.md | Doc | Diseño técnico del motor de texto enriquecido y del constructor de columnas dinámicas (RF-42 a RF-54): estado actual, migración de MOWA MES, contratos, catálogo de funciones, riesgos | architec (arquitectura) | 2026-09-29 |
 | /docs/textos-guardados.md | Doc | Textos guardados y versionados por contexto (RF-69, T-HI-B4): modelo, contextos registrables por cada módulo, API y decisiones (deshabilitar y habilitar, nombre ocupado, listado sin deshabilitados) | dev_backend_herramientas_implementadas | 2026-11-03 |
 | /docs/motor-texto-enriquecido-interfaz.md | Doc | Reglas de interfaz vinculantes del motor de texto enriquecido y del constructor de columnas (T-MTE-F1): editor de piezas en línea, previsualización, errores en su lugar, variantes por segmento y reparto de componentes compartidos | designer (ui) | 2026-09-29 |
 | /docs/mowa-mes-interfaz.md | Doc | Reglas de interfaz vinculantes de MOWA MES (T-MM-D11, RF-MM-36 y T-MM-C11): catálogo de iconos concepto → icono, tamaños, alineación, color y cuándo no va un icono; el medidor del límite mensual; campañas descartadas y pendientes de reporte; versiones de speech deshabilitadas; el panel «Para subir a MES»; las confirmaciones; y los textos en es y en | designer (ui) | 2026-10-30 |
-| /docs/agents/coordinador_herramientas_implementadas/profile.md | Doc | Perfil del coordinador del motor de texto enriquecido | architec; coordinador_herramientas_implementadas | 2026-09-29 |
-| /docs/agents/coordinador_herramientas_implementadas/plan.md | Doc | Plan de ejecución del motor de texto enriquecido (T-MTE-C1): contraste del diseño con el código, ajustes D1 a D12, cortes y orden | coordinador_herramientas_implementadas | 2026-09-29 |
-| /docs/agents/dev_backend_herramientas_implementadas/profile.md | Doc | Perfil del desarrollador backend del motor de texto enriquecido | architec; dev_backend_herramientas_implementadas | 2026-09-29 |
-| /docs/agents/dev_frontend_herramientas_implementadas/profile.md | Doc | Perfil del desarrollador frontend del motor de texto enriquecido (bajo las reglas de designer) | architec; dev_frontend_herramientas_implementadas | 2026-09-29 |
-| /docs/agents/dev_frontend_herramientas_implementadas/plan-f3-f4.md | Doc | Plan de F3 (constructor de columnas) y F4 (speech v2 en MOWA MES): pantallas, estados, escenarios de Playwright, pruebas y preguntas de contrato | dev_frontend_herramientas_implementadas | 2026-10-01 |
-| /docs/agents/dev_frontend_herramientas_implementadas/dudas-designer.md | Doc | Dudas de F3 y F4 para `designer` (frontera de variantes, montaje de componentes, navegación, claves i18n) | dev_frontend_herramientas_implementadas | 2026-10-01 |
-| /docs/agents/dev_frontend_herramientas_implementadas/plan-f5.md | Doc | Plan de F5, la pantalla «Generar carga» (`/generar-carga`): flujo, estados, contrato y pruebas, aprobado por `designer` | dev_frontend_herramientas_implementadas | 2026-10-16 |
-| /docs/agents/coordinador_modulo_whatsmkt/profile.md | Doc | Perfil del coordinador del módulo `whatsmkt` | architec | 2026-11-02 |
-| /docs/agents/dev_backend_modulo_whatsmkt/profile.md | Doc | Perfil del desarrollador backend del módulo `whatsmkt` | architec | 2026-11-02 |
-| /docs/agents/dev_frontend_modulo_whatsmkt/profile.md | Doc | Perfil del desarrollador frontend del módulo `whatsmkt` | architec | 2026-11-02 |
-| /docs/agents/coordinador_herramientas_implementadas/revision-c2.md | Doc | Revisión integral del motor de texto enriquecido (T-MTE-C2): trazabilidad de RF-42 a RF-54, hallazgos, límites, lecciones y commits | coordinador_herramientas_implementadas | 2026-10-19 |
+| /docs/modulos/herramientas/historial/coordinador/profile.md | Doc | Perfil del coordinador del motor de texto enriquecido | architec; coordinador_herramientas_implementadas | 2026-09-29 |
+| /docs/modulos/herramientas/plan.md | Doc | Plan de ejecución del motor de texto enriquecido (T-MTE-C1): contraste del diseño con el código, ajustes D1 a D12, cortes y orden | coordinador_herramientas_implementadas | 2026-09-29 |
+| /docs/modulos/herramientas/historial/dev_backend/profile.md | Doc | Perfil del desarrollador backend del motor de texto enriquecido | architec; dev_backend_herramientas_implementadas | 2026-09-29 |
+| /docs/modulos/herramientas/historial/dev_frontend/profile.md | Doc | Perfil del desarrollador frontend del motor de texto enriquecido (bajo las reglas de designer) | architec; dev_frontend_herramientas_implementadas | 2026-09-29 |
+| /docs/modulos/herramientas/historial/dev_frontend/plan-f3-f4.md | Doc | Plan de F3 (constructor de columnas) y F4 (speech v2 en MOWA MES): pantallas, estados, escenarios de Playwright, pruebas y preguntas de contrato | dev_frontend_herramientas_implementadas | 2026-10-01 |
+| /docs/modulos/herramientas/historial/dev_frontend/dudas-designer.md | Doc | Dudas de F3 y F4 para `designer` (frontera de variantes, montaje de componentes, navegación, claves i18n) | dev_frontend_herramientas_implementadas | 2026-10-01 |
+| /docs/modulos/herramientas/historial/dev_frontend/plan-f5.md | Doc | Plan de F5, la pantalla «Generar carga» (`/generar-carga`): flujo, estados, contrato y pruebas, aprobado por `designer` | dev_frontend_herramientas_implementadas | 2026-10-16 |
+| /docs/modulos/whatsmkt/historial/coordinador/profile.md | Doc | Perfil del coordinador del módulo `whatsmkt` | architec | 2026-11-02 |
+| /docs/modulos/whatsmkt/historial/dev_backend/profile.md | Doc | Perfil del desarrollador backend del módulo `whatsmkt` | architec | 2026-11-02 |
+| /docs/modulos/whatsmkt/historial/dev_frontend/profile.md | Doc | Perfil del desarrollador frontend del módulo `whatsmkt` | architec | 2026-11-02 |
+| /docs/modulos/herramientas/historial/coordinador/revision-c2.md | Doc | Revisión integral del motor de texto enriquecido (T-MTE-C2): trazabilidad de RF-42 a RF-54, hallazgos, límites, lecciones y commits | coordinador_herramientas_implementadas | 2026-10-19 |
 | /docs/requerimientos-mowa-mes.md | Doc | Requerimientos del conector SMS MOWA MES (RF-MM-01 a RF-MM-22), decisiones y evidencia de los ejemplos | architec (requisitos) | 2026-09-13 |
 | /docs/requerimientos-whatsmkt.md | Doc | Requerimientos del conector de WhatsApp WhatsMKT (RF-WM-01 a RF-WM-44): plataforma, programación, archivo desde el constructor, mensaje por segmento, adjuntos, ficha y conciliación; decisiones, evidencia agregada, supuestos S-WM y dudas DU-WM | coordinador_modulo_whatsmkt | 2026-11-02 |
 | /docs/whatsmkt-interfaz.md | Doc | Reglas de interfaz vinculantes de las pantallas de WhatsMKT (campaña, seguimiento y configuración): orden de secciones, campos condicionales, lote por segmento, fichas «Para subir a WhatsMKT», errores por código, textos es/en, 360 px, accesibilidad y pruebas mínimas | designer | 2026-11-02 |

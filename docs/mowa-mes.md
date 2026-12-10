@@ -1,6 +1,6 @@
 # Módulo `mowa_mes` — documento técnico
 
-Conector SMS de MOWA MES. Requerimientos en [requerimientos-mowa-mes.md](requerimientos-mowa-mes.md) (RF-MM-01 a RF-MM-22) y RF-37 a RF-41 de [atomics-requirements.md](atomics-requirements.md). Plan del coordinador en `docs/agents/coordinador_modulo_mowa_mes/plan.md`.
+Conector SMS de MOWA MES. Requerimientos en [requerimientos-mowa-mes.md](requerimientos-mowa-mes.md) (RF-MM-01 a RF-MM-22) y RF-37 a RF-41 de [atomics-requirements.md](atomics-requirements.md). Plan del coordinador en `docs/modulos/mowa_mes/plan.md`.
 
 Este documento describe lo implementado. **Estado: primer corte (B1, B2, B3 y B6a, commit `7849ef0`), segundo corte (B4, B5 y B6b: campaña, archivos, reporte de enviados y conciliación, secciones 9 a 14), el `409` con código (sección 15) B8: tarifa, costos y nombre de los archivos (sección 16) y B9: mensaje en GSM-7 (sección 17).**
 
@@ -356,7 +356,7 @@ El usuario confirmó el 2026-10-27 que el campo «Descripción de Campaña» de 
 
 ## 19. Campos adicionales en el speech v2 (B12, D-CA-0 a D-CA-2, RF-64 a RF-66)
 
-Una v2 puede leer los campos adicionales de la cartera (los que el usuario crea desde el mapeo) como una variable más. Especificación: `docs/agents/coordinador_modulo_mowa_mes/plan.md` §7.
+Una v2 puede leer los campos adicionales de la cartera (los que el usuario crea desde el mapeo) como una variable más. Especificación: `docs/modulos/mowa_mes/plan.md` §7.
 
 - **Qué ve una v2 (D-CA-0).** `VARIABLES_V2` no cambia. `speech.adicionales_de(catalogo)` lee `campos()` una sola vez y devuelve nombre → tipo de los adicionales, **archivados incluidos** (lo que ya los usa tiene que seguir resolviendo). `problemas_de`, `compilar_expresion`, `previsualizar_v2`, `ConstructorMensajes` y `mensaje_de` los reciben como argumento de palabra clave `adicionales`, **vacío por defecto**: una v1 y cada llamada de hoy compilan igual. `ConfiguracionMowaMesService` recibe el catálogo (`crear_catalogo_cartera()` en la API) y lo pasa al guardar, al convertir (`como_v2`) y al previsualizar; la campaña usa `self._consulta.catalogo`; `contexto_speech(catalogo)` ofrece los adicionales al editor con su etiqueta y su marca de archivado.
 - **Valores.** La fila trae cada adicional ya tipado (`producto["ad_x"]`). El ejemplo de la previsualización y el del contexto usan un valor sintético por tipo (`speech.EJEMPLO_ADICIONAL`): texto `ZONA SINTETICA`, número `1250.50`, fecha `2026-10-05`. El producto de una muestra trae el suyo.

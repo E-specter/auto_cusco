@@ -2,6 +2,13 @@
 
 Este proyecto está pensado para que trabajen en él varios agentes de código en paralelo o en distintas sesiones (Claude Code, Codex, OpenCode, Hermes, u otros). Para que todos compartan el mismo contexto sin duplicar información, se usa esta convención:
 
+## Organización
+
+- Quién hace qué, con qué modelo y con qué herramientas: [roles.md](roles.md).
+- Reglas comunes de operación: `.claude/skills/operacion-multiagente/SKILL.md`.
+- Estado y tareas de cada módulo: [../modulos/](../modulos/README.md).
+- Tablero general: [tasks.md](tasks.md).
+
 ## Archivo compartido: `AGENTS.md`
 
 `/AGENTS.md` (raíz del repo) es la fuente de verdad universal. La mayoría de agentes de código modernos (Codex, OpenCode, y otros que siguen la convención [agents.md](https://agents.md)) lo leen automáticamente al iniciar sesión en el repositorio. Contiene:
@@ -33,12 +40,13 @@ feat(frontend): pruebas automaticas con Vitest y Playwright
 
 Cuerpo del mensaje.
 
-Agente: designer
+Agente: leader_designer
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_...
 ```
 
-- **El valor es el nombre de la sesión**, el mismo con el que los agentes se llaman entre sí. Hoy en uso (2026-11-02): `architec` (orquesta e integra), `designer` (interfaz), `coordinador_modulo_mowa_mes`, `dev_backend_modulo_mowa_mes` y `dev_frontend_modulo_mowa_mes` (MOWA MES), `coordinador_modulo_whatsmkt`, `dev_backend_modulo_whatsmkt` y `dev_frontend_modulo_whatsmkt` (WhatsMKT), y `coordinador_herramientas_implementadas`, `dev_backend_herramientas_implementadas` y `dev_frontend_herramientas_implementadas` (herramientas compartidas). Estas tres se llamaban `*_motor_texto_enriquecido` hasta el 2026-11-02: los commits anteriores conservan ese trailer, y `git log --grep` necesita los dos nombres para ver toda su historia.
+- **El valor es el nombre del agente que escribió el trabajo:** `leader_architec`, `leader_designer`, `coordinator_<módulo>`, `dev_backend_<módulo>`, `dev_frontend_<módulo>` o `audit_<módulo>`.
+- **Nombres anteriores.** Hasta el 2026-12-10 el trailer llevaba el nombre de la sesión (`architec`, `designer`, `coordinador_modulo_*`, `*_herramientas_implementadas`…), y antes del 2026-11-02 `*_motor_texto_enriquecido`. La tabla de equivalencias está en [roles.md](roles.md). `git log --grep` necesita todos los nombres para ver la historia completa de un rol.
 - **Un trailer, no una etiqueta de git.** Las etiquetas de git marcan versiones, no autoría, y una por commit no serviría de nada. Un trailer viaja con el mensaje y se consulta directo:
 
   ```powershell
@@ -49,13 +57,13 @@ Claude-Session: https://claude.ai/code/session_...
 
 ## Rol de dev: `ponytail` en modo full
 
-Decisión del usuario (2026-11-03): toda sesión con rol de dev (`dev_backend_*` y `dev_frontend_*`) trabaja con la skill `ponytail` en su modo **full**, para escribir menos código. Es el cambio más chico que resuelve la tarea completa: reutiliza lo que ya existe (componentes, ayudantes, servicios, puertos) y no suma abstracciones, opciones ni código «para después» que nadie pidió.
+Decisión del usuario (2026-11-03): todo agente con rol de dev (`dev_backend_<módulo>` y `dev_frontend_<módulo>`) trabaja con la skill `ponytail` en su modo **full**, para escribir menos código. Es el cambio más chico que resuelve la tarea completa: reutiliza lo que ya existe (componentes, ayudantes, servicios, puertos) y no suma abstracciones, opciones ni código «para después» que nadie pidió.
 
-- **Se activa al empezar cada sesión de dev**, invocando la skill con el nivel `full` (`/ponytail full`), y sigue activa hasta que el usuario diga otra cosa.
+- **Va precargada** en el archivo de cada dev (`ponytail:ponytail`, cuyo nivel por defecto es `full`), y sigue activa hasta que el usuario diga otra cosa.
 - **No recorta lo que el repo exige:** validación en los bordes, manejo de errores, seguridad, accesibilidad, las pruebas de `docs/testing.md`, los textos es/en y el contrato regenerado. Un atajo con un límite conocido lleva su comentario `shortcut: <el límite>, <cuándo mejorarlo>`, como ya se usa.
 - **Al entregar**, el dev dice en una o dos líneas qué no hizo o no verificó, además de las capas corridas.
 - **Un agente sin la skill** (Codex, OpenCode u otro) sigue las mismas reglas a mano.
-- Coordinadores, `designer` y `architec` no cambian de modo.
+- Coordinators, audits y leaders no cambian de modo.
 
 ## Informar cada commit
 

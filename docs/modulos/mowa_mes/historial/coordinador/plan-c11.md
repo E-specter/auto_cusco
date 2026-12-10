@@ -4,7 +4,7 @@
 >
 > **Escrito el 2026-10-30 sobre `1b0d9fe`.** Es solo el plan: no hay código hasta que lo apruebe `architec`.
 >
-> Requerimientos en [requerimientos-mowa-mes.md](../../requerimientos-mowa-mes.md), en `1b0d9fe`:
+> Requerimientos en [requerimientos-mowa-mes.md](../../../../requerimientos-mowa-mes.md), en `1b0d9fe`:
 > - RF-MM-28 a RF-MM-36, nuevos;
 > - RF-MM-17, modificado: solo v2;
 > - RF-MM-01 y RF-MM-09, ampliados;

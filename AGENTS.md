@@ -22,6 +22,7 @@ auto_cusco/
 │   └── output/
 │       ├── gestiones/  # Salida: casos generados (NO versionada)
 │       └── reportes/   # Salida: reportes generados (NO versionada)
+├── evidencias/         # Capturas de cada corte (NO versionadas; solo evidencias/INDICE.md)
 ├── contratos/          # openapi.json: contrato entre la API y el frontend (versionado)
 └── docs/               # Documentación de arquitectura/requerimientos/planificación
 ```
@@ -45,6 +46,7 @@ El backend (Python) tiene ya un esqueleto real funcionando end-to-end (arquitect
 ## Convenciones de trabajo
 
 - Sigue las convenciones específicas de cada subcarpeta si existen (p. ej. `frontend/AGENTS.md` para el dev server de Astro).
+- **Organización multiagente.** Los roles, con sus modelos y herramientas, están en `docs/agents/roles.md`: leader_architec, leader_designer, y un coordinator por módulo con sus dev y su audit. Las reglas comunes de operación están en `.claude/skills/operacion-multiagente/SKILL.md`: worktrees, turno de máquina (`backend/scripts/turno.py`), evidencias en `evidencias/` según `evidencias/INDICE.md`, memoria e informe final. El estado y las tareas de cada módulo están en `docs/modulos/<módulo>/`. Quien escribe el código no escribe la prueba de aceptación que lo aprueba: esa es del audit del módulo.
 - Antes de implementar módulos nuevos, revisa `docs/modules.md` para no duplicar responsabilidades.
 - Sigue `docs/testing.md`: cómo se prueba cada nivel, qué verificar antes de cerrar una tarea (`backend/scripts/verificar.ps1`) y cómo corregir un error dejando una prueba de regresión. La versión corta, para tener presente mientras trabajas, está en `.claude/skills/verificar/SKILL.md`: **un cambio no está verificado hasta correr todos los niveles que le apliquen, y si uno aplica y no se corrió, se dice al reportar.**
 - Actualiza `docs/planning.md` cuando una fase se complete o cambie de alcance.

@@ -50,6 +50,9 @@ En el frontend el equivalente es el cliente de API: las pruebas de extremo a ext
 
 ## 4. Verificación antes de cerrar una tarea
 
+- **Pruebas de aceptación independientes.** En el trabajo multiagente, el audit del módulo escribe las pruebas de aceptación de cada corte. Parte de los criterios del coordinator y no lee antes la solución. El dev escribe sus pruebas unitarias (ver `docs/agents/roles.md`).
+- **Turno de máquina.** Toda corrida pesada toma antes el turno con `backend/scripts/turno.py`.
+
 Desde `backend/`:
 
 ```powershell

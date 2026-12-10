@@ -14,7 +14,8 @@
 | [consulta-cartera.md](consulta-cartera.md) | Contrato de consulta de cartera: endpoints, sintaxis de filtros, tipos de campo y operadores, y reglas de selección |
 | [contrato-api.md](contrato-api.md) | Contrato entre la API y el frontend: `contratos/openapi.json`, cómo se regenera y qué garantizan sus pruebas |
 | [requerimientos-mowa-mes.md](requerimientos-mowa-mes.md) | Requerimientos del conector SMS de MOWA MES (`mowa_mes`): inputs de campaña, archivo de carga, speech, reporte de enviados, decisiones y evidencia |
-| [agents/_registry.md](agents/_registry.md) · [agents/tasks.md](agents/tasks.md) | Registro vivo de `/docs` y tablero de subtareas multiagente (skill `coordinador-multiagente`) |
+| [agents/_registry.md](agents/_registry.md) · [agents/tasks.md](agents/tasks.md) | Registro vivo de `/docs` y tablero general, que indexa los tableros de cada módulo |
+| [modulos/README.md](modulos/README.md) | Estado, plan y tareas de cada módulo con coordinator |
 | [selecciones-guardadas.md](selecciones-guardadas.md) | Selecciones de cartera guardadas y compartidas: qué se guarda, validez al guardar y al cargar, nombre único y endpoints |
 | [textos-guardados.md](textos-guardados.md) | Textos guardados y versionados por contexto (RF-69): tablas, contextos registrables con su validador, endpoints y códigos |
 | [generacion-cargas.md](generacion-cargas.md) | Generación de archivos de carga (RF-09, RF-13, RF-15): endpoints, previsualización, formatos XLSX/CSV/JSON y sus opciones |
@@ -22,7 +23,7 @@
 | [versionado-sabanas.md](versionado-sabanas.md) | Evaluación y diseño del versionado de sábanas por fecha de corte: versión vigente, corrección de días pasados, eliminación y trazabilidad de formatos |
 | [sabana-schema.md](sabana-schema.md) | Esquema formal de la sábana diaria: hojas, claves, columnas, reglas de normalización, clasificación RF-21 y preguntas abiertas |
 | [planning.md](planning.md) | Fases, roadmap y estado actual, organizados en base a atomics-requirements.md |
-| [agents/README.md](agents/README.md) | Cómo está organizada la configuración para trabajo multiagente |
+| [agents/README.md](agents/README.md) · [agents/roles.md](agents/roles.md) | Cómo está organizado el trabajo multiagente: roles, modelos, herramientas y firma de los commits |
 
 ## Estado del proyecto
 

@@ -1,0 +1,127 @@
+---
+name: operacion-multiagente
+description: Reglas comunes de todos los agentes de auto_cusco (leaders, coordinators, devs y audits) - jerarquía y alcance, ciclo de un corte, worktrees, git, datos sintéticos, turno de máquina, evidencias, memoria e informe final. Úsala al empezar cualquier sesión o subagente de este repo, antes de tocar archivos. En este repo reemplaza a la skill de usuario coordinador-multiagente.
+---
+
+# Operación multiagente de auto_cusco
+
+Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGENTS.md` valen siempre; esta skill las aterriza.
+
+## 1. Alcance
+
+- **El dueño (el usuario)** decide las reglas de negocio y de plataforma, aprueba las capturas y las migraciones sobre `auto_cusco`, y hace el `git push`.
+- **leader_architec y leader_designer** abarcan todo el repositorio. leader_designer es transversal a los módulos.
+- **Un coordinator, sus dev y su audit** solo tocan su módulo: el código y los documentos de `docs/modulos/<m>/`.
+  - Si el corte necesita algo de herramientas o de otro módulo, el coordinator lo pide en su informe, no lo toca.
+  - Las piezas compartidas del frontend (`ui.css`, Navegacion, EditorTexto, TextosGuardados, avisos, tablas) son de leader_designer y de herramientas.
+- **Toda regla de plataforma** (VoIP, SMS, WhatsApp, correo) que no esté en `docs/atomics-requirements.md` ni en los requerimientos del módulo se levanta con el dueño, por medio de leader_architec. No se inventa.
+- **Una decisión del dueño** se le presenta con opciones, pros, contras, costo, riesgo y una recomendación.
+
+## 2. Ciclo de un corte
+
+1. **leader_architec y leader_designer acuerdan el alcance.** Si hay pantalla, leader_designer escribe o actualiza su `docs/*-interfaz.md` antes de que se programe.
+2. **leader_architec lanza al coordinator del módulo,** con el objetivo y lo que ya está decidido.
+3. **El coordinator prepara el corte:**
+   - escribe `docs/modulos/<m>/cortes/<ID>.md`, con el objetivo, los RF y los criterios de aceptación numerados;
+   - fija la interfaz pública: endpoints, códigos de error, claves i18n, rutas y nombres de servicio;
+   - marca la complejidad;
+   - crea el worktree del corte (sección 3).
+4. **El coordinator lanza al audit y al dev,** que pueden ir en paralelo:
+   - al audit le pasa los criterios, la interfaz pública y la regla de interfaz, nunca la solución;
+   - al dev le pasa todo lo anterior y el plan.
+5. **El dev implementa** con sus pruebas unitarias. **El audit escribe** las pruebas de aceptación en archivos propios, que el dev no toca.
+6. **Cuando el dev termina,** el audit corre sus pruebas sobre ese código, rompe a propósito lo que cubren y da su veredicto.
+7. **El coordinator cruza los dos informes.**
+   - Si algo falla, devuelve al dev la prueba que falla, como máximo dos vueltas.
+   - Después de eso, o ante una duda de negocio, escala a leader_architec.
+8. **Las capturas.** Si el corte tiene pantalla, el dev o el audit las toma (sección 7) y leader_designer las revisa.
+9. **leader_architec cierra:** hace la verificación final, muestra las capturas al dueño y espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+
+Nadie más que leader_architec commitea, corre `-ConBase` o `@postgres` (sobre `auto_cusco_test`), ni consulta `auto_cusco`, y en esa base solo hace conteos de lectura.
+
+## 3. Worktrees
+
+- **Se trabaja siempre en un worktree, nunca en el árbol principal.** Lo crea el coordinator, con ruta absoluta:
+  ```
+  git -C "C:/Users/ASUS 2/Documents/projects/auto_cusco" worktree add -b <rama> "C:/Users/ASUS 2/Documents/projects/auto_cusco_wt_<corte>" main
+  ```
+  Con ruta relativa, el worktree queda dentro del repo.
+- **Frontend.** En vez de `npm ci`, el worktree enlaza `frontend/node_modules` y `frontend/herramientas/contrato/node_modules` con junctions a los del repo principal: `cmd /c mklink /J <worktree>\frontend\node_modules <repo>\frontend\node_modules`, y lo mismo para `herramientas\contrato\node_modules`.
+- **Backend.** No uses `uv run` en un worktree: crea un `.venv` nuevo. Usa el intérprete del repo principal:
+  ```
+  "C:/Users/ASUS 2/Documents/projects/auto_cusco/backend/.venv/Scripts/python.exe" -m pytest …
+  ```
+- **Para borrar un worktree:**
+  - solo cuando su commit está en main y el contenido coincide;
+  - antes, quita cada junction con `cmd /c rmdir <ruta>`, sin `/s`. Búscalas con `Get-ChildItem -Force -Recurse -Depth 3 <wt> -Attributes ReparsePoint`;
+  - nunca borres de forma recursiva una carpeta que tenga junctions: vacía los `node_modules` reales;
+  - un worktree con trabajo sin commitear no se borra.
+- **Worktree congelado.** Cuando el coordinator lo entrega, nadie lo vuelve a tocar sin que él lo pida.
+
+## 4. Git y formato
+
+- Nunca `git add -A` ni `git add -N`.
+- `git diff --check`, y para archivos nuevos `git diff --no-index --check /dev/null <archivo>`.
+- **Python:** `ruff format` (no solo `--check`) y `ruff check`.
+- **Fin de línea:** git guarda LF y la copia de trabajo usa CRLF (`core.autocrlf=true`). No mezcles los dos en un mismo archivo.
+- **Si cambia la forma de un endpoint:**
+  - regenera `contratos/openapi.json` (`python scripts/exportar_openapi.py` desde `backend/`) y `contrato-api.d.ts`;
+  - corre `npm run tipos` en el frontend;
+  - un modelo Pydantic de respuesta nunca repite el nombre de otro módulo.
+
+## 5. Datos
+
+- **Solo datos sintéticos** en pruebas, documentos, capturas y mensajes. Nada de `data/sabanas/`, `data/whatsmkt/` ni `data/output/` se copia, ni siquiera un valor suelto.
+- **Teléfonos:** `900000xxx`; ids de MES: `990000xxx`. Antes de entregar texto nuevo, pasa la regex `NUMERO` de `backend/tests/test_datos_sinteticos.py`. Esa prueba escanea también `docs/`.
+- **Ni contraseñas ni datos personales** en archivos versionados.
+- **Respaldos.** Los de `auto_cusco` (`respaldos_auto_cusco/`) tienen datos reales y no entran a ningún repositorio.
+
+## 6. Turno de máquina
+
+Una sola corrida pesada a la vez en toda la máquina. Cuentan como pesadas: pytest, Vitest, Playwright, la mutación y `-ConBase`.
+
+```
+python backend/scripts/turno.py tomar --quien <agente> --tipo pytest|vitest|playwright|mutacion|conbase
+python backend/scripts/turno.py soltar --quien <agente>
+python backend/scripts/turno.py estado
+```
+
+- **`tomar` rechaza** si otro agente tiene el turno o si falta memoria: 2 GB libres para pytest, mutación y conbase, 3 GB para Vitest y 4 GB para Playwright.
+- **Si lo rechaza,** espera y reintenta, o informa. No lo fuerces.
+- **Suelta siempre,** también si la corrida falla.
+- **Sin turno** solo valen `ruff`, `tsc`, `astro check` y `grep`.
+- **Playwright** corre con 1 worker y su propio `PLAYWRIGHT_PUERTO`.
+- **Si el sistema corta una corrida** por memoria, no la relances: informa.
+- **Nada de WSL ni Docker.** Nunca `wsl --shutdown`, y no se tocan procesos que no lanzaste.
+
+Corre `turno.py` con el intérprete del repo principal (sección 3), que no escribe en el worktree.
+
+## 7. Verificación y evidencias
+
+- **Capas.** Las que le corresponden al cambio están en la skill `verificar`. Un cambio no está verificado hasta correr todas las que le aplican; la que no se corrió se dice.
+- **Textos.** Si un corte toca `frontend/src/i18n/es.json` o `en.json`, corre también los espejos del backend: `backend/tests/test_i18n_*.py`, `test_codigos_*` y `test_datos_sinteticos.py`.
+- **Capturas.**
+  - Van a `C:/Users/ASUS 2/Documents/projects/auto_cusco/evidencias/`, del repo principal. Las del worktree se pierden al borrarlo.
+  - Siguen la convención de `evidencias/INDICE.md`: módulo, corte, ronda, pantalla, estado, tema, ancho e idioma.
+  - Quien captura suma su fila al índice.
+  - Siempre con datos sintéticos, contra la API falsa de los e2e o `auto_cusco_test`.
+
+## 8. Memoria
+
+- **Tu memoria de agente** (`.claude/agent-memory/<agente>/`) guarda lecciones del rol en el módulo: una corrección, una trampa o una convención que no está en el código ni en `docs/`.
+  - `MEMORY.md` es solo un índice, con una línea por archivo.
+  - Cada lección va en su propio archivo, con el qué, el porqué y cómo aplicarla.
+  - Nunca guarda datos, secretos ni estado pasajero.
+- **El estado del módulo** (dónde quedó y qué sigue) va en `docs/modulos/<m>/README.md`. Las tareas van en `docs/modulos/<m>/tareas.md`, y cada corte en `docs/modulos/<m>/cortes/<ID>.md`. Así, quien retome el módulo lee primero el README.
+- **Si creas una ruta nueva en `docs/`,** suma su fila en `docs/agents/_registry.md` en el mismo cambio.
+- **Lo que vale para todos** no va a una memoria: va a esta skill o a `AGENTS.md`, y lo cambia leader_architec.
+
+## 9. Informe final
+
+Todo subagente termina con un informe a quien lo lanzó. Es lo único que vuelve, así que tiene que bastar por sí solo:
+
+1. **Qué hiciste:** los archivos, el worktree y la rama.
+2. **Capas:** las que corriste, con su resultado, y las que no corriste, con el motivo.
+3. **Qué no hiciste o no verificaste,** en una o dos líneas.
+4. **Decisiones abiertas** para el coordinator, el leader o el dueño.
+5. **Memoria:** lo que guardaste en tu memoria y lo que hay que anotar en el estado del módulo.

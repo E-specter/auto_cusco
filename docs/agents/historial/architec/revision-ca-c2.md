@@ -1,6 +1,6 @@
 # Revisión de cierre de los campos adicionales (T-CA-C2)
 
-> **2026-10-28, `architec`.** Cierra RF-59 ampliado y RF-64 a RF-66 ([atomics-requirements.md](../../atomics-requirements.md)), pedidos por el usuario el 2026-10-27 al revisar `/cargas` en dos pasos. Plan: §28 del plan de `coordinador_herramientas_implementadas` (aprobado en `d999698`); MOWA MES: §7 y §8 del plan de `coordinador_modulo_mowa_mes` y su cierre [revision-c8.md](../coordinador_modulo_mowa_mes/revision-c8.md).
+> **2026-10-28, `architec`.** Cierra RF-59 ampliado y RF-64 a RF-66 ([atomics-requirements.md](../../../atomics-requirements.md)), pedidos por el usuario el 2026-10-27 al revisar `/cargas` en dos pasos. Plan: §28 del plan de `coordinador_herramientas_implementadas` (aprobado en `d999698`); MOWA MES: §7 y §8 del plan de `coordinador_modulo_mowa_mes` y su cierre [revision-c8.md](../../../modulos/mowa_mes/historial/coordinador/revision-c8.md).
 
 ## 1. Cortes
 
@@ -36,7 +36,7 @@
 | **RF-66:** indicadores (suma, promedio, mínimo y máximo solo si es número) | `fb1d72b` | Pruebas del núcleo |
 | **RF-66:** variables de texto y columnas de carga | `156a9df` (`VariableRespuesta` con etiqueta), `1c4bdc7` | El catálogo del editor lo ofrece con su etiqueta; medición: generar 23 000 filas con una columna del adicional, 1,2 s |
 | **RF-66:** una sola fuente; una capacidad nueva lo recibe sin código | `fb1d72b` | Prueba de arquitectura y prueba de «capacidad nueva» |
-| **RF-66 en MOWA MES:** D-CA-0 a D-CA-3 | `fdc2e5d`, `03babbb` | [revision-c8.md](../coordinador_modulo_mowa_mes/revision-c8.md) §2 |
+| **RF-66 en MOWA MES:** D-CA-0 a D-CA-3 | `fdc2e5d`, `03babbb` | [revision-c8.md](../../../modulos/mowa_mes/historial/coordinador/revision-c8.md) §2 |
 
 ## 3. Rendimiento
 

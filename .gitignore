@@ -43,3 +43,8 @@ Thumbs.db
 # Adjuntos compartidos en el chat (ejemplos de plataformas con datos de cobranza):
 # se leen como referencia, nunca se versionan.
 archivos_anexo_chat/
+
+# Evidencias de cada corte (capturas): viven en el repo principal pero fuera de git;
+# solo se versiona el índice (convención en evidencias/INDICE.md).
+evidencias/**
+!evidencias/INDICE.md
