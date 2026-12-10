@@ -1,0 +1,2 @@
+# Los hooks de git los corre sh: con CRLF, el shebang falla.
+.githooks/* text eol=lf

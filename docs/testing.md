@@ -105,7 +105,7 @@ Además, antes de cerrar:
 
 - Actualiza `docs/planning.md` si cambió el alcance o se completó un punto, y `docs/modules.md` si cambió el estado de un módulo.
 - Si cambió una regla de negocio, actualízala en su documento: `docs/sabana-schema.md` para la sábana y `docs/versionado-sabanas.md` para las versiones.
-- Commit con prefijo: `feat`, `fix`, `docs`, `test`, `refactor` o `chore`, seguido del módulo entre paréntesis. Ejemplo: `fix(ingesta): ...`. El mensaje termina con el trailer `Agente:` que identifica la sesión que lo desarrolló (ver `docs/agents/README.md`).
+- Commit con prefijo: `feat`, `fix`, `docs`, `test`, `refactor` o `chore`, seguido del módulo entre paréntesis, y con el ID de la tarea en el asunto. Ejemplo: `fix(ingesta): ... (T-NUC-B1)`. El candado de commits lo exige (`docs/control-de-cambios.md`). El mensaje termina con el trailer `Agente:` que identifica la sesión que lo desarrolló (ver `docs/agents/README.md`).
 
 ## 5. Protocolo de corrección de errores por módulo
 

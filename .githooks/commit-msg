@@ -1,0 +1,4 @@
+#!/bin/sh
+# Candado de commits de auto_cusco: tipo(módulo), tarea y firma Agente: (docs/control-de-cambios.md).
+. "$(dirname "$0")/_comun.sh"
+exec "$PY" -I "$SCRIPT" mensaje "$1"

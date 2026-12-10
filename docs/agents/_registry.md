@@ -16,6 +16,7 @@
 | /docs/setup.md | Doc | Instalación, entorno, dependencias y base de datos | architec (docs) | 2026-09-11 |
 | /docs/architecture.md | Doc | Mapa técnico, puertos/adaptadores con vertical slicing, stack y decisiones | architec (arquitectura) | 2026-09-11 |
 | /docs/testing.md | Doc | Protocolo de pruebas y corrección de errores por nivel | architec (qa), designer (qa frontend) | 2026-09-12 |
+| /docs/control-de-cambios.md | Doc | Control de cambios y versiones: candado de commits, acta por corte, ramas y PR, versiones y CHANGELOG | leader_architec | 2026-12-10 |
 | /docs/sabana-schema.md | Doc | Esquema formal de la sábana diaria y reglas de normalización | architec (requisitos) | 2026-09-11 |
 | /docs/versionado-sabanas.md | Doc | Versionado de sábanas por fecha de corte | architec (arquitectura) | 2026-09-11 |
 | /docs/consulta-cartera.md | Doc | Contrato de selección, filtros, métricas y resumen del top n | architec (arquitectura) | 2026-09-12 |

@@ -52,4 +52,9 @@ El backend (Python) tiene ya un esqueleto real funcionando end-to-end (arquitect
 - Actualiza `docs/planning.md` cuando una fase se complete o cambie de alcance.
 - **Si cambias la forma de un endpoint, regenera `contratos/openapi.json` en el mismo commit** (`uv run python scripts/exportar_openapi.py` desde `backend/`). El frontend escribe sus tipos contra ese archivo, y una prueba del backend falla si no coincide con la API. Ver `docs/contrato-api.md`.
 - **Cada commit se informa al usuario en el momento en que se crea**, sin esperar al cierre de la tarea: hash corto, mensaje, qué incluye, cómo se verificó (niveles de prueba que corrieron y cuáles quedaron fuera) y si falta subirlo con `git push`. Un commit que el usuario no conoce es un cambio que no puede revisar. Aplica a todos los agentes, y cada commit lleva además la firma `Agente:` descrita en `docs/agents/README.md`.
+- **Control de cambios** (`docs/control-de-cambios.md`):
+  - un candado revisa cada commit: `tipo(módulo): … (T-…)`, la firma `Agente:`, espacios, datos, teléfonos y ruff. Nunca `--no-verify`;
+  - todo cambio entra a `main` por PR, con el CI en verde, y lo fusiona el dueño;
+  - cada corte cierra con su acta;
+  - las versiones se cortan con `backend/scripts/versionar.py` y quedan en `CHANGELOG.md`.
 - Antes de asumir una regla de negocio de plataforma (VoIP, SMS, WhatsApp, correo) no detallada en `docs/atomics-requirements.md`, levántala con el usuario en vez de inventarla.

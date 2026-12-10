@@ -161,6 +161,7 @@ Ya satisfecho como práctica continua, no como fase cerrada:
 
 ## Notas
 
+- Al cerrar una fase se corta una versión: `docs/control-de-cambios.md`, sección 4.
 - `docs/atomics-requirements.md` es la fuente de verdad funcional (RF-01 a RF-36); este documento traduce esos requerimientos en fases de ejecución.
 - Las Fases 3 y 4 comparten el motor de reglas de mapeo/expresión de campos (RF-12) — debe diseñarse una sola vez y reutilizarse, no duplicarse por plataforma.
 - Motor de BD (PostgreSQL) y comunicación frontend-backend (API REST) ya están decididos (ver Fase 0); lo que sigue pendiente antes de avanzar en firme con las Fases 3-4 es la estructura exacta de campos de Cisvox/Kontactus y de los adaptadores SMS/WhatsApp elegidos.

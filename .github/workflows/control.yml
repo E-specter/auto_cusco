@@ -1,0 +1,23 @@
+name: control
+
+# El candado de commits en el CI: los mismos chequeos que los hooks de .githooks/
+# (docs/control-de-cambios.md), sobre los commits y el diff del PR o del push.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  candado:
+    name: Control de cambios
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Commits y diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TOPE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 backend/scripts/control_commit.py rango "$BASE" "$TOPE"

@@ -53,6 +53,7 @@ Claude-Session: https://claude.ai/code/session_...
   git log --grep="Agente: designer" --oneline
   ```
 
+- **El candado lo revisa** (`docs/control-de-cambios.md`): rechaza un commit sin firma o con un nombre que no sea de rol. Para lo que commitea el usuario, `Agente: dueño`.
 - **Se firma el trabajo propio.** Si una sesión commitea trabajo de otra —pasa, y es legítimo— el mensaje lo dice en el cuerpo y el trailer nombra a quien lo escribió, no a quien ejecutó el commit.
 
 ## Rol de dev: `ponytail` en modo full

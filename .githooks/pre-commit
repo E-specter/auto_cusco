@@ -1,0 +1,4 @@
+#!/bin/sh
+# Candado de commits de auto_cusco: espacios, datos, teléfonos y ruff de lo que entra (docs/control-de-cambios.md).
+. "$(dirname "$0")/_comun.sh"
+exec "$PY" -I "$SCRIPT" preparado

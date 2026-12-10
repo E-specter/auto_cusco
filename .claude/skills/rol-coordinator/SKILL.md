@@ -51,6 +51,7 @@ Tu informe sigue el formato de `operacion-multiagente`, sección 9, y además ll
 - la línea de estado para `docs/modulos/<m>/README.md` y las filas de `tareas.md` que cambian. Las actualizas tú en el worktree del corte.
 - la lista de archivos de cada uno: los del dev y los del audit. El leader la compara con `git status` antes de commitear.
 - los documentos de `tecnico/` que validaste, y los cambios a otros documentos que pidieron los dev.
+- la sección `## Cierre` del corte, el acta, completa salvo el OK del dueño (`docs/control-de-cambios.md`, sección 2).
 
 ## Qué no haces
 

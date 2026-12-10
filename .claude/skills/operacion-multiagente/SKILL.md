@@ -43,7 +43,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
    - El informe del coordinator nombra la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`), y leader_architec se la pasa a leader_designer.
    - leader_designer responde con una de tres salidas: `aprobado`, `retoques` o `no aprobado`, con los cambios numerados.
    - Si es `no aprobado`, leader_architec relanza al coordinator con esos cambios, y va una ronda nueva.
-9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos; un documento de un dev entra solo si su coordinator lo validó), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK. Después commitea con el trailer `Agente:` de quien escribió, informa el commit y actualiza el estado del módulo.
+9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos; un documento de un dev entra solo si su coordinator lo validó), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK y lo anota en el `## Cierre` del corte. Después commitea en la rama del corte, nunca en `main`, con el trailer `Agente:` de quien escribió, informa el commit, actualiza el estado del módulo y sigue el camino del PR (`docs/control-de-cambios.md`, sección 3).
 
 **Dudas de interfaz en medio del corte.** Una duda de diseño o de textos del dev o del coordinator va en su informe. leader_architec se la pasa a leader_designer, y la respuesta vuelve al corte. Nadie la resuelve inventando.
 
@@ -70,6 +70,8 @@ Nadie más que leader_architec commitea, corre `-ConBase` o `@postgres` (sobre `
 
 ## 4. Git y formato
 
+- **Candado:** los hooks de `.githooks/` revisan cada commit (`docs/control-de-cambios.md`, sección 1). Nunca `--no-verify`.
+- **A `main` solo por PR,** con el CI en verde. Lo fusiona el dueño.
 - Nunca `git add -A` ni `git add -N`.
 - `git diff --check`, y para archivos nuevos `git diff --no-index --check /dev/null <archivo>`.
 - **Python:** `ruff format` (no solo `--check`) y `ruff check`.
