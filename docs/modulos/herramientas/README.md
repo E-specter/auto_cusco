@@ -19,7 +19,8 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - [generacion-cargas.md](../../generacion-cargas.md), [mapeo-campos.md](../../mapeo-campos.md);
   - [mapeador-encabezados.md](../../mapeador-encabezados.md) y [su interfaz](../../mapeador-encabezados-interfaz.md);
   - [campos-adicionales-interfaz.md](../../campos-adicionales-interfaz.md), [filtro-valores-interfaz.md](../../filtro-valores-interfaz.md);
-  - [textos-guardados.md](../../textos-guardados.md), [selecciones-guardadas.md](../../selecciones-guardadas.md).
+  - [textos-guardados.md](../../textos-guardados.md), [selecciones-guardadas.md](../../selecciones-guardadas.md);
+  - [interfaz-comun.md](../../interfaz-comun.md): la barra de navegación y los criterios a 360 px de todo el sitio.
 - **Plan y tablero:** [plan.md](plan.md), [tareas.md](tareas.md). Lo anterior al 2026-12-10 está en [historial/](historial/), y las tareas hechas en el [tablero archivado](../../agents/historial/tasks-hasta-2026-12-10.md) (secciones del motor, del mapeador, de los campos adicionales y del filtro de valores, y las filas `T-HI`).
 
 ## Dónde quedó (2026-12-10)
