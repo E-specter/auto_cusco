@@ -14,8 +14,13 @@ import { t } from './i18n';
 
 type Esquemas = components['schemas'];
 
+const NO_ENCONTRADO = 404;
+const CONFLICTO = 409;
+const NO_PROCESABLE = 422;
+
 export type Problema = Esquemas['ProblemaMapeoRespuesta'];
 export type OpcionDetectable = Esquemas['OpcionDetectable'];
+export type VersionIdentica = Esquemas['VersionIdenticaRespuesta'];
 
 /** The part of the component's state that decides the button (`mapeocambiado`). */
 export interface EstadoDelMapeo {
@@ -97,14 +102,25 @@ export function hojasDelError(error: unknown): string[] {
  * stays on the second step with what was chosen intact. `null` for any other refusal.
  */
 export function problemasDeLaConfirmacion(error: unknown): Problema[] | null {
-  if (!(error instanceof ApiError) || error.status !== 422 || codigoDeError(error) !== 'mapeo_con_problemas') return null;
+  if (!(error instanceof ApiError) || error.status !== NO_PROCESABLE || codigoDeError(error) !== 'mapeo_con_problemas') return null;
   const problemas = cuerpoDe(error)?.problemas;
   return Array.isArray(problemas) ? (problemas as Problema[]) : null;
 }
 
+/**
+ * What a 409 `archivo_identico` says (V-6): the cut-off date and the versions of it with the same file, so
+ * the screen asks before registering. `null` for any other refusal, or a body that lists none.
+ */
+export function archivoIdenticoDelError(error: unknown): Pick<Esquemas['ArchivoIdenticoRespuesta'], 'fecha_corte' | 'versiones_identicas'> | null {
+  if (!(error instanceof ApiError) || error.status !== CONFLICTO || codigoDeError(error) !== 'archivo_identico') return null;
+  const { fecha_corte, versiones_identicas } = cuerpoDe(error) as Partial<Esquemas['ArchivoIdenticoRespuesta']>;
+  if (typeof fecha_corte !== 'string' || !Array.isArray(versiones_identicas) || versiones_identicas.length === 0) return null;
+  return { fecha_corte, versiones_identicas };
+}
+
 /** An expired, confirmed or missing draft: there is nothing to confirm and the flow starts over. */
 export function esBorradorPerdido(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 404 && codigoDeError(error) === 'borrador_no_encontrado';
+  return error instanceof ApiError && error.status === NO_ENCONTRADO && codigoDeError(error) === 'borrador_no_encontrado';
 }
 
 const NOMBRES_DE_SEPARADOR: Readonly<Record<string, string>> = {

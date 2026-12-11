@@ -18,7 +18,13 @@ import {
   seleccionGuardada,
   version,
 } from './api-falsa';
-import { codigoDeRechazo, conCargaMapeada, type ApiFalsaCargaMapeada } from './api-falsa-carga-mapeada';
+import {
+  archivoIdentico,
+  codigoDeRechazo,
+  conCargaMapeada,
+  versionIdentica,
+  type ApiFalsaCargaMapeada,
+} from './api-falsa-carga-mapeada';
 import { analisisSintetico, columna } from './api-falsa-mapeador';
 import {
   apiMowaMes,
@@ -811,8 +817,39 @@ for (const tema of ['light', 'dark'] as const) {
       await expect(page.getByLabel('Separador')).toBeVisible();
       await sinViolaciones(page);
     });
+
+    test('paso 2: el aviso de archivo idéntico, antes de registrar', async ({ page }) => {
+      await abrirConArchivoIdentico(page);
+      await expect(page.getByRole('dialog', { name: 'Este archivo ya está registrado' })).toBeVisible();
+      await sinViolaciones(page);
+    });
   });
 }
+
+// V-6: the file is identical to versions of its date, one current and one failed; the dialog opens over the upload's.
+async function abrirConArchivoIdentico(page: Page) {
+  const identicas = [
+    versionIdentica({ id: 7, version: 1, vigente: true }),
+    versionIdentica({ id: 8, version: 2, estado: 'fallida', nombre_archivo: 'sabana_sintetica_con_un_nombre_muy_largo_para_partirse_a_360_px_2026_09_10.xlsb' }),
+  ];
+  await abrirCargaEnDosPasos(page, { respuestasConfirmar: [archivoIdentico('2026-09-10', identicas)] });
+  await alSegundoPaso(page);
+  await page.getByRole('button', { name: 'Confirmar y cargar' }).click();
+}
+
+test('subir sábana a 360 px: el aviso de archivo idéntico cabe y se alcanza con teclado', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await abrirConArchivoIdentico(page);
+  const aviso = page.getByRole('dialog', { name: 'Este archivo ya está registrado' });
+  await expect(aviso).toBeVisible();
+
+  const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(desborde).toBeLessThanOrEqual(0);
+  await expect(aviso.getByRole('button', { name: 'No registrar' })).toBeFocused();
+  await aviso.getByRole('button', { name: 'Registrar de todas formas' }).focus();
+  await expect(aviso.getByRole('button', { name: 'Registrar de todas formas' })).toBeInViewport();
+  await sinViolaciones(page);
+});
 
 test('subir sábana a 360 px: el paso 2 cabe y la acción se alcanza con teclado', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });

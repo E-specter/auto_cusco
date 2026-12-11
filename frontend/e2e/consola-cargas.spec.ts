@@ -8,7 +8,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ARCHIVO_SINTETICO, apiVacia, montarApi, version } from './api-falsa';
-import { confirmarCarga, conCargaMapeada } from './api-falsa-carga-mapeada';
+import { archivoIdentico, confirmarCarga, conCargaMapeada, versionIdentica } from './api-falsa-carga-mapeada';
 
 test.describe('camino feliz: subir una sábana y leer el resumen', () => {
   test('sugiere la fecha, sigue el procesamiento y muestra las cifras', async ({ page }) => {
@@ -205,46 +205,41 @@ test.describe('V-4: qué versión se considera', () => {
     expect(api.pedidos.filter((p) => p.url.includes('/vigente'))).toHaveLength(0);
   });
 
-  test('espera su turno detrás del aviso de archivo idéntico en vez de taparlo', async ({ page }) => {
+  test('un archivo idéntico confirmado registra sin aviso posterior y la pregunta abre con mantener marcada', async ({ page }) => {
     const api = apiVacia();
     const vigenteActual = version({ id: 7, version: 1, vigente: true });
     const nueva = version({ id: 8, version: 2, vigente: false });
     api.versiones = [vigenteActual];
-    api.respuestasSubida = [
-      {
-        estado: 202,
-        cuerpo: {
-          id: 8,
-          fecha_corte: '2026-09-10',
-          version: 2,
-          estado: 'en_cola',
-          // V-6: el archivo es idéntico al de la versión 1.
-          versiones_identicas: [1],
-          aviso: 'Este archivo es identico al de las versiones [1] de la misma fecha',
-        },
-      },
-    ];
     api.seguimiento = [nueva];
-    conCargaMapeada(api);
+    const mapeada = conCargaMapeada(api, {
+      respuestasConfirmar: [
+        archivoIdentico('2026-09-10', [versionIdentica({ vigente: true })]),
+        {
+          estado: 202,
+          cuerpo: { id: 8, fecha_corte: '2026-09-10', version: 2, estado: 'en_cola', versiones_identicas: [1], aviso: 'Este archivo es identico a la version 1' },
+        },
+      ],
+    });
     await montarApi(page, api);
 
     await page.goto('/cargas');
     await page.getByRole('button', { name: 'Subir sábana' }).click();
     await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
-    api.versiones = [nueva, vigenteActual];
     await confirmarCarga(page);
 
     const duplicado = page.locator('dialog[data-dialog="duplicate"]');
     const vigente = page.locator('dialog[data-dialog="vigente"]');
-
     await expect(duplicado).toBeVisible();
-    await expect(vigente).toBeHidden();
+    expect(mapeada.confirmaciones).toHaveLength(1);
 
-    await duplicado.getByRole('button', { name: 'Entendido' }).click();
+    api.versiones = [nueva, vigenteActual];
+    await duplicado.getByRole('button', { name: 'Registrar de todas formas' }).click();
 
-    // La pregunta no se perdió: aparece cuando el aviso deja de estorbar.
+    // El aviso salió antes; después de registrar solo queda la pregunta de V-4.
     await expect(vigente).toBeVisible();
     await expect(vigente.locator('input[value="keep"]')).toBeChecked();
+    await expect(duplicado).toBeHidden();
+    expect(mapeada.confirmaciones[1]).toMatchObject({ confirmar_identico: true });
   });
 });
 

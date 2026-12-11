@@ -82,7 +82,9 @@ def test_flujo_completo_de_versiones_en_postgres(entorno) -> None:
 
     v1 = servicio.registrar_carga(FECHA, "sintetica.xlsx", contenido).carga
     r1 = servicio.procesar_carga(v1.id)
-    registro_v2 = servicio.registrar_carga(FECHA, "sintetica.xlsx", contenido)
+    registro_v2 = servicio.registrar_carga(
+        FECHA, "sintetica.xlsx", contenido, confirmar_identico=True
+    )
     r2 = servicio.procesar_carga(registro_v2.carga.id)
 
     assert (r1.estado, r1.vigente) == (EstadoCarga.TERMINADA, True)

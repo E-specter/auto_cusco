@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ApiError, NetworkError } from '../../src/lib/api';
 import {
+  archivoIdenticoDelError,
   campoDelError,
   codigoDeError,
   conMarcaDeDetectado,
@@ -187,5 +188,23 @@ describe('el campo que choca en un nombre repetido', () => {
   it('sin campo en el cuerpo no hay nada que nombrar', () => {
     expect(campoDelError(rechazo(409, 'nombre_repetido'))).toBeNull();
     expect(campoDelError(new Error('x'))).toBeNull();
+  });
+});
+
+describe('el aviso de archivo idéntico al confirmar (V-6)', () => {
+  const version = { id: 11, version: 1, nombre_archivo: 'sabana_sintetica.xlsb', creado_en: '2026-01-05T13:00:00Z', vigente: true, estado: 'terminada' };
+
+  it('un 409 archivo_identico entrega la fecha y las versiones, para preguntar antes de registrar', () => {
+    const error = rechazo(409, 'archivo_identico', { fecha_corte: '2026-01-05', versiones_identicas: [version] });
+    expect(archivoIdenticoDelError(error)).toEqual({ fecha_corte: '2026-01-05', versiones_identicas: [version] });
+  });
+
+  it('otro código con 409, el mismo código con otro estado o un cuerpo sin versiones no son de este caso', () => {
+    const datos = { fecha_corte: '2026-01-05', versiones_identicas: [version] };
+    expect(archivoIdenticoDelError(rechazo(409, 'nombre_repetido', datos))).toBeNull();
+    expect(archivoIdenticoDelError(rechazo(422, 'archivo_identico', datos))).toBeNull();
+    expect(archivoIdenticoDelError(rechazo(409, 'archivo_identico'))).toBeNull();
+    expect(archivoIdenticoDelError(rechazo(409, 'archivo_identico', { fecha_corte: '2026-01-05', versiones_identicas: [] }))).toBeNull();
+    expect(archivoIdenticoDelError(new NetworkError())).toBeNull();
   });
 });

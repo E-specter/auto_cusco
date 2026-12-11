@@ -27,6 +27,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 
 - **La fase A del motor de texto está cerrada en los tres lugares:** Columnas de carga, el speech de MOWA y el mensaje de WhatsMKT. El último commit es `d23a8ce` (T-WM-F4).
 - **La fase B** (variables de la cartera con funciones en el mensaje de WhatsMKT) la lleva el módulo whatsmkt. Puede pedirle a herramientas un gancho en el editor para insertar piezas.
+- **Núcleo, T-NUC-F2 (2026-12-11):** el aviso de archivo repetido (V-6) sale antes de registrar: `409 archivo_identico` en `POST /cargas` y `/cargas/desde-borrador`, reintento con `confirmar_identico`, y el diálogo «Este archivo ya está registrado» en `/cargas`. Ver [cortes/T-NUC-F2.md](cortes/T-NUC-F2.md).
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

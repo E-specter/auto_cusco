@@ -37,6 +37,9 @@ export interface paths {
         /**
          * Subir Sabana
          * @description Registra una version nueva y lanza su procesamiento en segundo plano (V-1).
+         *
+         *     Si la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409
+         *     archivo_identico` con esas versiones y no crea nada.
          */
         post: operations["subir_sabana_cargas_post"];
         delete?: never;
@@ -62,7 +65,8 @@ export interface paths {
          *     responde `422` con la lista y no crea nada. Sin problemas, en una sola transaccion crea la
          *     version (con las asignaciones ya resueltas y las opciones de lectura), guarda lo recordado y
          *     borra el borrador; responde `202` como `POST /cargas`. Un borrador que no existe, vencio o ya
-         *     se confirmo es un `404`.
+         *     se confirmo es un `404`. Despues del `422`, si la fecha ya tiene este mismo archivo y no viene
+         *     `confirmar_identico`, responde `409 archivo_identico` sin tocar nada: el borrador sigue vivo.
          */
         post: operations["confirmar_borrador_cargas_desde_borrador_post"];
         delete?: never;
@@ -1808,6 +1812,23 @@ export interface components {
              */
             filas: number;
         };
+        /**
+         * ArchivoIdenticoRespuesta
+         * @description 409 de registrar una carga (V-6): la fecha ya tiene este archivo. No se creo nada; reintentar
+         *     con `confirmar_identico` lo registra. `versiones_identicas` va por version y de todo estado.
+         */
+        ArchivoIdenticoRespuesta: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoErrorCarga"];
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Versiones Identicas */
+            versiones_identicas: components["schemas"]["VersionIdenticaRespuesta"][];
+        };
         /** ArchivoPrevistoRespuesta */
         ArchivoPrevistoRespuesta: {
             /** Numero */
@@ -1946,6 +1967,12 @@ export interface components {
              * @default VENCIDA
              */
             hoja: string;
+            /**
+             * Confirmar Identico
+             * @description Registrar aunque la fecha ya tenga este mismo archivo (V-6)
+             * @default false
+             */
+            confirmar_identico: boolean;
         };
         /** CabeceraWhatsmktRespuesta */
         CabeceraWhatsmktRespuesta: {
@@ -2341,6 +2368,14 @@ export interface components {
          */
         CodigoErrorCampana: "huella_cambiada" | "limite_excedido" | "campana_descartada" | "campana_no_descartada";
         /**
+         * CodigoErrorCarga
+         * @description `codigo` del cuerpo de un 409 de `/cargas` con causa propia.
+         *
+         *     Un valor por linea: las pruebas espejo del contrato leen esta clase.
+         * @enum {string}
+         */
+        CodigoErrorCarga: "archivo_identico";
+        /**
          * CodigoErrorMapeador
          * @description Por que el mapeador rechaza una peticion (`400`, `404` o `413`): el `codigo` del cuerpo de
          *     error, que la pantalla traduce como `mapeador.error.<codigo>`.
@@ -2702,6 +2737,8 @@ export interface components {
         /**
          * ConfirmacionEntrada
          * @description Confirmar un borrador del mapeador: la fecha de corte y una asignacion por cada columna.
+         *
+         *     `confirmar_identico` (V-6): registrar aunque la fecha ya tenga este mismo archivo.
          */
         ConfirmacionEntrada: {
             /** Borrador Id */
@@ -2713,6 +2750,11 @@ export interface components {
             fecha_corte: string;
             /** Asignaciones */
             asignaciones: components["schemas"]["AsignacionEntrada"][];
+            /**
+             * Confirmar Identico
+             * @default false
+             */
+            confirmar_identico: boolean;
         };
         /** ConsumoLimiteRespuesta */
         ConsumoLimiteRespuesta: {
@@ -5629,6 +5671,23 @@ export interface components {
             /** Usada */
             usada: boolean;
         };
+        /** VersionIdenticaRespuesta */
+        VersionIdenticaRespuesta: {
+            /** Id */
+            id: number;
+            /** Version */
+            version: number;
+            /** Nombre Archivo */
+            nombre_archivo: string;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /** Vigente */
+            vigente: boolean;
+            estado: components["schemas"]["EstadoCarga"];
+        };
         /** VersionRespuesta */
         VersionRespuesta: {
             /** Id */
@@ -5897,6 +5956,15 @@ export interface operations {
                     "application/json": components["schemas"]["DetalleError"];
                 };
             };
+            /** @description El archivo es identico a versiones de la misma fecha y no trae confirmar_identico (V-6): no se creo nada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchivoIdenticoRespuesta"];
+                };
+            };
             /** @description El archivo supera el tamano maximo */
             413: {
                 headers: {
@@ -5946,6 +6014,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetalleErrorMapeador"];
+                };
+            };
+            /** @description El archivo es identico a versiones de la misma fecha y no trae confirmar_identico (V-6): no se creo nada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchivoIdenticoRespuesta"];
                 };
             };
             /** @description Las asignaciones tienen problemas (RF-60): vienen todos */

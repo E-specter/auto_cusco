@@ -34,7 +34,7 @@
           "cargas"
         ],
         "summary": "Subir Sabana",
-        "description": "Registra una version nueva y lanza su procesamiento en segundo plano (V-1).",
+        "description": "Registra una version nueva y lanza su procesamiento en segundo plano (V-1).\n\nSi la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409\narchivo_identico` con esas versiones y no crea nada.",
         "operationId": "subir_sabana_cargas_post",
         "requestBody": {
           "required": true,
@@ -73,6 +73,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DetalleError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El archivo es identico a versiones de la misma fecha y no trae confirmar_identico (V-6): no se creo nada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivoIdenticoRespuesta"
                 }
               }
             }
@@ -171,7 +181,7 @@
           "cargas"
         ],
         "summary": "Confirmar Borrador",
-        "description": "Confirma un borrador del mapeador (RF-60 a RF-62) y lanza su procesamiento en segundo plano.\n\nVuelve a validar las asignaciones contra el analisis guardado con el borrador: con problemas\nresponde `422` con la lista y no crea nada. Sin problemas, en una sola transaccion crea la\nversion (con las asignaciones ya resueltas y las opciones de lectura), guarda lo recordado y\nborra el borrador; responde `202` como `POST /cargas`. Un borrador que no existe, vencio o ya\nse confirmo es un `404`.",
+        "description": "Confirma un borrador del mapeador (RF-60 a RF-62) y lanza su procesamiento en segundo plano.\n\nVuelve a validar las asignaciones contra el analisis guardado con el borrador: con problemas\nresponde `422` con la lista y no crea nada. Sin problemas, en una sola transaccion crea la\nversion (con las asignaciones ya resueltas y las opciones de lectura), guarda lo recordado y\nborra el borrador; responde `202` como `POST /cargas`. Un borrador que no existe, vencio o ya\nse confirmo es un `404`. Despues del `422`, si la fecha ya tiene este mismo archivo y no viene\n`confirmar_identico`, responde `409 archivo_identico` sin tocar nada: el borrador sigue vivo.",
         "operationId": "confirmar_borrador_cargas_desde_borrador_post",
         "requestBody": {
           "content": {
@@ -200,6 +210,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DetalleErrorMapeador"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El archivo es identico a versiones de la misma fecha y no trae confirmar_identico (V-6): no se creo nada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivoIdenticoRespuesta"
                 }
               }
             }
@@ -6432,6 +6452,38 @@
         ],
         "title": "ArchivoCampanaWhatsmktRespuesta"
       },
+      "ArchivoIdenticoRespuesta": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoErrorCarga"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "versiones_identicas": {
+            "items": {
+              "$ref": "#/components/schemas/VersionIdenticaRespuesta"
+            },
+            "type": "array",
+            "title": "Versiones Identicas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo",
+          "fecha_corte",
+          "versiones_identicas"
+        ],
+        "title": "ArchivoIdenticoRespuesta",
+        "description": "409 de registrar una carga (V-6): la fecha ya tiene este archivo. No se creo nada; reintentar\ncon `confirmar_identico` lo registra. `versiones_identicas` va por version y de todo estado."
+      },
       "ArchivoPrevistoRespuesta": {
         "properties": {
           "numero": {
@@ -6712,6 +6764,12 @@
             "type": "string",
             "title": "Hoja",
             "default": "VENCIDA"
+          },
+          "confirmar_identico": {
+            "type": "boolean",
+            "title": "Confirmar Identico",
+            "description": "Registrar aunque la fecha ya tenga este mismo archivo (V-6)",
+            "default": false
           }
         },
         "type": "object",
@@ -7680,6 +7738,14 @@
         ],
         "title": "CodigoErrorCampana",
         "description": "Motivo del 409 de las campanas: la creacion (`huella_cambiada`, `limite_excedido`), importar\nun reporte a una descartada y eliminar una activa (RF-MM-31 y RF-MM-32).\n\nCatalogo propio, aparte de `CodigoMowaMes`: `LIMITE_EXCEDIDO` aqui es la\ncreacion rechazada por no traer `confirmar_limite`, distinto del codigo\n`limite_mensual_excedido` (advertencia) que ya devuelve la previsualizacion\npara el mismo caso. Mezclarlos en un solo catalogo haria que un mismo\nnombre significara \"advertencia\" en un endpoint y \"error\" en otro."
+      },
+      "CodigoErrorCarga": {
+        "type": "string",
+        "enum": [
+          "archivo_identico"
+        ],
+        "title": "CodigoErrorCarga",
+        "description": "`codigo` del cuerpo de un 409 de `/cargas` con causa propia.\n\nUn valor por linea: las pruebas espejo del contrato leen esta clase."
       },
       "CodigoErrorMapeador": {
         "type": "string",
@@ -8688,6 +8754,11 @@
             },
             "type": "array",
             "title": "Asignaciones"
+          },
+          "confirmar_identico": {
+            "type": "boolean",
+            "title": "Confirmar Identico",
+            "default": false
           }
         },
         "type": "object",
@@ -8697,7 +8768,7 @@
           "asignaciones"
         ],
         "title": "ConfirmacionEntrada",
-        "description": "Confirmar un borrador del mapeador: la fecha de corte y una asignacion por cada columna."
+        "description": "Confirmar un borrador del mapeador: la fecha de corte y una asignacion por cada columna.\n\n`confirmar_identico` (V-6): registrar aunque la fecha ya tenga este mismo archivo."
       },
       "ConsumoLimiteRespuesta": {
         "properties": {
@@ -15969,6 +16040,44 @@
           "usada"
         ],
         "title": "VersionDefinicionResumenRespuesta"
+      },
+      "VersionIdenticaRespuesta": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "nombre_archivo": {
+            "type": "string",
+            "title": "Nombre Archivo"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "vigente": {
+            "type": "boolean",
+            "title": "Vigente"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCarga"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "nombre_archivo",
+          "creado_en",
+          "vigente",
+          "estado"
+        ],
+        "title": "VersionIdenticaRespuesta"
       },
       "VersionRespuesta": {
         "properties": {

@@ -35,6 +35,7 @@ from app.core.entities.carga import (
     FormatoCarga,
     NuevaCarga,
     ResumenProcesamiento,
+    VersionIdentica,
 )
 from app.core.entities.sabana import Incidencia, Severidad
 from app.core.ports.repositorio_cargas_port import RepositorioCargasPort, SesionCargasPort
@@ -151,16 +152,25 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
             )
         ).scalar_one()
 
-    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[int]:
-        return list(
-            self._cx.execute(
-                select(_CARGA.c.version)
-                .where(
-                    _CARGA.c.fecha_corte == fecha_corte, _CARGA.c.huella_archivo == huella_archivo
-                )
-                .order_by(_CARGA.c.version)
-            ).scalars()
+    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[VersionIdentica]:
+        filas = self._cx.execute(
+            select(
+                _CARGA.c.id,
+                _CARGA.c.version,
+                _CARGA.c.nombre_archivo,
+                _CARGA.c.creado_en,
+                _CARGA.c.vigente,
+                _CARGA.c.estado,
+            )
+            .where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.huella_archivo == huella_archivo)
+            .order_by(_CARGA.c.version)
         )
+        return [
+            VersionIdentica(
+                f.id, f.version, f.nombre_archivo, f.creado_en, f.vigente, EstadoCarga(f.estado)
+            )
+            for f in filas
+        ]
 
     def crear_carga(self, nueva: NuevaCarga) -> DatosCarga:
         fila = self._cx.execute(
