@@ -14,6 +14,7 @@ Responsable: leader_designer. Lo implementa dev_frontend_herramientas, por medio
 - **Las secciones no muestran su nombre.** Las agrupa el divisor y las nombra el `aria-label` de cada lista. Por eso ningún texto manda al usuario «a Herramientas».
 - **Los desplegables** siguen el patrón de divulgación: un `<button>` con `aria-expanded` y una lista de enlaces. Escape lo cierra y devuelve el foco al botón; un clic fuera también lo cierra.
 - **A 48rem o más, todo queda como hoy:** las secciones en línea, separadas por «|», las entradas por «·», y el desplegable flotando bajo su botón.
+- **A 48rem o más la cabecera sigue fija, y nada queda debajo de ella** (WCAG 2.4.11, foco no tapado). La página reserva arriba el alto real de la cabecera más `var(--space-3)` con `scroll-padding-block-start` en `html`, así el foco por teclado, `scrollIntoView` y los anclajes dejan el destino a la vista y no bajo la cabecera. El alto se mide, no se fija a mano, porque la cabecera puede pasar a dos renglones según el ancho y el idioma: un `ResizeObserver` sobre `.chrome` escribe `--chrome-alto` en `html`. Debajo de 48rem no hace falta, porque la cabecera ya no es fija (§1.2), y `--chrome-alto` vale 0 (revisión de T-NUC-F5, 2026-12-11).
 
 ### 1.2 Debajo de 48rem
 
@@ -38,6 +39,7 @@ No hay textos nuevos.
   - cada enlace y botón de la barra mide al menos 44 px de alto.
 - **Con el desplegable de WhatsMKT abierto a 360:** ningún enlace de la barra queda tapado (sus cajas no se cruzan con las del panel); Escape lo cierra y el foco vuelve al botón.
 - **A 1280:** la barra queda igual que hoy, con divisores y puntos.
+- **Foco no tapado, a 768 y 1280, en es y en:** se tabula por una pantalla larga (Cartera) de abajo hacia arriba con Mayús+Tab, y para cada elemento enfocado su caja no se cruza con la de `.chrome`. También el título de un panel llevado a la vista con `scrollIntoView` queda bajo la cabecera, no tapado (`elementFromPoint` en su centro devuelve el título y no `.chrome`). A 360 se comprueba que `.chrome` no es fija: después de desplazar la página, su caja queda fuera de la pantalla.
 - **axe** en claro y oscuro, a 360 y a 1280, con el desplegable cerrado y abierto.
 - **Capturas para leader_designer:** la cabecera a 360, en claro y oscuro, en es y en, con el desplegable cerrado y con el de WhatsMKT abierto; y una a 1280, para comprobar que no cambió.
 
