@@ -168,7 +168,7 @@ El panel con las dos listas con datos (una captura por lista), claro × 1280 × 
 
 ### 3.2 Dónde se ve
 
-- **En el diálogo de la vigente (V-4), solo la comparación con la vigente del mismo día.** Es la que importa para decidir cuál se considera, y es la que ya avisa hoy. El detalle va dentro del `.notice--warning` que ya existe, bajo su texto, que no cambia. Si las cabeceras son iguales, no aparece nada, como hoy.
+- **En el diálogo de la vigente (V-4), solo la comparación con la vigente del mismo día.** Es la que importa para decidir cuál se considera, y es la que ya avisa hoy. El detalle va dentro del `.notice--warning` que ya existe, bajo su texto, que no cambia. Si las cabeceras son iguales, no aparece nada, como hoy. Si solo cambió su orden, el aviso sale, porque la huella cambia, y bajo su texto va `console.cabeceras.soloOrden` en vez de los grupos: un aviso sin nada debajo no dice qué cambió.
 - **En «Resumen de la versión», las dos comparaciones,** en un bloque propio al final del resumen, con el subtítulo `console.cabeceras.titulo` (`h3`). Hace falta aquí y no solo en el diálogo, porque la primera versión de una fecha queda vigente sola (V-3) y nunca pasa por el diálogo. Ahí es justo donde más importa saber si el formato cambió frente al día anterior.
   - **«Frente a la vigente de este día»** solo aparece si la versión elegida no es la vigente y la fecha tiene una.
   - **«Frente a la vigente del {fecha}»** aparece siempre que haya una fecha anterior con vigente; si no hay, va `console.cabeceras.sinAnterior`.
@@ -178,7 +178,9 @@ El panel con las dos listas con datos (una captura por lista), claro × 1280 × 
 
 Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.cabeceras.frenteAnterior`, en peso 600) y debajo:
 
-- **Si no cambió nada,** una sola línea `.muted`: `console.cabeceras.iguales`.
+- **Si no cambió nada,** ni nombres ni orden, una sola línea `.muted`: `console.cabeceras.iguales`.
+- **Si solo cambió el orden** (los mismos nombres, sin agregadas, quitadas ni renombradas), una sola línea `.muted`: `console.cabeceras.soloOrden`. No dice «Las mismas cabeceras.» a secas, porque el diálogo V-4 sí avisó un formato distinto, y las dos pantallas se contradirían. No se lista el orden viejo y el nuevo. Que el orden cambió lo dice el backend en la comparación; el frontend no lo deduce.
+- **Si cambiaron nombres y además el orden,** solo van los grupos: el orden no se menciona.
 - **Si cambió algo,** hasta tres grupos, en este orden y solo los que tienen algo: agregadas, quitadas y renombradas. Cada grupo es una etiqueta con su conteo (`console.cabeceras.agregadas`, `.quitadas`, `.renombradas`) y la lista de cabeceras:
   - las cabeceras van **tal como vienen en el archivo,** en mono, sin normalizar: es lo que el analista reconoce en su Excel;
   - agregadas y quitadas: los nombres separados por « · », que a 360 se parten sin dejar un « · » al inicio de renglón;
@@ -194,6 +196,7 @@ Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.
 | `console.cabeceras.frenteDia` | Frente a la vigente de este día (versión {version}) | Compared with this day's current version (version {version}) |
 | `console.cabeceras.frenteAnterior` | Frente a la vigente del {fecha} (versión {version}) | Compared with the current version of {fecha} (version {version}) |
 | `console.cabeceras.iguales` | Las mismas cabeceras. | Same headers. |
+| `console.cabeceras.soloOrden` | Las mismas cabeceras, en otro orden. | Same headers, in a different order. |
 | `console.cabeceras.agregadas` | Agregadas ({n}) | Added ({n}) |
 | `console.cabeceras.quitadas` | Quitadas ({n}) | Removed ({n}) |
 | `console.cabeceras.renombradas` | Renombradas ({n}) | Renamed ({n}) |
@@ -206,6 +209,7 @@ Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.
 
 - Una versión con una cabecera agregada, una quitada y una renombrada frente a la vigente del día: el diálogo V-4 muestra los tres grupos en orden, dentro del aviso.
 - Con las mismas cabeceras, el diálogo no muestra el aviso.
+- Con las mismas cabeceras en otro orden, el diálogo muestra el aviso con `soloOrden` debajo y sin grupos; el resumen muestra `soloOrden`, no `iguales`.
 - El resumen de la primera versión de una fecha (vigente sola) muestra la comparación con la fecha anterior, y no la del mismo día.
 - El resumen de una versión que no es la vigente muestra las dos.
 - Sin fecha anterior con vigente, el texto `sinAnterior`.

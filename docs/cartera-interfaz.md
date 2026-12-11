@@ -97,6 +97,7 @@ Decisión del dueño del 2026-12-11 (opción A): la columna por defecto de «Pro
 
 ### 2.2 En «Columnas»
 
+- **«Pagaré» va siempre primero,** fijo, fuera del orden alfabético: es la clave, no se puede desmarcar y encabeza también la tabla (revisión de T-NUC-F5 r1, 2026-12-11).
 - **El segmento calculado va primero entre las casillas, justo después de «Pagaré»,** con la etiqueta `cartera.segmentos.calculado`. Los campos siguen después, en su orden de siempre. Es el mismo lugar que en el selector de §1.2: primero lo calculado, después los campos.
 - **No lleva marca** de «Adicional» ni de «Archivado»: no es un campo del catálogo, y siempre está disponible.
 - **`segmento_financiero` sigue en la lista,** con su etiqueta de siempre y en su lugar alfabético, sin marcar por defecto. Se puede elegir como hoy.
