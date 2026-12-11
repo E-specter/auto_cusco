@@ -173,6 +173,7 @@ El panel con las dos listas con datos (una captura por lista), claro × 1280 × 
   - **«Frente a la vigente de este día»** solo aparece si la versión elegida no es la vigente y la fecha tiene una.
   - **«Frente a la vigente del {fecha}»** aparece siempre que haya una fecha anterior con vigente; si no hay, va `console.cabeceras.sinAnterior`.
   - Una versión fallida sin cabeceras leídas no muestra el bloque.
+- **Si no se pueden cargar las cabeceras:** en el diálogo V-4 se omite el detalle, porque el aviso de formato distinto sigue y la decisión no se traba. En el resumen, el bloque se muestra igual, con su subtítulo y una línea `.muted`, `console.cabeceras.error`, en lugar de las comparaciones. Sin él, nada dice si el formato cambió frente al día anterior, que es lo que el bloque responde (revisión de T-NUC-F4 r1, 2026-12-11).
 
 ### 3.3 Cómo se lee una comparación
 
@@ -201,6 +202,7 @@ Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.
 | `console.cabeceras.quitadas` | Quitadas ({n}) | Removed ({n}) |
 | `console.cabeceras.renombradas` | Renombradas ({n}) | Renamed ({n}) |
 | `console.cabeceras.renombrada` | {antes} pasó a {ahora} | {antes} became {ahora} |
+| `console.cabeceras.error` | No se pudieron cargar las cabeceras de esta versión. | The headers of this version could not be loaded. |
 | `console.cabeceras.sinAnterior` | No hay una fecha anterior con versión vigente para comparar. | There is no earlier date with a current version to compare with. |
 
 `console.vigente.formatChanged` no cambia.
@@ -213,6 +215,7 @@ Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.
 - El resumen de la primera versión de una fecha (vigente sola) muestra la comparación con la fecha anterior, y no la del mismo día.
 - El resumen de una versión que no es la vigente muestra las dos.
 - Sin fecha anterior con vigente, el texto `sinAnterior`.
+- Si falla la carga de las cabeceras, el diálogo V-4 sale sin detalle y el resumen muestra el bloque con `console.cabeceras.error`.
 - Las cabeceras se ven tal como vienen en el archivo, con tildes y mayúsculas.
 - es y en por clave; axe en claro, oscuro y 360, con el diálogo abierto y en el resumen.
 
