@@ -214,17 +214,47 @@
   white-space: nowrap;
 }
 
+/* Below 48rem the control goes under the title as a regular .field: label
+   above, select across the whole head. From 48rem it sits beside the title. */
 .segmentos__control {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-2);
+  flex-basis: 100%;
   min-inline-size: 0;
 }
 
 .segmentos__control .input {
-  inline-size: auto;
+  inline-size: 100%;
   min-inline-size: 0;
-  max-inline-size: 16rem;
+}
+
+@media (min-width: 48rem) {
+  .segmentos__control {
+    flex-direction: row;
+    align-items: center;
+    flex-basis: auto;
+  }
+
+  .segmentos__control .input {
+    inline-size: auto;
+    max-inline-size: 16rem;
+  }
+}
+
+/* The hint and the table's text start where the head's title starts. */
+.segmentos .field__hint {
+  padding: var(--space-2) var(--space-4);
+}
+
+.segmentos__tabla th:first-child,
+.segmentos__tabla td:first-child {
+  padding-inline-start: var(--space-4);
+}
+
+.segmentos__tabla th:last-child,
+.segmentos__tabla td:last-child {
+  padding-inline-end: var(--space-4);
 }
 
 /* ---- Products --------------------------------------------------------------- */

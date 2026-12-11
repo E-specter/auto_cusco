@@ -32,3 +32,5 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 ## Qué sigue
 
 Ver [tareas.md](tareas.md). Esperan una decisión del usuario la función Sí/No, el editor de párrafos real, los campos de la sábana que faltan y cuatro supuestos (T-HI-S2). Mientras no haya un coordinator del núcleo, este módulo lleva también sus cortes de código (T-NUC-B1 en el [tablero general](../../agents/tasks.md); su corte, [cortes/T-NUC-B1.md](cortes/T-NUC-B1.md), procesa al arrancar las versiones que quedaron en cola).
+
+- **T-NUC-F1** ([cortes/T-NUC-F1.md](cortes/T-NUC-F1.md), 2026-12-11): Cartera cuenta y agrupa por defecto por el segmento calculado de RF-50, sobre los días de atraso de la sábana. La clave reservada es `@segmento_calculado`, y cada grupo trae `desde` y `hasta`. El audit aprobó los criterios 1 a 20 y leader_designer aprobó las capturas de r1. Falta el OK del dueño.

@@ -19,7 +19,15 @@ from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.modelos import Carga, CargaAuditoria
 from app.adapters.persistence.repositorio_cargas_postgres import RepositorioCargasPostgres
 from app.adapters.persistence.repositorio_cartera_postgres import RepositorioCarteraPostgres
-from app.core.entities.cartera import Filtro, Funcion, Indicador, Operador, Orden, SinVersionVigente
+from app.core.entities.cartera import (
+    SEGMENTO_CALCULADO,
+    Filtro,
+    Funcion,
+    Indicador,
+    Operador,
+    Orden,
+    SinVersionVigente,
+)
 from app.core.services.ingesta_sabana.servicio import IngestaSabanaService
 from app.core.services.seleccion_cartera.servicio import ConsultaCarteraService
 from tests.test_sabana_cabeceras import CABECERAS_10_09
@@ -70,12 +78,12 @@ PRODUCTOS = [
 ]
 
 
-def _sabana() -> bytes:
+def _sabana(productos=PRODUCTOS) -> bytes:
     libro = openpyxl.Workbook()
     hoja = libro.active
     hoja.title = "VENCIDA"
     hoja.append(CABECERAS_10_09)
-    for cambios in PRODUCTOS:
+    for cambios in productos:
         hoja.append(_fila_sintetica(**cambios))
     buffer = io.BytesIO()
     libro.save(buffer)
@@ -100,6 +108,100 @@ def cartera():
         yield ConsultaCarteraService(RepositorioCarteraPostgres(engine)), engine
     finally:
         _limpiar(engine)
+
+
+# Dias de atraso de la sabana y el segmento calculado que les toca: cada limite de la tabla de RF-50
+# a ambos lados, un negativo y un vacio.
+DIAS_Y_SEGMENTO = [
+    (0, "preventiva"),
+    (-3, "preventiva"),
+    (1, "1_a_8"),
+    (8, "1_a_8"),
+    (9, "9_a_30"),
+    (30, "9_a_30"),
+    (31, "31_a_60"),
+    (120, "91_a_120"),
+    (121, "mas_de_120"),
+    (None, "sin_dato"),
+]
+
+
+@pytest.fixture
+def cartera_por_dias():
+    engine = get_engine()
+    _limpiar(engine)
+    productos = [
+        {
+            "Pagare": f"{i:018d}",
+            "PAGARE": f"{i:018d}",
+            "Dias Atraso Hoy": None if dias is None else float(dias),
+        }
+        for i, (dias, _) in enumerate(DIAS_Y_SEGMENTO, start=1)
+    ]
+    ingesta = IngestaSabanaService(RepositorioCargasPostgres(engine), LectorTabla())
+    carga = ingesta.registrar_carga(FECHA, "dias.xlsx", _sabana(productos)).carga
+    assert ingesta.procesar_carga(carga.id).vigente
+    try:
+        yield ConsultaCarteraService(RepositorioCarteraPostgres(engine))
+    finally:
+        _limpiar(engine)
+
+
+def test_el_segmento_calculado_cae_en_su_rango_en_cada_limite(cartera_por_dias) -> None:
+    for i, (dias, esperado) in enumerate(DIAS_Y_SEGMENTO, start=1):
+        filtro = Filtro("pagare", Operador.IGUAL, (f"{i:018d}",))
+
+        grupos = cartera_por_dias.segmentar(FECHA, SEGMENTO_CALCULADO, [filtro]).grupos
+
+        con_cuenta = [g.valor for g in grupos if g.cuentas]
+        assert con_cuenta == [esperado], f"{dias} dias"
+
+
+def test_el_segmento_calculado_completo_y_las_metricas_cuadran(cartera_por_dias) -> None:
+    segmentacion = cartera_por_dias.segmentar(FECHA, SEGMENTO_CALCULADO)
+    metricas = cartera_por_dias.metricas(FECHA)
+
+    cuentas = {g.valor: g.cuentas for g in segmentacion.grupos}
+    assert list(cuentas) == [
+        "preventiva", "1_a_8", "9_a_30", "31_a_60", "61_a_90", "91_a_120",
+        "mas_de_120", "sin_dato",
+    ]  # fmt: skip
+    assert list(cuentas.values()) == [2, 2, 2, 1, 0, 1, 1, 1]
+    assert metricas.cuentas_por_segmento == cuentas
+    assert sum(metricas.cuentas_por_segmento.values()) == metricas.cuentas == 10
+    # El capital de cada grupo sale de la misma agrupacion: el vacio es 0.
+    assert [g.capital for g in segmentacion.grupos if g.valor == "61_a_90"] == [Decimal(0)]
+
+
+def test_segmento_financiero_sigue_agrupando_como_un_campo_mas(cartera) -> None:
+    servicio, _ = cartera
+
+    segmentacion = servicio.segmentar(FECHA, "segmento_financiero")
+
+    assert [(g.valor, g.cuentas, g.desde, g.hasta) for g in segmentacion.grupos] == [
+        ("1. Preventiva", 2, None, None),
+        ("2. 1 a 8", 1, None, None),
+    ]
+
+
+def test_el_segmento_calculado_respeta_filtros_y_recorte(cartera) -> None:
+    servicio, _ = cartera
+    filtro = Filtro("region", Operador.IGUAL, ("CUSCO SUR",))
+
+    resumen = servicio.resumen(
+        FECHA,
+        [filtro],
+        Orden("saldo_capital_pendiente", descendente=True),
+        cantidad=1,
+        segmento=SEGMENTO_CALCULADO,
+    )
+
+    universo = {g.valor: g.cuentas for g in resumen.universo.segmentacion.grupos}
+    seleccion = {g.valor: g.cuentas for g in resumen.seleccion.segmentacion.grupos}
+    assert (universo["preventiva"], universo["1_a_8"], sum(universo.values())) == (1, 1, 2)
+    # El de mayor saldo de CUSCO SUR es el de -5 dias.
+    assert (seleccion["preventiva"], sum(seleccion.values())) == (1, 1)
+    assert resumen.seleccion.metricas.cuentas_por_segmento == seleccion
 
 
 def test_consultar_la_cartera_del_dia_con_filtro_y_orden(cartera) -> None:
@@ -147,7 +249,15 @@ def test_metricas_de_la_seleccion(cartera) -> None:
     assert metricas.cuentas == 3
     assert metricas.capital_total == Decimal("3500.75")
     assert (metricas.cuota_minima, metricas.cuota_maxima) == (Decimal("50.00"), Decimal("250.25"))
-    assert metricas.cuentas_por_segmento == {"1. Preventiva": 2, "2. 1 a 8": 1}
+    # Por los dias de la sabana (-5, 10 y 3), no por segmento_financiero: los seis rangos con 0.
+    assert metricas.cuentas_por_segmento == {
+        "preventiva": 1,
+        "1_a_8": 1,
+        "9_a_30": 1,
+        "31_a_60": 0,
+        "61_a_90": 0,
+        "91_a_120": 0,
+    }
     assert round(Decimal(metricas.adicionales["atraso promedio"]), 2) == Decimal("2.67")
 
 
@@ -228,7 +338,15 @@ def test_resumen_de_los_primeros_n_segun_el_orden(cartera) -> None:
         Decimal("100.00"),
         Decimal("250.25"),
     )
-    assert seleccion.metricas.cuentas_por_segmento == {"1. Preventiva": 1, "2. 1 a 8": 1}
+    # Los dos de mayor saldo: -5 dias (preventiva) y 10 dias (9 a 30).
+    assert seleccion.metricas.cuentas_por_segmento == {
+        "preventiva": 1,
+        "1_a_8": 0,
+        "9_a_30": 1,
+        "31_a_60": 0,
+        "61_a_90": 0,
+        "91_a_120": 0,
+    }
     assert seleccion.metricas.adicionales["cuota mayor"] == Decimal("250.25")
     assert sorted((g.valor, g.cuentas) for g in seleccion.segmentacion.grupos) == [
         ("CUSCO SUR", 1),
