@@ -208,12 +208,12 @@ uv run python scripts/respaldar.py
   Cada respaldo pesa unos 110 MB, y los viejos se borran a mano.
 - **Nunca** se copia a otra carpeta del repo, a un chat ni a un servicio externo.
 
-**Restaurar** se hace siempre en una base nueva, nunca encima de `auto_cusco`. Como superusuario `postgres`:
+**Restaurar** se hace siempre en una base nueva, nunca encima de `auto_cusco`. Crear la base vacía necesita al superusuario `postgres`. La restauración la hace `auto_cusco_app`, que es su dueño. Cada comando pide su contraseña:
 
 ```powershell
 $pg = "C:\Program Files\PostgreSQL\18\bin"
 & "$pg\createdb.exe" -U postgres -h localhost -O auto_cusco_app auto_cusco_restaurada
-& "$pg\pg_restore.exe" -U postgres -h localhost -d auto_cusco_restaurada --no-owner --role=auto_cusco_app <archivo>.dump
+& "$pg\pg_restore.exe" -U auto_cusco_app -h localhost -d auto_cusco_restaurada --no-owner --exit-on-error <archivo>.dump
 ```
 
 Para revisarla, apunta `DB_NAME` a `auto_cusco_restaurada`. Para que reemplace a la de trabajo:

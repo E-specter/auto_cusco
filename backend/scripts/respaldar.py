@@ -73,6 +73,7 @@ def revision_actual(url: str) -> str:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     argumentos = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     argumentos.add_argument("--destino", type=Path, default=DESTINO)
     argumentos.add_argument("--pg-bin", help="carpeta bin de PostgreSQL, si no está en el PATH")
@@ -102,7 +103,7 @@ def main() -> int:
         sys.exit(f"{archivo} no se puede leer con pg_restore: revísalo antes de confiar en él.")
     megas = archivo.stat().st_size / 1_000_000
     print(f"Respaldo de {settings.db_name} en la revisión {revision}: {archivo}")
-    print(f"{megas:.1f} MB, {tablas} tablas con datos; pg_restore lo lee completo.")
+    print(f"{megas:.1f} MB y {tablas} tablas; pg_restore lo lee completo.")
     return 0
 
 
