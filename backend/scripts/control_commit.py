@@ -147,7 +147,7 @@ def main(argv):
         base, tope = argv[1], argv[2]
         if not base.strip("0"):  # primer push de una rama: solo el último commit
             base = f"{tope}~1"
-        problemas, _ = _revisar_diff(base, tope)
+        problemas, _ = _revisar_diff(f"{base}...{tope}")  # desde donde nació la rama
         _, hashes = _git("rev-list", "--no-merges", f"{base}..{tope}")
         for h in hashes.split():
             _, texto = _git("log", "-1", "--format=%B", h)
