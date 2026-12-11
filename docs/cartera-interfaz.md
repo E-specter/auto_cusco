@@ -54,7 +54,9 @@ Responsable: leader_designer.
 
 ### 1.6 Accesibilidad y 360 px
 
-- La tabla es la misma de hoy, con su `table-scroll`; no cambia a 360.
+- **A menos de 48rem,** el control de «Segmentar por» va bajo el título del panel, a todo el ancho, con el label arriba, como cualquier `.field`. Al lado del título recorta la opción y parte el label en dos renglones. A 48rem o más queda a la derecha del título, como hoy (revisión de T-NUC-F1, 2026-12-11).
+- **El hint va dentro del margen del cuerpo del panel,** alineado con el título y la tabla, no pegado al borde.
+- La tabla es la misma de hoy, con su `table-scroll`; no cambia a 360. Un encabezado de fila largo, como «Sin dato de días de atraso», puede ocupar dos renglones.
 - El hint queda en `aria-describedby` del `select` solo mientras se ve.
 - Las filas «fuera de rango» son filas normales de la tabla, con su `th scope="row"`: no van en otro color ni con icono. El texto basta.
 

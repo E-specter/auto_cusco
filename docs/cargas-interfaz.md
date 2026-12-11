@@ -21,12 +21,12 @@ Reemplaza al diálogo `duplicate` de hoy, en el mismo lugar del marcado. Es un `
 - **Título** (`console.duplicate.title`): «Este archivo ya está registrado».
 - **Cuerpo**, un `.notice--warning` con `triangle-alert`, como hoy, con:
   1. una línea: `console.duplicate.una` o `console.duplicate.varias`, según sea una versión o más, con la fecha de corte una sola vez (`{fecha}`, con `formatDate`). V-6 compara dentro de la misma fecha, así que la fecha no se repite por versión;
-  2. la lista de las versiones idénticas, un `<ul>` sin viñetas, una por línea, en orden de número:
-     - «Versión {version}» (`console.day.version`, la clave de la lista de versiones);
-     - el nombre del archivo, en mono, con `overflow-wrap: anywhere`;
-     - «subida el {fecha}» (`console.duplicate.subida`, con `formatDateTime`);
-     - si es la vigente, la etiqueta «Vigente» de la lista de versiones (`console.day.isVigente`), con el mismo estilo; si falló, «Fallida» (`estado.fallida`). Las demás no llevan etiqueta.
-     - las partes van separadas por « · », y a 360 la línea se parte donde haga falta, sin dejar un « · » al inicio de un renglón;
+  2. la lista de las versiones idénticas, un `<ul>` sin viñetas, en orden de número, con `var(--space-2)` entre versiones. Cada versión ocupa tres líneas, sin separador entre sus partes:
+     - primera: «Versión {version}» (`console.day.version`, la clave de la lista de versiones), en peso 600, y a su lado la etiqueta «Vigente» de la lista de versiones (`console.day.isVigente`), con el mismo estilo, si es la vigente, o «Fallida» (`estado.fallida`), si falló. Las demás no llevan etiqueta;
+     - segunda: el nombre del archivo, en mono, con `overflow-wrap: anywhere`;
+     - tercera: «subida el {fecha}» (`console.duplicate.subida`, con `formatDateTime` tal cual).
+
+     No van en una sola línea con « · »: `formatDateTime` ya escribe su propio punto medio («10.09 · 08:00»), y la fecha se confundiría con las otras partes (revisión de r1, 2026-12-11);
   3. una línea con la consecuencia: `console.duplicate.consecuencia`. Dice qué pasa si continúa y que la vigente no cambia sola (V-4), que es lo que más preocupa al ver un duplicado.
 - **Pie**, en este orden:
   - «No registrar» (`console.duplicate.cancelar`), `.btn`. Cierra el diálogo y no registra nada;
