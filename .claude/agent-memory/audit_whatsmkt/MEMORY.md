@@ -1,0 +1,3 @@
+- [Probar la base con worktree en curso](feedback_probar_base_con_worktree_en_curso.md) — copia git archive de main para correr mis pruebas antes del arreglo
+- [Hook de patrones en specs](feedback_specs_hook_patrones.md) — números mágicos en constantes, sin for crudos, regex con comentario y enlace
+- [Cruce presencia, no formato](feedback_cruce_presencia_no_formato.md) — un cruce de parámetros no prueba el formato; añadir aserción de formato o confiar en el e2e
