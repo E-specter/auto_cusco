@@ -613,7 +613,7 @@ test.describe('los problemas y «Crear»', () => {
     await expect(page.locator('[data-crear-motivo]')).toHaveClass(/field__hint/);
     await expect(page.locator('[data-crear-motivo]')).not.toHaveClass(/mono/);
     await expect(page.getByRole('link', { name: 'Configurar supervisores' })).toHaveAttribute('href', /^\/supervisores\?volver=%2Fwhatsmkt%2Fcampana%3Fseleccion%3D\d+$/);
-    await expect(page.getByRole('link', { name: 'Configurar el WhatsApp de contacto' })).toHaveAttribute('href', '/whatsmkt/configuracion#wm-whatsapp');
+    await expect(page.getByRole('link', { name: 'Configurar el WhatsApp de contacto' })).toHaveAttribute('href', /^\/whatsmkt\/configuracion\?volver=%2Fwhatsmkt%2Fcampana%3Fseleccion%3D\d+&ir=whatsapp$/);
     expect(api.pedidos.filter((p) => p.metodo === 'POST' && p.ruta === '/whatsmkt/campanas')).toHaveLength(0);
   });
 

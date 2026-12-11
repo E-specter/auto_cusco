@@ -119,20 +119,16 @@ import '../../styles/whatsmkt.css';
               <select class="input" id="wm-mensaje-global" aria-describedby="wm-mensaje-global-error"></select>
               <div class="wm-problemas" id="wm-mensaje-global-error" data-problemas-mensaje="global" role="alert"></div>
               <div class="wm-mensaje-texto" data-texto-mensaje="global" hidden></div>
+              <a class="btn btn--sm btn--quiet" data-editar-config="global" href="/whatsmkt/configuracion">
+                <Icon name="square-pen" size={16} />
+                <span data-i18n="whatsmkt.mensaje.editarEnConfiguracion">Editar en la configuración</span>
+              </a>
             </div>
 
             <p class="field__error" data-mensajes-error role="alert"></p>
             <p class="field__hint" data-sin-mensajes hidden data-i18n="whatsmkt.mensaje.sinMensajes">
               No hay mensajes guardados. Se escriben en la configuración.
             </p>
-
-            <!-- shortcut: a plain link until the settings can send the analyst back. -->
-            <div class="wm-form__foot">
-              <a class="btn btn--sm btn--quiet" href="/whatsmkt/configuracion">
-                <Icon name="square-pen" size={16} />
-                <span data-i18n="whatsmkt.mensaje.editarEnConfiguracion">Editar en la configuración</span>
-              </a>
-            </div>
           </div>
         </section>
 
@@ -398,6 +394,7 @@ import '../../styles/whatsmkt.css';
   <template data-icono-filas><Icon name="file-up" size={16} /></template>
   <template data-icono-supervision><Icon name="user-check" size={16} /></template>
   <template data-icono-excluidos><Icon name="ban" size={16} /></template>
+  <template data-icono-editar-config><Icon name="square-pen" size={16} /></template>
   <template data-icono-editar-cartera><Icon name="square-pen" size={16} /></template>
   <template data-icono-copiar><Icon name="copy" size={16} /></template>
   <template data-icono-descargar><Icon name="download" size={16} /></template>

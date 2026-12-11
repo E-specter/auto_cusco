@@ -1696,6 +1696,8 @@
   "whatsmkt.configuracion.mensajeDelSegmento": "Mensaje de {segmento}: {nombreCitado}",
   "whatsmkt.configuracion.sinMensajeDelSegmento": "{segmento} no tiene un mensaje elegido.",
   "whatsmkt.configuracion.usarComoMensaje": "Usar como mensaje de {segmento}",
+  "whatsmkt.configuracion.volver.aviso": "Llegaste desde la campaña. Guarda cada bloque que cambies antes de volver: lo que no guardes se pierde.",
+  "whatsmkt.configuracion.volver.enlace": "Volver a la campaña",
   "whatsmkt.configuracion.mensajeVinculado": "{nombreCitado} es ahora el mensaje de {segmento}.",
   "whatsmkt.configuracion.guardado": "Guardado.",
   "whatsmkt.configuracion.actualizado": "Actualizado {fecha}",

@@ -694,3 +694,10 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
+
+/* «Editar en la configuración»: it looks like the other buttons of the screen. `.btn` sets no font, so inside a table cell it took the mono one, and `.btn--quiet` thins it. Inside a `.field` it starts at the edge instead of stretching. */
+a[data-editar-config] {
+  align-self: start;
+  font-family: var(--font-primary);
+  font-weight: 600;
+}

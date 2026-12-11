@@ -37,7 +37,7 @@ import { FILAS_POR_PAGINA, paginar, pintarPaginador } from '../lib/paginacion';
 import { celda, celdaDeFila, cifra, tabla, vacio } from '../lib/tabla-dom';
 import { destinoConSeleccion, enlaceEditarEnCartera, seleccionDeLaUrl } from '../lib/volver';
 import { MARCADOR_WHATSAPP, largoDelMensaje } from '../lib/whatsmkt-mensaje';
-import { destinoDeColumnas, enlaceConVolver, vueltaDeDefinicion } from '../lib/whatsmkt-vuelta';
+import { destinoDeColumnas, enlaceAConfiguracion, enlaceConVolver, vueltaDeDefinicion } from '../lib/whatsmkt-vuelta';
 import { tablaDeExclusiones } from './whatsmkt-exclusiones';
 import { montarFicha } from './whatsmkt-ficha';
 import { montarSubida } from './whatsmkt-subida';
@@ -357,6 +357,30 @@ async function pintarTextoDeMensaje(destino: HTMLElement, id: number | null): Pr
   destino.hidden = false;
 }
 
+/** «Editar en la configuración»: the settings at `clave` (a segment's key or `global`), coming back to this screen. */
+function enlaceEditarConfig(clave: string): HTMLAnchorElement {
+  const enlace = document.createElement('a');
+  enlace.className = 'btn btn--sm btn--quiet';
+  enlace.dataset.editarConfig = clave;
+  const etiqueta = document.createElement('span');
+  etiqueta.dataset.i18n = 'whatsmkt.mensaje.editarEnConfiguracion';
+  etiqueta.textContent = t('whatsmkt.mensaje.editarEnConfiguracion');
+  enlace.append(icono('editar-config'), etiqueta);
+  return enlace;
+}
+
+/** Their `href` carries the way back of the moment: the selection may be saved after they are drawn. */
+function pintarEnlacesDeConfiguracion(): void {
+  document.querySelectorAll<HTMLAnchorElement>('a[data-editar-config]').forEach((enlace) => {
+    const clave = enlace.dataset.editarConfig!;
+    enlace.href = enlaceAConfiguracion(volverActual(), clave === 'global' ? { tipo: 'globales' } : { tipo: 'segmento', clave });
+  });
+  // The links of the problems are drawn with the list, which waits for the preview: they must not point at the old selection.
+  document.querySelectorAll<HTMLAnchorElement>('a[data-enlace-problema]').forEach((enlace) => {
+    enlace.href = enlace.dataset.enlaceProblema === 'supervisores' ? enlaceConVolver('/supervisores', volverActual()) : enlaceAConfiguracion(volverActual(), { tipo: 'whatsapp' });
+  });
+}
+
 /** One row per segment of the platform: its days, and the select of its message with its problems under it. */
 function pintarMensajesPorSegmento(): void {
   const { envoltorio, cuerpo } = tabla(
@@ -407,12 +431,13 @@ function pintarMensajesPorSegmento(): void {
     sinProductos.hidden = true;
     sinProductos.textContent = t('whatsmkt.mensaje.sinProductos');
     select.setAttribute('aria-describedby', `${identificador}-problemas ${identificador}-sin-productos`);
-    celdaMensaje.append(select, problemas, sinProductos, textoElegido);
+    celdaMensaje.append(select, problemas, sinProductos, textoElegido, enlaceEditarConfig(segmento.clave));
 
     fila.append(celdaDeFila(segmento.etiqueta, '', t('whatsmkt.configuracion.col.segmento')), celda('td', diasDeSegmento(segmento), 'mono', t('whatsmkt.campana.col.dias')), celdaMensaje);
     cuerpo.append(fila);
   });
   contenedorSegmentos.replaceChildren(envoltorio);
+  pintarEnlacesDeConfiguracion();
 }
 
 function pintarMensajes(): void {
@@ -756,10 +781,10 @@ function itemDeProblema(texto: string, seccion: SeccionDeProblema | null, codigo
   if (seccion === null) return item;
   item.append(' ');
   if (seccion === 'supervisores' || seccion === 'whatsapp') {
-    // They are fixed in another screen. Supervisores brings the analyst back here; the WhatsApp is set in the settings, which has no way back to the
-    // campaign yet (shortcut: a plain link, until the settings carry a `volver` of their own).
+    // They are fixed in another screen, which brings the analyst back here.
     const enlace = document.createElement('a');
-    enlace.href = seccion === 'supervisores' ? enlaceConVolver('/supervisores', volverActual()) : '/whatsmkt/configuracion#wm-whatsapp';
+    enlace.dataset.enlaceProblema = seccion;
+    enlace.href = seccion === 'supervisores' ? enlaceConVolver('/supervisores', volverActual()) : enlaceAConfiguracion(volverActual(), { tipo: 'whatsapp' });
     enlace.textContent = t(seccion === 'supervisores' ? 'whatsmkt.previa.irSupervisores' : 'whatsmkt.previa.irWhatsapp');
     item.append(enlace);
     return item;
@@ -1122,6 +1147,7 @@ raiz.addEventListener(EVENTO_SELECCION, (evento) => {
   pintarEditarEnCartera();
   // The way back of the other tools carries the selection saved.
   if (estado.borrador) pintarEnlaceColumnas();
+  pintarEnlacesDeConfiguracion();
   estado.campanaElegida = 0;
   programarPrevia(0);
 });
