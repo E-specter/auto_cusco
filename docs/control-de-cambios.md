@@ -15,6 +15,7 @@ Los hooks de `.githooks/` corren `backend/scripts/control_commit.py` en cada com
   - el asunto empieza con `tipo(módulo): `. Los tipos son `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `ci`, `build`, `style` y `revert`;
   - el asunto nombra su tarea, por ejemplo `(T-WM-F7)`. Un cambio sin tarea primero se anota en su tablero;
   - lleva al menos un trailer `Agente:` con un nombre de rol (`docs/agents/README.md`). Para lo que commitea el usuario, `dueño`;
+  - no lleva `Co-Authored-By` de Claude ni `Claude-Session`: los commits van solo en nombre del dueño;
   - no se revisan los merges ni los commits de versión (`chore(version): vX.Y.Z`).
 - **Lo que entra** (`pre-commit`):
   - espacios sobrantes y marcas de conflicto, también en los archivos nuevos;
@@ -58,7 +59,7 @@ Cada `docs/modulos/<m>/cortes/<ID>.md` cierra con esta sección:
 
 1. **El corte va en su worktree y su rama,** por ejemplo `fix-wm-f7` (`operacion-multiagente`, sección 3).
 2. **leader_architec commitea en la rama, nunca en `main`,** y lo informa.
-3. **El dueño sube la rama:** `git push -u origin <rama>`.
+3. **leader_architec sube la rama:** `git push -u origin <rama>`. Desde el 2026-12-11 los push los hace él, en nombre del dueño.
 4. **leader_architec abre el PR:** `gh pr create --base main --head <rama>`. En la descripción va el acta.
 5. **El CI corre** los workflows backend, frontend y control.
 6. **Con todo en verde, el dueño fusiona el PR con «Create a merge commit».** Así se conservan los hashes ya informados y las firmas de cada commit. No se usa squash ni rebase.
@@ -85,5 +86,5 @@ Un arreglo urgente sigue el mismo camino.
   2. se revisa la entrada y se commitea `chore(version): vX.Y.Z`;
   3. va por PR como cualquier cambio;
   4. ya en `main`, leader_architec etiqueta el merge: `git tag -a vX.Y.Z -m "auto_cusco vX.Y.Z"`;
-  5. el dueño sube la etiqueta: `git push origin vX.Y.Z`.
+  5. leader_architec sube la etiqueta: `git push origin vX.Y.Z`.
 - **Base:** la `v0.1.0` es el estado del 2026-12-10, el commit que trae este procedimiento.

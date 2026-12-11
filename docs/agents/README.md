@@ -33,7 +33,7 @@ Este proyecto está pensado para que trabajen en él varios agentes de código e
 
 Varios agentes trabajan sobre el mismo repositorio, así que cada commit dice **qué sesión lo desarrolló**. No basta con el autor de git: todas las sesiones commitean con la misma identidad configurada en la máquina.
 
-La marca es un trailer al final del mensaje, después del cuerpo y junto a los que ya se usan:
+La marca es un trailer al final del mensaje, después del cuerpo:
 
 ```
 feat(frontend): pruebas automaticas con Vitest y Playwright
@@ -41,8 +41,6 @@ feat(frontend): pruebas automaticas con Vitest y Playwright
 Cuerpo del mensaje.
 
 Agente: leader_designer
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_...
 ```
 
 - **El valor es el nombre del agente que escribió el trabajo:** `leader_architec`, `leader_designer`, `coordinator_<módulo>`, `dev_backend_<módulo>`, `dev_frontend_<módulo>` o `audit_<módulo>`.
@@ -54,6 +52,10 @@ Claude-Session: https://claude.ai/code/session_...
   ```
 
 - **El candado lo revisa** (`docs/control-de-cambios.md`): rechaza un commit sin firma o con un nombre que no sea de rol. Para lo que commitea el usuario, `Agente: dueño`.
+- **Sin firma de Claude.** Decisión del usuario del 2026-12-11: los commits y los PR van solo en nombre del dueño, que responde por todo el proyecto.
+  - Los commits no llevan `Co-Authored-By` de Claude ni `Claude-Session`, y el candado los rechaza si los traen.
+  - Los PR no llevan el pie «Generated with Claude Code».
+  - `Agente:` sí se mantiene: es la trazabilidad interna de qué rol hizo el trabajo.
 - **Se firma el trabajo propio.** Si una sesión commitea trabajo de otra —pasa, y es legítimo— el mensaje lo dice en el cuerpo y el trailer nombra a quien lo escribió, no a quien ejecutó el commit.
 
 ## Rol de dev: `ponytail` en modo full

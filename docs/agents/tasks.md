@@ -23,6 +23,7 @@ El núcleo (ingesta y versionado, cartera, selección y generación) no tiene co
 | T-NUC-R1 | Respaldo de la base de trabajo: `backend/scripts/respaldar.py` (pg_dump fuera del repo, nombre con fecha y revisión de Alembic, comprobado con `pg_restore --list`) y su procedimiento de respaldo y restauración en `docs/setup.md` §6.2 | leader_architec | — | hecho | Pedido del usuario del 2026-12-11. El último respaldo era del 2026-11-05 |
 | T-ORG-3 | Control de cambios y versiones: candado de commits, acta por corte, ramas y PR con `main` protegido, versiones y `CHANGELOG.md` (`docs/control-de-cambios.md`) | leader_architec | — | hecho | Decisión del usuario del 2026-12-10. `main` protegido en GitHub el 2026-12-11, con OK del dueño: PR con los cinco checks, sin push directo ni force-push, también para administradores; solo merge commit |
 | T-ORG-2 | Hook que impida a cada rol escribir fuera de su alcance (`.claude/hooks/alcance.py`) | leader_architec | — | hecho | Aprobado por el usuario el 2026-12-10. Cubre Edit, Write y NotebookEdit; lo escrito por Bash lo revisa el leader antes del commit |
+| T-ORG-4 | Push por leader_architec y commits y PR solo en nombre del dueño: sin `Co-Authored-By` de Claude, sin `Claude-Session` ni el pie «Generated with Claude Code». El candado rechaza esas líneas | leader_architec | — | hecho | Decisión del usuario del 2026-12-11. `Agente:` se mantiene |
 
 ## Historial
 

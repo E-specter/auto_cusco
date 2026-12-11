@@ -45,6 +45,16 @@ def revisar_mensaje(texto):
     if not agentes:
         problemas.append("falta el trailer «Agente: <quien escribió el trabajo>»")
     problemas += [f"«Agente: {a}» no es un agente conocido" for a in agentes if not AGENTE.match(a)]
+    # Decisión del usuario (2026-12-11): commits solo en su nombre, sin firma de Claude.
+    problemas += [
+        f"sin líneas de Claude en el mensaje: «{x}»"
+        for x in lineas[1:]
+        if x.startswith("Claude-Session:")
+        or (
+            x.lower().startswith("co-authored-by:")
+            and ("claude" in x.lower() or "anthropic" in x.lower())
+        )
+    ]
     return problemas
 
 

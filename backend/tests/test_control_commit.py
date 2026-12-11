@@ -19,6 +19,23 @@ def test_un_mensaje_completo_pasa():
 
 
 @pytest.mark.parametrize(
+    "linea",
+    [
+        "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+        "co-authored-by: Alguien <noreply@anthropic.com>",
+        "Claude-Session: https://claude.ai/code/session_x",
+    ],
+)
+def test_las_lineas_de_claude_no_entran(linea):
+    problemas = control_commit.revisar_mensaje(_BIEN + linea + "\n")
+    assert problemas == [f"sin líneas de Claude en el mensaje: «{linea}»"]
+
+
+def test_un_coautor_humano_si_entra():
+    assert control_commit.revisar_mensaje(_BIEN + "Co-Authored-By: Ana <ana@example.com>\n") == []
+
+
+@pytest.mark.parametrize(
     "texto",
     [
         "Merge pull request #12 from E-specter/fix-wm-f7\n",

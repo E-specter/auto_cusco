@@ -9,7 +9,7 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 
 ## 1. Alcance
 
-- **El dueño (el usuario)** decide las reglas de negocio y de plataforma, aprueba las capturas y las migraciones sobre `auto_cusco`, y hace el `git push`.
+- **El dueño (el usuario)** decide las reglas de negocio y de plataforma, aprueba las capturas y las migraciones sobre `auto_cusco`, y fusiona los PR. El `git push` lo hace leader_architec, en su nombre: ni los commits ni los PR llevan líneas de Claude (`docs/agents/README.md`).
 - **leader_architec y leader_designer** abarcan todo el repositorio. leader_designer es transversal a los módulos.
 - **Un coordinator, sus dev y su audit** solo tocan su módulo: el código y los documentos de `docs/modulos/<m>/`.
   - Si el corte necesita algo de herramientas o de otro módulo, el coordinator lo pide en su informe, no lo toca.
