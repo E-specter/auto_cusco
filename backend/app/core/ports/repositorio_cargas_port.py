@@ -14,6 +14,7 @@ from app.core.entities.carga import (
     FormatoCarga,
     NuevaCarga,
     ResumenProcesamiento,
+    VersionIdentica,
 )
 from app.core.entities.sabana import Incidencia, Severidad
 from app.core.ports.repositorio_mapeador_port import SesionMapeadorPort
@@ -34,7 +35,9 @@ class SesionCargasPort(SesionMapeadorPort, Protocol):
 
     def siguiente_version(self, fecha_corte: date) -> int: ...
 
-    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[int]: ...
+    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[VersionIdentica]:
+        """V-6: todas las versiones de la fecha con esa huella, de cualquier estado, por version."""
+        ...
 
     def crear_carga(self, nueva: NuevaCarga) -> DatosCarga: ...
 

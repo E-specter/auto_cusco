@@ -5,6 +5,7 @@ los archivos; se sustituyen las dependencias de FastAPI. Cada codigo de estado t
 Archivos y valores sinteticos.
 """
 
+import copy
 import re
 
 import pytest
@@ -66,10 +67,15 @@ class Entorno:
             for c in analisis["columnas"]
         ]
 
-    def confirmar(self, borrador_id: int, asignaciones: list[dict], *, fecha: str = FECHA):
+    def confirmar(self, borrador_id: int, asignaciones: list[dict], *, fecha: str = FECHA, **extra):
         return self.cliente.post(
             "/cargas/desde-borrador",
-            json={"borrador_id": borrador_id, "fecha_corte": fecha, "asignaciones": asignaciones},
+            json={
+                "borrador_id": borrador_id,
+                "fecha_corte": fecha,
+                "asignaciones": asignaciones,
+                **extra,
+            },
         )
 
 
@@ -706,16 +712,58 @@ def test_confirmar_con_una_fecha_que_no_es_fecha_es_422_de_validacion(api) -> No
     assert list(api.repo.borradores) == [creado["borrador_id"]]
 
 
-def test_el_mismo_archivo_confirmado_dos_veces_avisa_que_es_identico(api) -> None:
+def _con_una_version_y_otro_borrador(api) -> dict:
     primero = api.subir().json()
     api.confirmar(primero["borrador_id"], api.asignaciones(primero))
-    segundo = api.subir().json()
+    return api.subir().json()
+
+
+def test_el_mismo_archivo_sin_confirmar_es_409_y_no_toca_nada(api) -> None:
+    segundo = _con_una_version_y_otro_borrador(api)
+    recordados = copy.deepcopy(api.repo.mapeos_recordados)
 
     respuesta = api.confirmar(segundo["borrador_id"], api.asignaciones(segundo))
 
-    assert (
-        respuesta.json()["versiones_identicas"] == [1] and "identico" in respuesta.json()["aviso"]
+    cuerpo = respuesta.json()
+    assert respuesta.status_code == 409
+    assert set(cuerpo) == {"detail", "codigo", "fecha_corte", "versiones_identicas"}
+    assert (cuerpo["codigo"], cuerpo["fecha_corte"]) == ("archivo_identico", FECHA)
+    assert [
+        (v["id"], v["version"], v["nombre_archivo"], v["vigente"], v["estado"])
+        for v in cuerpo["versiones_identicas"]
+    ] == [(1, 1, "datos.csv", True, "terminada")]
+    assert len(api.repo.cargas) == 1 and api.repo.mapeos_recordados == recordados
+    assert list(api.repo.borradores) == [segundo["borrador_id"]]
+
+
+def test_reintentar_el_identico_confirmado_es_202_una_vez_y_luego_404(api) -> None:
+    segundo = _con_una_version_y_otro_borrador(api)
+    asignaciones = api.asignaciones(segundo)
+    sin_confirmar = api.confirmar(segundo["borrador_id"], asignaciones)
+
+    confirmada = api.confirmar(segundo["borrador_id"], asignaciones, confirmar_identico=True)
+    de_nuevo = api.confirmar(segundo["borrador_id"], asignaciones, confirmar_identico=True)
+
+    assert (sin_confirmar.status_code, confirmada.status_code, de_nuevo.status_code) == (
+        409,
+        202,
+        404,
     )
+    assert (
+        confirmada.json()["versiones_identicas"] == [1] and "identico" in confirmada.json()["aviso"]
+    )
+    assert confirmada.json()["version"] == 2 and len(api.repo.cargas) == 2
+
+
+def test_con_problemas_es_422_aunque_el_archivo_sea_identico(api) -> None:
+    segundo = _con_una_version_y_otro_borrador(api)
+    asignaciones = api.asignaciones(segundo)
+    asignaciones[0]["campo"] = None
+
+    respuesta = api.confirmar(segundo["borrador_id"], asignaciones)
+
+    assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "mapeo_con_problemas"
+    assert len(api.repo.cargas) == 1
 
 
 # --- El ciclo completo por HTTP -----------------------------------------------------------------

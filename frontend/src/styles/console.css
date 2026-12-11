@@ -478,6 +478,42 @@
   gap: var(--space-4);
 }
 
+/* The warning of an identical file (V-6): a sentence, the versions it matches and what registering does. */
+.duplicate {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.duplicate__lista {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duplicate__lista li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.duplicate__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.duplicate__version {
+  font-weight: 600;
+}
+
+.duplicate__lista .mono {
+  overflow-wrap: anywhere;
+}
+
 .upload__opciones {
   display: flex;
   flex-wrap: wrap;

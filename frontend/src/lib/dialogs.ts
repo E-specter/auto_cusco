@@ -1,11 +1,11 @@
 /**
  * Modal sequencing.
  *
- * Two of this product's dialogs are raised by different clocks: the
- * identical-file warning (V-6) answers the upload, while the current-version
- * question (V-4) answers background processing that finishes on its own
- * schedule. Left alone they stack, and the one decision that changes what the
- * portfolio reads ends up buried under a notice.
+ * Some of this product's dialogs are raised by different clocks: the
+ * current-version question (V-4) answers background processing that finishes
+ * on its own schedule, so it can arrive while another dialog is open. Left
+ * alone they stack, and the one decision that changes what the portfolio
+ * reads ends up buried under a notice.
  */
 
 /** The dialog currently on top, if any other than `except`. */

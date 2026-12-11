@@ -4,13 +4,14 @@ No tocan base de datos ni archivos reales: sustituyen la dependencia del
 servicio, igual que tests/test_health_api.py.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api.cargas import obtener_servicio
 from app.core.entities.carga import (
+    ArchivoIdentico,
     CargaDetalle,
     CargaNoEncontrada,
     CargaRegistrada,
@@ -19,6 +20,7 @@ from app.core.entities.carga import (
     EstadoCarga,
     ResultadoProcesamiento,
     ResumenProcesamiento,
+    VersionIdentica,
     VigenciaNoPermitida,
 )
 from app.core.entities.sabana import Incidencia, Severidad
@@ -63,7 +65,12 @@ class ServicioFalso:
         if error is not None:
             raise error
 
-    def registrar_carga(self, fecha_corte, nombre_archivo, contenido, hoja="VENCIDA"):
+    def registrar_carga(
+        self, fecha_corte, nombre_archivo, contenido, hoja="VENCIDA", confirmar_identico=False
+    ):
+        identicas = self.comportamiento.get("identicas", [])
+        if identicas and not confirmar_identico:
+            raise ArchivoIdentico(fecha_corte, identicas)
         self.registros.append((fecha_corte, nombre_archivo, len(contenido), hoja))
         carga = DatosCarga(
             id=7,
@@ -75,9 +82,7 @@ class ServicioFalso:
             huella_archivo="b" * 64,
             hoja=hoja,
         )
-        return CargaRegistrada(
-            carga=carga, versiones_identicas=self.comportamiento.get("identicas", [])
-        )
+        return CargaRegistrada(carga=carga, versiones_identicas=[v.version for v in identicas])
 
     def procesar_carga(self, carga_id: int):
         self.procesadas.append(carga_id)
@@ -149,20 +154,92 @@ def test_subir_sabana_registra_y_procesa_en_segundo_plano(cliente) -> None:
     assert servicio.procesadas == [7]  # la tarea de fondo corre al cerrar la respuesta
 
 
-def test_subir_avisa_si_el_archivo_ya_se_cargo_para_esa_fecha() -> None:
-    servicio = ServicioFalso(identicas=[1])
+def _identica(version: int, **cambios) -> VersionIdentica:
+    valores = {
+        "id": version + 10,
+        "version": version,
+        "nombre_archivo": "sabana_sintetica.xlsb",
+        "creado_en": datetime(2026, 9, 10, 13, 0, tzinfo=UTC),
+        "vigente": False,
+        "estado": EstadoCarga.TERMINADA,
+    }
+    return VersionIdentica(**(valores | cambios))
+
+
+def _subir_identico(servicio: ServicioFalso, **formulario):
     client = _con_servicio(servicio)
     try:
-        respuesta = client.post(
+        return client.post(
             "/cargas",
-            data={"fecha_corte": "2026-09-10"},
+            data={"fecha_corte": "2026-09-10", **formulario},
             files={"archivo": ("sabana.xlsb", b"contenido", "application/octet-stream")},
         )
     finally:
         app.dependency_overrides.clear()
 
+
+def test_subir_un_archivo_ya_cargado_para_esa_fecha_es_409_con_las_versiones() -> None:
+    servicio = ServicioFalso(
+        identicas=[
+            _identica(1, vigente=True),
+            _identica(2, estado=EstadoCarga.FALLIDA, nombre_archivo="otra.xlsb"),
+        ]
+    )
+
+    respuesta = _subir_identico(servicio)
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {
+        "detail": "El archivo es identico a otra version de la misma fecha",
+        "codigo": "archivo_identico",
+        "fecha_corte": "2026-09-10",
+        "versiones_identicas": [
+            {
+                "id": 11,
+                "version": 1,
+                "nombre_archivo": "sabana_sintetica.xlsb",
+                "creado_en": "2026-09-10T13:00:00Z",
+                "vigente": True,
+                "estado": "terminada",
+            },
+            {
+                "id": 12,
+                "version": 2,
+                "nombre_archivo": "otra.xlsb",
+                "creado_en": "2026-09-10T13:00:00Z",
+                "vigente": False,
+                "estado": "fallida",
+            },
+        ],
+    }
+    assert servicio.registros == [] and servicio.procesadas == []
+
+
+@pytest.mark.parametrize("confirmar", ["true", "1"])
+def test_subir_confirmando_el_identico_es_202_con_las_versiones_y_el_aviso(confirmar) -> None:
+    servicio = ServicioFalso(identicas=[_identica(1)])
+
+    respuesta = _subir_identico(servicio, confirmar_identico=confirmar)
+
+    assert respuesta.status_code == 202
     assert respuesta.json()["versiones_identicas"] == [1]
     assert "identico" in respuesta.json()["aviso"]
+    assert servicio.procesadas == [7]
+
+
+def test_subir_un_archivo_vacio_es_400_aunque_sea_identico() -> None:
+    servicio = ServicioFalso(identicas=[_identica(1)])
+    client = _con_servicio(servicio)
+    try:
+        respuesta = client.post(
+            "/cargas",
+            data={"fecha_corte": "2026-09-10"},
+            files={"archivo": ("sabana.xlsb", b"", "application/octet-stream")},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert respuesta.status_code == 400
 
 
 def test_subir_archivo_vacio_o_sin_fecha(cliente) -> None:

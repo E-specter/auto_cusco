@@ -17,7 +17,7 @@ from app.core.entities.borrador import (
     CatalogoDesconocido,
     MapeoConProblemas,
 )
-from app.core.entities.carga import EstadoCarga
+from app.core.entities.carga import ArchivoIdentico, EstadoCarga
 from app.core.entities.lectura_tabla import OpcionesLectura
 from app.core.entities.mapeador import (
     Asignacion,
@@ -441,16 +441,66 @@ def test_un_borrador_de_otro_catalogo_no_se_confirma_como_sabana(entorno) -> Non
         )
 
 
-def test_el_mismo_archivo_se_avisa_como_version_identica(entorno) -> None:
+def _con_una_version_registrada(entorno):
     primero = entorno.mapeador.crear_borrador(SABANA, "a.csv", CSV_SABANA)
     entorno.ingesta.registrar_desde_borrador(primero.borrador.id, FECHA, aceptar_todo(primero))
-    segundo = entorno.mapeador.crear_borrador(SABANA, "b.csv", CSV_SABANA)
+    return entorno.mapeador.crear_borrador(SABANA, "b.csv", CSV_SABANA)
+
+
+def test_el_mismo_archivo_confirmado_se_registra_como_version_nueva_con_las_identicas(
+    entorno,
+) -> None:
+    segundo = _con_una_version_registrada(entorno)
 
     registrada = entorno.ingesta.registrar_desde_borrador(
-        segundo.borrador.id, FECHA, aceptar_todo(segundo)
+        segundo.borrador.id, FECHA, aceptar_todo(segundo), confirmar_identico=True
     )
 
     assert (registrada.carga.version, registrada.versiones_identicas) == (2, [1])
+
+
+def test_el_mismo_archivo_sin_confirmar_avisa_y_deja_el_borrador_vivo_sin_recordar(
+    entorno,
+) -> None:
+    segundo = _con_una_version_registrada(entorno)
+    cargas, recordados = (
+        copy.deepcopy(entorno.repo.cargas),
+        copy.deepcopy(entorno.repo.mapeos_recordados),
+    )
+
+    with pytest.raises(ArchivoIdentico) as error:
+        entorno.ingesta.registrar_desde_borrador(segundo.borrador.id, FECHA, aceptar_todo(segundo))
+
+    assert [(v.version, v.nombre_archivo) for v in error.value.versiones] == [(1, "a.csv")]
+    assert entorno.repo.cargas == cargas and entorno.repo.mapeos_recordados == recordados
+    assert segundo.borrador.id in entorno.repo.borradores
+
+
+def test_reintentar_confirmado_registra_una_vez_y_el_siguiente_no_encuentra_el_borrador(
+    entorno,
+) -> None:
+    segundo = _con_una_version_registrada(entorno)
+    asignaciones = aceptar_todo(segundo)
+    with pytest.raises(ArchivoIdentico):
+        entorno.ingesta.registrar_desde_borrador(segundo.borrador.id, FECHA, asignaciones)
+
+    registrada = entorno.ingesta.registrar_desde_borrador(
+        segundo.borrador.id, FECHA, asignaciones, confirmar_identico=True
+    )
+    with pytest.raises(BorradorNoEncontrado):
+        entorno.ingesta.registrar_desde_borrador(
+            segundo.borrador.id, FECHA, asignaciones, confirmar_identico=True
+        )
+
+    assert registrada.carga.version == 2 and len(entorno.repo.cargas) == 2
+
+
+def test_con_problemas_el_422_va_antes_que_el_aviso_de_identico(entorno) -> None:
+    segundo = _con_una_version_registrada(entorno)
+    repetido = [*aceptar_todo(segundo)[:-1], Asignacion(4, "pagare", O.MANUAL)]
+
+    with pytest.raises(MapeoConProblemas):
+        entorno.ingesta.registrar_desde_borrador(segundo.borrador.id, FECHA, repetido)
 
 
 # --- El ciclo completo (M-1) --------------------------------------------------------------------
@@ -490,7 +540,7 @@ def test_los_dos_pagare_confirmados_llegan_recordados_y_se_pueden_confirmar_otra
         (E.RECORDADO, "pagare_duplicado"),
     ]
     registrada = entorno.ingesta.registrar_desde_borrador(
-        segundo.borrador.id, FECHA, aceptar_todo(segundo)
+        segundo.borrador.id, FECHA, aceptar_todo(segundo), confirmar_identico=True
     )
     assert registrada.carga.version == 2
     assert entorno.repo.recordados(SABANA)[("pagare", 2)] == "pagare_duplicado"
@@ -502,7 +552,9 @@ def test_lo_que_se_recuerda_se_actualiza_y_no_se_duplica(entorno) -> None:
     segundo = entorno.mapeador.crear_borrador(SABANA, "datos.csv", CSV_SABANA)
     cambiadas = [*aceptar_todo(segundo)[:-1], Asignacion(4, "agencia", O.MANUAL)]
 
-    entorno.ingesta.registrar_desde_borrador(segundo.borrador.id, FECHA, cambiadas)
+    entorno.ingesta.registrar_desde_borrador(
+        segundo.borrador.id, FECHA, cambiadas, confirmar_identico=True
+    )
 
     recordados = entorno.repo.recordados(SABANA)
     assert len(recordados) == 5 and recordados[("observacion libre", 1)] == "agencia"

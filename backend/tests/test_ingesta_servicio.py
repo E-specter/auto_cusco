@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from app.core.entities.carga import (
+    ArchivoIdentico,
     CargaDetalle,
     CargaNoEncontrada,
     CargaNoProcesable,
@@ -24,6 +25,7 @@ from app.core.entities.carga import (
     FormatoCarga,
     NuevaCarga,
     ResumenProcesamiento,
+    VersionIdentica,
     VigenciaNoPermitida,
 )
 from app.core.entities.lectura_tabla import FormatoTabla, OpcionesLectura, TablaLeida
@@ -35,6 +37,7 @@ from tests.test_sabana_cabeceras import CABECERAS_10_09
 from tests.test_sabana_normalizador import _fila_sintetica
 
 FECHA = date(2026, 9, 10)
+CREADO_EN = datetime(2026, 9, 10, 8, 0)
 
 
 class RepositorioEnMemoria(SesionMapeadorEnMemoria):
@@ -78,12 +81,14 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
         versiones = [c["version"] for c in self.cargas.values() if c["fecha_corte"] == fecha_corte]
         return max(versiones, default=0) + 1
 
-    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[int]:
-        return sorted(
-            c["version"]
-            for c in self.cargas.values()
+    def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[VersionIdentica]:
+        return [
+            VersionIdentica(
+                c["id"], c["version"], c["nombre_archivo"], CREADO_EN, c["vigente"], c["estado"]
+            )
+            for c in sorted(self.cargas.values(), key=lambda c: c["version"])
             if c["fecha_corte"] == fecha_corte and c["huella_archivo"] == huella_archivo
-        )
+        ]
 
     def crear_carga(self, nueva: NuevaCarga) -> DatosCarga:
         carga_id = len(self.cargas) + 1
@@ -177,7 +182,7 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
             huella_archivo=c["huella_archivo"],
             tamano_bytes=c["tamano_bytes"],
             hoja=c["hoja"],
-            creado_en=datetime(2026, 9, 10, 8, 0),
+            creado_en=CREADO_EN,
             filas_total=resumen.filas_total,
             filas_ingestadas=resumen.filas_ingestadas,
             incidencias_error=resumen.incidencias_error,
@@ -277,11 +282,11 @@ def _pagare(n: int) -> str:
 # ---------- registrar ----------
 
 
-def test_registrar_numera_versiones_por_fecha_y_detecta_archivo_identico() -> None:
+def test_registrar_numera_versiones_por_fecha_y_con_confirmacion_lista_las_identicas() -> None:
     servicio, repo = _servicio()
 
     v1 = servicio.registrar_carga(FECHA, "sabana.xlsb", b"contenido")
-    v2 = servicio.registrar_carga(FECHA, "sabana.xlsb", b"contenido")
+    v2 = servicio.registrar_carga(FECHA, "sabana.xlsb", b"contenido", confirmar_identico=True)
     otra_fecha = servicio.registrar_carga(date(2026, 9, 9), "sabana.xlsb", b"contenido")
 
     assert (v1.carga.version, v1.versiones_identicas) == (1, [])
@@ -290,7 +295,49 @@ def test_registrar_numera_versiones_por_fecha_y_detecta_archivo_identico() -> No
     assert v1.carga.estado is EstadoCarga.EN_COLA and not v1.carga.vigente
     assert repo.archivos[v1.carga.id] == b"contenido"
     assert _eventos(repo, v2.carga.id) == [EventoAuditoria.CARGA_CREADA]
-    assert servicio.buscar_versiones_identicas(FECHA, b"contenido") == [1, 2]
+
+
+def test_registrar_un_archivo_identico_sin_confirmar_avisa_y_no_crea_nada() -> None:
+    servicio, repo = _servicio()
+    v1 = servicio.registrar_carga(FECHA, "sabana.xlsb", b"contenido").carga
+    antes = copy.deepcopy(repo.__dict__)
+
+    with pytest.raises(ArchivoIdentico) as error:
+        servicio.registrar_carga(FECHA, "otro.xlsb", b"contenido")
+
+    assert error.value.fecha_corte == FECHA
+    assert error.value.versiones == [
+        VersionIdentica(v1.id, 1, "sabana.xlsb", CREADO_EN, False, EstadoCarga.EN_COLA)
+    ]
+    assert repo.__dict__ == antes
+
+
+def test_las_identicas_vienen_todas_por_version_de_cualquier_estado() -> None:
+    servicio, repo = _servicio()
+    v1 = servicio.registrar_carga(FECHA, "a.xlsb", b"contenido").carga
+    v2 = servicio.registrar_carga(FECHA, "b.xlsb", b"contenido", confirmar_identico=True).carga
+    servicio.registrar_carga(FECHA, "c.xlsb", b"distinto")
+    repo.cargas[v1.id] |= {"estado": EstadoCarga.TERMINADA, "vigente": True}
+    repo.cargas[v2.id] |= {"estado": EstadoCarga.FALLIDA}
+
+    with pytest.raises(ArchivoIdentico) as error:
+        servicio.registrar_carga(FECHA, "d.xlsb", b"contenido")
+
+    assert [(v.version, v.nombre_archivo, v.vigente, v.estado) for v in error.value.versiones] == [
+        (1, "a.xlsb", True, EstadoCarga.TERMINADA),
+        (2, "b.xlsb", False, EstadoCarga.FALLIDA),
+    ]
+
+
+def test_un_archivo_distinto_o_identico_de_otra_fecha_se_registra_directo() -> None:
+    servicio, _ = _servicio()
+    servicio.registrar_carga(FECHA, "a.xlsb", b"contenido")
+
+    distinto = servicio.registrar_carga(FECHA, "b.xlsb", b"otro contenido")
+    otra_fecha = servicio.registrar_carga(date(2026, 9, 9), "a.xlsb", b"contenido")
+
+    assert (distinto.carga.version, distinto.versiones_identicas) == (2, [])
+    assert (otra_fecha.carga.version, otra_fecha.versiones_identicas) == (1, [])
 
 
 # ---------- procesar ----------

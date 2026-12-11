@@ -39,10 +39,12 @@ from app.api.mapeador import (
 from app.api.respuestas import ModeloRespuesta
 from app.core.entities.borrador import BorradorNoEncontrado, MapeoConProblemas
 from app.core.entities.carga import (
+    ArchivoIdentico,
     CargaDetalle,
     CargaNoEncontrada,
     CargaNoProcesable,
     CargaRegistrada,
+    CodigoErrorCarga,
     EliminacionNoPermitida,
     EstadoCarga,
     VigenciaNoPermitida,
@@ -130,11 +132,55 @@ def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
 
 
 class ConfirmacionEntrada(BaseModel):
-    """Confirmar un borrador del mapeador: la fecha de corte y una asignacion por cada columna."""
+    """Confirmar un borrador del mapeador: la fecha de corte y una asignacion por cada columna.
+
+    `confirmar_identico` (V-6): registrar aunque la fecha ya tenga este mismo archivo.
+    """
 
     borrador_id: int
     fecha_corte: date
     asignaciones: list[AsignacionEntrada]
+    confirmar_identico: bool = False
+
+
+class VersionIdenticaRespuesta(ModeloRespuesta):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    version: int
+    nombre_archivo: str
+    creado_en: datetime
+    vigente: bool
+    estado: EstadoCarga
+
+
+class ArchivoIdenticoRespuesta(ModeloRespuesta):
+    """409 de registrar una carga (V-6): la fecha ya tiene este archivo. No se creo nada; reintentar
+    con `confirmar_identico` lo registra. `versiones_identicas` va por version y de todo estado."""
+
+    detail: str
+    codigo: CodigoErrorCarga
+    fecha_corte: date
+    versiones_identicas: list[VersionIdenticaRespuesta]
+
+
+_RESPUESTA_409_IDENTICO = {
+    409: {
+        "model": ArchivoIdenticoRespuesta,
+        "description": "El archivo es identico a versiones de la misma fecha y no trae "
+        "confirmar_identico (V-6): no se creo nada",
+    }
+}
+
+
+def _archivo_identico(exc: ArchivoIdentico) -> JSONResponse:
+    cuerpo = ArchivoIdenticoRespuesta(
+        detail=str(exc),
+        codigo=CodigoErrorCarga.ARCHIVO_IDENTICO,
+        fecha_corte=exc.fecha_corte,
+        versiones_identicas=[VersionIdenticaRespuesta.model_validate(v) for v in exc.versiones],
+    )
+    return JSONResponse(status_code=409, content=cuerpo.model_dump(mode="json"))
 
 
 def _respuesta_de_registro(registro: CargaRegistrada) -> CargaCreadaRespuesta:
@@ -172,16 +218,22 @@ def _procesar_en_segundo_plano(servicio: IngestaSabanaService, carga_id: int) ->
     "",
     status_code=202,
     response_model=CargaCreadaRespuesta,
-    responses=respuestas_de_error(400, 413),
+    responses={**respuestas_de_error(400, 413), **_RESPUESTA_409_IDENTICO},
 )
 async def subir_sabana(
     tareas: BackgroundTasks,
     fecha_corte: date = Form(description="Fecha del corte que representa la sabana"),
     archivo: UploadFile = File(description="Archivo de la sabana (.xlsb, .xlsx)"),
     hoja: str = Form(default=HOJA_DATOS_POR_DEFECTO),
+    confirmar_identico: bool = Form(
+        default=False, description="Registrar aunque la fecha ya tenga este mismo archivo (V-6)"
+    ),
     servicio: IngestaSabanaService = Depends(obtener_servicio),
-) -> CargaCreadaRespuesta:
-    """Registra una version nueva y lanza su procesamiento en segundo plano (V-1)."""
+) -> CargaCreadaRespuesta | JSONResponse:
+    """Registra una version nueva y lanza su procesamiento en segundo plano (V-1).
+
+    Si la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409
+    archivo_identico` con esas versiones y no crea nada."""
     contenido = await archivo.read()
     if not contenido:
         raise HTTPException(status_code=400, detail="El archivo esta vacio")
@@ -191,9 +243,17 @@ async def subir_sabana(
             detail=f"El archivo supera el maximo de {TAMANO_MAXIMO_BYTES // 1024 // 1024} MB",
         )
 
-    registro = await run_in_threadpool(
-        servicio.registrar_carga, fecha_corte, archivo.filename or "sabana", contenido, hoja
-    )
+    try:
+        registro = await run_in_threadpool(
+            servicio.registrar_carga,
+            fecha_corte,
+            archivo.filename or "sabana",
+            contenido,
+            hoja,
+            confirmar_identico,
+        )
+    except ArchivoIdentico as exc:
+        return _archivo_identico(exc)
     tareas.add_task(_procesar_en_segundo_plano, servicio, registro.carga.id)
     return _respuesta_de_registro(registro)
 
@@ -204,6 +264,7 @@ async def subir_sabana(
     response_model=CargaCreadaRespuesta,
     responses={
         **respuestas_de_error_mapeador(404),
+        **_RESPUESTA_409_IDENTICO,
         422: {
             "model": DetalleErrorMapeo,
             "description": "Las asignaciones tienen problemas (RF-60): vienen todos",
@@ -221,7 +282,8 @@ async def confirmar_borrador(
     responde `422` con la lista y no crea nada. Sin problemas, en una sola transaccion crea la
     version (con las asignaciones ya resueltas y las opciones de lectura), guarda lo recordado y
     borra el borrador; responde `202` como `POST /cargas`. Un borrador que no existe, vencio o ya
-    se confirmo es un `404`.
+    se confirmo es un `404`. Despues del `422`, si la fecha ya tiene este mismo archivo y no viene
+    `confirmar_identico`, responde `409 archivo_identico` sin tocar nada: el borrador sigue vivo.
     """
     try:
         registro = await run_in_threadpool(
@@ -229,9 +291,12 @@ async def confirmar_borrador(
             entrada.borrador_id,
             entrada.fecha_corte,
             [a.a_asignacion() for a in entrada.asignaciones],
+            entrada.confirmar_identico,
         )
     except BorradorNoEncontrado as exc:
         raise error_no_encontrado(exc) from exc
+    except ArchivoIdentico as exc:
+        return _archivo_identico(exc)
     except MapeoConProblemas as exc:
         cuerpo = DetalleErrorMapeo(
             detail=str(exc),

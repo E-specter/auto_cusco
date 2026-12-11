@@ -59,6 +59,36 @@ class EliminacionNoPermitida(CargaError):
     """Para eliminar la version vigente hay que elegir otra o confirmarlo (V-8)."""
 
 
+class CodigoErrorCarga(StrEnum):
+    """`codigo` del cuerpo de un 409 de `/cargas` con causa propia.
+
+    Un valor por linea: las pruebas espejo del contrato leen esta clase.
+    """
+
+    ARCHIVO_IDENTICO = "archivo_identico"  # V-6: la fecha ya tiene este mismo archivo
+
+
+@dataclass(frozen=True)
+class VersionIdentica:
+    """Una version de la fecha con la misma huella que el archivo que se quiere registrar."""
+
+    id: int
+    version: int
+    nombre_archivo: str
+    creado_en: datetime
+    vigente: bool
+    estado: EstadoCarga
+
+
+class ArchivoIdentico(CargaError):
+    """V-6: el archivo es identico a versiones de la misma fecha y el registro no se confirmo."""
+
+    def __init__(self, fecha_corte: date, versiones: list[VersionIdentica]) -> None:
+        super().__init__("El archivo es identico a otra version de la misma fecha")
+        self.fecha_corte = fecha_corte
+        self.versiones = versiones
+
+
 @dataclass(frozen=True)
 class NuevaCarga:
     fecha_corte: date

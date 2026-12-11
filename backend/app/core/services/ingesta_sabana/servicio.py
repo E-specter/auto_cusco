@@ -21,6 +21,7 @@ from typing import Any
 
 from app.core.entities.borrador import BorradorNoEncontrado, MapeoConProblemas
 from app.core.entities.carga import (
+    ArchivoIdentico,
     CargaDetalle,
     CargaNoEncontrada,
     CargaNoProcesable,
@@ -189,22 +190,23 @@ class IngestaSabanaService:
 
     # ---------- 1. registrar ----------
 
-    def buscar_versiones_identicas(self, fecha_corte: date, contenido: bytes) -> list[int]:
-        """V-6: versiones de la fecha con el mismo archivo, para avisar antes de subirlo."""
-        with self._repositorio.transaccion() as sesion:
-            return sesion.versiones_con_huella(fecha_corte, _huella(contenido))
-
     def registrar_carga(
         self,
         fecha_corte: date,
         nombre_archivo: str,
         contenido: bytes,
         hoja: str = HOJA_DATOS_POR_DEFECTO,
+        confirmar_identico: bool = False,
     ) -> CargaRegistrada:
+        """`ArchivoIdentico` (V-6) si la fecha ya tiene este archivo y no se confirmo: no crea nada.
+        La comprobacion va tras bloquear la fecha, para que dos subidas iguales se vean entre si."""
         huella = _huella(contenido)
         with self._repositorio.transaccion() as sesion:
             sesion.bloquear_fecha(fecha_corte)
             identicas = sesion.versiones_con_huella(fecha_corte, huella)
+            if identicas and not confirmar_identico:
+                raise ArchivoIdentico(fecha_corte, identicas)
+            numeros = [v.version for v in identicas]
             carga = sesion.crear_carga(
                 NuevaCarga(
                     fecha_corte=fecha_corte,
@@ -220,19 +222,25 @@ class IngestaSabanaService:
             sesion.auditar(
                 carga,
                 EventoAuditoria.CARGA_CREADA,
-                detalle={"tamano_bytes": len(contenido), "versiones_identicas": identicas},
+                detalle={"tamano_bytes": len(contenido), "versiones_identicas": numeros},
             )
-        return CargaRegistrada(carga=carga, versiones_identicas=identicas)
+        return CargaRegistrada(carga=carga, versiones_identicas=numeros)
 
     def registrar_desde_borrador(
-        self, borrador_id: int, fecha_corte: date, asignaciones: Sequence[Asignacion]
+        self,
+        borrador_id: int,
+        fecha_corte: date,
+        asignaciones: Sequence[Asignacion],
+        confirmar_identico: bool = False,
     ) -> CargaRegistrada:
         """Confirma un borrador del mapeador (RF-60, RF-61): UNA transaccion que lo bloquea, valida
         las asignaciones contra el analisis que se mostro, crea la carga (con las asignaciones ya
         resueltas y las opciones de lectura), guarda lo recordado y borra el borrador.
 
         `BorradorNoEncontrado` si no existe, venció o ya se confirmo (la segunda confirmacion no lo
-        encuentra) y `MapeoConProblemas`, con la lista, si las asignaciones no se pueden confirmar.
+        encuentra), `MapeoConProblemas`, con la lista, si las asignaciones no se pueden confirmar, y
+        `ArchivoIdentico` (V-6) si la fecha ya tiene el archivo y no se confirmo: en los tres la
+        transaccion se revierte y el borrador sigue vivo.
         """
         with self._repositorio.transaccion() as sesion:
             sesion.bloquear_fecha(fecha_corte)
@@ -249,6 +257,9 @@ class IngestaSabanaService:
             resueltas = resolver_asignaciones(asignaciones, analisis)
             contenido = sesion.contenido_de_borrador(borrador_id)
             identicas = sesion.versiones_con_huella(fecha_corte, borrador.huella)
+            if identicas and not confirmar_identico:
+                raise ArchivoIdentico(fecha_corte, identicas)
+            numeros = [v.version for v in identicas]
             hoja = borrador.opciones.get("hoja") or ""
             carga = sesion.crear_carga(
                 NuevaCarga(
@@ -272,11 +283,11 @@ class IngestaSabanaService:
                 EventoAuditoria.CARGA_CREADA,
                 detalle={
                     "tamano_bytes": borrador.tamano_bytes,
-                    "versiones_identicas": identicas,
+                    "versiones_identicas": numeros,
                     "desde_borrador": True,
                 },
             )
-        return CargaRegistrada(carga=carga, versiones_identicas=identicas)
+        return CargaRegistrada(carga=carga, versiones_identicas=numeros)
 
     # ---------- 2. procesar ----------
 
