@@ -73,6 +73,7 @@
 | /docs/modulos/whatsmkt/historial/dev_backend/profile.md | Doc | Perfil del desarrollador backend del módulo `whatsmkt` | architec | 2026-11-02 |
 | /docs/modulos/whatsmkt/historial/dev_frontend/profile.md | Doc | Perfil del desarrollador frontend del módulo `whatsmkt` | architec | 2026-11-02 |
 | /docs/modulos/whatsmkt/historial/tareas-hechas.md | Doc | Tareas cerradas del módulo `whatsmkt` desde el 2026-12-10, con su corte | coordinator_whatsmkt | 2026-12-10 |
+| /docs/modulos/herramientas/historial/tareas-hechas.md | Doc | Tareas cerradas del módulo `herramientas` desde el 2026-12-10, con su corte | leader_architec | 2026-12-11 |
 | /docs/modulos/whatsmkt/cortes/ | Carpeta | Un archivo por corte del módulo `whatsmkt` (`<ID>.md`): objetivo, interfaz pública, criterios de aceptación y capas | coordinator_whatsmkt | 2026-12-10 |
 | /docs/modulos/herramientas/historial/coordinador/revision-c2.md | Doc | Revisión integral del motor de texto enriquecido (T-MTE-C2): trazabilidad de RF-42 a RF-54, hallazgos, límites, lecciones y commits | coordinador_herramientas_implementadas | 2026-10-19 |
 | /docs/requerimientos-mowa-mes.md | Doc | Requerimientos del conector SMS MOWA MES (RF-MM-01 a RF-MM-22), decisiones y evidencia de los ejemplos | architec (requisitos) | 2026-09-13 |
