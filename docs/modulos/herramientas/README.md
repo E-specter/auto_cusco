@@ -31,4 +31,4 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 
 ## Qué sigue
 
-Ver [tareas.md](tareas.md). Esperan una decisión del usuario la función Sí/No, el editor de párrafos real, los campos de la sábana que faltan y cuatro supuestos (T-HI-S2). Mientras no haya un coordinator del núcleo, este módulo lleva también sus cortes de código (T-NUC-B1 en el [tablero general](../../agents/tasks.md)).
+Ver [tareas.md](tareas.md). Esperan una decisión del usuario la función Sí/No, el editor de párrafos real, los campos de la sábana que faltan y cuatro supuestos (T-HI-S2). Mientras no haya un coordinator del núcleo, este módulo lleva también sus cortes de código (T-NUC-B1 en el [tablero general](../../agents/tasks.md); su corte, [cortes/T-NUC-B1.md](cortes/T-NUC-B1.md), procesa al arrancar las versiones que quedaron en cola).

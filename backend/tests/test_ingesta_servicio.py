@@ -222,6 +222,9 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
                 reencoladas.append(carga["id"])
         return sorted(reencoladas)
 
+    def ids_en_cola(self) -> list[int]:
+        return sorted(c["id"] for c in self.cargas.values() if c["estado"] is EstadoCarga.EN_COLA)
+
     def auditar(self, carga, evento, filas_total=None, detalle=None) -> None:
         self.auditoria.append((carga.id, evento, detalle))
 
@@ -440,6 +443,68 @@ def test_carga_inexistente() -> None:
         servicio.procesar_carga(99)
     with pytest.raises(CargaNoEncontrada):
         servicio.asignar_vigente(99)
+
+
+# ---------- procesar la cola (arranque) ----------
+
+
+def _registrar(servicio, n: int) -> list[int]:
+    return [servicio.registrar_carga(FECHA, f"{i}.xlsb", bytes([i])).carga.id for i in range(n)]
+
+
+def test_procesar_en_cola_procesa_de_la_mas_vieja_a_la_mas_nueva() -> None:
+    servicio, repo = _servicio(_hoja(_fila_sintetica(Pagare=_pagare(1))))
+    ids = _registrar(servicio, 3)
+    repo.cargas[ids[1]]["estado"] = EstadoCarga.TERMINADA  # ya procesada: no entra
+    llamadas: list[int] = []
+    procesar = servicio.procesar_carga
+    servicio.procesar_carga = lambda i: (llamadas.append(i), procesar(i))[1]
+
+    procesadas = servicio.procesar_en_cola()
+
+    assert procesadas == llamadas == [ids[0], ids[2]]
+    assert repo.ids_en_cola() == []
+    assert repo.cargas[ids[0]]["estado"] is EstadoCarga.TERMINADA
+
+
+def test_procesar_en_cola_sin_nada_en_cola_no_hace_nada() -> None:
+    servicio, _ = _servicio()
+
+    assert servicio.procesar_en_cola() == []
+
+
+def test_procesar_en_cola_sigue_si_una_falla_y_registra_solo_el_tipo(caplog) -> None:
+    servicio, _ = _servicio(_hoja(_fila_sintetica(Pagare=_pagare(1))))
+    ids = _registrar(servicio, 3)
+    procesar = servicio.procesar_carga
+
+    def procesar_con_fallo(carga_id: int):
+        if carga_id == ids[1]:
+            raise RuntimeError("valor-sensible-900000001")
+        return procesar(carga_id)
+
+    servicio.procesar_carga = procesar_con_fallo
+
+    procesadas = servicio.procesar_en_cola()
+
+    assert procesadas == [ids[0], ids[2]]
+    assert "RuntimeError" in caplog.text and "valor-sensible" not in caplog.text
+
+
+def test_procesar_en_cola_salta_las_que_ya_no_estan_en_cola() -> None:
+    servicio, repo = _servicio(_hoja(_fila_sintetica(Pagare=_pagare(1))))
+    ids = _registrar(servicio, 4)
+    procesar = servicio.procesar_carga
+
+    def procesar_y_quitar(carga_id: int):
+        if carga_id == ids[0]:  # mientras corre la primera, otra toma la 2 y se elimina la 3
+            repo.cargas[ids[1]]["estado"] = EstadoCarga.PROCESANDO
+            repo.eliminar_carga(ids[2])
+        return procesar(carga_id)
+
+    servicio.procesar_carga = procesar_y_quitar
+
+    assert servicio.procesar_en_cola() == [ids[0], ids[3]]
 
 
 # ---------- elegir la vigente ----------

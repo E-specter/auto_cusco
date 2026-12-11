@@ -93,6 +93,10 @@ class SesionCargasPort(SesionMapeadorPort, Protocol):
         """Devuelve a la cola las versiones que quedaron en procesando y devuelve sus ids."""
         ...
 
+    def ids_en_cola(self) -> list[int]:
+        """Ids de las versiones en_cola, de la mas vieja a la mas nueva (id ascendente)."""
+        ...
+
     def auditar(
         self,
         carga: DatosCarga,

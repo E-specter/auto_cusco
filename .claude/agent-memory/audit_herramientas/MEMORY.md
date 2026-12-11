@@ -1,0 +1,1 @@
+- [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
