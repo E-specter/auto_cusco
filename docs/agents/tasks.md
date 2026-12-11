@@ -22,6 +22,7 @@ El núcleo (ingesta y versionado, cartera, selección y generación) no tiene co
 | T-NUC-D1 | Documentos del núcleo: `planning.md` (cabecera de septiembre; RF-70, 71 y 74; WhatsApp ya no está bloqueado), `modules.md` (estado de los módulos 1 a 5 y 8 a 10), `requirements.md` (secciones desde la 12 y WhatsMKT), `consulta-cartera.md` §8, `sabana-schema.md` (`.xlsb`, campos adicionales, N-7, N-9 y P-7) y la nota vencida de S-MM-4 en `calendario/reglas.py:8` | leader_architec | — | pendiente | Auditoría del 2026-12-10 |
 | T-ORG-3 | Control de cambios y versiones: candado de commits, acta por corte, ramas y PR con `main` protegido, versiones y `CHANGELOG.md` (`docs/control-de-cambios.md`) | leader_architec | — | hecho | Decisión del usuario del 2026-12-10. `main` protegido en GitHub el 2026-12-11, con OK del dueño: PR con los cinco checks, sin push directo ni force-push, también para administradores; solo merge commit |
 | T-ORG-2 | Hook que impida a cada rol escribir fuera de su alcance (`.claude/hooks/alcance.py`) | leader_architec | — | hecho | Aprobado por el usuario el 2026-12-10. Cubre Edit, Write y NotebookEdit; lo escrito por Bash lo revisa el leader antes del commit |
+| T-ORG-4 | Push por leader_architec y commits y PR solo en nombre del dueño: sin `Co-Authored-By` de Claude, sin `Claude-Session` ni el pie «Generated with Claude Code». El candado rechaza esas líneas | leader_architec | — | hecho | Decisión del usuario del 2026-12-11. `Agente:` se mantiene |
 
 ## Historial
 

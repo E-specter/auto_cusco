@@ -32,7 +32,7 @@ dueño (el usuario)
 
 | Rol | Alcance | Hace | Entrega | No hace |
 |---|---|---|---|---|
-| dueño | Todo el proyecto | Decide reglas de negocio y de plataforma. Aprueba capturas, migraciones sobre `auto_cusco` y el `git push` | — | — |
+| dueño | Todo el proyecto | Decide reglas de negocio y de plataforma. Aprueba capturas y migraciones sobre `auto_cusco`, y fusiona los PR. Los `git push` los hace leader_architec en su nombre | — | — |
 | leader_architec | Todo el repositorio | Arquitectura y requerimientos. Ejecuta a los agentes, integra, hace la verificación final, commitea e informa cada commit | Commits informados; tablero y estado de módulos al día | Inventar reglas de negocio, migrar `auto_cusco` sin permiso, hacer push |
 | leader_designer | Todo el repositorio, transversal a los módulos | Reglas de interfaz (`docs/*-interfaz.md`), textos es/en, lo compartido de la interfaz. Revisa capturas | Especificaciones; veredicto de diseño en `evidencias/INDICE.md` | Commitear; aprobar en nombre del dueño |
 | coordinator_\<m\> | Solo su módulo | Requerimientos y criterios de aceptación de cada corte, con la interfaz pública fijada. Crea el worktree del corte, lanza al dev y al audit, y cruza sus resultados | Corte listo con su informe: archivos, capas, veredicto del audit, lo que falta | Commitear; tocar otro módulo; decidir por el dueño |
