@@ -184,6 +184,47 @@ Caracteres verificados **sin problema** en esta etapa: `:` `/` `#` `?` `&` `+` `
 
 Cuando existan modelos de negocio en `backend/app/core/entities/` (a partir de la Fase 1), esta sección debe actualizarse con: cómo correr migraciones y cómo cargar datos de prueba sintéticos.
 
+### 6.2 Respaldo y restauración
+
+La base de trabajo `auto_cusco` tiene datos reales de cobranza. Se respalda con `pg_dump`, **fuera del repo**: el repo es público.
+
+```powershell
+# Desde backend/
+uv run python scripts/respaldar.py
+```
+
+- **El archivo:** queda en `respaldos_auto_cusco/`, la carpeta hermana del repo. Se llama `auto_cusco_<fecha>_<revisión de Alembic>.dump`, en formato custom.
+  - Si ese día ya hay uno con la misma revisión, el nuevo agrega `_2`, `_3`, etc.
+  - Al terminar, el script comprueba con `pg_restore --list` que se puede leer.
+- **Opciones:**
+  - `--destino` para guardarlo en otra carpeta; el script rechaza una que esté dentro del repo;
+  - `--pg-bin` si `pg_dump` no está en el `PATH`. Si no se indica, el script lo busca en `C:\Program Files\PostgreSQL\<versión>\bin`.
+- **La base:** es la de `DB_NAME`. Para respaldar la de pruebas: `$env:DB_NAME = "auto_cusco_test"`.
+- **La contraseña:** va a `pg_dump` por `PGPASSWORD`. Nunca aparece en la línea de comandos ni en pantalla.
+- **Cuándo:**
+  - siempre antes de migrar `auto_cusco` (`alembic upgrade head`) o de cualquier operación que escriba en ella fuera de la app;
+  - además, una vez por semana.
+
+  Cada respaldo pesa unos 110 MB, y los viejos se borran a mano.
+- **Nunca** se copia a otra carpeta del repo, a un chat ni a un servicio externo.
+
+**Restaurar** se hace siempre en una base nueva, nunca encima de `auto_cusco`. Como superusuario `postgres`:
+
+```powershell
+$pg = "C:\Program Files\PostgreSQL\18\bin"
+& "$pg\createdb.exe" -U postgres -h localhost -O auto_cusco_app auto_cusco_restaurada
+& "$pg\pg_restore.exe" -U postgres -h localhost -d auto_cusco_restaurada --no-owner --role=auto_cusco_app <archivo>.dump
+```
+
+Para revisarla, apunta `DB_NAME` a `auto_cusco_restaurada`. Para que reemplace a la de trabajo:
+1. detén el backend;
+2. desde `psql`, como `postgres`, renombra:
+   ```sql
+   ALTER DATABASE auto_cusco RENAME TO auto_cusco_anterior;
+   ALTER DATABASE auto_cusco_restaurada RENAME TO auto_cusco;
+   ```
+3. borra `auto_cusco_anterior` cuando compruebes que la app funciona.
+
 ## 7. Ejecutar el flujo completo — *(pendiente)*
 
 Una vez exista la ingesta real de sábanas (Fase 1 de `planning.md`), este paso documentará el flujo end-to-end: colocar una sábana en `data/sabanas/` → subirla desde el frontend → verificar que aparecen resultados en `data/output/gestiones/` y `data/output/reportes/` → verlos reflejados en el frontend. Por ahora son verificables el frontend (paso 2) y el backend mínimo vía `GET /health` (paso 5).
