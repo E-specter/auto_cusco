@@ -73,3 +73,58 @@ Responsable: leader_designer.
 ### 1.8 Capturas para leader_designer
 
 El panel «Segmentación» con el segmento calculado y las dos filas fuera de rango a la vista: claro × 1280 × es y en, y claro × 360 × es. Una más con el `select` abierto o enfocado que muestre el orden de las opciones, claro × 1280 × es. Datos sintéticos.
+
+## 2. El segmento por días de atraso en la tabla de productos (T-NUC-F5)
+
+Decisión del dueño del 2026-12-11 (opción A): la columna por defecto de «Productos de la selección» deja de ser `segmento_financiero`, que llega mal cargado, y pasa a ser el segmento calculado de §1.
+
+### 2.1 La columna por defecto
+
+- **Las columnas al abrir,** cuando el analista no guardó una elección propia, son, en este orden: Pagaré, **Segmento por días de atraso**, Días de atraso, Saldo de capital pendiente y Monto de la cuota. El segmento calculado ocupa el lugar que tenía `segmento_financiero`, junto a los días de atraso de los que sale.
+- **Su clave** es la misma clave reservada que la opción de §1.2 (`@segmento_calculado`, fijada en F1). Es una sola clave para «el segmento calculado» en toda la pantalla.
+- **La cabecera** es `cartera.segmentos.calculado`, «Segmento por días de atraso», igual que en el selector de la segmentación. No hay una etiqueta corta aparte: el mismo concepto se llama igual en los dos lugares.
+- **Los valores** son las mismas etiquetas de §1.3, puestas por el frontend según la clave del rango que trae el backend en cada fila, nunca su texto:
+
+  | Clave del rango | Texto |
+  |---|---|
+  | `preventiva` | `cartera.segmentos.rango.preventiva` |
+  | uno de los rangos con días | `cartera.segmentos.rango.dias`, con `{desde}` y `{hasta}` |
+  | más de 120 días | `cartera.segmentos.fuera.masDe120` |
+  | sin el dato de días de atraso | `cartera.segmentos.fuera.sinDato` |
+
+- **La celda** va alineada a la izquierda, como cualquier texto: no es una columna numérica aunque nombre días. Sin color ni icono por rango: la etiqueta basta.
+- **Una elección guardada se respeta.** Quien ya eligió sus columnas (`cartera:columnas` en `localStorage`) las sigue viendo tal cual, también si incluyen `segmento_financiero`. Solo cambia lo que se ve sin elección guardada. El segmento calculado se suma desde «Columnas», como cualquier otra.
+
+### 2.2 En «Columnas»
+
+- **El segmento calculado va primero entre las casillas, justo después de «Pagaré»,** con la etiqueta `cartera.segmentos.calculado`. Los campos siguen después, en su orden de siempre. Es el mismo lugar que en el selector de §1.2: primero lo calculado, después los campos.
+- **No lleva marca** de «Adicional» ni de «Archivado»: no es un campo del catálogo, y siempre está disponible.
+- **`segmento_financiero` sigue en la lista,** con su etiqueta de siempre y en su lugar alfabético, sin marcar por defecto. Se puede elegir como hoy.
+- Marcar y desmarcar el segmento calculado se guarda como cualquier otra columna.
+
+### 2.3 El orden de la tabla
+
+- **La tabla no se ordena por columnas,** hoy tampoco: el orden de los productos es el de «Ordenar por» de la selección, que además decide los «primeros n». F5 no lo cambia.
+- **El segmento calculado no se suma a «Ordenar por».** Ordenar por los rangos es ordenar por «Días de atraso», que ya está en la lista, y da el mismo orden dentro de cada rango. Una opción más solo duplicaría esa.
+
+### 2.4 Textos (es / en)
+
+No hay claves nuevas. La cabecera, la casilla y los valores usan las de §1.5: `cartera.segmentos.calculado`, `cartera.segmentos.rango.preventiva`, `cartera.segmentos.rango.dias`, `cartera.segmentos.fuera.masDe120` y `cartera.segmentos.fuera.sinDato`.
+
+### 2.5 Accesibilidad y 360 px
+
+- La tabla es la de hoy, con su `table-scroll` y su región con nombre. A 360 se desplaza de lado dentro de su caja, y la página no.
+- La cabecera larga puede partirse en dos renglones a 360. La celda no se corta: una etiqueta como «Sin dato de días de atraso» también puede ocupar dos.
+
+### 2.6 Pruebas mínimas
+
+- Sin elección guardada, las columnas al abrir son Pagaré, Segmento por días de atraso, Días de atraso, Saldo de capital pendiente y Monto de la cuota, en ese orden, y `segmento_financiero` no se ve.
+- Con una elección guardada que incluye `segmento_financiero`, se ve esa elección tal cual.
+- Cada celda del segmento corresponde a los días de atraso de su fila: 0 es «Preventiva», 8 es «1 a 8 días», 9 es «9 a 30 días», 120 es «91 a 120 días», 121 es «Más de 120 días», un negativo es «Preventiva» y un vacío es «Sin dato de días de atraso».
+- En «Columnas», la casilla del segmento calculado es la segunda, tras «Pagaré», marcada; la de `segmento_financiero` está desmarcada y se puede marcar.
+- Desmarcar el segmento calculado lo quita de la tabla y se recuerda al recargar.
+- es y en por clave, también los valores; axe en claro, oscuro y 360.
+
+### 2.7 Capturas para leader_designer
+
+La tabla de productos con las columnas por defecto y filas de varios rangos, una de más de 120 días y una sin dato: claro × 1280 × es y en, y claro × 360 × es. Una más con «Columnas» abierto, claro × 1280 × es. Datos sintéticos.
