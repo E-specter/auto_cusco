@@ -27,8 +27,9 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - hay un tope de 5 macros por mensaje;
   - el guardado es conjunto: primero la definición y después el mensaje, con reintento ante el 409.
 - **El plan de la fase B** está en el §6 de [plan.md](plan.md).
-- **Auditoría de completitud:** las 24 filas hechas tienen su commit. Hay un error, el texto de la foto con medidas incorrectas (T-WM-F7), y dos pedidos a medias: ir y volver a la configuración (T-WM-F8) y la lista con tope de 500 campañas (T-WM-B12).
+- **Auditoría de completitud:** las 24 filas hechas tienen su commit. Quedan dos pedidos a medias: ir y volver a la configuración (T-WM-F8, con su regla ya escrita en el §5 de la interfaz) y la lista con tope de 500 campañas (T-WM-B12).
+- **T-WM-F7 (2026-12-10):** el error del texto de la foto con medidas incorrectas está corregido en la rama `fix-wm-f7`. `textoDeErrorAdjunto` llena `ancho` y `alto`, y si falta un parámetro muestra el `detail` del servidor. Las specs del audit cubren los errores de la foto y de `adjunto_peso`. Corte: [cortes/T-WM-F7.md](cortes/T-WM-F7.md); las tareas cerradas desde hoy están en [historial/tareas-hechas.md](historial/tareas-hechas.md).
 
 ## Qué sigue
 
-Primero el arreglo T-WM-F7. Después, la fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).
+Primero T-WM-F8, que ya tiene su regla. Después, la fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).

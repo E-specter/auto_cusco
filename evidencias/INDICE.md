@@ -59,4 +59,5 @@ Una fila por ronda. Va en el `INDICE.md` del worktree del corte y entra con su c
 | T-WM-F3a | r2 | 2026-11-04 | `whatsmkt/T-WM-F3a/r2/` | Legado: 2 archivos con nombres anteriores a la convención | — | — | 16b9c55 | Migrada el 2026-12-10 desde `auto_cusco_wt_wmf3a_capturas2` |
 | T-WM-F3b | r1 | 2026-11-04 | `whatsmkt/T-WM-F3b/r1/` | Legado: 11 archivos con nombres anteriores a la convención | — | — | 0128b85 | Migrada el 2026-12-10 desde `auto_cusco_wt_wmf3b_capturas` |
 | T-WM-F4 | r1 | 2026-11-05 | `whatsmkt/T-WM-F4/r1/` | Legado: 27 archivos con nombres anteriores a la convención | — | — | d23a8ce | Migrada el 2026-12-10 desde `auto_cusco_wt_wmf4_capturas` |
+| T-WM-F7 | r1 | 2026-12-10 | `whatsmkt/T-WM-F7/r1/` | Campaña, «Subir una foto» con 422 `foto_medidas` (640 × 480), bajo el campo: claro × 1280 × es y en | aprobado | | | Capturas tomadas por audit_whatsmkt contra la API falsa, con datos sintéticos |
 | — | — | 2026-12-10 | `comun/entregables/` | Páginas de la organización multiagente (HTML), copia local de las publicadas | — | — | — | Migrada el 2026-12-10 desde `entregables_auto_cusco` |

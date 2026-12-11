@@ -234,11 +234,15 @@ export const tipoEnFrase = (tipo: string): string => textoDeTipo('whatsmkt.bibli
 
 /** The text of an attachment refusal, with the sizes and the type in the user's words and not in bytes. */
 export function textoDeErrorAdjunto(error: ErrorWhatsmkt): string {
-  return textoDeCodigo(error, {
+  const texto = textoDeCodigo(error, {
     peso: error.peso === null ? null : tamanoLegible(error.peso),
     maximo: error.maximo === null ? null : tamanoLegible(error.maximo),
     tipo: error.tipo === null ? null : tipoEnFrase(error.tipo),
+    ancho: error.ancho,
+    alto: error.alto,
   });
+  // A parameter the server did not send stays literal: its own sentence is better than «{ancho}».
+  return texto.includes('{') ? error.detail : texto;
 }
 
 /**
