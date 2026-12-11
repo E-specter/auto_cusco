@@ -1,1 +1,3 @@
 - [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
+- [Hook de patrones en specs](feedback_hook_patrones_ts_en_specs.md) — specs e2e nuevos: sin números mágicos, sin for crudos, regex comentadas; si no, el hook bloquea
+- [Mutación: copia y alturas](feedback_mutacion_copia_y_alturas.md) — resincronizar _mut tras retoques; alto que fija la fila no lo mide .btn; tolerancia de 1 px puede tapar una rotura
