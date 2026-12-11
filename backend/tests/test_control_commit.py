@@ -111,6 +111,29 @@ def test_rango_revisa_los_mensajes_de_los_commits(tmp_path):
     assert "tipo(módulo)" in hecho.stderr.decode("utf-8")
 
 
+def test_rango_de_una_rama_atrasada_solo_revisa_lo_de_la_rama(tmp_path):
+    # main borró un archivo de datos después de que nació la rama: no es parte del PR.
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "x.csv").write_text("dato\n")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-q", "--no-verify", "-m", _BIEN)
+    _git(tmp_path, "checkout", "-q", "-b", "rama")
+    (tmp_path / "b.txt").write_text("hola\n")
+    _git(tmp_path, "add", "b.txt")
+    _git(tmp_path, "commit", "-q", "--no-verify", "-m", _BIEN)
+    _git(tmp_path, "checkout", "-q", "main")
+    _git(tmp_path, "rm", "-q", "data/x.csv")
+    _git(tmp_path, "commit", "-q", "--no-verify", "-m", _BIEN)
+    script = Path(control_commit.__file__)
+    hecho = subprocess.run(
+        [sys.executable, "-I", str(script), "rango", "main", "rama"],
+        cwd=tmp_path,
+        capture_output=True,
+    )
+    assert hecho.returncode == 0, hecho.stderr.decode("utf-8")
+
+
 def test_entrada_del_changelog_por_tipo():
     texto = versionar.entrada(
         "0.2.0",
