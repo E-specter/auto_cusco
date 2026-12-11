@@ -147,3 +147,17 @@ def test_archivo_ilegible_queda_fallido_en_postgres(entorno) -> None:
         ).one()
     assert resultado.estado is EstadoCarga.FALLIDA
     assert estado == EstadoCarga.FALLIDA.value and motivo
+
+
+def test_ids_en_cola_solo_trae_las_en_cola_y_por_id_ascendente(entorno) -> None:
+    servicio, engine = entorno
+    ids = [servicio.registrar_carga(FECHA, f"{i}.xlsb", bytes([i])).carga.id for i in range(3)]
+    with engine.begin() as cx:
+        cx.execute(
+            CARGA.update().where(CARGA.c.id == ids[1]).values(estado=EstadoCarga.PROCESANDO.value)
+        )
+
+    with RepositorioCargasPostgres(engine).transaccion() as sesion:
+        en_cola = [i for i in sesion.ids_en_cola() if i in ids]  # la base puede tener otras
+
+    assert en_cola == [ids[0], ids[2]]

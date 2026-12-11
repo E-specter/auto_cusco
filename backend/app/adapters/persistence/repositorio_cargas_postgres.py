@@ -357,6 +357,15 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
             ).scalars()
         )
 
+    def ids_en_cola(self) -> list[int]:
+        return list(
+            self._cx.execute(
+                select(_CARGA.c.id)
+                .where(_CARGA.c.estado == EstadoCarga.EN_COLA.value)
+                .order_by(_CARGA.c.id)
+            ).scalars()
+        )
+
 
 class RepositorioCargasPostgres(RepositorioCargasPort):
     def __init__(self, engine: Engine) -> None:

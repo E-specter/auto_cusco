@@ -503,3 +503,24 @@ class IngestaSabanaService:
         if reencoladas:
             logger.warning("Versiones devueltas a la cola tras una interrupcion: %s", reencoladas)
         return reencoladas
+
+    def procesar_en_cola(self) -> list[int]:
+        """Procesa, de a una y de la mas vieja a la mas nueva, las versiones en cola al llamarla.
+
+        Pensado para el arranque, despues de `recuperar_interrumpidas`. Devuelve los ids que
+        proceso. Una excepcion no corta el recorrido; en el log va solo su tipo, porque el
+        mensaje puede arrastrar valores de la sabana. Las que ya no estan en cola (las tomo una
+        subida) o ya no existen se saltan.
+        """
+        with self._repositorio.transaccion() as sesion:
+            pendientes = sesion.ids_en_cola()
+        procesadas = []
+        for carga_id in pendientes:
+            try:
+                self.procesar_carga(carga_id)
+                procesadas.append(carga_id)
+            except (CargaNoEncontrada, CargaNoProcesable):
+                logger.info("Carga %s ya no estaba en cola al arrancar; se salta", carga_id)
+            except Exception as exc:
+                logger.error("Error al procesar la carga %s (%s)", carga_id, type(exc).__name__)
+        return procesadas

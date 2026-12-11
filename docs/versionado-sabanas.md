@@ -134,7 +134,7 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
   | `POST /cargas/{id}/vigente` | Elige la versión vigente de su fecha (V-7) |
   | `DELETE /cargas/{id}` | Elimina una versión. Para eliminar la vigente hay que confirmarlo (V-8) |
 
-- **Recuperación de interrupciones:** al arrancar la aplicación, las versiones que quedaron en `procesando` vuelven a la cola. Es seguro porque el guardado es una sola transacción y una versión interrumpida no dejó filas a medias. Asume un solo proceso de la aplicación; con varios haría falta un sistema de colas.
+- **Recuperación de interrupciones:** al arrancar la aplicación, las versiones que quedaron en `procesando` vuelven a la cola. Es seguro porque el guardado es una sola transacción y una versión interrumpida no dejó filas a medias. Después, en segundo plano y sin hacer esperar al arranque, se procesan todas las que están en cola (las devueltas y las que ya estaban), de a una, de la más vieja a la más nueva (por `id`). Una que falla queda en su estado de error y las demás siguen; una que ya no está en cola (la tomó una subida o se eliminó) se salta. Asume un solo proceso de la aplicación; con varios haría falta un sistema de colas.
 - **Frontend:** las pantallas que consumen estos endpoints están en `frontend/src/pages/` (bienvenida y consola de cargas). La consola sondea `GET /cargas/{id}` mientras la versión se procesa, y en la pregunta de V-4 deja preseleccionado *mantener la vigente actual* (decisión C-1). Ver `docs/modules.md` §10.
 
 ## 5. Costos y riesgos
