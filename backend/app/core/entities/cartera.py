@@ -9,6 +9,12 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
+# Clave reservada para segmentar por los dias de atraso contra la tabla de rangos (RF-50). Empieza
+# con `@`: ningun campo, base o adicional, puede llamarse asi. Fuera de la tabla hay dos grupos mas.
+SEGMENTO_CALCULADO = "@segmento_calculado"
+MAS_DE_120 = "mas_de_120"
+SIN_DATO = "sin_dato"
+
 
 class TipoDato(StrEnum):
     """Tipo logico de un campo de cartera; decide que operadores admite."""
@@ -148,9 +154,13 @@ class MetricasCartera:
 
 @dataclass(frozen=True)
 class Grupo:
+    """`desde` y `hasta` solo los llevan los grupos del segmento calculado (limites de dias)."""
+
     valor: Any
     cuentas: int
     capital: Decimal
+    desde: int | None = None
+    hasta: int | None = None
 
 
 @dataclass(frozen=True)

@@ -1,11 +1,13 @@
 """Pruebas del caso de uso de consulta de cartera, con un repositorio en memoria."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
 from app.core.entities.cartera import (
+    SEGMENTO_CALCULADO,
     ConsultaInvalida,
     Filtro,
     Funcion,
@@ -48,7 +50,7 @@ class RepositorioFalso:
             capital_total=Decimal("1000.00"),
             cuota_minima=Decimal("10.00"),
             cuota_maxima=Decimal("500.00"),
-            cuentas_por_segmento={"1. Preventiva": cuentas},
+            cuentas_por_segmento={"preventiva": cuentas},
             adicionales={i.nombre: Decimal("1") for i in indicadores},
         )
 
@@ -114,7 +116,9 @@ def test_metricas_con_indicadores_adicionales() -> None:
 
     assert metricas.cuentas == 3
     assert metricas.capital_total == Decimal("1000.00")
-    assert metricas.cuentas_por_segmento == {"1. Preventiva": 3}
+    assert metricas.cuentas_por_segmento == {
+        "preventiva": 3, "1_a_8": 0, "9_a_30": 0, "31_a_60": 0, "61_a_90": 0, "91_a_120": 0
+    }  # fmt: skip
     assert metricas.adicionales == {"capital promedio": Decimal("1")}
 
 
@@ -138,6 +142,99 @@ def test_segmentar_por_un_atributo() -> None:
     assert segmentacion.grupos[0].cuentas == 2
     with pytest.raises(ConsultaInvalida):
         servicio.segmentar(FECHA, "campo_inventado")
+
+
+class RepositorioPorSegmento(RepositorioFalso):
+    """Devuelve lo que el SQL: solo los grupos con cuentas, en cualquier orden, sin limites."""
+
+    def __init__(self, grupos: list[Grupo]) -> None:
+        super().__init__()
+        self.grupos = grupos
+
+    def segmentar(self, fecha_corte, campo, filtros, recorte=None):
+        super().segmentar(fecha_corte, campo, filtros, recorte)
+        return self.grupos
+
+
+def _calculado(*grupos: tuple[str, int]) -> list[Grupo]:
+    return [Grupo(valor, cuentas, Decimal(cuentas * 100)) for valor, cuentas in grupos]
+
+
+def test_segmento_calculado_trae_los_seis_rangos_en_orden_con_ceros_y_limites() -> None:
+    repositorio = RepositorioPorSegmento(_calculado(("9_a_30", 2), ("preventiva", 1)))
+    servicio = ConsultaCarteraService(repositorio)
+
+    segmentacion = servicio.segmentar(FECHA, SEGMENTO_CALCULADO)
+
+    assert segmentacion.campo == SEGMENTO_CALCULADO
+    assert [(g.valor, g.cuentas, g.desde, g.hasta) for g in segmentacion.grupos] == [
+        ("preventiva", 1, None, 0),
+        ("1_a_8", 0, 1, 8),
+        ("9_a_30", 2, 9, 30),
+        ("31_a_60", 0, 31, 60),
+        ("61_a_90", 0, 61, 90),
+        ("91_a_120", 0, 91, 120),
+    ]
+    assert [g.capital for g in segmentacion.grupos] == [
+        Decimal(100), Decimal(0), Decimal(200), Decimal(0), Decimal(0), Decimal(0)
+    ]  # fmt: skip
+    # La clave reservada llega tal cual al repositorio: no pasa por el catalogo de campos.
+    assert repositorio.consultas == [(FECHA, SEGMENTO_CALCULADO, (), None)]
+
+
+def test_segmento_calculado_agrega_al_final_mas_de_120_y_sin_dato_solo_con_cuentas() -> None:
+    con_fuera = RepositorioPorSegmento(_calculado(("sin_dato", 1), ("mas_de_120", 3)))
+    sin_fuera = RepositorioPorSegmento(_calculado(("1_a_8", 1)))
+
+    con = ConsultaCarteraService(con_fuera).segmentar(FECHA, SEGMENTO_CALCULADO)
+    sin = ConsultaCarteraService(sin_fuera).segmentar(FECHA, SEGMENTO_CALCULADO)
+
+    assert [g.valor for g in con.grupos][-2:] == ["mas_de_120", "sin_dato"]
+    assert [(g.desde, g.hasta) for g in con.grupos][-2:] == [(None, None), (None, None)]
+    assert len(con.grupos) == 8
+    assert len(sin.grupos) == 6
+    assert "mas_de_120" not in [g.valor for g in sin.grupos]
+
+
+def test_resumen_segmenta_por_el_calculado_en_el_universo_y_en_la_seleccion() -> None:
+    servicio = ConsultaCarteraService(RepositorioPorSegmento(_calculado(("91_a_120", 2))))
+
+    resumen = servicio.resumen(FECHA, cantidad=2, segmento=SEGMENTO_CALCULADO)
+
+    for bloque in (resumen.universo, resumen.seleccion):
+        assert bloque.segmentacion.campo == SEGMENTO_CALCULADO
+        assert len(bloque.segmentacion.grupos) == 6
+        assert sum(g.cuentas for g in bloque.segmentacion.grupos) == 2
+
+
+def test_un_campo_del_catalogo_no_lleva_limites_ni_se_completa() -> None:
+    servicio, _ = _servicio()
+
+    grupos = servicio.segmentar(FECHA, "segmento_financiero").grupos
+
+    assert [(g.valor, g.desde, g.hasta) for g in grupos] == [("CUSCO SUR", None, None)]
+
+
+def test_las_metricas_completan_los_seis_rangos_y_dejan_los_fuera_de_rango_solo_con_cuentas() -> (
+    None
+):
+    class ConFuera(RepositorioFalso):
+        def metricas(self, fecha_corte, filtros, indicadores, recorte=None):
+            base = super().metricas(fecha_corte, filtros, indicadores, recorte)
+            contadas = {"9_a_30": 2, "sin_dato": 1}
+            return replace(base, cuentas_por_segmento=contadas)
+
+    con_fuera = ConsultaCarteraService(ConFuera())
+
+    metricas = con_fuera.metricas(FECHA)
+    bloque = con_fuera.resumen(FECHA, cantidad=2).seleccion.metricas
+
+    assert list(metricas.cuentas_por_segmento) == [
+        "preventiva", "1_a_8", "9_a_30", "31_a_60", "61_a_90", "91_a_120", "sin_dato"
+    ]  # fmt: skip
+    assert metricas.cuentas_por_segmento["9_a_30"] == 2
+    assert metricas.cuentas_por_segmento["1_a_8"] == 0
+    assert bloque.cuentas_por_segmento == metricas.cuentas_por_segmento
 
 
 def test_los_campos_disponibles_traen_tipo_y_operadores() -> None:

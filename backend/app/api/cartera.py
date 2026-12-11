@@ -122,6 +122,9 @@ class GrupoRespuesta(ModeloRespuesta):
     valor: Any
     cuentas: int
     capital: str
+    # Limites de dias de un rango del segmento calculado; nulos en cualquier otro grupo.
+    desde: int | None
+    hasta: int | None
 
 
 class SegmentacionRespuesta(ModeloRespuesta):
@@ -176,7 +179,13 @@ def _segmentacion_respuesta(segmentacion: Segmentacion) -> SegmentacionRespuesta
     return SegmentacionRespuesta(
         campo=segmentacion.campo,
         grupos=[
-            GrupoRespuesta(valor=grupo.valor, cuentas=grupo.cuentas, capital=str(grupo.capital))
+            GrupoRespuesta(
+                valor=grupo.valor,
+                cuentas=grupo.cuentas,
+                capital=str(grupo.capital),
+                desde=grupo.desde,
+                hasta=grupo.hasta,
+            )
             for grupo in segmentacion.grupos
         ],
     )

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.api.cartera import obtener_servicio_cartera
 from app.core.entities.cartera import (
+    SEGMENTO_CALCULADO,
     BloqueResumen,
     ConsultaInvalida,
     Funcion,
@@ -23,8 +24,9 @@ from app.core.entities.cartera import (
     Segmentacion,
     SinVersionVigente,
 )
-from app.core.services.seleccion_cartera.servicio import CANTIDAD_MAXIMA
+from app.core.services.seleccion_cartera.servicio import CANTIDAD_MAXIMA, ConsultaCarteraService
 from app.main import app
+from tests.test_cartera_servicio import RepositorioPorSegmento, _calculado
 
 FECHA = date(2026, 9, 10)
 
@@ -239,7 +241,13 @@ def test_segmentacion_por_atributo(cliente) -> None:
     cuerpo = respuesta.json()
     assert respuesta.status_code == 200
     assert servicio.recibido["campo"] == "region"
-    assert cuerpo["grupos"][0] == {"valor": "CUSCO SUR", "cuentas": 4, "capital": "8000.00"}
+    assert cuerpo["grupos"][0] == {
+        "valor": "CUSCO SUR",
+        "cuentas": 4,
+        "capital": "8000.00",
+        "desde": None,
+        "hasta": None,
+    }
 
 
 def test_campos_disponibles(cliente) -> None:
@@ -297,6 +305,105 @@ def test_resumen_rechaza_una_cantidad_fuera_de_rango(cliente, cantidad) -> None:
 
     assert respuesta.status_code == 422
     assert servicio.recibido == {}
+
+
+@pytest.fixture
+def cliente_con_servicio_real():
+    """El caso de uso de verdad sobre un repositorio en memoria: lo que se prueba es lo que arma
+    el nucleo (orden, ceros y limites del segmento calculado) vista por HTTP."""
+    repositorio = RepositorioPorSegmento(
+        _calculado(("sin_dato", 1), ("mas_de_120", 2), ("1_a_8", 3), ("preventiva", 4))
+    )
+    app.dependency_overrides[obtener_servicio_cartera] = lambda: ConsultaCarteraService(repositorio)
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _valores(grupos: list[dict]) -> list[str]:
+    return [g["valor"] for g in grupos]
+
+
+def test_resumen_con_segmento_calculado_trae_los_rangos_en_universo_y_seleccion(
+    cliente_con_servicio_real,
+) -> None:
+    respuesta = cliente_con_servicio_real.get(
+        "/cartera/resumen",
+        params={"fecha_corte": "2026-09-10", "cantidad": 3, "segmento": SEGMENTO_CALCULADO},
+    )
+
+    cuerpo = respuesta.json()
+    assert respuesta.status_code == 200
+    for bloque in ("universo", "seleccion"):
+        segmentacion = cuerpo[bloque]["segmentacion"]
+        assert segmentacion["campo"] == SEGMENTO_CALCULADO
+        assert _valores(segmentacion["grupos"]) == [
+            "preventiva", "1_a_8", "9_a_30", "31_a_60", "61_a_90", "91_a_120",
+            "mas_de_120", "sin_dato",
+        ]  # fmt: skip
+        assert [(g["desde"], g["hasta"]) for g in segmentacion["grupos"]] == [
+            (None, 0), (1, 8), (9, 30), (31, 60), (61, 90), (91, 120), (None, None), (None, None),
+        ]  # fmt: skip
+        vacio = segmentacion["grupos"][2]
+        assert (vacio["cuentas"], vacio["capital"]) == (0, "0")
+
+
+def test_la_segmentacion_calculada_es_la_del_universo_del_resumen(
+    cliente_con_servicio_real,
+) -> None:
+    fecha = {"fecha_corte": "2026-09-10"}
+
+    sola = cliente_con_servicio_real.get(
+        "/cartera/segmentacion", params={**fecha, "campo": SEGMENTO_CALCULADO}
+    ).json()
+    en_resumen = cliente_con_servicio_real.get(
+        "/cartera/resumen", params={**fecha, "segmento": SEGMENTO_CALCULADO}
+    ).json()
+
+    assert sola == en_resumen["universo"]["segmentacion"]
+
+
+def test_sin_fuera_de_rango_no_aparecen_mas_de_120_ni_sin_dato() -> None:
+    repositorio = RepositorioPorSegmento(_calculado(("9_a_30", 1)))
+    app.dependency_overrides[obtener_servicio_cartera] = lambda: ConsultaCarteraService(repositorio)
+    try:
+        cuerpo = (
+            TestClient(app)
+            .get(
+                "/cartera/segmentacion",
+                params={"fecha_corte": "2026-09-10", "campo": SEGMENTO_CALCULADO},
+            )
+            .json()
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert len(cuerpo["grupos"]) == 6
+    assert "mas_de_120" not in _valores(cuerpo["grupos"])
+
+
+def test_segmento_financiero_sigue_siendo_un_campo_mas(cliente_con_servicio_real) -> None:
+    cuerpo = cliente_con_servicio_real.get(
+        "/cartera/segmentacion",
+        params={"fecha_corte": "2026-09-10", "campo": "segmento_financiero"},
+    ).json()
+
+    assert cuerpo["campo"] == "segmento_financiero"
+    assert [(g["desde"], g["hasta"]) for g in cuerpo["grupos"]] == [(None, None)] * 4
+
+
+@pytest.mark.parametrize("ruta", ["/cartera/segmentacion", "/cartera/resumen"])
+def test_un_nombre_que_no_es_campo_ni_la_clave_reservada_da_400(
+    cliente_con_servicio_real, ruta
+) -> None:
+    clave = "campo" if ruta.endswith("segmentacion") else "segmento"
+
+    respuesta = cliente_con_servicio_real.get(
+        ruta, params={"fecha_corte": "2026-09-10", clave: "@otro"}
+    )
+
+    assert respuesta.status_code == 400
 
 
 def test_resumen_sin_version_vigente_devuelve_no_encontrado() -> None:

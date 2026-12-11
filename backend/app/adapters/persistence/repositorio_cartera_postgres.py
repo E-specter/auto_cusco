@@ -25,9 +25,11 @@ from sqlalchemy import (
     Numeric,
     Select,
     and_,
+    case,
     cast,
     column,
     func,
+    literal_column,
     or_,
     select,
 )
@@ -35,6 +37,9 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from app.adapters.persistence.modelos import Carga, CargaFila
 from app.core.entities.cartera import (
+    MAS_DE_120,
+    SEGMENTO_CALCULADO,
+    SIN_DATO,
     Filtro,
     Funcion,
     Grupo,
@@ -46,6 +51,7 @@ from app.core.entities.cartera import (
     TipoDato,
     ValorDeFiltro,
 )
+from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO
 from app.core.ports.repositorio_cartera_port import RepositorioCarteraPort
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
 
@@ -57,8 +63,29 @@ _COLUMNAS_PRODUCTO = [c for c in _FILA.columns if c.name not in {"carga_id", "ad
 
 CAMPO_CAPITAL = "saldo_capital_pendiente"
 CAMPO_CUOTA = "monto_cuota"
-CAMPO_SEGMENTO = "segmento_financiero"
-SIN_SEGMENTO = "(sin segmento)"
+CAMPO_DIAS = "dias_atraso"
+
+
+def _literal(valor: int | str) -> ColumnElement:
+    """Inline, no parametro: el mismo CASE va en el SELECT y en el GROUP BY, y con parametros
+    PostgreSQL los toma por expresiones distintas. Solo recibe constantes del nucleo."""
+    return literal_column(f"'{valor}'" if isinstance(valor, str) else str(int(valor)))
+
+
+def _segmento_calculado(dias: ColumnElement) -> ColumnElement:
+    """El segmento de RF-50: `dias_atraso` de la sabana contra `TABLA_RANGOS_POR_DEFECTO`, sin
+    ajustarlo a hoy. Nulo es `sin_dato`; pasado el ultimo rango, `mas_de_120`.
+    shortcut: asume que la tabla no deja huecos y que su ultimo rango tiene tope; si la tabla
+    se vuelve configurable, validarlo antes de armar el CASE."""
+    cuando = [(dias.is_(None), _literal(SIN_DATO))]
+    for rango in TABLA_RANGOS_POR_DEFECTO:
+        limites = []
+        if rango.desde is not None:
+            limites.append(dias >= _literal(rango.desde))
+        if rango.hasta is not None:
+            limites.append(dias <= _literal(rango.hasta))
+        cuando.append((and_(*limites), _literal(rango.clave)))
+    return case(*cuando, else_=_literal(MAS_DE_120))
 
 
 def _expresion_adicional(nombre: str, tipo: TipoDato) -> ColumnElement:
@@ -276,10 +303,8 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
             capital_total=Decimal(capital_total),
             cuota_minima=cuota_minima,
             cuota_maxima=cuota_maxima,
-            cuentas_por_segmento={
-                (valor if valor is not None else SIN_SEGMENTO): conteo
-                for valor, conteo in segmentos
-            },
+            # Solo los segmentos con cuentas: el nucleo completa los rangos vacios.
+            cuentas_por_segmento=dict(segmentos),
             adicionales={
                 indicador.nombre: valor
                 for indicador, valor in zip(indicadores, valores, strict=True)
@@ -296,7 +321,7 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
         origen, condiciones, columnas = self._fuente(fecha_corte, filtros, recorte)
         capital = columnas[CAMPO_CAPITAL]
         cuota = columnas[CAMPO_CUOTA]
-        segmento = columnas[CAMPO_SEGMENTO]
+        segmento = _segmento_calculado(columnas[CAMPO_DIAS])
         base = (
             select(
                 func.count(),
@@ -313,7 +338,6 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
             .select_from(origen)
             .where(*condiciones)
             .group_by(segmento)
-            .order_by(segmento)
         )
         return base, por_segmento
 
@@ -373,7 +397,11 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
         lista de valores la ordena el caso de uso (D-FV-2: son <= umbral grupos y el vacio va al
         final, que SQL no resuelve solo)."""
         origen, condiciones, columnas = self._fuente(fecha_corte, filtros, recorte)
-        columna = columnas[campo]
+        columna = (
+            _segmento_calculado(columnas[CAMPO_DIAS])
+            if campo == SEGMENTO_CALCULADO
+            else columnas[campo]
+        )
         medidas = [func.count()]
         if con_capital:
             medidas.append(func.coalesce(func.sum(columnas[CAMPO_CAPITAL]), 0))
