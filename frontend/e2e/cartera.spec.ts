@@ -291,8 +291,8 @@ test.describe('segmento por días de atraso', () => {
     await page.addInitScript(() => localStorage.setItem('app:appearance', JSON.stringify({ theme: 'light', language: 'en' })));
     await abrir(page);
 
-    await expect(page.getByLabel('Segment by')).toHaveValue('@segmento_calculado');
-    await expect(page.getByLabel('Segment by').locator('option').nth(1)).toHaveText('Segment by days overdue');
+    await expect(page.getByLabel('Segment by', { exact: true })).toHaveValue('@segmento_calculado');
+    await expect(page.getByLabel('Segment by', { exact: true }).locator('option').nth(1)).toHaveText('Segment by days overdue');
     await expect(filas(page)).toHaveText([
       'Preventive',
       '1 to 8 days',
@@ -352,5 +352,106 @@ test.describe('segmento por días de atraso', () => {
       return rango.getBoundingClientRect().top;
     });
     expect(texto).toBeGreaterThan(encabezado.y + encabezado.height + 2);
+  });
+});
+
+test.describe('el segmento calculado en la tabla de productos (T-NUC-F5)', () => {
+  const cabeceras = (page: import('@playwright/test').Page) => page.locator('.productos__tabla thead th');
+  const casillas = (page: import('@playwright/test').Page) => page.locator('[data-columnas-lista] .columnas__opcion');
+
+  async function abrir(page: import('@playwright/test').Page) {
+    const api = apiVacia();
+    api.versiones = [version()];
+    await montarApi(page, api);
+    await page.goto('/cartera');
+    await expect(page.locator('.productos__tabla')).toBeVisible();
+    return api;
+  }
+
+  test('sin elección guardada, abre con el segmento calculado en el lugar de segmento_financiero', async ({ page }) => {
+    await abrir(page);
+
+    await expect(cabeceras(page)).toHaveText([
+      'Pagaré',
+      'Segmento por días de atraso',
+      'Días de atraso',
+      'Saldo de capital pendiente',
+      'Monto de la cuota',
+    ]);
+  });
+
+  test('cada celda sale de la clave de su fila, también en los bordes, y va a la izquierda', async ({ page }) => {
+    await abrir(page);
+
+    // The first seven fake products: 0, -1, 8, 9, 120, 121 and no value.
+    const celdas = page.locator('.productos__tabla tbody tr td:nth-child(2)');
+    await expect(celdas.nth(0)).toHaveText('Preventiva');
+    await expect(celdas.nth(1)).toHaveText('Preventiva');
+    await expect(celdas.nth(2)).toHaveText('1 a 8 días');
+    await expect(celdas.nth(3)).toHaveText('9 a 30 días');
+    await expect(celdas.nth(4)).toHaveText('91 a 120 días');
+    await expect(celdas.nth(5)).toHaveText('Más de 120 días');
+    await expect(celdas.nth(6)).toHaveText('Sin dato de días de atraso');
+    await expect(celdas.first()).not.toHaveClass(/num/);
+    await expect(cabeceras(page).nth(1)).not.toHaveClass(/num/);
+  });
+
+  test('los valores salen por clave también en inglés', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('app:appearance', JSON.stringify({ theme: 'light', language: 'en' })));
+    await abrir(page);
+
+    await expect(cabeceras(page).nth(1)).toHaveText('Segment by days overdue');
+    const celdas = page.locator('.productos__tabla tbody tr td:nth-child(2)');
+    await expect(celdas.nth(2)).toHaveText('1 to 8 days');
+    await expect(celdas.nth(5)).toHaveText('More than 120 days');
+    await expect(celdas.nth(6)).toHaveText('Days overdue missing');
+  });
+
+  test('una elección guardada con segmento_financiero se respeta tal cual', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cartera:columnas', JSON.stringify(['pagare', 'segmento_financiero', 'dias_atraso'])));
+    await abrir(page);
+
+    await expect(cabeceras(page)).toHaveText(['Pagaré', 'Segmento financiero', 'Días de atraso']);
+  });
+
+  test('en «Columnas» es la segunda, marcada y sin marca; segmento_financiero va sin marcar y se puede marcar', async ({ page }) => {
+    await abrir(page);
+    await page.locator('[data-columnas] summary').click();
+
+    await expect(casillas(page).nth(0)).toContainText('Pagaré');
+    const segundo = casillas(page).nth(1);
+    await expect(segundo).toHaveText('Segmento por días de atraso');
+    await expect(segundo.getByRole('checkbox')).toBeChecked();
+    await expect(segundo.getByRole('checkbox')).toHaveAttribute('value', '@segmento_calculado');
+    await expect(segundo.locator('.tag')).toHaveCount(0);
+    const financiero = casillas(page).filter({ hasText: 'Segmento financiero' }).getByRole('checkbox');
+    await expect(financiero).not.toBeChecked();
+
+    await financiero.check();
+    await expect(cabeceras(page).filter({ hasText: 'Segmento financiero' })).toHaveCount(1);
+  });
+
+  test('desmarcarlo lo quita y se recuerda al recargar; volver a marcarlo lo pone segundo', async ({ page }) => {
+    await abrir(page);
+    await page.locator('[data-columnas] summary').click();
+    const casilla = casillas(page).nth(1).getByRole('checkbox');
+
+    await casilla.uncheck();
+    await expect(cabeceras(page).filter({ hasText: 'Segmento por días de atraso' })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator('.productos__tabla')).toBeVisible();
+    await expect(cabeceras(page).filter({ hasText: 'Segmento por días de atraso' })).toHaveCount(0);
+
+    await page.locator('[data-columnas] summary').click();
+    await casillas(page).nth(1).getByRole('checkbox').check();
+    await expect(cabeceras(page).nth(1)).toHaveText('Segmento por días de atraso');
+  });
+
+  test('«Ordenar por» no ofrece el segmento calculado', async ({ page }) => {
+    await abrir(page);
+
+    await expect(page.locator('select option[value="@segmento_calculado"]')).toHaveCount(1); // only «Segmentar por»
+    await expect(page.getByLabel('Ordenar por').locator('option[value$="@segmento_calculado"]')).toHaveCount(0);
   });
 });

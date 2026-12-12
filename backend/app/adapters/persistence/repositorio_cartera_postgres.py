@@ -261,7 +261,12 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
     ) -> tuple[Select, Select]:
         condiciones = self._condiciones(fecha_corte, filtros)
         consulta = (
-            select(*self._columnas_producto()).select_from(self._origen()).where(*condiciones)
+            select(
+                *self._columnas_producto(),
+                _segmento_calculado(_FILA.c.dias_atraso).label(SEGMENTO_CALCULADO),
+            )
+            .select_from(self._origen())
+            .where(*condiciones)
         )
         consulta = _ordenar(consulta, orden, self._columnas()).limit(limite).offset(desplazamiento)
         cuenta = select(func.count()).select_from(self._origen()).where(*condiciones)
