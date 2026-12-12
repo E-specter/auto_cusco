@@ -232,13 +232,14 @@ Decisión del dueño del 2026-12-12: si `Dias Atraso Hoy` no coincide con la fec
 - **En «Incidencias» de la versión,** como una fila más, con severidad **Advertencia**. Entra en el filtro «Advertencia» y en el conteo «Advertencias» del resumen, sin nada nuevo en la pantalla: es una incidencia de fila como las demás. En el corte real del 29/10 serían unas 20 de 15 013.
 - **Columnas de la fila:**
   - **Fila:** la del producto en el archivo.
-  - **Columna:** la de los días de atraso, con la cabecera tal como viene en el archivo, como en las demás incidencias.
+  - **Columna:** el nombre del campo (`dias_atraso`), como en las demás incidencias de campo.
   - **Código:** `dias_atraso_no_cuadra`.
   - **Detalle:** `incidencia.dias_atraso_no_cuadra`, con los días calculados desde el vencimiento en `{calculados}` (`formatNumber`).
   - **Valor:** el `Dias Atraso Hoy` del archivo, que es el valor original de la celda.
   Así se leen los dos valores en la misma fila: el del archivo en «Valor» y el calculado en el detalle.
 - **Los días calculados los manda el backend** en un dato estructurado de la incidencia, que fija el coordinator. El frontend no los saca del `detalle` en español ni los calcula. Si una incidencia de este código llega sin ese dato, se muestra el `detalle` del servidor, como cuando falta una traducción. Nunca se ve un `{calculados}` sin llenar.
 - **Sin aviso en el diálogo V-4 ni en el resumen:** la advertencia no cambia la carga ni el segmento, y el conteo de «Advertencias» ya la incluye.
+- **Debajo de 48rem, la tabla de «Incidencias» es `.table--apilable`,** como la de Entradas y salidas (§2.3): cada incidencia es una ficha, con la etiqueta de cada columna (`console.incidencias.col.*`) sobre su valor. La etiqueta de severidad queda en su línea, sin montarse sobre el texto vecino, y el detalle ocupa el ancho de la ficha. Vale para todas las incidencias, no solo para esta: antes, a 360, las columnas quedaban apretadas, las cabeceras cortadas y el detalle a una palabra por renglón (revisión de T-NUC-F6 r1, 2026-12-12). A 48rem o más, la tabla queda como hoy.
 
 ### 4.2 Textos (es / en)
 
@@ -256,6 +257,7 @@ Decisión del dueño del 2026-12-12: si `Dias Atraso Hoy` no coincide con la fec
 - La advertencia entra en el filtro «Advertencia» y en el conteo del resumen.
 - El Segmento Financiero de esa fila sale de los 45 días, no de los 47.
 - Sin el dato estructurado, se ve el `detalle` del servidor y ningún `{calculados}`.
+- A 360, «Incidencias» se ve apilada: cada campo lleva su etiqueta, nada desborda en horizontal, la etiqueta de severidad no se cruza con ningún otro texto de la ficha y el detalle mide el ancho de la ficha. Con axe en claro y oscuro. A 1280, la tabla sigue en columnas.
 
 ### 4.4 Capturas para leader_designer
 
