@@ -16,7 +16,7 @@ Responsable: leader_designer.
 
 ### 1.2 En el selector «Segmentar por»
 
-- **Una opción nueva, «Segmento por días de atraso»** (`cartera.segmentos.calculado`), que no es un campo del catálogo: su valor es una clave reservada que fija el coordinator en la interfaz pública del corte, y que no puede chocar con el nombre de un campo.
+- **Una opción nueva, «Segmento Financiero»** (`cartera.segmentos.calculado`), que no es un campo del catálogo: su valor es una clave reservada que fija el coordinator en la interfaz pública del corte, y que no puede chocar con el nombre de un campo.
 - **Va primera, justo después de «Sin segmentar»,** fuera de cualquier `optgroup`. Los campos siguen después, en su orden de siempre.
 - **Es la opción elegida al abrir la pantalla.** Si el usuario elige otro campo, la pantalla respeta su elección mientras siga en ella, como hoy.
 
@@ -43,8 +43,8 @@ Responsable: leader_designer.
 
 | Clave | es | en |
 |---|---|---|
-| `cartera.segmentos.calculado` | Segmento por días de atraso | Segment by days overdue |
-| `cartera.segmentos.calculado.hint` | Según los días de atraso de la sábana a la fecha de corte. Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | By the days overdue in the source file on the cut-off date. Loads use the same ranges, with the days adjusted to their send date. |
+| `cartera.segmentos.calculado` | Segmento Financiero | Financial Segment |
+| `cartera.segmentos.calculado.hint` | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the source file on the cut-off date; it is not the "Financial segment from the source file" field. Loads use the same ranges, with the days adjusted to their send date. |
 | `cartera.segmentos.rango.preventiva` | Preventiva | Preventive |
 | `cartera.segmentos.rango.dias` | {desde} a {hasta} días | {desde} to {hasta} days |
 | `cartera.segmentos.fuera.masDe120` | Más de 120 días | More than 120 days |
@@ -62,7 +62,7 @@ Responsable: leader_designer.
 
 ### 1.7 Pruebas mínimas
 
-- Al abrir `/cartera`, el `select` está en «Segmento por días de atraso» y es la segunda opción, tras «Sin segmentar».
+- Al abrir `/cartera`, el `select` está en «Segmento Financiero» y es la segunda opción, tras «Sin segmentar».
 - La tabla muestra los seis rangos en orden, también con 0 cuentas.
 - Con productos de más de 120 días y sin dato en el universo de la API falsa, aparecen las dos filas al final, en ese orden; sin ellos, no aparecen.
 - Los límites: 0 días cae en Preventiva, 8 en «1 a 8», 9 en «9 a 30», 120 en «91 a 120» y 121 en «Más de 120 días». Un valor negativo cae en Preventiva.
@@ -80,9 +80,9 @@ Decisión del dueño del 2026-12-11 (opción A): la columna por defecto de «Pro
 
 ### 2.1 La columna por defecto
 
-- **Las columnas al abrir,** cuando el analista no guardó una elección propia, son, en este orden: Pagaré, **Segmento por días de atraso**, Días de atraso, Saldo de capital pendiente y Monto de la cuota. El segmento calculado ocupa el lugar que tenía `segmento_financiero`, junto a los días de atraso de los que sale.
+- **Las columnas al abrir,** cuando el analista no guardó una elección propia, son, en este orden: Pagaré, **Segmento Financiero**, Días de atraso, Saldo de capital pendiente y Monto de la cuota. El segmento calculado ocupa el lugar que tenía `segmento_financiero`, junto a los días de atraso de los que sale.
 - **Su clave** es la misma clave reservada que la opción de §1.2 (`@segmento_calculado`, fijada en F1). Es una sola clave para «el segmento calculado» en toda la pantalla.
-- **La cabecera** es `cartera.segmentos.calculado`, «Segmento por días de atraso», igual que en el selector de la segmentación. No hay una etiqueta corta aparte: el mismo concepto se llama igual en los dos lugares.
+- **La cabecera** es `cartera.segmentos.calculado`, «Segmento Financiero», igual que en el selector de la segmentación. No hay una etiqueta corta aparte: el mismo concepto se llama igual en los dos lugares.
 - **Los valores** son las mismas etiquetas de §1.3, puestas por el frontend según la clave del rango que trae el backend en cada fila, nunca su texto:
 
   | Clave del rango | Texto |
@@ -119,7 +119,7 @@ No hay claves nuevas. La cabecera, la casilla y los valores usan las de §1.5: `
 
 ### 2.6 Pruebas mínimas
 
-- Sin elección guardada, las columnas al abrir son Pagaré, Segmento por días de atraso, Días de atraso, Saldo de capital pendiente y Monto de la cuota, en ese orden, y `segmento_financiero` no se ve.
+- Sin elección guardada, las columnas al abrir son Pagaré, Segmento Financiero, Días de atraso, Saldo de capital pendiente y Monto de la cuota, en ese orden, y `segmento_financiero` no se ve.
 - Con una elección guardada que incluye `segmento_financiero`, se ve esa elección tal cual.
 - Cada celda del segmento corresponde a los días de atraso de su fila: 0 es «Preventiva», 8 es «1 a 8 días», 9 es «9 a 30 días», 120 es «91 a 120 días», 121 es «Más de 120 días», un negativo es «Preventiva» y un vacío es «Sin dato de días de atraso».
 - En «Columnas», la casilla del segmento calculado es la segunda, tras «Pagaré», marcada; la de `segmento_financiero` está desmarcada y se puede marcar.
@@ -129,3 +129,44 @@ No hay claves nuevas. La cabecera, la casilla y los valores usan las de §1.5: `
 ### 2.7 Capturas para leader_designer
 
 La tabla de productos con las columnas por defecto y filas de varios rangos, una de más de 120 días y una sin dato: claro × 1280 × es y en, y claro × 360 × es. Una más con «Columnas» abierto, claro × 1280 × es. Datos sintéticos.
+
+## 3. El nombre: «Segmento Financiero» (T-NUC-F6, RF-50, RF-26)
+
+Decisión del dueño del 2026-12-12: el segmento calculado se llama **«Segmento Financiero»** en todo el sistema (Cartera, cargas y cualquier pantalla o archivo). El campo `SEGMENTO FINACIERO` de la sábana se muestra con un nombre que lo distinga del calculado. Esta sección manda sobre los nombres de §1 y §2, que ya están puestos al día.
+
+### 3.1 Cómo se escribe
+
+- **«Segmento Financiero», con las dos mayúsculas,** como nombre propio del calculado, tal como lo fijó el dueño. En inglés, **«Financial Segment»**. Es lo que lo distingue a simple vista del campo de la sábana, que sigue en minúscula.
+- **El campo de la sábana pasa a llamarse «Segmento financiero de la sábana»** («Financial segment from the source file»). «De la sábana» dice de dónde viene, igual que el resto de la pantalla llama a la sábana. El nombre técnico (`segmento_financiero`) no cambia.
+- **«Segmento», a secas, se queda donde nombra un segmento cualquiera:** los segmentos de una definición de columnas, que pueden salir de un campo (`variantes.*`, `columnas.previa.segmento`), y el modo «Por segmento». Solo cambia donde el valor es siempre el calculado.
+
+### 3.2 Claves que cambian
+
+| Clave | Dónde se ve | es | en |
+|---|---|---|---|
+| `cartera.segmentos.calculado` | Cartera: opción de «Segmentar por» y cabecera de la tabla de productos | Segmento Financiero | Financial Segment |
+| `cartera.segmentos.calculado.hint` | Cartera: hint de la segmentación | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the source file on the cut-off date; it is not the "Financial segment from the source file" field. Loads use the same ranges, with the days adjusted to their send date. |
+| `columnas.segmentacion.calculado` | Columnas de carga: criterio de segmentación | Segmento Financiero | Financial Segment |
+| `mowaMes.campana.muestra.col.segmento` | MOWA MES: columna de la muestra de la campaña, que muestra el calculado con los días ajustados | Segmento Financiero | Financial Segment |
+| `campo.segmento_financiero` | Todo lugar que nombre el campo de la sábana: filtros, «Columnas», «Segmentar por», el mapeador | Segmento financiero de la sábana | Financial segment from the source file |
+
+- **El hint cambia** porque el nombre ya no dice cómo se calcula: antes lo decía «por días de atraso», y ahora el hint lo dice y lo separa del campo de la sábana, que también aparece en la misma lista de «Segmentar por».
+- **`columnas.astro` tiene el texto fijo en el HTML** («Segmento financiero calculado por días de atraso», en la opción del criterio): pasa a salir de la clave, con su `data-i18n`, como el resto de la pantalla.
+- **En el orden alfabético de las listas** (`ordenarCampos`), «Segmento financiero de la sábana» queda donde estaba, entre los «Segmento …». El calculado no entra en ese orden: en «Segmentar por» y en «Columnas» va primero, como fijan §1.2 y §2.2.
+
+### 3.3 Lo que no cambia
+
+- Las claves de los rangos (`cartera.segmentos.rango.*`, `.fuera.*`) y la clave reservada `@segmento_calculado`.
+- Los textos que hablan de «segmento» en general: los de MOWA MES («Speech por segmento»), los de Generar carga y los del motor de texto.
+- **WhatsMKT** tiene su propia tabla de segmentos, con otros rangos (S-WM-1): sus columnas «Segmento» (`whatsmkt.seguimiento.*.segmento`, `whatsmkt.configuracion.col.segmento`) no se renombran en este corte. Llamar «Segmento Financiero» a rangos distintos de los de Cartera diría que son lo mismo. Si el dueño los quiere unificados, se renombran y se igualan los rangos en un corte de WhatsMKT.
+- Los archivos de carga no ganan columnas (RF-54): ninguno lleva hoy el nombre del segmento como cabecera.
+
+### 3.4 Pruebas mínimas
+
+- es y en por clave en las cinco claves; ninguna pantalla muestra «Segmento por días de atraso» ni «Segmento financiero calculado por días de atraso».
+- En «Segmentar por» y en «Columnas» de Cartera se ven a la vez «Segmento Financiero» (primero) y «Segmento financiero de la sábana» (en su lugar alfabético).
+- La opción del criterio en Columnas de carga sale de la clave: al cambiar a en, cambia.
+
+### 3.5 Capturas para leader_designer
+
+«Segmentar por» abierto en Cartera, con las dos opciones a la vista, claro × 1280 × es y en; la tabla de productos con la cabecera nueva, claro × 1280 × es; el criterio en Columnas de carga, claro × 1280 × es; la muestra de la campaña de MOWA MES con su columna, claro × 1280 × es. Datos sintéticos.

@@ -222,3 +222,41 @@ Cada comparación es un título corto (`console.cabeceras.frenteDia` o `console.
 ### 3.6 Capturas para leader_designer
 
 El diálogo V-4 con los tres grupos, claro × 1280 × es y en; el resumen con las dos comparaciones, una de ellas sin cambios, claro × 1280 × es y claro × 360 × es. Cabeceras sintéticas.
+
+## 4. Días de atraso que no cuadran con el vencimiento (T-NUC-F6, RF-02)
+
+Decisión del dueño del 2026-12-12: si `Dias Atraso Hoy` no coincide con la fecha de corte menos `Vencimiento Cuota`, la fila lleva una advertencia con los dos valores. El Segmento Financiero sigue por `Dias Atraso Hoy` y la carga no se rechaza. Si falta alguno de los dos datos, no se compara.
+
+### 4.1 Dónde se ve
+
+- **En «Incidencias» de la versión,** como una fila más, con severidad **Advertencia**. Entra en el filtro «Advertencia» y en el conteo «Advertencias» del resumen, sin nada nuevo en la pantalla: es una incidencia de fila como las demás. En el corte real del 29/10 serían unas 20 de 15 013.
+- **Columnas de la fila:**
+  - **Fila:** la del producto en el archivo.
+  - **Columna:** la de los días de atraso, con la cabecera tal como viene en el archivo, como en las demás incidencias.
+  - **Código:** `dias_atraso_no_cuadra`.
+  - **Detalle:** `incidencia.dias_atraso_no_cuadra`, con los días calculados desde el vencimiento en `{calculados}` (`formatNumber`).
+  - **Valor:** el `Dias Atraso Hoy` del archivo, que es el valor original de la celda.
+  Así se leen los dos valores en la misma fila: el del archivo en «Valor» y el calculado en el detalle.
+- **Los días calculados los manda el backend** en un dato estructurado de la incidencia, que fija el coordinator. El frontend no los saca del `detalle` en español ni los calcula. Si una incidencia de este código llega sin ese dato, se muestra el `detalle` del servidor, como cuando falta una traducción. Nunca se ve un `{calculados}` sin llenar.
+- **Sin aviso en el diálogo V-4 ni en el resumen:** la advertencia no cambia la carga ni el segmento, y el conteo de «Advertencias» ya la incluye.
+
+### 4.2 Textos (es / en)
+
+| Clave | es | en |
+|---|---|---|
+| `incidencia.dias_atraso_no_cuadra` | No cuadra con el vencimiento de la cuota: a la fecha de corte van {calculados} días. El Segmento Financiero usa el valor del archivo. | Does not match the instalment due date: {calculados} days by the cut-off date. The Financial Segment uses the value in the file. |
+
+- El detalle no repite el valor del archivo, que ya está en «Valor», y dice cuál de los dos manda, para que nadie corrija a mano el segmento.
+- El `detalle` del servidor, en español, lo redacta el backend como en las demás incidencias, con los dos valores. Es el respaldo, no lo que se ve con la traducción.
+
+### 4.3 Pruebas mínimas
+
+- Una fila con `Dias Atraso Hoy` 45 y 47 días desde el vencimiento: una advertencia `dias_atraso_no_cuadra`, con «Valor» 45 y «47 días» en el detalle, en es y en.
+- Una fila que cuadra no lleva advertencia. Una fila sin `Vencimiento Cuota` o sin `Dias Atraso Hoy` no se compara.
+- La advertencia entra en el filtro «Advertencia» y en el conteo del resumen.
+- El Segmento Financiero de esa fila sale de los 45 días, no de los 47.
+- Sin el dato estructurado, se ve el `detalle` del servidor y ningún `{calculados}`.
+
+### 4.4 Capturas para leader_designer
+
+«Incidencias» filtrado por «Advertencia», con una fila `dias_atraso_no_cuadra` a la vista, claro × 1280 × es y en, y claro × 360 × es. Datos sintéticos.
