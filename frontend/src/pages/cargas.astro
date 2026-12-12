@@ -156,6 +156,59 @@ import '../styles/console.css';
         </button>
       </div>
     </section>
+
+    <!-- ---- Accounts in and out between two cut-offs (T-NUC-F3) -------------- -->
+    <section class="panel movimientos" aria-labelledby="movimientos-title" data-movimientos>
+      <div class="panel__head">
+        <h2 class="panel__title" id="movimientos-title" data-i18n="console.movimientos.titulo">
+          Entradas y salidas
+        </h2>
+
+        <div class="movimientos__descargas" data-mov-descargas hidden>
+          <div class="row">
+            <button type="button" class="btn btn--sm" data-mov-descargar="xlsx">
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-i18n="console.movimientos.descargarXlsx">Descargar .xlsx</span>
+            </button>
+            <button type="button" class="btn btn--sm" data-mov-descargar="csv">
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-i18n="console.movimientos.descargarCsv">Descargar .csv</span>
+            </button>
+          </div>
+          <p class="field__error" role="alert" data-mov-error></p>
+        </div>
+      </div>
+
+      <div class="panel__body movimientos__cabeza" data-mov-cabeza hidden>
+        <p class="muted" data-mov-frente></p>
+        <div
+          class="segmented"
+          role="group"
+          data-i18n-attr="aria-label:console.movimientos.ver"
+          aria-label="Lista que se muestra"
+        >
+          <button type="button" class="segmented__item" data-mov-lista="entraron" aria-pressed="true"></button>
+          <button type="button" class="segmented__item" data-mov-lista="salieron" aria-pressed="false"></button>
+        </div>
+        <p class="field__hint" data-mov-hint></p>
+      </div>
+
+      <div data-mov-cuerpo>
+        <p class="empty" data-i18n="common.loading">Cargando</p>
+      </div>
+
+      <div class="pager" data-mov-pager hidden>
+        <button type="button" class="btn btn--sm" data-page-prev>
+          <Icon name="chevron-left" size={16} />
+          <span data-i18n="console.incidencias.prev">Anteriores</span>
+        </button>
+        <p class="mono muted pager__rango" data-page-range aria-live="polite"></p>
+        <button type="button" class="btn btn--sm" data-page-next>
+          <span data-i18n="console.incidencias.next">Siguientes</span>
+          <Icon name="chevron-right" size={16} />
+        </button>
+      </div>
+    </section>
   </div>
 
   <!-- ---- Upload ------------------------------------------------------- -->
@@ -475,6 +528,7 @@ import '../styles/console.css';
     eliminarVersion,
     listarIncidencias,
     listarVersiones,
+    mensajeDeError,
     obtenerVersion,
     type Incidencia,
     type Severidad,
@@ -508,7 +562,24 @@ import '../styles/console.css';
     textoDeError,
     type VersionIdentica,
   } from '../lib/carga-mapeada';
-  import { etiquetaDeCampo as nombreDeCampo } from '../lib/campos';
+  import { etiquetaCampo, etiquetaDeCampo as nombreDeCampo } from '../lib/campos';
+import {
+  consultarMovimientos,
+  descargarMovimientos,
+  type FormatoDeMovimientos,
+  type ListaDeMovimientos,
+  type MovimientosCartera,
+} from '../lib/api-movimientos';
+import { guardarArchivo } from '../lib/descargas';
+import {
+  claveDeMovimientos,
+  estadoDeMovimientos,
+  nombreDeArchivoMovimientos,
+  sinMovimientos,
+  type ClaveDeMovimientos,
+  type EstadoDeMovimientos,
+} from '../lib/movimientos';
+import { celda, tabla, vacio } from '../lib/tabla-dom';
   import { columnaDeIncidencia } from '../lib/campos-adicionales';
   import type { CampoAdicional } from '../lib/api-mapeador';
   import { montarGestion } from '../scripts/campos-adicionales-gestion';
@@ -518,6 +589,7 @@ import '../styles/console.css';
     formatDate,
     formatDateShort,
     formatDateTime,
+    formatMonto,
     formatNumber,
     guessDateFromFilename,
     parseApiDate,
@@ -1008,6 +1080,195 @@ import '../styles/console.css';
     return scroll;
   }
 
+  // ---- Accounts in and out (T-NUC-F3) -------------------------------------
+
+  /**
+   * The panel belongs to the active date and to the current versions, not to the version the analyst looks at:
+   * it is asked again when `claveDeMovimientos` changes, never when another version is picked.
+   */
+  const mov = {
+    clave: null as ClaveDeMovimientos,
+    lista: 'entraron' as ListaDeMovimientos,
+    offset: 0,
+    estado: 'cargando' as 'cargando' | EstadoDeMovimientos,
+    respuesta: null as MovimientosCartera | null,
+    /** Only the newest request may paint. */
+    pedido: 0,
+    descargando: false,
+  };
+
+  const movCabeza = $<HTMLElement>('[data-mov-cabeza]')!;
+  const movCuerpo = $<HTMLElement>('[data-mov-cuerpo]')!;
+  const movPager = $<HTMLElement>('[data-mov-pager]')!;
+  const movDescargas = $<HTMLElement>('[data-mov-descargas]')!;
+  const movError = $<HTMLElement>('[data-mov-error]')!;
+  const movBotonesDescarga = document.querySelectorAll<HTMLButtonElement>('[data-mov-descargar]');
+  const movBotonesLista = document.querySelectorAll<HTMLButtonElement>('[data-mov-lista]');
+
+  // The same four columns for both lists: only operational data, in the order of rule §2.3.
+  const COLUMNAS_MOVIMIENTOS = ['pagare', 'dias_atraso', 'saldo_capital_pendiente', 'monto_cuota'] as const;
+
+  function tablaDeMovimientos(filas: MovimientosCartera['filas']): HTMLElement {
+    const { envoltorio, cuerpo } = tabla(
+      'movimientos__tabla',
+      COLUMNAS_MOVIMIENTOS.map((campo) => [etiquetaCampo(campo), campo !== 'pagare'] as [string, boolean]),
+      { apilable: true },
+    );
+    const rotulo = (campo: (typeof COLUMNAS_MOVIMIENTOS)[number]) => etiquetaCampo(campo);
+    filas.forEach((fila) => {
+      const tr = document.createElement('tr');
+      tr.append(
+        celda('td', fila.pagare, 'mono', rotulo('pagare')),
+        celda('td', fila.dias_atraso === null ? '—' : formatNumber(fila.dias_atraso), 'num', rotulo('dias_atraso')),
+        // Amounts are never turned into floats on the way to the screen.
+        celda('td', formatMonto(fila.saldo_capital_pendiente === null ? null : String(fila.saldo_capital_pendiente)), 'num', rotulo('saldo_capital_pendiente')),
+        celda('td', formatMonto(fila.monto_cuota === null ? null : String(fila.monto_cuota)), 'num', rotulo('monto_cuota')),
+      );
+      cuerpo.append(tr);
+    });
+    return envoltorio;
+  }
+
+  /** Paint the panel from what it holds: it never asks, so a language switch can call it too. */
+  function pintarMovimientos(): void {
+    const respuesta = mov.respuesta;
+    // Switching list or page keeps the heading and the buttons where they are; only the body waits.
+    const conListas = respuesta !== null && (mov.estado === 'listas' || mov.estado === 'cargando');
+    movCabeza.hidden = !conListas;
+    movDescargas.hidden = !conListas;
+    movPager.hidden = true;
+
+    if (mov.estado === 'sinVigente' || mov.estado === 'sinAnterior') {
+      movCuerpo.replaceChildren(vacio(t(`console.movimientos.${mov.estado}`)));
+      return;
+    }
+    if (mov.estado === 'cargando') {
+      movCuerpo.replaceChildren(vacio(t('common.loading')));
+    }
+    if (!conListas) {
+      if (mov.estado !== 'cargando') movCuerpo.replaceChildren();
+      return;
+    }
+
+    const anterior = formatDate(respuesta.fecha_anterior ?? '');
+    $<HTMLElement>('[data-mov-frente]')!.textContent = t('console.movimientos.frente', {
+      fecha: formatDate(respuesta.fecha_corte),
+      anterior,
+    });
+    movBotonesLista.forEach((boton) => {
+      const lista = boton.dataset.movLista as ListaDeMovimientos;
+      boton.textContent = t(`console.movimientos.${lista}`, { n: formatNumber(respuesta[lista]) });
+      boton.setAttribute('aria-pressed', String(lista === mov.lista));
+    });
+    $<HTMLElement>('[data-mov-hint]')!.textContent = t(`console.movimientos.${mov.lista}.hint`, { anterior });
+    movBotonesDescarga.forEach((boton) => {
+      boton.disabled = sinMovimientos(respuesta) || mov.descargando;
+    });
+    if (mov.estado === 'cargando') return;
+
+    const total = respuesta[mov.lista];
+    if (total === 0 || respuesta.filas.length === 0) {
+      movCuerpo.replaceChildren(vacio(t(mov.lista === 'entraron' ? 'console.movimientos.ningunoEntro' : 'console.movimientos.ningunoSalio')));
+      return;
+    }
+    movCuerpo.replaceChildren(tablaDeMovimientos(respuesta.filas));
+    pintarPaginador(movPager, {
+      desde: mov.offset + 1,
+      hasta: Math.min(mov.offset + respuesta.filas.length, total),
+      total,
+    });
+  }
+
+  /** Ask for the page of the chosen list of the active date and paint it. */
+  async function pedirMovimientos(): Promise<void> {
+    const fecha = state.fechaActiva;
+    if (!fecha) return;
+    const numero = ++mov.pedido;
+    mov.estado = 'cargando';
+    pintarMovimientos();
+
+    let resultado: MovimientosCartera | unknown;
+    try {
+      resultado = await consultarMovimientos(fecha, mov.lista, { limite: PAGE_SIZE, desplazamiento: mov.offset });
+    } catch (error) {
+      resultado = error;
+    }
+    // A later change may have won the race; only paint if this is still the newest question.
+    if (numero !== mov.pedido) return;
+
+    const estado = estadoDeMovimientos(resultado);
+    if (estado === 'error') {
+      mov.estado = 'error';
+      mov.respuesta = null;
+      pintarMovimientos();
+      if (!dialogs.error.open) showError(resultado);
+      return;
+    }
+    mov.estado = estado;
+    mov.respuesta = estado === 'listas' ? (resultado as MovimientosCartera) : null;
+    pintarMovimientos();
+  }
+
+  /** Ask again only when the date or a current version changed; picking another version never gets here. */
+  function actualizarMovimientos(): void {
+    const clave = claveDeMovimientos(state.versiones, state.fechaActiva);
+    if (clave === mov.clave) return;
+    const cambioFecha = clave?.split('|')[0] !== mov.clave?.split('|')[0];
+    mov.clave = clave;
+    mov.offset = 0;
+    mov.respuesta = null;
+    if (cambioFecha) mov.lista = 'entraron';
+    movError.textContent = '';
+    void pedirMovimientos();
+  }
+
+  movBotonesLista.forEach((boton) => {
+    boton.addEventListener('click', () => {
+      mov.lista = boton.dataset.movLista as ListaDeMovimientos;
+      mov.offset = 0;
+      void pedirMovimientos();
+    });
+  });
+
+  movPager.querySelector<HTMLButtonElement>('[data-page-prev]')!.addEventListener('click', () => {
+    mov.offset = Math.max(0, mov.offset - PAGE_SIZE);
+    void pedirMovimientos();
+  });
+
+  movPager.querySelector<HTMLButtonElement>('[data-page-next]')!.addEventListener('click', () => {
+    mov.offset += PAGE_SIZE;
+    void pedirMovimientos();
+  });
+
+  movBotonesDescarga.forEach((boton) => {
+    boton.addEventListener('click', async () => {
+      const respuesta = mov.respuesta;
+      if (!respuesta || mov.descargando) return;
+      const formato = boton.dataset.movDescargar as FormatoDeMovimientos;
+      mov.descargando = true;
+      movError.textContent = '';
+      movBotonesDescarga.forEach((otro) => {
+        otro.disabled = true;
+      });
+      boton.dataset.loading = 'true';
+      try {
+        const archivo = await descargarMovimientos(respuesta.fecha_corte, formato);
+        guardarArchivo(
+          archivo.blob,
+          archivo.nombre ?? nombreDeArchivoMovimientos(respuesta.fecha_corte, respuesta.fecha_anterior ?? '', formato),
+        );
+      } catch (error) {
+        movError.textContent = mensajeDeError(error);
+      } finally {
+        boton.dataset.loading = 'false';
+        mov.descargando = false;
+        movBotonesDescarga.forEach((otro) => {
+          otro.disabled = sinMovimientos(respuesta);
+        });
+      }
+    });
+  });
+
   // ---- Selection ----------------------------------------------------------
 
   function selectFecha(fecha: string): void {
@@ -1020,6 +1281,7 @@ import '../styles/console.css';
     renderDay();
     renderSummary();
     void renderIncidencias();
+    actualizarMovimientos();
   }
 
   function selectVersion(id: number): void {
@@ -1050,6 +1312,7 @@ import '../styles/console.css';
     renderRuler();
     renderDay();
     renderSummary();
+    actualizarMovimientos();
   }
 
   /**
@@ -1085,6 +1348,7 @@ import '../styles/console.css';
     $<HTMLElement>('[data-stand-in]')!.hidden = false;
     $<HTMLElement>('[data-day]')!.hidden = true;
     $<HTMLElement>('.incidencias')!.hidden = true;
+    $<HTMLElement>('.movimientos')!.hidden = true;
     $<HTMLElement>('.ruler__rail')!.hidden = true;
     $<HTMLElement>('.ruler__legend')!.hidden = true;
   }
@@ -1093,6 +1357,7 @@ import '../styles/console.css';
     $<HTMLElement>('[data-stand-in]')!.hidden = true;
     $<HTMLElement>('[data-day]')!.hidden = false;
     $<HTMLElement>('.incidencias')!.hidden = false;
+    $<HTMLElement>('.movimientos')!.hidden = false;
     $<HTMLElement>('.ruler__rail')!.hidden = false;
     $<HTMLElement>('.ruler__legend')!.hidden = false;
   }
@@ -1852,12 +2117,12 @@ import '../styles/console.css';
     });
   });
 
-  $<HTMLButtonElement>('[data-page-prev]')!.addEventListener('click', () => {
+  $<HTMLButtonElement>('[data-pager] [data-page-prev]')!.addEventListener('click', () => {
     state.offset = Math.max(0, state.offset - PAGE_SIZE);
     void renderIncidencias();
   });
 
-  $<HTMLButtonElement>('[data-page-next]')!.addEventListener('click', () => {
+  $<HTMLButtonElement>('[data-pager] [data-page-next]')!.addEventListener('click', () => {
     state.offset += PAGE_SIZE;
     void renderIncidencias();
   });
@@ -1869,6 +2134,7 @@ import '../styles/console.css';
     renderDay();
     renderSummary();
     void renderIncidencias();
+    pintarMovimientos();
   });
 
   const retry = $<HTMLButtonElement>('[data-stand-in-retry]')!;

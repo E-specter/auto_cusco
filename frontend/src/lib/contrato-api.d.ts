@@ -302,6 +302,50 @@ export interface paths {
         patch: operations["cambiar_campo_adicional_mapeador__catalogo_id__campos_adicionales__nombre__patch"];
         trace?: never;
     };
+    "/cartera/movimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Movimientos
+         * @description Pagares que entraron y salieron frente al corte anterior con version vigente (RF-03).
+         *
+         *     `404` si la fecha no tiene version vigente. Sin corte anterior: `fecha_anterior` nulo, conteos
+         *     en cero y `filas` vacia.
+         */
+        get: operations["listar_movimientos_cartera_movimientos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartera/movimientos/archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar Movimientos
+         * @description Las dos listas completas, con la columna `Movimiento` (`Entró` o `Salió`) y las cabeceras
+         *     en espanol. `404` si la fecha no tiene vigente o no hay corte anterior.
+         */
+        get: operations["descargar_movimientos_cartera_movimientos_archivo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cartera/campos": {
         parameters: {
             query?: never;
@@ -3779,6 +3823,17 @@ export interface components {
              */
             avisos: components["schemas"]["CodigoWhatsmkt"][];
         };
+        /** FilaMovimientoCarteraRespuesta */
+        FilaMovimientoCarteraRespuesta: {
+            /** Pagare */
+            pagare: string;
+            /** Dias Atraso */
+            dias_atraso: number | null;
+            /** Saldo Capital Pendiente */
+            saldo_capital_pendiente: number | null;
+            /** Monto Cuota */
+            monto_cuota: number | null;
+        };
         /** FilaMuestraRespuesta */
         FilaMuestraRespuesta: {
             /** Numero */
@@ -4189,6 +4244,11 @@ export interface components {
              */
             total_descartadas: number;
         };
+        /**
+         * ListaMovimientos
+         * @enum {string}
+         */
+        ListaMovimientos: "entraron" | "salieron";
         /** LlamadaGuardadaRespuesta */
         LlamadaGuardadaRespuesta: {
             /** Nombre */
@@ -4270,6 +4330,30 @@ export interface components {
          * @enum {string}
          */
         MotivoNoEliminable: "original" | "usada";
+        /**
+         * MovimientosCarteraRespuesta
+         * @description `entraron` y `salieron` cuentan cada lista entera; `filas` es la pagina de `lista`.
+         */
+        MovimientosCarteraRespuesta: {
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Fecha Anterior */
+            fecha_anterior: string | null;
+            /** Entraron */
+            entraron: number;
+            /** Salieron */
+            salieron: number;
+            lista: components["schemas"]["ListaMovimientos"];
+            /** Limite */
+            limite: number;
+            /** Desplazamiento */
+            desplazamiento: number;
+            /** Filas */
+            filas: components["schemas"]["FilaMovimientoCarteraRespuesta"][];
+        };
         /**
          * MuestraEntrada
          * @description La muestra con la que se evalua.
@@ -6590,6 +6674,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetalleErrorMapeador"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_movimientos_cartera_movimientos_get: {
+        parameters: {
+            query: {
+                fecha_corte: string;
+                lista?: components["schemas"]["ListaMovimientos"];
+                limite?: number;
+                desplazamiento?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimientosCarteraRespuesta"];
+                };
+            };
+            /** @description No existe lo pedido */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descargar_movimientos_cartera_movimientos_archivo_get: {
+        parameters: {
+            query: {
+                fecha_corte: string;
+                formato: "xlsx" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las dos listas en un archivo: primero las entradas, luego las salidas */
+            200: {
+                headers: {
+                    /** @description attachment; filename="entradas-salidas-<fecha_corte>-frente-<fecha_anterior>.<formato>" */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description No existe lo pedido */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleError"];
                 };
             };
             /** @description Validation Error */

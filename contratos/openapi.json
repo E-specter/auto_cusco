@@ -1038,6 +1038,174 @@
         }
       }
     },
+    "/cartera/movimientos": {
+      "get": {
+        "tags": [
+          "cartera"
+        ],
+        "summary": "Listar Movimientos",
+        "description": "Pagares que entraron y salieron frente al corte anterior con version vigente (RF-03).\n\n`404` si la fecha no tiene version vigente. Sin corte anterior: `fecha_anterior` nulo, conteos\nen cero y `filas` vacia.",
+        "operationId": "listar_movimientos_cartera_movimientos_get",
+        "parameters": [
+          {
+            "name": "fecha_corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Fecha Corte"
+            }
+          },
+          {
+            "name": "lista",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ListaMovimientos",
+              "default": "entraron"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "desplazamiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Desplazamiento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientosCarteraRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe lo pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cartera/movimientos/archivo": {
+      "get": {
+        "tags": [
+          "cartera"
+        ],
+        "summary": "Descargar Movimientos",
+        "description": "Las dos listas completas, con la columna `Movimiento` (`Entró` o `Salió`) y las cabeceras\nen espanol. `404` si la fecha no tiene vigente o no hay corte anterior.",
+        "operationId": "descargar_movimientos_cartera_movimientos_archivo_get",
+        "parameters": [
+          {
+            "name": "fecha_corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Fecha Corte"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "type": "string",
+              "title": "Formato"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las dos listas en un archivo: primero las entradas, luego las salidas",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"entradas-salidas-<fecha_corte>-frente-<fecha_anterior>.<formato>\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe lo pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cartera/campos": {
       "get": {
         "tags": [
@@ -11224,6 +11392,55 @@
         "title": "FichaWhatsmktRespuesta",
         "description": "Cada dato del formulario de WhatsMKT, listo para copiar (RF-WM-36)."
       },
+      "FilaMovimientoCarteraRespuesta": {
+        "properties": {
+          "pagare": {
+            "type": "string",
+            "title": "Pagare"
+          },
+          "dias_atraso": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Atraso"
+          },
+          "saldo_capital_pendiente": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Capital Pendiente"
+          },
+          "monto_cuota": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monto Cuota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pagare",
+          "dias_atraso",
+          "saldo_capital_pendiente",
+          "monto_cuota"
+        ],
+        "title": "FilaMovimientoCarteraRespuesta"
+      },
       "FilaMuestraRespuesta": {
         "properties": {
           "numero": {
@@ -12228,6 +12445,14 @@
         ],
         "title": "ListaDescartadasRespuesta"
       },
+      "ListaMovimientos": {
+        "type": "string",
+        "enum": [
+          "entraron",
+          "salieron"
+        ],
+        "title": "ListaMovimientos"
+      },
       "LlamadaGuardadaRespuesta": {
         "properties": {
           "nombre": {
@@ -12431,6 +12656,66 @@
         ],
         "title": "MotivoNoEliminable",
         "description": "Por que una version no se podra eliminar por mas que se deshabilite (RF-MM-30)."
+      },
+      "MovimientosCarteraRespuesta": {
+        "properties": {
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "fecha_anterior": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Anterior"
+          },
+          "entraron": {
+            "type": "integer",
+            "title": "Entraron"
+          },
+          "salieron": {
+            "type": "integer",
+            "title": "Salieron"
+          },
+          "lista": {
+            "$ref": "#/components/schemas/ListaMovimientos"
+          },
+          "limite": {
+            "type": "integer",
+            "title": "Limite"
+          },
+          "desplazamiento": {
+            "type": "integer",
+            "title": "Desplazamiento"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaMovimientoCarteraRespuesta"
+            },
+            "type": "array",
+            "title": "Filas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "fecha_anterior",
+          "entraron",
+          "salieron",
+          "lista",
+          "limite",
+          "desplazamiento",
+          "filas"
+        ],
+        "title": "MovimientosCarteraRespuesta",
+        "description": "`entraron` y `salieron` cuentan cada lista entera; `filas` es la pagina de `lista`."
       },
       "MuestraEntrada": {
         "properties": {
