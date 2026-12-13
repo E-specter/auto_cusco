@@ -47,6 +47,7 @@ from app.core.entities.carga import (
     EstadoCarga,
     VigenciaNoPermitida,
 )
+from app.core.entities.incidencias import calculados_de_detalle
 from app.core.entities.mapeador import CodigoErrorMapeador
 from app.core.entities.sabana import HOJA_DATOS_POR_DEFECTO, Incidencia, Severidad
 from app.core.services.ingesta_sabana.servicio import IngestaSabanaService
@@ -110,6 +111,8 @@ class IncidenciaRespuesta(ModeloRespuesta):
     severidad: Severidad
     detalle: str
     valor_original: str | None = None
+    # Solo `dias_atraso_no_cuadra`: {"calculados": fecha de corte - vencimiento de la cuota}.
+    parametros: dict[str, int] | None = None
 
 
 class IncidenciasRespuesta(ModeloRespuesta):
@@ -119,6 +122,11 @@ class IncidenciasRespuesta(ModeloRespuesta):
 
 def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
     valor = incidencia.valor_original
+    calculados = (
+        calculados_de_detalle(incidencia.detalle)
+        if incidencia.codigo == "dias_atraso_no_cuadra"
+        else None
+    )
     return IncidenciaRespuesta(
         fila=incidencia.fila,
         columna=incidencia.columna,
@@ -126,6 +134,7 @@ def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
         severidad=incidencia.severidad,
         detalle=incidencia.detalle,
         valor_original=None if valor is None else str(valor),
+        parametros=None if calculados is None else {"calculados": calculados},
     )
 
 

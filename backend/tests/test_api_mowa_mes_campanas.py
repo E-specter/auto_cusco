@@ -123,6 +123,8 @@ def test_previsualizacion_de_una_campana_valida() -> None:
     assert cuerpo["fecha_envio"] == "2026-09-14"
     assert {s["segmento"]: s["cantidad"] for s in cuerpo["productos_por_segmento"]}["1_a_8"] == 1
     assert cuerpo["descripcion"] == cuerpo["descripcion_sugerida"] == "CajaCusco"
+    rangos = {s["segmento"]: (s["desde"], s["hasta"]) for s in cuerpo["productos_por_segmento"]}
+    assert rangos["preventiva"] == (None, 0) and rangos["91_a_120"] == (91, 120)
 
 
 def test_los_errores_de_campana_se_listan_sin_responder_error() -> None:

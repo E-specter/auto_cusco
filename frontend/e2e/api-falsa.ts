@@ -51,8 +51,8 @@ export function version(parcial: Partial<VersionFalsa> = {}): VersionFalsa {
 export interface ApiFalsa {
   /** Versions the listing returns, newest first. */
   versiones: VersionFalsa[];
-  /** Issues the table pages through. */
-  incidencias: Incidencia[];
+  /** Issues the table pages through; `parametros` defaults to null, as the API sends it for most codes. */
+  incidencias: Array<Omit<Incidencia, 'parametros'> & Partial<Pick<Incidencia, 'parametros'>>>;
   /** Answers `POST /cargas` in order; the last one repeats. */
   respuestasSubida: Array<{ estado: number; cuerpo: unknown }>;
   /** Answers `DELETE /cargas/{id}` in order; the last one repeats. */
@@ -341,7 +341,9 @@ export async function montarApi(page: Page, estado: ApiFalsa): Promise<void> {
         : estado.incidencias;
       return json(route, 200, {
         total: filtradas.length,
-        incidencias: filtradas.slice(desplazamiento, desplazamiento + limite),
+        incidencias: filtradas
+          .slice(desplazamiento, desplazamiento + limite)
+          .map((i) => ({ ...i, parametros: i.parametros ?? null })),
       });
     }
 

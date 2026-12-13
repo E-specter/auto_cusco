@@ -11,6 +11,7 @@ este en esta lista, o si aqui sobra uno que ya nadie emite. Al agregar un
 codigo nuevo hay que sumarlo aqui y a frontend/src/i18n/{es,en}.json.
 """
 
+import re
 from typing import Final
 
 CODIGOS_INCIDENCIA: Final[frozenset[str]] = frozenset(
@@ -48,5 +49,22 @@ CODIGOS_INCIDENCIA: Final[frozenset[str]] = frozenset(
         # Consistencia entre campos (regla N-8)
         "cuotas_inconsistentes",
         "dias_atraso_difiere_entidad",
+        "dias_atraso_no_cuadra",
     }
 )
+
+
+_DETALLE_NO_CUADRA = "dias_atraso {dias}; a la fecha de corte van {calculados} dias"
+_LEER_NO_CUADRA = re.compile(r"^dias_atraso -?\d+; a la fecha de corte van (-?\d+) dias$")
+
+
+def detalle_dias_atraso_no_cuadra(dias: int, calculados: int) -> str:
+    """Detalle de `dias_atraso_no_cuadra`; la tabla no guarda parametros, se leen de aqui."""
+    return _DETALLE_NO_CUADRA.format(dias=dias, calculados=calculados)
+
+
+# shortcut: parametros se reconstruye del detalle; si otro código necesita parámetros, pasar a una columna JSON con migración  # noqa: E501
+def calculados_de_detalle(detalle: str) -> int | None:
+    """Inversa de `detalle_dias_atraso_no_cuadra`: los dias calculados, o None si no se lee."""
+    encontrado = _LEER_NO_CUADRA.match(detalle)
+    return int(encontrado.group(1)) if encontrado else None

@@ -222,6 +222,32 @@ def test_incidencias_con_total_y_filtro(cliente) -> None:
     assert cuerpo["total"] == 5
     assert cuerpo["incidencias"][0]["severidad"] == "error"
     assert cuerpo["incidencias"][0]["valor_original"] == "98765432.0"
+    assert cuerpo["incidencias"][0]["parametros"] is None
+
+
+def test_incidencia_dias_atraso_no_cuadra_lleva_los_dias_calculados_en_parametros() -> None:
+    from app.api.cargas import _a_incidencia
+    from app.core.entities.incidencias import detalle_dias_atraso_no_cuadra
+
+    detalle = detalle_dias_atraso_no_cuadra(5, -2)
+    ok = Incidencia(4, "dias_atraso", "dias_atraso_no_cuadra", Severidad.ADVERTENCIA, detalle, "5")
+    ilegible = Incidencia(
+        4, "dias_atraso", "dias_atraso_no_cuadra", Severidad.ADVERTENCIA, "x", "5"
+    )
+
+    assert _a_incidencia(ok).parametros == {"calculados": -2}
+    assert _a_incidencia(ilegible).parametros is None
+
+
+def test_detalle_de_dias_atraso_no_cuadra_se_lee_de_vuelta() -> None:
+    from app.core.entities.incidencias import (
+        calculados_de_detalle,
+        detalle_dias_atraso_no_cuadra,
+    )
+
+    assert calculados_de_detalle(detalle_dias_atraso_no_cuadra(5, 6)) == 6
+    assert calculados_de_detalle(detalle_dias_atraso_no_cuadra(-3, -2)) == -2
+    assert calculados_de_detalle("otro texto") is None
 
 
 def test_asignar_vigente(cliente) -> None:

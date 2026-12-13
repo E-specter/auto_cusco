@@ -264,7 +264,12 @@ def test_un_archivo_que_carga_por_alias_da_la_misma_version_por_los_dos_caminos(
     for campo in ("filas_total", "filas_ingestadas", "incidencias_error"):
         assert getattr(resultado_a.resumen, campo) == getattr(resultado_b.resumen, campo)
     assert entorno.repo.filas[por_alias.id] == entorno.repo.filas[desde_borrador.id]
-    de_fila = lambda carga: [i for i in entorno.repo.incidencias[carga.id] if i.fila is not None]  # noqa: E731
+    # dias_atraso_no_cuadra depende de la fecha de corte, que aqui difiere a proposito (T-NUC-F6).
+    de_fila = lambda carga: [  # noqa: E731
+        i
+        for i in entorno.repo.incidencias[carga.id]
+        if i.fila is not None and i.codigo != "dias_atraso_no_cuadra"
+    ]
     assert de_fila(por_alias) == de_fila(desde_borrador)
     cabecera_b = [i.codigo for i in entorno.repo.incidencias[desde_borrador.id] if i.fila is None]
     assert not {"cabecera_desconocida", "cabecera_duplicada", "columna_faltante"} & set(cabecera_b)
