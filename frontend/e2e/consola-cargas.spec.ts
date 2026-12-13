@@ -59,6 +59,39 @@ test.describe('camino feliz: subir una sábana y leer el resumen', () => {
     await expect(page.locator('[data-progress]')).toBeHidden();
   });
 
+  test('a 360 px cada incidencia es una ficha con la etiqueta de cada campo y sin desborde', async ({ page }) => {
+    const api = apiVacia();
+    api.versiones = [version({ id: 7 })];
+    api.incidencias = [
+      {
+        fila: 12,
+        columna: 'dias_atraso',
+        codigo: 'dias_atraso_no_cuadra',
+        severidad: 'advertencia',
+        detalle: 'dias_atraso 45; a la fecha de corte van 47 dias',
+        valor_original: '45',
+        parametros: { calculados: 47 },
+      },
+    ];
+    await montarApi(page, api);
+    await page.setViewportSize({ width: 360, height: 800 });
+
+    await page.goto('/cargas');
+    const detalle = page.locator('.incidencia__detail');
+    await expect(detalle).toBeVisible();
+
+    const ficha = (await page.locator('.incidencias tbody tr').boundingBox())!;
+    const cajaDetalle = (await detalle.boundingBox())!;
+    const etiqueta = await detalle.evaluate((el) => getComputedStyle(el, '::before').content);
+    const severidad = (await page.locator('.incidencias .tag').boundingBox())!;
+    const codigo = (await page.locator('.incidencia__code').boundingBox())!;
+
+    expect(etiqueta).toContain('Detalle');
+    expect(cajaDetalle.width).toBeGreaterThan(ficha.width - 2 * 24);
+    expect(severidad.y + severidad.height).toBeLessThanOrEqual(codigo.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+
   test('filtra las incidencias por severidad', async ({ page }) => {
     const api = apiVacia();
     api.versiones = [version({ id: 7 })];
@@ -100,6 +133,74 @@ test.describe('camino feliz: subir una sábana y leer el resumen', () => {
     await expect(page.getByText('Expected column missing from the file')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
+});
+
+test.describe('dias_atraso_no_cuadra: la advertencia de días de atraso', () => {
+  const SERVIDOR = 'dias_atraso 45; a la fecha de corte van 47 dias';
+  const advertencia = (parametros?: Record<string, number> | null) => ({
+    fila: 12,
+    columna: 'dias_atraso',
+    codigo: 'dias_atraso_no_cuadra',
+    severidad: 'advertencia' as const,
+    detalle: SERVIDOR,
+    valor_original: '45',
+    parametros,
+  });
+
+  async function abrir(page: import('@playwright/test').Page, parametros?: Record<string, number> | null, idioma = 'es') {
+    await page.addInitScript((lang) => localStorage.setItem('app:appearance', JSON.stringify({ theme: 'light', language: lang })), idioma);
+    const api = apiVacia();
+    api.versiones = [version({ id: 7, incidencias_advertencia: 1, incidencias_error: 0, incidencias_info: 0 })];
+    api.incidencias = [advertencia(parametros)];
+    await montarApi(page, api);
+    await page.goto('/cargas');
+  }
+
+  test('la fila lleva la severidad Advertencia, el valor del archivo y los días calculados en el detalle', async ({ page }) => {
+    await abrir(page, { calculados: 47 });
+    const fila = page.locator('tbody tr').filter({ hasText: 'dias_atraso_no_cuadra' });
+
+    await expect(fila.locator('.tag--advertencia')).toHaveText('Advertencia');
+    await expect(fila.locator('td').filter({ hasText: /^45$/ })).toHaveCount(1);
+    await expect(fila).toContainText('a la fecha de corte van 47 días. El Segmento Financiero usa el valor del archivo.');
+    await expect(fila).not.toContainText('{calculados}');
+  });
+
+  test('en inglés el detalle sale de la clave, con los mismos días', async ({ page }) => {
+    await abrir(page, { calculados: 47 }, 'en');
+
+    await expect(page.locator('tbody tr').filter({ hasText: 'dias_atraso_no_cuadra' })).toContainText(
+      '47 days by the cut-off date. The Financial Segment uses the value in the file.',
+    );
+  });
+
+  test('negativa: los días que faltan para el vencimiento se muestran con su signo', async ({ page }) => {
+    await abrir(page, { calculados: -3 });
+
+    await expect(page.locator('tbody tr').filter({ hasText: 'dias_atraso_no_cuadra' })).toContainText('van -3 días');
+  });
+
+  test('entra en el filtro «Advertencia» y en su conteo', async ({ page }) => {
+    await abrir(page, { calculados: 47 });
+
+    await page.getByRole('button', { name: 'Advertencia', exact: true }).click();
+
+    await expect(page.getByRole('cell', { name: 'dias_atraso_no_cuadra' })).toBeVisible();
+    await expect(page.getByText('1 incidencia', { exact: true })).toBeVisible();
+  });
+
+  for (const [caso, parametros] of [
+    ['sin parametros', null],
+    ['con parametros sin «calculados»', { otro: 1 }],
+  ] as const) {
+    test(`${caso}, muestra el detalle del servidor y ningún marcador`, async ({ page }) => {
+      await abrir(page, parametros);
+      const fila = page.locator('tbody tr').filter({ hasText: 'dias_atraso_no_cuadra' });
+
+      await expect(fila).toContainText(SERVIDOR);
+      await expect(fila).not.toContainText('{');
+    });
+  }
 });
 
 test.describe('V-8: eliminar la versión vigente', () => {

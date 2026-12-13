@@ -352,6 +352,25 @@ def test_pagare_repetido_conserva_la_primera_aparicion() -> None:
     assert resultado.resumen.incidencias_error == 1
 
 
+def test_dias_atraso_que_no_cuadra_con_la_fecha_de_corte_avisa_y_la_version_termina() -> None:
+    # FECHA es 2026-09-10 y la fila base vence el 2026-09-13: la diferencia es -3.
+    hoja = _hoja(
+        _fila_sintetica(Pagare=_pagare(1)),
+        _fila_sintetica(Pagare=_pagare(2), **{"Dias Atraso Hoy": 4.0}),
+    )
+    servicio, repo = _servicio(hoja)
+    carga = servicio.registrar_carga(FECHA, "a.xlsb", b"a").carga
+
+    resultado = servicio.procesar_carga(carga.id)
+
+    assert resultado.estado is EstadoCarga.TERMINADA
+    (aviso,) = [i for i in repo.incidencias[carga.id] if i.codigo == "dias_atraso_no_cuadra"]
+    assert (aviso.fila, aviso.columna, aviso.severidad) == (3, "dias_atraso", Severidad.ADVERTENCIA)
+    assert aviso.valor_original == "4"
+    assert [f.valores["dias_atraso"] for f in repo.filas[carga.id]] == [-3, 4]
+    assert resultado.resumen.filas_ingestadas == 2
+
+
 def test_fila_sin_pagare_no_se_guarda_pero_queda_su_incidencia() -> None:
     servicio, repo = _servicio(_hoja(_fila_sintetica(Pagare=None), _fila_sintetica()))
     carga = servicio.registrar_carga(FECHA, "a.xlsb", b"a").carga

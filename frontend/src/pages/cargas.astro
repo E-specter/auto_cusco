@@ -927,8 +927,12 @@ import '../styles/console.css';
    */
   function detalleDe(incidencia: Incidencia): string {
     const key = `incidencia.${incidencia.codigo}`;
-    const translated = t(key);
-    return translated === key ? incidencia.detalle : translated;
+    const parametros = incidencia.parametros
+      ? Object.fromEntries(Object.entries(incidencia.parametros).map(([nombre, valor]) => [nombre, formatNumber(valor)]))
+      : undefined;
+    const translated = t(key, parametros);
+    // A marker `parametros` did not fill (or no text at all) falls back to the server's sentence.
+    return translated === key || /\{\w+\}/.test(translated) ? incidencia.detalle : translated;
   }
 
   function buildIncidenciasTable(incidencias: Incidencia[]): HTMLElement {
@@ -936,7 +940,7 @@ import '../styles/console.css';
     scroll.className = 'table-scroll';
 
     const table = document.createElement('table');
-    table.className = 'table';
+    table.className = 'table table--apilable';
 
     const head = document.createElement('thead');
     const headRow = document.createElement('tr');
@@ -963,9 +967,11 @@ import '../styles/console.css';
 
       const fila = document.createElement('td');
       fila.className = 'num';
+      fila.dataset.etiqueta = t('console.incidencias.col.fila');
       fila.textContent = incidencia.fila === null ? '—' : formatNumber(incidencia.fila);
 
       const severidad = document.createElement('td');
+      severidad.dataset.etiqueta = t('console.incidencias.col.severidad');
       const tag = document.createElement('span');
       tag.className = `tag tag--${incidencia.severidad}`;
       tag.textContent = t(`severidad.${incidencia.severidad}`);
@@ -973,18 +979,22 @@ import '../styles/console.css';
 
       const columna = document.createElement('td');
       columna.className = 'incidencia__column';
+      columna.dataset.etiqueta = t('console.incidencias.col.columna');
       appendBreakable(columna, columnaDeIncidencia(incidencia.codigo, incidencia.columna, state.adicionales) ?? '—');
 
       const codigo = document.createElement('td');
       codigo.className = 'incidencia__code';
+      codigo.dataset.etiqueta = t('console.incidencias.col.codigo');
       appendBreakable(codigo, incidencia.codigo);
 
       const detalle = document.createElement('td');
       detalle.className = 'incidencia__detail';
+      detalle.dataset.etiqueta = t('console.incidencias.col.detalle');
       detalle.textContent = detalleDe(incidencia);
 
       const valor = document.createElement('td');
       valor.className = 'incidencia__value';
+      valor.dataset.etiqueta = t('console.incidencias.col.valor');
       valor.textContent = incidencia.valor_original ?? '—';
 
       row.append(fila, severidad, columna, codigo, detalle, valor);

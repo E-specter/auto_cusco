@@ -3991,6 +3991,10 @@ export interface components {
             detalle: string;
             /** Valor Original */
             valor_original: string | null;
+            /** Parametros */
+            parametros: {
+                [key: string]: number;
+            } | null;
         };
         /** IncidenciasRespuesta */
         IncidenciasRespuesta: {
@@ -5182,6 +5186,10 @@ export interface components {
             segmento: components["schemas"]["Segmento"];
             /** Etiqueta */
             etiqueta: string;
+            /** Desde */
+            desde: number | null;
+            /** Hasta */
+            hasta: number;
             /** Cantidad */
             cantidad: number;
         };

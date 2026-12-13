@@ -1032,6 +1032,14 @@ import '../../styles/supervisores.css';
       paginador.hidden = true;
       return;
     }
+    // Same labels as Cartera; the day limits come from the preview itself, never from splitting the key.
+    const rangos = new Map(previa.productos_por_segmento.map((p) => [p.segmento as string, p]));
+    const etiquetaSegmento = (clave: string | null): string => {
+      const rango = clave === null ? undefined : rangos.get(clave);
+      if (!rango) return '—';
+      if (rango.segmento === 'preventiva') return t('cartera.segmentos.rango.preventiva');
+      return t('cartera.segmentos.rango.dias', { desde: rango.desde ?? '', hasta: rango.hasta });
+    };
     const pagina = paginar(previa.muestra, estado.paginaMuestra);
     estado.paginaMuestra = pagina.pagina;
     const { envoltorio, cuerpo } = tabla('mm-muestra__tabla', [
@@ -1067,7 +1075,7 @@ import '../../styles/supervisores.css';
       tr.append(
         numero,
         celda('td', fila.dni, 'mono', t('mowaMes.campana.muestra.col.dni')),
-        celda('td', fila.segmento ?? '—', '', t('mowaMes.campana.muestra.col.segmento')),
+        celda('td', etiquetaSegmento(fila.segmento), '', t('mowaMes.campana.muestra.col.segmento')),
         celda('td', formatNumber(fila.largo), 'num', t('mowaMes.campana.muestra.col.largo')),
         celda('td', fila.mensaje, '', t('mowaMes.campana.muestra.col.mensaje')),
         advertencias,

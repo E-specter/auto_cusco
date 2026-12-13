@@ -428,7 +428,7 @@ export function previsualizacionCampanaSintetica(
     excluidos,
     exclusiones_por_codigo: excluidos > 0 ? [{ codigo: 'telefono_invalido', tipo: 'exclusion', cantidad: excluidos }] : [],
     advertencias_por_codigo: [],
-    productos_por_segmento: [{ segmento: '9_a_30', etiqueta: '9 a 30', cantidad: productos }],
+    productos_por_segmento: [{ segmento: '9_a_30', etiqueta: '9 a 30', desde: 9, hasta: 30, cantidad: productos }],
     muestra: [],
     exclusiones: {
       total: excluidos,

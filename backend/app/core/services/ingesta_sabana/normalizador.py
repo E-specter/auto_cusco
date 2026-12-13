@@ -1,8 +1,10 @@
 """Normalizacion de filas y chequeos de consistencia (reglas N-2 a N-8)."""
 
 from collections.abc import Callable, Sequence
+from datetime import date
 from typing import Any
 
+from app.core.entities.incidencias import detalle_dias_atraso_no_cuadra
 from app.core.entities.sabana import (
     Aviso,
     ColumnaSabana,
@@ -110,13 +112,18 @@ def _consistencia(valores: dict[str, Any]) -> list[Aviso]:
 
 
 def normalizar_fila(
-    celdas: Sequence[Any], mapeo: MapeoCabeceras, numero_fila: int
+    celdas: Sequence[Any],
+    mapeo: MapeoCabeceras,
+    numero_fila: int,
+    fecha_corte: date | None = None,
 ) -> FilaNormalizada:
     """Normaliza una fila de datos segun el mapeo de cabeceras del archivo.
 
     `numero_fila` es el numero de fila en la hoja (base 1), para ubicar las
     incidencias. Las columnas `SIN_VALOR` y desconocidas no se incluyen en
     `valores`; deben conservarse en el registro crudo (N-9) por el adaptador.
+    Con `fecha_corte`, se compara `dias_atraso` con la fecha de corte menos el
+    vencimiento de la cuota.
     """
     valores: dict[str, Any] = {}
     adicionales: dict[str, str] | None = None
@@ -145,6 +152,21 @@ def normalizar_fila(
         incidencias.append(
             Incidencia(numero_fila, None, aviso.codigo, aviso.severidad, aviso.detalle)
         )
+
+    dias, vence = valores.get("dias_atraso"), valores.get("fecha_vencimiento_cuota")
+    if fecha_corte is not None and dias is not None and vence is not None:
+        diferencia = (fecha_corte - vence).days
+        if dias != diferencia:
+            incidencias.append(
+                Incidencia(
+                    numero_fila,
+                    "dias_atraso",
+                    "dias_atraso_no_cuadra",
+                    Severidad.ADVERTENCIA,
+                    detalle_dias_atraso_no_cuadra(dias, diferencia),
+                    str(dias),
+                )
+            )
 
     return FilaNormalizada(
         numero_fila=numero_fila, valores=valores, incidencias=incidencias, adicionales=adicionales

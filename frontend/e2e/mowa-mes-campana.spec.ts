@@ -204,6 +204,25 @@ test.describe('P1: previsualización válida', () => {
     await expect(page.getByText('Estimación solo por filas', { exact: false })).toBeVisible();
     await expect(page.locator('.mm-archivos-previstos li')).toContainText('estimado');
   });
+  test('la muestra rotula el segmento con los mismos rangos de Cartera, nunca con la clave', async ({ page }) => {
+    const api = apiMowaMes();
+    const fila = (numero: string, segmento: 'preventiva' | '9_a_30' | null) => ({ numero, mensaje: 'Mensaje sintetico', dni: '46830218', supervision: false, pagare: null, segmento, largo: 40, advertencias: [] });
+    api.respuestas.previsualizarCampana = [{
+      estado: 200,
+      cuerpo: previsualizacionCampanaSintetica(entradaMinima(), {
+        productos_por_segmento: [
+          { segmento: 'preventiva', etiqueta: 'Preventiva', desde: null, hasta: 0, cantidad: 1 },
+          { segmento: '9_a_30', etiqueta: '9 a 30', desde: 9, hasta: 30, cantidad: 1 },
+        ],
+        muestra: [fila('900000301', 'preventiva'), fila('900000302', '9_a_30'), fila('900000303', null)],
+      }),
+    }];
+    await abrir(page, api);
+    await elegirSeleccionGuardada(page);
+
+    const celdas = page.locator('.mm-muestra__tabla tbody tr td:nth-child(3)');
+    await expect(celdas).toHaveText(['Preventiva', '9 a 30 días', '—']);
+  });
 });
 
 test.describe('P2: previsualización con errores', () => {
@@ -1039,7 +1058,7 @@ test.describe('F6-B: las tablas de la previsualización se apilan en pantallas a
     const etiquetas = await fila.locator('td').evaluateAll((celdas) =>
       celdas.map((c) => (c as HTMLElement).dataset.etiqueta ?? ''),
     );
-    expect(etiquetas).toEqual(['Número', 'DNI', 'Segmento', 'Largo', 'Mensaje', 'Advertencias']);
+    expect(etiquetas).toEqual(['Número', 'DNI', 'Segmento Financiero', 'Largo', 'Mensaje', 'Advertencias']);
     // The second row has no warnings: its warnings cell takes no room.
     await expect(fila.locator('td').nth(5)).toHaveCSS('display', 'none');
     // The first row does have one.
