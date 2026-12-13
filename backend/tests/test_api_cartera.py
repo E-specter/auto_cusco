@@ -26,7 +26,7 @@ from app.core.entities.cartera import (
 )
 from app.core.services.seleccion_cartera.servicio import CANTIDAD_MAXIMA, ConsultaCarteraService
 from app.main import app
-from tests.test_cartera_servicio import RepositorioPorSegmento, _calculado
+from tests.test_cartera_servicio import RepositorioFalso, RepositorioPorSegmento, _calculado
 
 FECHA = date(2026, 9, 10)
 
@@ -57,6 +57,7 @@ class ServicioFalso:
             "saldo_capital_pendiente": Decimal("1500.50"),
             "fecha_vencimiento_cuota": date(2026, 9, 18),
             "telefono": None,
+            "@segmento_calculado": "1_a_8",
         }
         return PaginaCartera(total=7, filas=(fila,), limite=limite, desplazamiento=desplazamiento)
 
@@ -150,6 +151,36 @@ def test_consultar_con_filtros_orden_y_limite(cliente) -> None:
     assert (cuerpo["total"], cuerpo["limite"], cuerpo["suficiente"]) == (7, 5, True)
     assert cuerpo["productos"][0]["saldo_capital_pendiente"] == "1500.50"  # monto como texto
     assert cuerpo["productos"][0]["fecha_vencimiento_cuota"] == "2026-09-18"
+
+
+def test_el_segmento_calculado_del_producto_pasa_tal_cual(cliente) -> None:
+    client, _ = cliente
+
+    respuesta = client.get("/cartera", params={"fecha_corte": "2026-09-10"})
+
+    assert respuesta.json()["productos"][0]["@segmento_calculado"] == "1_a_8"
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"orden": "@segmento_calculado"},
+        {"orden": "-@segmento_calculado"},
+        {"filtro": ["@segmento_calculado:igual:preventiva"]},
+    ],
+)
+def test_el_segmento_calculado_no_se_ordena_ni_se_filtra_en_la_consulta(params) -> None:
+    # El servicio real: es quien valida el orden y los filtros contra el catalogo.
+    app.dependency_overrides[obtener_servicio_cartera] = lambda: ConsultaCarteraService(
+        RepositorioFalso()
+    )
+    client = TestClient(app)
+
+    respuesta = client.get("/cartera", params={"fecha_corte": "2026-09-10", **params})
+
+    app.dependency_overrides.clear()
+
+    assert respuesta.status_code == 400
 
 
 def test_top_n_insuficiente_se_reporta(cliente) -> None:

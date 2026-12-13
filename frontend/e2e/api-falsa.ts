@@ -170,16 +170,32 @@ export function resumenSintetico(url: URL, disponibles = 3200): Resumen {
   };
 }
 
+/** The range key the backend gives a product (T-NUC-F1's `CASE`), from its days overdue. */
+export function segmentoCalculado(dias: number | null): string {
+  if (dias === null) return 'sin_dato';
+  if (dias <= 0) return 'preventiva';
+  if (dias > 120) return 'mas_de_120';
+  const [desde, hasta] = [[1, 8], [9, 30], [31, 60], [61, 90], [91, 120]].find(([d, h]) => dias >= d && dias <= h)!;
+  return `${desde}_a_${hasta}`;
+}
+
+/** The first rows sit on the range borders, so a spec sees every kind of cell; the rest go from 0 to 89. */
+const DIAS_DE_BORDE = [0, -1, 8, 9, 120, 121, null];
+
 /** Synthetic products: no names, documents or phones, ever. */
 export function productosSinteticos(n: number): Array<Record<string, unknown>> {
-  return Array.from({ length: n }, (_, i) => ({
-    pagare: String(100 + i).padStart(18, '0'),
-    segmento_financiero: '1. Preventiva',
-    region: 'REGION SINTETICA',
-    dias_atraso: i % 90,
-    saldo_capital_pendiente: `${1500 + i}.50`,
-    monto_cuota: '120.00',
-  }));
+  return Array.from({ length: n }, (_, i) => {
+    const dias = i < DIAS_DE_BORDE.length ? DIAS_DE_BORDE[i] : i % 90;
+    return {
+      pagare: String(100 + i).padStart(18, '0'),
+      segmento_financiero: '1. Preventiva',
+      '@segmento_calculado': segmentoCalculado(dias),
+      region: 'REGION SINTETICA',
+      dias_atraso: dias,
+      saldo_capital_pendiente: `${1500 + i}.50`,
+      monto_cuota: '120.00',
+    };
+  });
 }
 
 export function seleccionGuardada(parcial: Partial<SeleccionGuardada> = {}): SeleccionGuardada {

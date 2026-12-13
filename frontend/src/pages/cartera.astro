@@ -161,7 +161,6 @@ import '../styles/cartera.css';
     NetworkError,
     consultarCartera,
     resumirCartera,
-    type Grupo,
     type PaginaCartera,
     type Resumen,
   } from '../lib/api';
@@ -199,7 +198,7 @@ import '../styles/cartera.css';
   /** Operational columns only: nothing personal is on screen unless asked for. */
   const COLUMNAS_POR_DEFECTO = [
     'pagare',
-    'segmento_financiero',
+    SEGMENTO_CALCULADO,
     'dias_atraso',
     'saldo_capital_pendiente',
     'monto_cuota',
@@ -443,11 +442,21 @@ import '../styles/cartera.css';
   }
 
   /** A row's label comes from its key, never from the backend's Spanish text. */
-  function etiquetaDeRango(grupo: Grupo): string {
-    const valor = String(grupo.valor);
+  function etiquetaDeRango(valor: string, desde: string | number | null | undefined, hasta: string | number | null | undefined): string {
     if (valor === 'preventiva') return t('cartera.segmentos.rango.preventiva');
     if (valor in RANGOS_DE_FUERA) return t(RANGOS_DE_FUERA[valor as keyof typeof RANGOS_DE_FUERA]);
-    return t('cartera.segmentos.rango.dias', { desde: grupo.desde ?? '', hasta: grupo.hasta ?? '' });
+    return t('cartera.segmentos.rango.dias', { desde: desde ?? '', hasta: hasta ?? '' });
+  }
+
+  /** A column is a catalogue field or the reserved calculated segment. */
+  const esColumna = (campos: Record<string, unknown>, nombre: string) => nombre === SEGMENTO_CALCULADO || nombre in campos;
+  const etiquetaDeColumna = (campos: Parameters<typeof etiquetaEnCatalogo>[0], nombre: string) =>
+    nombre === SEGMENTO_CALCULADO ? t('cartera.segmentos.calculado') : etiquetaEnCatalogo(campos, nombre);
+  /** The cell of the segment: the range key comes from the row, and its days from the key (shortcut: only `N_a_M` keys carry days). */
+  function etiquetaDeProducto(valor: unknown): string {
+    const clave = String(valor ?? 'sin_dato');
+    const dias = /^(\d+)_a_(\d+)$/.exec(clave);
+    return etiquetaDeRango(clave, dias?.[1], dias?.[2]);
   }
 
   function pintarSegmentos(): void {
@@ -502,7 +511,7 @@ import '../styles/cartera.css';
       const enSeleccion = deSeleccion.get(clave(grupo.valor));
       const etiqueta =
         universo.campo === SEGMENTO_CALCULADO
-          ? etiquetaDeRango(grupo)
+          ? etiquetaDeRango(String(grupo.valor), grupo.desde, grupo.hasta)
           : clave(grupo.valor) === '\u0000'
             ? t('cartera.segmentos.sinValor')
             : formatValor(grupo.valor, tipo === 'numero' ? null : tipo);
@@ -574,10 +583,12 @@ import '../styles/cartera.css';
     const lista = $<HTMLElement>('[data-columnas-lista]');
     const leyenda = lista.querySelector('legend')!;
     // An archived field is not offered, unless the analyst already shows it: then it says so.
-    const nombres = ordenarCampos(
+    const ordenados = ordenarCampos(
       sel.campos,
       Object.keys(sel.campos).filter((n) => !sel.campos[n].archivado || estado.columnas.includes(n)),
     );
+    // The key first, then the calculated segment, then the fields in their usual order.
+    const nombres = [...ordenados.filter((n) => n === 'pagare'), SEGMENTO_CALCULADO, ...ordenados.filter((n) => n !== 'pagare')];
     lista.replaceChildren(
       leyenda,
       ...nombres.map((nombre) => {
@@ -598,9 +609,10 @@ import '../styles/cartera.css';
           guardarColumnas();
           pintarProductos();
         });
-        etiqueta.append(casilla, document.createTextNode(etiquetaEnCatalogo(sel.campos, nombre)));
+        etiqueta.append(casilla, document.createTextNode(etiquetaDeColumna(sel.campos, nombre)));
         // The mark is a word, never only a colour (RF-34).
         const campo = sel.campos[nombre];
+        if (!campo) return etiqueta;
         if (campo.archivado) etiqueta.append(marca('camposAdicionales.archivado', 'advertencia'));
         else if (campo.adicional) etiqueta.append(marca('camposAdicionales.adicional', 'neutral'));
         return etiqueta;
@@ -669,14 +681,14 @@ import '../styles/cartera.css';
       return;
     }
 
-    const columnas = estado.columnas.filter((nombre) => nombre in sel.campos);
+    const columnas = estado.columnas.filter((nombre) => esColumna(sel.campos, nombre));
     const tabla = document.createElement('table');
     tabla.className = 'table productos__tabla';
 
     const head = document.createElement('thead');
     const filaHead = document.createElement('tr');
     columnas.forEach((nombre) => {
-      const th = celda('th', etiquetaEnCatalogo(sel.campos, nombre), tipoDe(sel.campos, nombre) === 'numero' ? 'num' : '');
+      const th = celda('th', etiquetaDeColumna(sel.campos, nombre), tipoDe(sel.campos, nombre) === 'numero' ? 'num' : '');
       th.scope = 'col';
       filaHead.append(th);
     });
@@ -687,6 +699,7 @@ import '../styles/cartera.css';
       const fila = document.createElement('tr');
       columnas.forEach((nombre) => {
         const tipo = tipoDe(sel.campos, nombre);
+        if (nombre === SEGMENTO_CALCULADO) return fila.append(celda('td', etiquetaDeProducto(producto[nombre]), ''));
         fila.append(celda('td', formatValor(producto[nombre], tipo), tipo === 'numero' ? 'num' : ''));
       });
       body.append(fila);
@@ -730,7 +743,7 @@ import '../styles/cartera.css';
       estado.segmentoListo = true;
       estado.segmento = SEGMENTO_CALCULADO;
       const guardadas = leerColumnasGuardadas();
-      estado.columnas = (guardadas ?? COLUMNAS_POR_DEFECTO).filter((nombre) => nombre in sel.campos);
+      estado.columnas = (guardadas ?? COLUMNAS_POR_DEFECTO).filter((nombre) => esColumna(sel.campos, nombre));
       if (!estado.columnas.includes('pagare') && 'pagare' in sel.campos) estado.columnas.unshift('pagare');
       renderOpcionesSegmento();
       renderColumnas();

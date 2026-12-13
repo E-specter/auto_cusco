@@ -137,6 +137,14 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
+    test('cartera con la tabla de productos y su segmento por días de atraso', async ({ page }) => {
+      await montarApi(page, apiConDatos());
+      await page.goto('/cartera');
+      await expect(page.getByRole('cell', { name: 'Más de 120 días' })).toBeVisible();
+      await expect(page.getByRole('cell', { name: 'Sin dato de días de atraso' })).toBeVisible();
+      await sinViolaciones(page);
+    });
+
     test('configuración de MOWA MES, con el aviso de WhatsApp faltante', async ({ page }) => {
       const api = apiMowaMes();
       api.configuracion = { ...api.configuracion, whatsapp_contacto: null };
@@ -597,6 +605,15 @@ for (const ruta of ['/cargas', '/cartera'] as const) {
     await sinViolaciones(page);
   });
 }
+
+test('cartera a 360 px: la tabla de productos con su segmento por días de atraso, dentro de su caja', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await montarApi(page, apiConDatos());
+  await page.goto('/cartera');
+  await expect(page.getByRole('cell', { name: 'Más de 120 días' })).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await sinViolaciones(page);
+});
 
 test('cartera a 360 px: el segmento por días de atraso con su pista y las filas de fuera de rango', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
