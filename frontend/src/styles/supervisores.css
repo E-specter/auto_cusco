@@ -74,12 +74,20 @@
 .supervisores-fila__acciones {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: var(--space-1);
 }
 
 .supervisores-fila > .supervisores-fila__acciones {
   grid-column: 2;
+  justify-self: start;
+}
+
+/* Below 48rem the three actions are touch targets (docs/interfaz-comun.md 2.1). */
+@media (max-width: 47.99rem) {
+  .supervisores-fila > .supervisores-fila__acciones > .btn {
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (min-width: 48rem) {

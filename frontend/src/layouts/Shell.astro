@@ -393,6 +393,18 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
         }
       }
 
+      /* Below 48rem the header scrolls away with the page: pinned, a bar that
+         wraps to several rows would eat the screen (docs/interfaz-comun.md 1). */
+      @media (max-width: 47.99rem) {
+        .chrome {
+          position: static;
+        }
+
+        :global(html) {
+          scroll-padding-block-start: 0;
+        }
+      }
+
       @media (max-width: 30rem) {
         .chrome {
           gap: var(--space-1) var(--space-2);
@@ -415,7 +427,6 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
         .chrome__nav {
           order: 3;
           flex: 1 0 100%;
-          justify-content: center;
           margin-inline-end: 0;
         }
       }

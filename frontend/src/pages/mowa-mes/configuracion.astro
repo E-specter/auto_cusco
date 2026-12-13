@@ -255,6 +255,7 @@ import '../../styles/mowa-mes-speech-v2.css';
             <div class="field mm-speech__nombre">
               <label class="field__label" for="mm-speech-nombre" data-i18n="mowaMes.speech.nombre">Nombre de la versión</label>
               <input class="input" id="mm-speech-nombre" type="text" maxlength="120" autocomplete="off" />
+              <p class="field__hint" id="mm-speech-nombre-hint" data-speech-nombre-hint hidden data-i18n="mowaMes.speech.nombre.automatico">Vacío: se llamará Speech N</p>
             </div>
             <button type="submit" class="btn btn--primary" data-speech-guardar>
               <span class="btn__spinner" aria-hidden="true"></span>
@@ -690,6 +691,16 @@ import '../../styles/mowa-mes-speech-v2.css';
   const formSpeech = $<HTMLFormElement>('[data-form-speech]');
   const selectVersion = $<HTMLSelectElement>('[data-version]');
   const inputNombre = $<HTMLInputElement>('#mm-speech-nombre');
+  const hintNombre = $<HTMLElement>('#mm-speech-nombre-hint');
+  // The hint is in the description only while it is shown; an error always follows it.
+  const describedbyNombre = (conError = false): string =>
+    [hintNombre.hidden ? '' : hintNombre.id, conError ? 'mm-speech-error' : ''].filter(Boolean).join(' ');
+  // An empty aria-describedby is noise: with no hint and no error the attribute is removed.
+  const fijarDescribedbyNombre = (conError = false): void => {
+    const ids = describedbyNombre(conError);
+    if (ids) inputNombre.setAttribute('aria-describedby', ids);
+    else inputNombre.removeAttribute('aria-describedby');
+  };
   let temporizadorPrevisualizacion = 0;
   let controlPrevisualizacion: AbortController | null = null;
 
@@ -1015,7 +1026,9 @@ import '../../styles/mowa-mes-speech-v2.css';
           ? 'mowaMes.speech.inmutable.original'
           : 'mowaMes.speech.inmutable.usada',
     );
-    inputNombre.placeholder = modoGuardado(version) === 'nueva' ? t('mowaMes.speech.nombre.automatico') : '';
+    const nombreAutomatico = modoGuardado(version) === 'nueva';
+    hintNombre.hidden = !nombreAutomatico;
+    fijarDescribedbyNombre();
 
     $<HTMLElement>('[data-speech-falta-whatsapp]').hidden = true;
     pintarArchivados([]);
@@ -1100,6 +1113,7 @@ import '../../styles/mowa-mes-speech-v2.css';
   inputNombre.addEventListener('input', () => {
     $<HTMLElement>('[data-speech-error]').textContent = '';
     inputNombre.removeAttribute('aria-invalid');
+    fijarDescribedbyNombre();
     pintarEstadoSpeech();
   });
 
@@ -1121,7 +1135,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     if (modo === 'editar' && nombre === '') {
       error.textContent = t('mowaMes.speech.error.nombreVacio');
       inputNombre.setAttribute('aria-invalid', 'true');
-      inputNombre.setAttribute('aria-describedby', 'mm-speech-error');
+      fijarDescribedbyNombre(true);
       inputNombre.focus();
       return;
     }
@@ -1180,7 +1194,7 @@ import '../../styles/mowa-mes-speech-v2.css';
       } else if (caido instanceof ApiError && caido.status === 409) {
         error.textContent = t('mowaMes.speech.error.nombreRepetido');
         inputNombre.setAttribute('aria-invalid', 'true');
-        inputNombre.setAttribute('aria-describedby', 'mm-speech-error');
+        fijarDescribedbyNombre(true);
         inputNombre.focus();
       } else {
         error.textContent = mensajeDeError(caido);
