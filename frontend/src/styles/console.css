@@ -427,6 +427,36 @@
   }
 }
 
+/* ---- Accounts in and out ------------------------------------------------- */
+
+/* The two downloads and, under them, the error that a failed one leaves. */
+.movimientos__descargas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+@media (min-width: 48rem) {
+  .movimientos__descargas {
+    align-items: flex-end;
+  }
+}
+
+/* Which cut-off, which list and what the list holds, one under the other. */
+.movimientos__cabeza {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  border-block-end: var(--color-border-hairline) solid var(--color-border-subtle);
+}
+
+/* The cut-off line reads under the panel title, not above it. */
+.movimientos__cabeza > .muted {
+  font-size: var(--text-sm);
+}
+
 /* ---- Dialog internals ---------------------------------------------------- */
 
 .dialog--wide {
