@@ -29,6 +29,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 - **T-HI-F17** (pulido a 360 px: la barra, Supervisores y el nombre de la versión del speech) en `feat-hi-f17`: primer corte que aplica [interfaz-comun.md](../../interfaz-comun.md). Hecho el 2026-12-11: diseño aprobó con retoques, el audit lo aprobó y el dueño dio el OK.
 - **La fase B** (variables de la cartera con funciones en el mensaje de WhatsMKT) la lleva el módulo whatsmkt. Puede pedirle a herramientas un gancho en el editor para insertar piezas.
 - **Núcleo, T-NUC-F2 (2026-12-11):** el aviso de archivo repetido (V-6) sale antes de registrar: `409 archivo_identico` en `POST /cargas` y `/cargas/desde-borrador`, reintento con `confirmar_identico`, y el diálogo «Este archivo ya está registrado» en `/cargas`. Ver [cortes/T-NUC-F2.md](cortes/T-NUC-F2.md).
+- **Núcleo, T-NUC-F3 (2026-12-12):** el panel «Entradas y salidas» de `/cargas` compara la vigente de la fecha activa con la de la última fecha anterior que tenga una: `GET /cartera/movimientos` (conteos y lista paginada) y `GET /cartera/movimientos/archivo` (xlsx o csv con las dos listas). Ver [cortes/T-NUC-F3.md](cortes/T-NUC-F3.md).
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

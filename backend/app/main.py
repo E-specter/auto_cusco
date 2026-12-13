@@ -29,6 +29,7 @@ from app.api.errores import ErrorConCodigo, manejar_error_con_codigo
 from app.api.health import router as health_router
 from app.api.mapeador import crear_servicio_mapeador
 from app.api.mapeador import router as mapeador_router
+from app.api.movimientos_cartera import router as movimientos_cartera_router
 from app.api.mowa_mes import router as mowa_mes_router
 from app.api.mowa_mes_campanas import CABECERAS_ARCHIVO
 from app.api.mowa_mes_campanas import router as mowa_mes_campanas_router
@@ -134,6 +135,7 @@ app.add_exception_handler(RequestValidationError, manejar_validacion)
 app.include_router(health_router)
 app.include_router(cargas_router)
 app.include_router(mapeador_router)
+app.include_router(movimientos_cartera_router)  # antes de /cartera: sus rutas son mas largas
 app.include_router(cartera_router)
 app.include_router(archivos_carga_router)
 app.include_router(selecciones_router)

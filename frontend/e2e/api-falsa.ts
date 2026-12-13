@@ -14,6 +14,7 @@ import type {
   SeleccionGuardada,
   Version,
 } from '../src/lib/api';
+import type { MovimientosCartera } from '../src/lib/api-movimientos';
 import type { ConfiguracionSupervision, ConfiguracionSupervisionEntrada } from '../src/lib/api-supervision';
 import type { DiaNoLaborable, ExcepcionEntrada } from '../src/lib/api-calendario';
 import { json, siguiente } from './apoyo';
@@ -65,6 +66,8 @@ export interface ApiFalsa {
   campos: Campos;
   /** Answers `GET /cartera/resumen`, given the request URL. */
   resumen: (url: URL) => { estado: number; cuerpo: unknown };
+  /** Answers `GET /cartera/movimientos`, given the request URL and the versions the fake holds. */
+  movimientos: (url: URL, versiones: VersionFalsa[]) => { estado: number; cuerpo: unknown };
   /** Answers `GET /cartera/valores` (the list of values of a text field), given the request URL. */
   valores: (url: URL) => { estado: number; cuerpo: unknown };
   /** Products `GET /cartera` pages through. */
@@ -198,6 +201,40 @@ export function productosSinteticos(n: number): Array<Record<string, unknown>> {
   });
 }
 
+/**
+ * The default answer of `GET /cartera/movimientos`, coherent with the versions the fake holds: a date with no current
+ * version is a 404, the earliest one with a current version has nothing to compare with, and any other compares with
+ * the last earlier date that has one (not the previous calendar day). Three promissory notes came in and two left.
+ */
+export function movimientosSinteticos(url: URL, versiones: VersionFalsa[]): { estado: number; cuerpo: unknown } {
+  const fecha = url.searchParams.get('fecha_corte') ?? '';
+  const conVigente = versiones.filter((v) => v.vigente).map((v) => v.fecha_corte);
+  if (!conVigente.includes(fecha)) return { estado: 404, cuerpo: { detail: 'La fecha no tiene una versión vigente' } };
+
+  const anterior = conVigente.filter((f) => f < fecha).sort().at(-1) ?? null;
+  const lista = url.searchParams.get('lista') === 'salieron' ? 'salieron' : 'entraron';
+  const limite = Number(url.searchParams.get('limite') ?? 50);
+  const desplazamiento = Number(url.searchParams.get('desplazamiento') ?? 0);
+  const filas = (prefijo: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      pagare: `${prefijo}${String(i + 1).padStart(6, '0')}`,
+      dias_atraso: 12 + i,
+      saldo_capital_pendiente: 1500.5 + i,
+      monto_cuota: 250,
+    }));
+  const cuerpo: MovimientosCartera = {
+    fecha_corte: fecha,
+    fecha_anterior: anterior,
+    entraron: anterior ? 3 : 0,
+    salieron: anterior ? 2 : 0,
+    lista,
+    limite,
+    desplazamiento,
+    filas: anterior ? filas(lista === 'entraron' ? 'E' : 'S', lista === 'entraron' ? 3 : 2).slice(desplazamiento, desplazamiento + limite) : [],
+  };
+  return { estado: 200, cuerpo };
+}
+
 export function seleccionGuardada(parcial: Partial<SeleccionGuardada> = {}): SeleccionGuardada {
   return {
     id: 1,
@@ -239,6 +276,7 @@ export function apiVacia(): ApiFalsa {
     pedidos: [],
     campos: camposSinteticos(),
     resumen: (url) => ({ estado: 200, cuerpo: resumenSintetico(url) }),
+    movimientos: movimientosSinteticos,
     valores: (url) => ({ estado: 200, cuerpo: valoresSobreUmbral(url) }),
     productos: productosSinteticos(120),
     selecciones: [],
@@ -265,6 +303,11 @@ export async function montarApi(page: Page, estado: ApiFalsa): Promise<void> {
     }
 
     if (ruta === '/cartera/campos') return json(route, 200, estado.campos);
+
+    if (ruta === '/cartera/movimientos') {
+      const respuesta = estado.movimientos(url, estado.versiones);
+      return json(route, respuesta.estado, respuesta.cuerpo);
+    }
 
     if (ruta === '/cartera/valores') {
       const respuesta = estado.valores(url);
