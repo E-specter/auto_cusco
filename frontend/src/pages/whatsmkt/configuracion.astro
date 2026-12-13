@@ -10,6 +10,7 @@
  */
 import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
+import AvisoVolver from '../../components/AvisoVolver.astro';
 import EditorTexto from '../../components/EditorTexto.astro';
 import TextosGuardados from '../../components/TextosGuardados.astro';
 import '../../styles/whatsmkt.css';
@@ -40,6 +41,9 @@ import '../../styles/whatsmkt.css';
     </section>
 
     <div class="wm__contenido" data-contenido hidden>
+      <!-- Sent here by the campaign (T-WM-F8): the way back, only with a valid `volver`. -->
+      <AvisoVolver />
+
       <p class="notice notice--info" data-herramientas>
         <Icon name="info" size={20} />
         <span>
@@ -453,6 +457,20 @@ import '../../styles/whatsmkt.css';
   <template data-icono-archivar><Icon name="archive" size={16} /></template>
   <template data-icono-restaurar><Icon name="archive-restore" size={16} /></template>
 
+  <!-- Going back to the campaign with something not saved: the selector's own question. -->
+  <dialog class="dialog" data-dialog="descartar" aria-labelledby="wm-descartar-title">
+    <div class="dialog__head">
+      <h2 id="wm-descartar-title" data-i18n="selector.descartar.titulo">Hay cambios sin guardar</h2>
+    </div>
+    <div class="dialog__body">
+      <p data-i18n="selector.descartar.cuerpo">Los cambios que no guardaste se pierden.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-descartar-no data-i18n="selector.descartar.mantener">Seguir editando</button>
+      <button type="button" class="btn btn--primary" data-descartar-si data-i18n="selector.descartar.confirmar">Descartar cambios</button>
+    </div>
+  </dialog>
+
   <!-- ---- Generic failure ---------------------------------------------- -->
   <dialog class="dialog" data-dialog="error" aria-labelledby="wm-error-title">
     <div class="dialog__head">
@@ -473,7 +491,10 @@ import '../../styles/whatsmkt.css';
 <script>
   import { NetworkError, mensajeDeError } from '../../lib/api';
   import { listarDefiniciones, type ResumenDefinicion } from '../../lib/api-definiciones';
-  import { destinoDeColumnas, enlaceConVolver, vueltaDeDefinicion } from '../../lib/whatsmkt-vuelta';
+  import { destinoDeColumnas, destinoDeLaUrl, enlaceConVolver, vueltaDeDefinicion, type DestinoConfiguracion } from '../../lib/whatsmkt-vuelta';
+  import { volverValido } from '../../lib/volver';
+  import { montarAvisoVolver } from '../../scripts/aviso-volver';
+  import { confirmarDescartar } from '../../scripts/confirmar-descartar';
   import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta } from '../../scripts/whatsmkt-vuelta';
   import { montarBiblioteca } from '../../scripts/whatsmkt-biblioteca';
   import { montarMensajes, type ControladorMensajes } from '../../scripts/whatsmkt-mensajes';
@@ -527,6 +548,7 @@ import '../../styles/whatsmkt.css';
   };
 
   const dialogoError = $<HTMLDialogElement>('[data-dialog="error"]');
+  const dialogoDescartar = $<HTMLDialogElement>('[data-dialog="descartar"]');
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((boton) => {
     boton.addEventListener('click', () => boton.closest('dialog')?.close());
   });
@@ -545,8 +567,19 @@ import '../../styles/whatsmkt.css';
     void openWhenFree(dialogoError);
   }
 
+  // What each block's form held when it was last saved (or loaded): the way back asks only when one differs.
+  const formularios = ['segmentos', 'whatsapp', 'horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
+  const guardado = new Map<HTMLFormElement, string>();
+  const huella = (formulario: HTMLFormElement): string =>
+    Array.from(formulario.elements, (c) => (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio') ? String(c.checked) : ((c as HTMLInputElement).value ?? ''))).join('\u0000');
+  const recordar = (formulario: HTMLFormElement): void => void guardado.set(formulario, huella(formulario));
+  const hayCambiosSinGuardar = (): boolean =>
+    formularios.some((formulario) => guardado.has(formulario) && guardado.get(formulario) !== huella(formulario)) || mensajes?.hayCambios() === true;
+
   /** A status line that says what just happened, then gets out of the way. */
   function avisarGuardado(nodo: HTMLElement): void {
+    const formulario = nodo.closest('form');
+    if (formulario) recordar(formulario);
     const texto = t('whatsmkt.configuracion.guardado');
     nodo.textContent = texto;
     window.setTimeout(() => {
@@ -1215,6 +1248,23 @@ import '../../styles/whatsmkt.css';
     }
   }
 
+  /** `?ir=` from the campaign: the part it asked for in sight and with the focus; what is not known is ignored. */
+  function irAlDestino(destino: DestinoConfiguracion | null): void {
+    let objetivo: HTMLElement | null = null;
+    if (destino?.tipo === 'segmento' && estado.segmentos.some((segmento) => segmento.clave === destino.clave)) {
+      mensajes?.irASegmento(destino.clave);
+      objetivo = document.getElementById('wm-segmentos-title');
+    } else if (destino?.tipo === 'globales') {
+      objetivo = document.getElementById('wm-globales-titulo');
+    } else if (destino?.tipo === 'whatsapp') {
+      objetivo = document.getElementById('wm-whatsapp');
+    }
+    if (!objetivo) return;
+    if (!(objetivo instanceof HTMLInputElement)) objetivo.tabIndex = -1;
+    (objetivo.closest('.panel') ?? objetivo).scrollIntoView();
+    objetivo.focus({ preventScroll: true });
+  }
+
   async function arrancar(): Promise<void> {
     try {
       const [configuracion, segmentos] = await Promise.all([obtenerConfiguracion(), listarSegmentos()]);
@@ -1228,7 +1278,7 @@ import '../../styles/whatsmkt.css';
       pintarTopes();
       pintarWhatsapp();
       // Not waited for: the messages read their own lists, and the definitions and the library below must not queue behind them.
-      void montarLosMensajes(configuracion, segmentos);
+      const montaje = montarLosMensajes(configuracion, segmentos);
 
       // Neither list may take the rest of the screen down: each says its own failure in its panel.
       try {
@@ -1239,6 +1289,7 @@ import '../../styles/whatsmkt.css';
         errorDefinicion.textContent = mensajeDeError(caido);
       }
       pintarDefinicion();
+      formularios.forEach(recordar);
       // Back from Columnas de carga: the definition it saved is chosen on the select (to save it here), or the panel says why not.
       // Not read when the list itself failed.
       if (estado.definiciones !== null) {
@@ -1256,6 +1307,8 @@ import '../../styles/whatsmkt.css';
       }
       limpiarLaUrl();
       void biblioteca.cargar();
+      await montaje;
+      irAlDestino(destinoDeLaUrl(window.location.search));
     } catch (caido) {
       if (caido instanceof NetworkError) {
         sinConexion(true);
@@ -1287,6 +1340,17 @@ import '../../styles/whatsmkt.css';
     revisarPlantilla();
     pintarDefinicion();
     biblioteca.repintar();
+  });
+
+  // The way back to the campaign (T-WM-F8): saving does not go back on its own. With something not saved the link asks first.
+  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  montarAvisoVolver(document, {
+    volver,
+    destino: volver ?? '/',
+    linea: () => ({ clave: 'whatsmkt.configuracion.volver.aviso' }),
+    enlace: 'volver',
+    claveEnlace: 'whatsmkt.configuracion.volver.enlace',
+    antesDeVolver: async () => !hayCambiosSinGuardar() || confirmarDescartar(dialogoDescartar),
   });
 
   void arrancar();

@@ -1,3 +1,12 @@
 - [Probar la base con worktree en curso](feedback_probar_base_con_worktree_en_curso.md) — copia git archive de main para correr mis pruebas antes del arreglo
 - [Hook de patrones en specs](feedback_specs_hook_patrones.md) — números mágicos en constantes, sin for crudos, regex con comentario y enlace
 - [Cruce presencia, no formato](feedback_cruce_presencia_no_formato.md) — un cruce de parámetros no prueba el formato; añadir aserción de formato o confiar en el e2e
+- [Explorar sin abrir archivos del dev](feedback_explorar_sin_abrir_archivos_del_dev.md) — listar nombres en el worktree del dev; nunca abrir sus archivos sin seguimiento (T-WM-F8)
+- [Stub de página por pathname](feedback_stub_de_pagina_por_pathname.md) — regex sobre la URL también captura /api de esa página; usar predicado de pathname
+- [Volver traversal y canal](feedback_volver_traversal_y_canal.md) — rutas inválidas que el navegador normaliza (/whatsmkt/../cartera); el aviso tiene su propia capa
+- [Turno con sondeo acotado](feedback_turno_sondeo_acotado.md) — esperar turno en bucles de ~140 s; más de 180 s el arnés pasa el comando a segundo plano
+- [Captura de diálogo animado y junction](feedback_captura_dialogo_animado_y_junction.md) — esperar animaciones del diálogo y ::backdrop antes de la foto; junction con New-Item en PowerShell
+- [Esperar montaje antes de editar](feedback_esperar_montaje_antes_de_editar.md) — el select de texto de WhatsMKT dispara un change al montar y el guardia pregunta; esperar su valor (T-WM-F8)
+- [Mutar con script y restaurar](feedback_mutar_con_script_y_restaurar.md) — texto único, prueba acotada, restauración byte a byte y comparación final (T-WM-F8)
+- [Fuente calculada con sonda](feedback_fuente_calculada_con_sonda.md) — la fuente de un token no es la cadena de getComputedStyle; medirla con un span de sonda (T-WM-F8 r2)
+- [Evento con previa retenida](feedback_evento_con_previa_retenida.md) — enlace que cambia por evento o por lista: retener la previa por pathname y leer con expect.poll (T-WM-F8 r2)

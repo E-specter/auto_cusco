@@ -57,6 +57,10 @@ export interface ControladorMensajes {
   configuracionCambio(configuracion: ConfiguracionWhatsmkt): void;
   /** The segment table was saved: the labels the panels carry are the new ones. */
   segmentosCambiaron(segmentos: SegmentoWhatsmkt[]): void;
+  /** A message on screen in either panel has changes that are not saved. */
+  hayCambios(): boolean;
+  /** Opens the message of that segment in panel 1 (a key that is not one is the caller's to rule out). */
+  irASegmento(clave: string): void;
   destruir(): void;
 }
 
@@ -598,6 +602,8 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       controladores.segmentos?.repintar();
       controladores.globales?.repintar();
     },
+    hayCambios: () => Boolean(controladores.segmentos?.hayCambios() || controladores.globales?.hayCambios()),
+    irASegmento: (clave) => void elegirSegmento(clave),
     destruir() {
       alta.abort();
       controladores.segmentos?.destruir();
