@@ -120,16 +120,41 @@ export function resumenSintetico(url: URL, disponibles = 3200): Resumen {
   const cantidad = url.searchParams.get('cantidad');
   const solicitados = cantidad ? Number(cantidad) : null;
   const segmento = url.searchParams.get('segmento');
+  const capital = (cuentas: number) => (cuentas === 0 ? '0' : `${cuentas * 40}.00`);
+  // The calculated segment: the six ranges always (one of them empty), then the out-of-range rows only when
+  // they have accounts. `b` is the share with no days-overdue value; a tenth of `a` is over 120 days.
+  const rangos = (a: number, b: number) => {
+    const masDe120 = Math.round(a / 10);
+    const resto = a - masDe120;
+    const cuentas = [0, Math.round(resto * 0.3), Math.round(resto * 0.4), 0, Math.round(resto * 0.1), Math.round(resto * 0.05)];
+    cuentas[0] = resto - cuentas.reduce((suma, n) => suma + n, 0);
+    const limites: Array<[string, number | null, number | null]> = [
+      ['preventiva', null, 0],
+      ['1_a_8', 1, 8],
+      ['9_a_30', 9, 30],
+      ['31_a_60', 31, 60],
+      ['61_a_90', 61, 90],
+      ['91_a_120', 91, 120],
+    ];
+    const grupos = limites.map(([valor, desde, hasta], i) => ({ valor, desde, hasta, cuentas: cuentas[i], capital: capital(cuentas[i]) }));
+    const fuera = [
+      { valor: 'mas_de_120', desde: null, hasta: null, cuentas: masDe120, capital: capital(masDe120) },
+      { valor: 'sin_dato', desde: null, hasta: null, cuentas: b, capital: capital(b) },
+    ].filter((grupo) => grupo.cuentas > 0);
+    return [...grupos, ...fuera];
+  };
   const segmentacion = (a: number, b: number) =>
-    segmento
-      ? {
-          campo: segmento,
-          grupos: [
-            { valor: '1. Preventiva', cuentas: a, capital: '120000.00' },
-            { valor: null, cuentas: b, capital: '5000.50' },
-          ],
-        }
-      : null;
+    segmento === '@segmento_calculado'
+      ? { campo: segmento, grupos: rangos(a, b) }
+      : segmento
+        ? {
+            campo: segmento,
+            grupos: [
+              { valor: '1. Preventiva', desde: null, hasta: null, cuentas: a, capital: '120000.00' },
+              { valor: null, desde: null, hasta: null, cuentas: b, capital: '5000.50' },
+            ],
+          }
+        : null;
   return {
     disponibles,
     solicitados,

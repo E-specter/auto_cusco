@@ -111,6 +111,9 @@ import '../styles/cartera.css';
               <select class="input" id="segmento" data-segmento></select>
             </div>
           </div>
+          <p class="field__hint" id="segmento-hint" data-segmento-hint data-i18n="cartera.segmentos.calculado.hint" hidden>
+            Según los días de atraso de la sábana a la fecha de corte. Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío.
+          </p>
           <div data-segmentos-cuerpo></div>
         </section>
       </div>
@@ -158,6 +161,7 @@ import '../styles/cartera.css';
     NetworkError,
     consultarCartera,
     resumirCartera,
+    type Grupo,
     type PaginaCartera,
     type Resumen,
   } from '../lib/api';
@@ -189,7 +193,9 @@ import '../styles/cartera.css';
   const ESPERA_RECALCULO = 400;
   const PAGINA = 50;
   const CLAVE_COLUMNAS = 'cartera:columnas';
-  const SEGMENTO_POR_DEFECTO = 'segmento_financiero';
+  /** Reserved key of the segment calculated from the days overdue; it starts with `@`, which no field name has. */
+  const SEGMENTO_CALCULADO = '@segmento_calculado';
+  const RANGOS_DE_FUERA = { mas_de_120: 'cartera.segmentos.fuera.masDe120', sin_dato: 'cartera.segmentos.fuera.sinDato' } as const;
   /** Operational columns only: nothing personal is on screen unless asked for. */
   const COLUMNAS_POR_DEFECTO = [
     'pagare',
@@ -417,9 +423,31 @@ import '../styles/cartera.css';
     const select = $<HTMLSelectElement>('[data-segmento]');
     llenarSelect(
       select,
-      [['', t('cartera.segmentos.ninguno')], ...opcionesDeCampos(sel.campos, Object.keys(sel.campos), estado.segmento)],
+      [
+        ['', t('cartera.segmentos.ninguno')],
+        [SEGMENTO_CALCULADO, t('cartera.segmentos.calculado')],
+        ...opcionesDeCampos(sel.campos, Object.keys(sel.campos), estado.segmento),
+      ],
       estado.segmento ?? '',
     );
+    ponerPistaDeSegmento();
+  }
+
+  /** The hint is read with the select only while the calculated segment is chosen. */
+  function ponerPistaDeSegmento(): void {
+    const calculado = estado.segmento === SEGMENTO_CALCULADO;
+    $<HTMLElement>('[data-segmento-hint]').hidden = !calculado;
+    const select = $<HTMLSelectElement>('[data-segmento]');
+    if (calculado) select.setAttribute('aria-describedby', 'segmento-hint');
+    else select.removeAttribute('aria-describedby');
+  }
+
+  /** A row's label comes from its key, never from the backend's Spanish text. */
+  function etiquetaDeRango(grupo: Grupo): string {
+    const valor = String(grupo.valor);
+    if (valor === 'preventiva') return t('cartera.segmentos.rango.preventiva');
+    if (valor in RANGOS_DE_FUERA) return t(RANGOS_DE_FUERA[valor as keyof typeof RANGOS_DE_FUERA]);
+    return t('cartera.segmentos.rango.dias', { desde: grupo.desde ?? '', hasta: grupo.hasta ?? '' });
   }
 
   function pintarSegmentos(): void {
@@ -473,7 +501,11 @@ import '../styles/cartera.css';
       const fila = document.createElement('tr');
       const enSeleccion = deSeleccion.get(clave(grupo.valor));
       const etiqueta =
-        clave(grupo.valor) === '\u0000' ? t('cartera.segmentos.sinValor') : formatValor(grupo.valor, tipo === 'numero' ? null : tipo);
+        universo.campo === SEGMENTO_CALCULADO
+          ? etiquetaDeRango(grupo)
+          : clave(grupo.valor) === '\u0000'
+            ? t('cartera.segmentos.sinValor')
+            : formatValor(grupo.valor, tipo === 'numero' ? null : tipo);
       const th = celda('th', etiqueta);
       th.scope = 'row';
       fila.append(
@@ -495,6 +527,7 @@ import '../styles/cartera.css';
 
   $<HTMLSelectElement>('[data-segmento]').addEventListener('change', (event) => {
     estado.segmento = (event.currentTarget as HTMLSelectElement).value || null;
+    ponerPistaDeSegmento();
     void recalcular();
   });
 
@@ -695,7 +728,7 @@ import '../styles/cartera.css';
 
     if (!estado.segmentoListo) {
       estado.segmentoListo = true;
-      estado.segmento = SEGMENTO_POR_DEFECTO in sel.campos ? SEGMENTO_POR_DEFECTO : null;
+      estado.segmento = SEGMENTO_CALCULADO;
       const guardadas = leerColumnasGuardadas();
       estado.columnas = (guardadas ?? COLUMNAS_POR_DEFECTO).filter((nombre) => nombre in sel.campos);
       if (!estado.columnas.includes('pagare') && 'pagare' in sel.campos) estado.columnas.unshift('pagare');

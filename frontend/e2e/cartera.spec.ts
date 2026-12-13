@@ -190,3 +190,167 @@ test.describe('nombres de los campos', () => {
     await expect(campo.locator('option[value="dias_atraso"]')).toHaveText('Días de atraso');
   });
 });
+
+test.describe('segmento por días de atraso', () => {
+  const FUERA = ['mas_de_120', 'sin_dato'];
+  const filas = (page: import('@playwright/test').Page) => page.locator('.segmentos__tabla tbody th');
+
+  async function abrir(page: import('@playwright/test').Page, sinFuera = false) {
+    const api = apiVacia();
+    api.versiones = [version()];
+    if (sinFuera) {
+      api.resumen = (url) => {
+        const resumen = resumenSintetico(url);
+        resumen.universo.segmentacion!.grupos = resumen.universo.segmentacion!.grupos.filter((g) => !FUERA.includes(String(g.valor)));
+        return { estado: 200, cuerpo: resumen };
+      };
+    }
+    await montarApi(page, api);
+    await page.goto('/cartera');
+    await expect(page.locator('[data-disponibles]')).toHaveText('3,200');
+    return api;
+  }
+
+  test('abre con el segmento calculado, segundo en la lista y fuera de todo grupo', async ({ page }) => {
+    const api = await abrir(page);
+    const select = page.getByLabel('Segmentar por');
+
+    await expect(select).toHaveValue('@segmento_calculado');
+    await expect(select.locator('option').nth(0)).toHaveText('Sin segmentar');
+    await expect(select.locator('option').nth(1)).toHaveText('Segmento por días de atraso');
+    await expect(select.locator('> option[value="@segmento_calculado"]')).toHaveCount(1);
+    expect(pedidosDeResumen(api).every((url) => url.searchParams.get('segmento') === '@segmento_calculado')).toBe(true);
+  });
+
+  test('muestra los seis rangos en orden, también el de cero cuentas, y las dos filas de fuera al final', async ({ page }) => {
+    await abrir(page);
+
+    await expect(filas(page)).toHaveText([
+      'Preventiva',
+      '1 a 8 días',
+      '9 a 30 días',
+      '31 a 60 días',
+      '61 a 90 días',
+      '91 a 120 días',
+      'Más de 120 días',
+      'Sin dato de días de atraso',
+    ]);
+    await expect(page.locator('.segmentos__tabla tbody tr').nth(3).locator('td').first()).toHaveText('0');
+  });
+
+  test('sin productos fuera de rango, esas dos filas no aparecen', async ({ page }) => {
+    await abrir(page, true);
+
+    await expect(filas(page)).toHaveCount(6);
+    await expect(page.getByRole('rowheader', { name: 'Más de 120 días' })).toHaveCount(0);
+    await expect(page.getByRole('rowheader', { name: 'Sin dato de días de atraso' })).toHaveCount(0);
+  });
+
+  test('la pista se ve y se lee con el select solo con el segmento calculado', async ({ page }) => {
+    await abrir(page);
+    const select = page.getByLabel('Segmentar por');
+    const pista = page.locator('#segmento-hint');
+
+    await expect(pista).toBeVisible();
+    await expect(select).toHaveAttribute('aria-describedby', 'segmento-hint');
+
+    await select.selectOption('region');
+    await expect(pista).toBeHidden();
+    await expect(select).not.toHaveAttribute('aria-describedby', /.+/);
+
+    await select.selectOption('');
+    await expect(pista).toBeHidden();
+    await expect(select).not.toHaveAttribute('aria-describedby', /.+/);
+
+    await select.selectOption('@segmento_calculado');
+    await expect(pista).toBeVisible();
+    await expect(select).toHaveAttribute('aria-describedby', 'segmento-hint');
+  });
+
+  test('segmento_financiero sigue agrupando por su campo, y volver a la opción calculada vuelve a los rangos', async ({ page }) => {
+    const api = await abrir(page);
+    const select = page.getByLabel('Segmentar por');
+
+    await select.selectOption('segmento_financiero');
+    await expect(filas(page)).toHaveText(['1. Preventiva', '(sin valor)']);
+    expect(pedidosDeResumen(api).at(-1)!.searchParams.get('segmento')).toBe('segmento_financiero');
+
+    await select.selectOption('@segmento_calculado');
+    await expect(filas(page).first()).toHaveText('Preventiva');
+    await expect(filas(page)).toHaveCount(8);
+  });
+
+  test('sin segmentar muestra el texto nuevo', async ({ page }) => {
+    await abrir(page);
+
+    await page.getByLabel('Segmentar por').selectOption('');
+    await expect(page.getByText('Elige un segmento o un campo para ver cuentas y capital por cada valor.')).toBeVisible();
+  });
+
+  test('las etiquetas salen por clave también en inglés', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('app:appearance', JSON.stringify({ theme: 'light', language: 'en' })));
+    await abrir(page);
+
+    await expect(page.getByLabel('Segment by')).toHaveValue('@segmento_calculado');
+    await expect(page.getByLabel('Segment by').locator('option').nth(1)).toHaveText('Segment by days overdue');
+    await expect(filas(page)).toHaveText([
+      'Preventive',
+      '1 to 8 days',
+      '9 to 30 days',
+      '31 to 60 days',
+      '61 to 90 days',
+      '91 to 120 days',
+      'More than 120 days',
+      'Days overdue missing',
+    ]);
+    await expect(page.locator('#segmento-hint')).toContainText('By the days overdue in the source file');
+  });
+
+  test('el control Segmentar por va bajo el título a menos de 48rem y a su derecha desde 48rem', async ({ page }) => {
+    await abrir(page);
+    const titulo = page.locator('#segmentos-title');
+    const select = page.locator('#segmento');
+    const cuerpo = page.locator('[data-segmentos-cuerpo]');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    const t360 = (await titulo.boundingBox())!;
+    const s360 = (await select.boundingBox())!;
+    const c360 = (await cuerpo.boundingBox())!;
+    expect(s360.y).toBeGreaterThanOrEqual(t360.y + t360.height);
+    // A todo el ancho del cuerpo del panel, descontado el padding del encabezado.
+    expect(s360.width).toBeGreaterThan(c360.width - 2 * 24);
+    expect((await page.getByText('Segmentar por', { exact: true }).boundingBox())!.y).toBeLessThan(s360.y);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const t1280 = (await titulo.boundingBox())!;
+    const s1280 = (await select.boundingBox())!;
+    expect(s1280.x).toBeGreaterThanOrEqual(t1280.x + t1280.width);
+    expect(Math.abs(s1280.y + s1280.height / 2 - (t1280.y + t1280.height / 2))).toBeLessThan(t1280.height);
+  });
+
+  test('la pista queda alineada a la izquierda con el título y con la tabla, a 1280 y a 360', async ({ page }) => {
+    await abrir(page);
+    // El borde izquierdo del contenido: la caja más su padding.
+    const izquierda = (selector: string) =>
+      page.locator(selector).first().evaluate((el) => {
+        const estilo = getComputedStyle(el);
+        return el.getBoundingClientRect().left + parseFloat(estilo.paddingLeft) + parseFloat(estilo.borderLeftWidth);
+      });
+
+    for (const ancho of [1280, 360]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      const pista = await izquierda('#segmento-hint');
+      expect(Math.abs(pista - (await izquierda('#segmentos-title')))).toBeLessThanOrEqual(1);
+      expect(Math.abs(pista - (await izquierda('.segmentos__tabla tbody th')))).toBeLessThanOrEqual(1);
+    }
+
+    // Con aire respecto al encabezado.
+    const encabezado = (await page.locator('.segmentos .panel__head').boundingBox())!;
+    const texto = await page.locator('#segmento-hint').evaluate((el) => {
+      const rango = document.createRange();
+      rango.selectNodeContents(el);
+      return rango.getBoundingClientRect().top;
+    });
+    expect(texto).toBeGreaterThan(encabezado.y + encabezado.height + 2);
+  });
+});

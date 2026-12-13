@@ -3887,6 +3887,10 @@ export interface components {
             cuentas: number;
             /** Capital */
             capital: string;
+            /** Desde */
+            desde: number | null;
+            /** Hasta */
+            hasta: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
