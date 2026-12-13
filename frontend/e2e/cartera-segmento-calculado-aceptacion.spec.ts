@@ -40,9 +40,9 @@ const NOVENTA_Y_UNO = 91;
 const CIENTO_VEINTE = 120;
 
 const HINT_ES =
-  'Según los días de atraso de la sábana a la fecha de corte. Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío.';
+  'Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío.';
 const HINT_EN =
-  'By the days overdue in the source file on the cut-off date. Loads use the same ranges, with the days adjusted to their send date.';
+  'Calculated from the days overdue in the source file on the cut-off date; it is not the "Financial segment from the source file" field. Loads use the same ranges, with the days adjusted to their send date.';
 const VACIO_ES = 'Elige un segmento o un campo para ver cuentas y capital por cada valor.';
 const VACIO_EN = 'Choose a segment or a field to see accounts and capital for each value.';
 
@@ -244,7 +244,7 @@ test.describe('segmento calculado en /cartera', () => {
     const opciones = selectorDeSegmento(page).locator('option');
     await expect(opciones.nth(0)).toHaveAttribute('value', '');
     await expect(opciones.nth(1)).toHaveAttribute('value', CALCULADO);
-    await expect(opciones.nth(1)).toHaveText('Segmento por días de atraso');
+    await expect(opciones.nth(1)).toHaveText('Segmento Financiero');
     await expect(selectorDeSegmento(page).locator(`optgroup option[value="${CALCULADO}"]`)).toHaveCount(0);
   });
 
@@ -325,7 +325,7 @@ test.describe('segmento calculado en /cartera', () => {
     await montarCartera(page, { conFuera: true });
     await page.goto('/cartera');
 
-    await expect(selectorDeSegmento(page).locator('option').nth(1)).toHaveText('Segment by days overdue');
+    await expect(selectorDeSegmento(page).locator('option').nth(1)).toHaveText('Financial Segment');
     await expect(page.locator('.field__hint').filter({ hasText: HINT_EN })).toBeVisible();
     await expect(tablaCon(page, 'Preventive').getByRole('rowheader')).toHaveText([
       ...ETIQUETAS_RANGOS_EN,

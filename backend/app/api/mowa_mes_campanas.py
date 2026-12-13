@@ -312,6 +312,8 @@ class PaginaExclusionesRespuesta(ModeloRespuesta):
 class SegmentoConteoRespuesta(ModeloRespuesta):
     segmento: Segmento
     etiqueta: str
+    desde: int | None
+    hasta: int
     cantidad: int
 
 
@@ -661,7 +663,11 @@ def _previsualizacion(
         advertencias_por_codigo=_conteos(armada.advertencias_por_codigo()),
         productos_por_segmento=[
             SegmentoConteoRespuesta(
-                segmento=r.segmento, etiqueta=r.etiqueta, cantidad=por_segmento.get(r.segmento, 0)
+                segmento=r.segmento,
+                etiqueta=r.etiqueta,
+                desde=r.desde,
+                hasta=r.hasta,
+                cantidad=por_segmento.get(r.segmento, 0),
             )
             for r in RANGOS_SEGMENTO
         ],

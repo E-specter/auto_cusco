@@ -115,6 +115,7 @@ def _filas_para_guardar(
     mapeo: MapeoCabeceras,
     incidencias: list[Incidencia],
     resumen: ResumenProcesamiento,
+    fecha_corte: date,
 ) -> Iterator[FilaParaGuardar]:
     """Normaliza fila por fila mientras el repositorio las va guardando.
 
@@ -123,7 +124,7 @@ def _filas_para_guardar(
     """
     vistos: set[str] = set()
     for cruda in hoja.filas:
-        fila = normalizar_fila(cruda.celdas, mapeo, cruda.numero_fila)
+        fila = normalizar_fila(cruda.celdas, mapeo, cruda.numero_fila, fecha_corte)
         incidencias.extend(fila.incidencias)
         if not fila.ingestable:
             continue
@@ -336,7 +337,8 @@ class IngestaSabanaService:
             with self._repositorio.transaccion() as sesion:
                 sesion.bloquear_fecha(carga.fecha_corte)
                 sesion.guardar_filas(
-                    carga.id, _filas_para_guardar(hoja, mapeo, incidencias, resumen)
+                    carga.id,
+                    _filas_para_guardar(hoja, mapeo, incidencias, resumen, carga.fecha_corte),
                 )
                 sesion.guardar_incidencias(carga.id, incidencias)
                 _contar_incidencias(incidencias, resumen)

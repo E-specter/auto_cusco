@@ -328,10 +328,23 @@
   color: var(--color-text-muted);
 }
 
-@media (max-width: 40rem) {
+/* Below 48rem the list hangs from the panel, not from the button: it starts at the panel's edge and
+   is never wider than it. */
+@media (max-width: 47.99rem) {
+  .productos {
+    position: relative;
+  }
+
+  .columnas {
+    position: static;
+  }
+
   .columnas__lista {
     grid-template-columns: minmax(0, 1fr);
-    inset-inline-end: auto;
-    inset-inline-start: 0;
+    inset-block-start: auto;
+    inset-inline: 0;
+    inline-size: auto;
+    max-inline-size: none;
+    margin-block-start: var(--space-2);
   }
 }

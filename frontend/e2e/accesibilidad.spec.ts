@@ -87,6 +87,29 @@ function previaConTablasPaginadas() {
   );
 }
 
+/** One `dias_atraso_no_cuadra` warning, with its structured days, next to the usual error. */
+function apiConAdvertenciaDeDias() {
+  const api = apiConDatos();
+  api.versiones = [version({ incidencias_advertencia: 1 })];
+  api.incidencias.push({
+    fila: 12,
+    columna: 'dias_atraso',
+    codigo: 'dias_atraso_no_cuadra',
+    severidad: 'advertencia',
+    detalle: 'dias_atraso 45; a la fecha de corte van 47 dias',
+    valor_original: '45',
+    parametros: { calculados: 47 },
+  });
+  return api;
+}
+
+async function abrirIncidenciasConAdvertencia(page: Page) {
+  await montarApi(page, apiConAdvertenciaDeDias());
+  await page.goto('/cargas');
+  await expect(page.getByRole('cell', { name: 'dias_atraso_no_cuadra' })).toBeVisible();
+  await expect(page.getByText('van 47 días', { exact: false })).toBeVisible();
+}
+
 function apiConDatos() {
   const api = apiVacia();
   api.versiones = [version()];
@@ -129,7 +152,7 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
-    test('cartera con el segmento por días de atraso, su pista y las filas de fuera de rango', async ({ page }) => {
+    test('cartera con el Segmento Financiero, su pista y las filas de fuera de rango', async ({ page }) => {
       await montarApi(page, apiConDatos());
       await page.goto('/cartera');
       await expect(page.locator('#segmento-hint')).toBeVisible();
@@ -137,11 +160,24 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
-    test('cartera con la tabla de productos y su segmento por días de atraso', async ({ page }) => {
+    test('cartera con la tabla de productos y su Segmento Financiero', async ({ page }) => {
       await montarApi(page, apiConDatos());
       await page.goto('/cartera');
       await expect(page.getByRole('cell', { name: 'Más de 120 días' })).toBeVisible();
       await expect(page.getByRole('cell', { name: 'Sin dato de días de atraso' })).toBeVisible();
+      await sinViolaciones(page);
+    });
+
+    test('cartera por defecto: Segmento Financiero y su pista nueva', async ({ page }) => {
+      await montarApi(page, apiConDatos());
+      await page.goto('/cartera');
+      await expect(page.locator('#segmento-hint')).toContainText('no es el campo «Segmento financiero de la sábana»');
+      await expect(page.getByLabel('Segmentar por').locator('option').nth(1)).toHaveText('Segmento Financiero');
+      await sinViolaciones(page);
+    });
+
+    test('incidencias de una versión con la advertencia dias_atraso_no_cuadra', async ({ page }) => {
+      await abrirIncidenciasConAdvertencia(page);
       await sinViolaciones(page);
     });
 
@@ -606,7 +642,7 @@ for (const ruta of ['/cargas', '/cartera'] as const) {
   });
 }
 
-test('cartera a 360 px: la tabla de productos con su segmento por días de atraso, dentro de su caja', async ({ page }) => {
+test('cartera a 360 px: la tabla de productos con su Segmento Financiero, dentro de su caja', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await montarApi(page, apiConDatos());
   await page.goto('/cartera');
@@ -615,12 +651,27 @@ test('cartera a 360 px: la tabla de productos con su segmento por días de atras
   await sinViolaciones(page);
 });
 
-test('cartera a 360 px: el segmento por días de atraso con su pista y las filas de fuera de rango', async ({ page }) => {
+test('cartera a 360 px: el Segmento Financiero con su pista y las filas de fuera de rango', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await montarApi(page, apiConDatos());
   await page.goto('/cartera');
   await expect(page.locator('#segmento-hint')).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Más de 120 días' })).toBeAttached();
+  await sinViolaciones(page);
+});
+
+test('cartera por defecto a 360 px: Segmento Financiero y su pista nueva', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await montarApi(page, apiConDatos());
+  await page.goto('/cartera');
+  await expect(page.locator('#segmento-hint')).toContainText('no es el campo «Segmento financiero de la sábana»');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await sinViolaciones(page);
+});
+
+test('incidencias con la advertencia dias_atraso_no_cuadra a 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await abrirIncidenciasConAdvertencia(page);
   await sinViolaciones(page);
 });
 

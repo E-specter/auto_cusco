@@ -47,15 +47,15 @@ const FECHA = '2026-09-10';
 
 const BOTON_COLUMNAS_ES = 'Columnas';
 const CASILLA_PAGARE_ES = 'Pagaré';
-const CASILLA_CALCULADO_ES = 'Segmento por días de atraso';
-const CASILLA_SEGMENTO_FIN_ES = 'Segmento financiero';
+const CASILLA_CALCULADO_ES = 'Segmento Financiero';
+const CASILLA_SEGMENTO_FIN_ES = 'Segmento financiero de la sábana';
 
 const ALINEACIONES_IZQUIERDA = ['left', 'start'];
 
 // Cabeceras por defecto, en el orden de criterio 7.
 const CABECERAS_ES = [
   'Pagaré',
-  'Segmento por días de atraso',
+  'Segmento Financiero',
   'Días de atraso',
   'Saldo de capital pendiente',
   'Monto de la cuota',
@@ -63,7 +63,7 @@ const CABECERAS_ES = [
 const CABECERAS_SIN_CALCULADO_ES = ['Pagaré', 'Días de atraso', 'Saldo de capital pendiente', 'Monto de la cuota'];
 const CABECERAS_EN = [
   'Promissory note',
-  'Segment by days overdue',
+  'Financial Segment',
   'Days overdue',
   'Outstanding principal',
   'Instalment amount',

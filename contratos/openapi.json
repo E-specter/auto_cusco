@@ -11810,6 +11810,20 @@
               }
             ],
             "title": "Valor Original"
+          },
+          "parametros": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametros"
           }
         },
         "type": "object",
@@ -11819,7 +11833,8 @@
           "codigo",
           "severidad",
           "detalle",
-          "valor_original"
+          "valor_original",
+          "parametros"
         ],
         "title": "IncidenciaRespuesta"
       },
@@ -14850,6 +14865,21 @@
             "type": "string",
             "title": "Etiqueta"
           },
+          "desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "hasta": {
+            "type": "integer",
+            "title": "Hasta"
+          },
           "cantidad": {
             "type": "integer",
             "title": "Cantidad"
@@ -14859,6 +14889,8 @@
         "required": [
           "segmento",
           "etiqueta",
+          "desde",
+          "hasta",
           "cantidad"
         ],
         "title": "SegmentoConteoRespuesta"

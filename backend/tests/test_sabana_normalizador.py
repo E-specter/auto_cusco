@@ -155,3 +155,73 @@ def test_fila_mas_corta_que_la_cabecera_no_falla() -> None:
 
     assert fila.clave == "000000000000000001"
     assert fila.valores["monto_cuota"] is None
+
+
+# --- Coherencia de dias_atraso con la fecha de corte (T-NUC-F6) -----------------
+
+CORTE = date(2026, 9, 26)
+VENCE = 46278.0  # 2026-09-13: la fecha de corte menos el vencimiento son 13 dias
+
+
+def _no_cuadra(fila) -> list:
+    return [i for i in fila.incidencias if i.codigo == "dias_atraso_no_cuadra"]
+
+
+def test_dias_atraso_que_cuadra_con_el_vencimiento_no_emite_incidencia() -> None:
+    celdas = _fila_sintetica(**{"Dias Atraso Hoy": 13.0, "Vencimiento Cuota": VENCE})
+
+    fila = normalizar_fila(celdas, MAPEO, numero_fila=2, fecha_corte=CORTE)
+
+    assert _no_cuadra(fila) == []
+
+
+def test_dias_atraso_distinto_emite_una_advertencia_con_los_dos_valores() -> None:
+    celdas = _fila_sintetica(**{"Dias Atraso Hoy": 5.0, "Vencimiento Cuota": VENCE})
+
+    fila = normalizar_fila(celdas, MAPEO, numero_fila=7, fecha_corte=CORTE)
+
+    (incidencia,) = _no_cuadra(fila)
+    assert (incidencia.fila, incidencia.columna) == (7, "dias_atraso")
+    assert incidencia.severidad is Severidad.ADVERTENCIA
+    assert incidencia.valor_original == "5"
+    assert "5" in incidencia.detalle and "13" in incidencia.detalle
+    assert fila.valores["dias_atraso"] == 5
+
+
+def test_vencimiento_posterior_al_corte_compara_con_diferencia_negativa() -> None:
+    vence = float((date(2026, 9, 28) - date(1899, 12, 30)).days)  # 2 dias despues del corte
+
+    cuadra = _fila_sintetica(**{"Dias Atraso Hoy": -2.0, "Vencimiento Cuota": vence})
+    no_cuadra = _fila_sintetica(**{"Dias Atraso Hoy": -3.0, "Vencimiento Cuota": vence})
+
+    assert _no_cuadra(normalizar_fila(cuadra, MAPEO, 2, CORTE)) == []
+    (incidencia,) = _no_cuadra(normalizar_fila(no_cuadra, MAPEO, 2, CORTE))
+    assert incidencia.valor_original == "-3"
+
+
+def test_un_dia_de_diferencia_en_cualquier_sentido_emite_incidencia() -> None:
+    for dias in (12.0, 14.0):
+        celdas = _fila_sintetica(**{"Dias Atraso Hoy": dias, "Vencimiento Cuota": VENCE})
+
+        fila = normalizar_fila(celdas, MAPEO, numero_fila=2, fecha_corte=CORTE)
+
+        assert len(_no_cuadra(fila)) == 1
+
+
+def test_sin_uno_de_los_dos_datos_no_se_compara() -> None:
+    for cambios in (
+        {"Dias Atraso Hoy": None},
+        {"Dias Atraso Hoy": "abc"},
+        {"Vencimiento Cuota": None},
+        {"Vencimiento Cuota": "no es fecha"},
+        {"Dias Atraso Hoy": None, "Vencimiento Cuota": None},
+    ):
+        fila = normalizar_fila(_fila_sintetica(**cambios), MAPEO, 2, CORTE)
+
+        assert _no_cuadra(fila) == [], cambios
+
+
+def test_sin_fecha_de_corte_no_se_compara() -> None:
+    celdas = _fila_sintetica(**{"Dias Atraso Hoy": 5.0, "Vencimiento Cuota": VENCE})
+
+    assert _no_cuadra(normalizar_fila(celdas, MAPEO, numero_fila=2)) == []

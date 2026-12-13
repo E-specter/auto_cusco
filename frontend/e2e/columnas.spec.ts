@@ -556,6 +556,17 @@ test.describe('segmentación y variantes', () => {
     return api;
   }
 
+  test('la opción calculada del criterio se llama «Segmento Financiero», sale de la clave y cambia con el idioma', async ({ page }) => {
+    await conSegmentacion(page);
+    const opcion = page.locator('#cl-criterio option[value="calculado"]');
+
+    await expect(opcion).toHaveText('Segmento Financiero');
+    await expect(opcion).toHaveAttribute('data-i18n', 'columnas.segmentacion.calculado');
+
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await expect(opcion).toHaveText('Financial Segment');
+  });
+
   test('activarla muestra la tabla de rangos de solo lectura y la política', async ({ page }) => {
     await conSegmentacion(page);
 
