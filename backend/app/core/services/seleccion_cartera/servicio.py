@@ -5,13 +5,19 @@ La cartera siempre sale de la version vigente de esa fecha (RF-04).
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 
 from app.core.config import UMBRAL_VALORES_FILTRO_POR_DEFECTO
 from app.core.entities.cartera import (
+    MAS_DE_120,
+    SEGMENTO_CALCULADO,
+    SIN_DATO,
     BloqueResumen,
     ConsultaInvalida,
     Filtro,
+    Grupo,
     Indicador,
     MetricasCartera,
     Orden,
@@ -23,6 +29,7 @@ from app.core.entities.cartera import (
     TipoDato,
     ValoresCartera,
 )
+from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO
 from app.core.ports.repositorio_cartera_port import RepositorioCarteraPort
 from app.core.services.seleccion_cartera.cache_valores import CacheValoresFiltro
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
@@ -34,6 +41,27 @@ LIMITE_MAXIMO = 5000
 # (docs/generacion-cargas.md, seccion 4). Volver a medir con
 # scripts/medir_generacion.py antes de subirlo.
 CANTIDAD_MAXIMA = 120_000
+
+
+def _grupos_del_segmento_calculado(encontrados: Sequence[Grupo]) -> list[Grupo]:
+    """Los seis rangos de la tabla (RF-50) siempre y en su orden, con 0 los vacios; despues
+    `mas_de_120` y `sin_dato`, solo si tienen cuentas. El repositorio trae solo lo que existe."""
+    por_valor = {g.valor: g for g in encontrados}
+    vacio = Decimal(0)
+    grupos = [
+        replace(por_valor.get(r.clave, Grupo(r.clave, 0, vacio)), desde=r.desde, hasta=r.hasta)
+        for r in TABLA_RANGOS_POR_DEFECTO
+    ]
+    return grupos + [por_valor[v] for v in (MAS_DE_120, SIN_DATO) if v in por_valor]
+
+
+def _con_los_rangos_completos(metricas: MetricasCartera) -> MetricasCartera:
+    """`cuentas_por_segmento` con los seis rangos siempre (0 si no tienen) y `mas_de_120` y
+    `sin_dato` solo si tienen cuentas, como los grupos de la segmentacion calculada."""
+    contadas = metricas.cuentas_por_segmento
+    completas = {r.clave: contadas.get(r.clave, 0) for r in TABLA_RANGOS_POR_DEFECTO}
+    completas |= {k: contadas[k] for k in (MAS_DE_120, SIN_DATO) if k in contadas}
+    return replace(metricas, cuentas_por_segmento=completas)
 
 
 class ConsultaCarteraService:
@@ -88,16 +116,17 @@ class ConsultaCarteraService:
         """Indicadores de RF-26 sobre la seleccion, mas los adicionales de RF-27."""
         self._validar(fecha_corte, filtros)
         self._validar_indicadores(indicadores)
-        return self._repositorio.metricas(fecha_corte, tuple(filtros), tuple(indicadores))
+        return _con_los_rangos_completos(
+            self._repositorio.metricas(fecha_corte, tuple(filtros), tuple(indicadores))
+        )
 
     def segmentar(
         self, fecha_corte: date, campo: str, filtros: Sequence[Filtro] = ()
     ) -> Segmentacion:
         """Cuentas y capital por cada valor de un atributo (RF-06)."""
         self._validar(fecha_corte, filtros)
-        self._catalogo.tipo_de(campo)
-        grupos = self._repositorio.segmentar(fecha_corte, campo, tuple(filtros))
-        return Segmentacion(campo=campo, grupos=tuple(grupos))
+        self._validar_campo_de_segmentacion(campo)
+        return self._agrupar(fecha_corte, campo, tuple(filtros))
 
     def valores(
         self, fecha_corte: date, campo: str, filtros: Sequence[Filtro] = ()
@@ -174,7 +203,7 @@ class ConsultaCarteraService:
         if cantidad is not None and not 1 <= cantidad <= CANTIDAD_MAXIMA:
             raise ConsultaInvalida(f"La cantidad debe estar entre 1 y {CANTIDAD_MAXIMA}")
         if segmento is not None:
-            self._catalogo.tipo_de(segmento)
+            self._validar_campo_de_segmentacion(segmento)
         self._validar_indicadores(indicadores)
         self._validar(fecha_corte, filtros)
         filtros, indicadores = tuple(filtros), tuple(indicadores)
@@ -199,13 +228,30 @@ class ConsultaCarteraService:
         segmento: str | None,
         recorte: Recorte | None = None,
     ) -> BloqueResumen:
-        metricas = self._repositorio.metricas(fecha_corte, filtros, indicadores, recorte=recorte)
+        metricas = _con_los_rangos_completos(
+            self._repositorio.metricas(fecha_corte, filtros, indicadores, recorte=recorte)
+        )
         if segmento is None:
             return BloqueResumen(metricas=metricas)
-        grupos = self._repositorio.segmentar(fecha_corte, segmento, filtros, recorte=recorte)
         return BloqueResumen(
-            metricas=metricas, segmentacion=Segmentacion(campo=segmento, grupos=tuple(grupos))
+            metricas=metricas, segmentacion=self._agrupar(fecha_corte, segmento, filtros, recorte)
         )
+
+    def _validar_campo_de_segmentacion(self, campo: str) -> None:
+        if campo != SEGMENTO_CALCULADO:
+            self._catalogo.tipo_de(campo)
+
+    def _agrupar(
+        self,
+        fecha_corte: date,
+        campo: str,
+        filtros: tuple[Filtro, ...],
+        recorte: Recorte | None = None,
+    ) -> Segmentacion:
+        grupos = self._repositorio.segmentar(fecha_corte, campo, filtros, recorte=recorte)
+        if campo == SEGMENTO_CALCULADO:
+            grupos = _grupos_del_segmento_calculado(grupos)
+        return Segmentacion(campo=campo, grupos=tuple(grupos))
 
     def _validar_indicadores(self, indicadores: Sequence[Indicador]) -> None:
         nombres: set[str] = set()

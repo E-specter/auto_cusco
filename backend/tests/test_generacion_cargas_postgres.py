@@ -355,5 +355,5 @@ def test_resumen_por_http_contra_la_base(cliente) -> None:
     assert cuerpo["universo"]["metricas"]["capital_total"] == "9001.50"
     assert cuerpo["seleccion"]["metricas"]["capital_total"] == "8001.00"
     assert cuerpo["seleccion"]["segmentacion"]["grupos"] == [
-        {"valor": "CUSCO SUR", "cuentas": 2, "capital": "8001.00"}
+        {"valor": "CUSCO SUR", "cuentas": 2, "capital": "8001.00", "desde": None, "hasta": None}
     ]

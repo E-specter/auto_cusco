@@ -129,6 +129,14 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
+    test('cartera con el segmento por días de atraso, su pista y las filas de fuera de rango', async ({ page }) => {
+      await montarApi(page, apiConDatos());
+      await page.goto('/cartera');
+      await expect(page.locator('#segmento-hint')).toBeVisible();
+      await expect(page.getByRole('rowheader', { name: 'Sin dato de días de atraso' })).toBeVisible();
+      await sinViolaciones(page);
+    });
+
     test('configuración de MOWA MES, con el aviso de WhatsApp faltante', async ({ page }) => {
       const api = apiMowaMes();
       api.configuracion = { ...api.configuracion, whatsapp_contacto: null };
@@ -589,6 +597,15 @@ for (const ruta of ['/cargas', '/cartera'] as const) {
     await sinViolaciones(page);
   });
 }
+
+test('cartera a 360 px: el segmento por días de atraso con su pista y las filas de fuera de rango', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await montarApi(page, apiConDatos());
+  await page.goto('/cartera');
+  await expect(page.locator('#segmento-hint')).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Más de 120 días' })).toBeAttached();
+  await sinViolaciones(page);
+});
 
 // Hover and press are states axe never sees on a still page: the primary
 // button must keep AA contrast while the pointer is on it and while pressed.

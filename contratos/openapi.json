@@ -11575,13 +11575,37 @@
           "capital": {
             "type": "string",
             "title": "Capital"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
           }
         },
         "type": "object",
         "required": [
           "valor",
           "cuentas",
-          "capital"
+          "capital",
+          "desde",
+          "hasta"
         ],
         "title": "GrupoRespuesta"
       },
