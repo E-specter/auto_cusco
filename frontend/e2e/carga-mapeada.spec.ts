@@ -105,6 +105,7 @@ test.describe('los dos pasos', () => {
           { indice: 1, campo: 'titular', origen: 'coincide' },
           { indice: 2, campo: 'telefono', origen: 'recordado' },
         ],
+        confirmar_identico: false,
       },
     ]);
     // The draft went into the load: nothing left to delete.
