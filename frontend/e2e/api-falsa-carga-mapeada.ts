@@ -52,6 +52,24 @@ export function codigoDeRechazo(estado: number, codigo: string, datos: Record<st
   return { estado, cuerpo: { detail: `Rechazo de prueba: ${codigo}`, codigo, ...datos } };
 }
 
+/** An earlier version of the same date with the same file, as the 409 lists it (synthetic). */
+export function versionIdentica(parcial: Partial<Esquemas['VersionIdenticaRespuesta']> = {}): Esquemas['VersionIdenticaRespuesta'] {
+  return {
+    id: 7,
+    version: 1,
+    nombre_archivo: 'sabana_sintetica.xlsb',
+    creado_en: '2026-09-10T13:00:00Z',
+    vigente: false,
+    estado: 'terminada',
+    ...parcial,
+  };
+}
+
+/** The 409 of a file identical to versions of its date (V-6): nothing is registered until it is asked again confirmed. */
+export function archivoIdentico(fecha_corte: string, versiones: Esquemas['VersionIdenticaRespuesta'][]): Respuesta {
+  return codigoDeRechazo(409, 'archivo_identico', { fecha_corte, versiones_identicas: versiones });
+}
+
 /**
  * Chains the two-step upload's routes onto `api` and returns the state to steer and inspect them. The
  * validation route is the mapper's own, so a mapping is judged by the same rules as on its test page.

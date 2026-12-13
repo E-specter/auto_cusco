@@ -165,6 +165,8 @@ def test_cada_400_404_409_y_413_del_mapeador_es_un_detalle_con_codigo() -> None:
         for metodo, operacion in metodos.items()
         for estado in operacion["responses"]
         if estado in {"400", "404", "409", "413"}
+        # el 409 de confirmar es el archivo identico (V-6), con su propio modelo (T-NUC-F2)
+        if (ruta, estado) != ("/cargas/desde-borrador", "409")
     }
 
     assert errores  # hay errores declarados
