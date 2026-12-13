@@ -113,6 +113,25 @@
   max-inline-size: 28rem;
 }
 
+/* Side by side, the hint hangs under the field and does not take part in the row height, so the buttons line up
+   with the input. Stacked (phone) it stays in flow. */
+@media (min-width: 48rem) {
+  .mm-speech__nombre {
+    position: relative;
+  }
+
+  .mm-speech__nombre .field__hint {
+    position: absolute;
+    inset-block-start: 100%;
+    margin-block-start: var(--space-2); /* same gap as .field in ui.css */
+    inset-inline: 0;
+  }
+
+  .mm-speech__foot:has(.mm-speech__nombre .field__hint:not([hidden])) {
+    padding-block-end: calc(var(--space-5) + var(--space-2));
+  }
+}
+
 .mm-problemas {
   margin-block-start: var(--space-1);
   padding-inline-start: var(--space-4);

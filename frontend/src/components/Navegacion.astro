@@ -367,6 +367,63 @@ const { actual } = Astro.props;
     box-shadow: inset 3px 0 0 0 var(--color-accent);
   }
 
+  /* Below 48rem (docs/interfaz-comun.md 1): each section is its own row, with
+     no «|» or «·», every target is 44px tall and an open panel is part of the
+     flow, full width under its row, so it never covers a link. The module that
+     is open takes its whole row; the entries after it wrap below the panel. */
+  @media (max-width: 47.99rem) {
+    .nav {
+      flex: 1;
+    }
+
+    .nav__grupo {
+      flex-basis: 100%;
+    }
+
+    .nav__divisor,
+    .nav__punto {
+      display: none;
+    }
+
+    .nav__seccion {
+      flex: 1;
+      min-inline-size: 0;
+      gap: var(--space-1) var(--space-3);
+    }
+
+    .nav__enlace,
+    .nav__disparador,
+    .nav__item {
+      min-block-size: 2.75rem;
+    }
+
+    .nav__entrada:has(.nav__disparador[aria-expanded='true']) {
+      flex-basis: 100%;
+    }
+
+    .nav__modulo {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .nav__panel {
+      position: static;
+      min-inline-size: 0;
+      max-inline-size: none;
+      margin-block-start: var(--space-1);
+    }
+
+    .nav__panel::before {
+      display: none;
+    }
+
+    .nav__item {
+      display: flex;
+      align-items: center;
+      white-space: normal;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .nav__panel:not([hidden]) {
       animation: nav-panel var(--duration-micro) var(--ease-default);
