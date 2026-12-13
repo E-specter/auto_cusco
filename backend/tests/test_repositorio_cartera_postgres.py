@@ -157,6 +157,16 @@ def test_el_segmento_calculado_cae_en_su_rango_en_cada_limite(cartera_por_dias) 
         assert con_cuenta == [esperado], f"{dias} dias"
 
 
+def test_cada_producto_consultado_trae_su_segmento_calculado_en_cada_limite(
+    cartera_por_dias,
+) -> None:
+    pagina = cartera_por_dias.consultar(FECHA, limite=20)
+
+    por_pagare = {f["pagare"]: f[SEGMENTO_CALCULADO] for f in pagina.filas}
+    assert por_pagare == {f"{i:018d}": seg for i, (_, seg) in enumerate(DIAS_Y_SEGMENTO, start=1)}
+    assert pagina.total == len(DIAS_Y_SEGMENTO)
+
+
 def test_el_segmento_calculado_completo_y_las_metricas_cuadran(cartera_por_dias) -> None:
     segmentacion = cartera_por_dias.segmentar(FECHA, SEGMENTO_CALCULADO)
     metricas = cartera_por_dias.metricas(FECHA)
