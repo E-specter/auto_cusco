@@ -149,7 +149,7 @@ Genérica del mapeador, prefijo `/mapeador`:
 - **`DELETE /mapeador/borradores/{id}`:** descarta el borrador (cancelar). 204; 404 si no existe.
 
 La confirmación es del consumidor, porque sabe qué hacer con el archivo:
-- **`POST /cargas/desde-borrador`** (JSON: `borrador_id`, `fecha_corte`, `asignaciones`): vuelve a validar en el backend. Con problemas responde 422 con `{ detail, problemas }` (todos, y no crea nada; la validación de FastAPI, p. ej. una fecha mal escrita, sigue siendo otro 422 sin `problemas`, así que la pantalla distingue por esa clave). Un borrador que no existe, venció o ya se confirmó es 404. Sin problemas:
+- **`POST /cargas/desde-borrador`** (JSON: `borrador_id`, `fecha_corte`, `asignaciones`): vuelve a validar en el backend. Con problemas responde 422 con `{ detail, problemas }` (todos, y no crea nada; la validación de FastAPI, p. ej. una fecha mal escrita, sigue siendo otro 422 sin `problemas`, así que la pantalla distingue por esa clave). Un borrador que no existe, venció o ya se confirmó es 404. Si el archivo es idéntico a una versión de esa fecha, responde `409 archivo_identico` sin tocar nada, ni siquiera el borrador, y se reintenta con `confirmar_identico` (V-6, T-NUC-F2). Sin problemas:
   1. crea la versión, como `registrar_carga`;
   2. guarda los recordados;
   3. borra el borrador;

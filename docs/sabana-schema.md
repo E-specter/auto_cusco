@@ -20,7 +20,7 @@ Especificación formal de la sábana que llega cada día, levantada a partir de 
 | Hoja | Contenido | Tratamiento en la ingesta |
 |---|---|---|
 | `VENCIDA` | Datos: una fila por producto (pagaré). Cabecera en la **fila 1**, 45 columnas. | Se ingesta. |
-| `Td` | Dos tablas dinámicas de resumen: (a) `SEGMENTO DIA` × `CUENTAS` / `SALDOS`, (b) conteo de `Pagare` por segmento × `TAG`. | No se ingesta como datos. Puede usarse como **control de totales** (conteo por segmento debe cuadrar con `VENCIDA`). |
+| `Td` | Dos tablas dinámicas de resumen: (a) `SEGMENTO DIA` × `CUENTAS` / `SALDOS`, (b) conteo de `Pagare` por segmento × `TAG`. | No se ingesta ni se usa: el cuadre de totales contra `VENCIDA` se descartó (decisión del usuario, 2026-12-11). |
 
 - Las hojas reportan un rango usado mucho mayor que el real (miles de columnas vacías); el lector debe recortar filas/columnas vacías al final.
 - Formato binario `.xlsb`: requiere un lector específico (p. ej. `pyxlsb` o `python-calamine`). La elección de librería queda para la implementación de la Fase 1.
@@ -70,7 +70,7 @@ Cabecera original tal como llega (entre comillas si trae espacios sobrantes). No
 | 31 | `"TAG "` | `cartera_tag` | texto (catálogo) | `CARTERA ANTIGUA`, `CARTERA WAYKI`, `CARTERA NUEVA`, `CARTERA SCORE SETIEMBRE -CUENTAS NUEVAS ` (con espacio final), `CARTERA WAYKI - CARTERA SCORE`, `CARTERA SCORE SEG.AGOSTO`. |
 | 32 | `"MES DE GESTIÓN "` | `mes_gestion` | texto | Constante `GESTION SETIEMBRE ` (con espacio final). Metadato del lote. |
 | 33 | `"SEGMENTO ACTUAL "` | `segmento_actual` | texto (catálogo, 8 valores) | `1. Preventiva`, `2. 1 a 4`, `3. 5 a 8`, `4. 9 a 11`, `4. 12 a 15`, `5. 16 a 24`, `5. 25 a 30`, `6. 31 a 90`. **Prefijos numéricos repetidos.** |
-| 34 | `SEGMENTO FINACIERO` | `segmento_financiero` | texto (catálogo, 6 valores) | `1. Preventiva`, `2. 1 a 8`, `3. 9 a 15`, `4. 16 a 30`, `4. 31 a 60`, `5. 61 a 90`. **Prefijo `4.` repetido.** Error ortográfico en la cabecera. Base de RF-26. |
+| 34 | `SEGMENTO FINACIERO` | `segmento_financiero` | texto (catálogo, 6 valores) | `1. Preventiva`, `2. 1 a 8`, `3. 9 a 15`, `4. 16 a 30`, `4. 31 a 60`, `5. 61 a 90`. **Prefijo `4.` repetido.** Error ortográfico en la cabecera. Llega mal cargado: RF-26 cuenta por el segmento calculado (RF-50). |
 | 35 | `validacion descuento planilla` | `descuento_planilla` | booleano | `SI` / `NO` (190 `SI`). |
 | 36 | `Segmento` | `segmento_atraso` | texto (catálogo) | `Menor a 0` / `De 0 a más`. Derivado del signo de `Dias Atraso Hoy`. |
 | 37 | `Tramo Actual` | `tramo_actual` | texto (catálogo, 6 valores) | `0. Mora Preventiva` … `5. Mora Tramo 61 a 90`. **Misma partición que `SEGMENTO FINACIERO`** (conteos y cambios idénticos) pero con prefijos únicos. |
@@ -104,7 +104,7 @@ Basada en la comparación 09.09 → 10.09 sobre los 42,767 pagarés presentes en
 **Severidades de las incidencias:** `error` (la clave `pagare` falta o es inválida, o el documento es inválido), `advertencia` (dato inválido que no impide registrar el producto, p. ej. teléfono) e `info` (corrección prevista por las reglas, p. ej. DNI completado con ceros).
 
 - **N-1 — Mapeo por nombre, no por posición.** Normalizar cabeceras (recortar espacios, mayúsculas/minúsculas, tildes) y mapear contra una lista de alias. Alias ya observados: `PAGARE` / `PAGARE2`; `SaldoSoles dd/mm` (prefijo). Una cabecera desconocida o faltante debe reportarse, no romper la carga. **Solo la columna `Pagare` es requerida:** si falta, el archivo se rechaza; cualquier otra columna faltante genera una advertencia. Desde el mapeador (`mapeador-encabezados.md` §3.2, decisión de architec del 2026-10-24), una cabecera también coincide si es igual al nombre del campo con `_` como espacio: por ejemplo, «DIAS ATRASO» coincide con `dias_atraso`. La regla está en una sola función, que usan el mapeador y la carga directa. **En una carga con mapeo confirmado** (T-MAP-B5), las columnas opcionales ausentes dan UNA advertencia, `columnas_opcionales_ausentes`, con la lista, en lugar de una `columna_faltante` por campo, y una columna que el usuario dejó en «No cargar» no genera `cabecera_desconocida` ni `cabecera_duplicada` (la decisión queda en `formato.mapeo.ignoradas`); la carga directa sigue como antes.
-- **N-2 — Texto.** Recortar espacios iniciales/finales y colapsar espacios dobles en catálogos (`TAG`, `TipoProducto`, `MES DE GESTIÓN`). El literal `NULL` se convierte en nulo. Unificar variantes con puntos finales de `TipoProducto` solo mediante una tabla de equivalencias configurable (RF-32), no con reglas fijas en código.
+- **N-2 — Texto.** Recortar espacios iniciales/finales y colapsar espacios dobles en catálogos (`TAG`, `TipoProducto`, `MES DE GESTIÓN`). El literal `NULL` se convierte en nulo. Las variantes de `TipoProducto` con puntos finales no se unifican: sin una lista de equivalencias del usuario, cada variante es un valor distinto (decisión del usuario, 2026-12-11). Si un día se unifican, será con una tabla configurable (RF-32), no con reglas fijas en código.
 - **N-3 — Documento de identidad** (confirmado, decisión D-1). La columna `DniRuc` puede contener DNI, RUC o documentos de identidad extranjeros. La sábana no trae el tipo; se infiere en este orden:
 
   1. **RUC:** 11 dígitos, prefijo `10`, `15`, `16`, `17` o `20`, y dígito verificador válido (módulo 11 de SUNAT: pesos `5,4,3,2,7,6,5,4,3,2` sobre los 10 primeros dígitos; `r = 11 − (suma mod 11)`, con `10 → 0` y `11 → 1`; `r` debe igualar al dígito 11). Un valor de 11 dígitos que falle el prefijo o el verificador es **inválido**.
@@ -134,8 +134,8 @@ Basada en la comparación 09.09 → 10.09 sobre los 42,767 pagarés presentes en
 
 - **N-5 — Fechas.** Las fechas llegan como serial de Excel (días desde 1899-12-30). `Vencimientos Operativo` se separa en booleano (`NO` → falso) y fecha.
 - **N-6 — Booleanos.** `si`/`no`, `SI`/`NO` → booleano, sin importar mayúsculas.
-- **N-7 — Segmentos.** Para conteos por segmento (RF-26) usar la **etiqueta completa** o `tramo_actual`, nunca el prefijo numérico: `SEGMENTO FINACIERO` repite `4.` y `SEGMENTO ACTUAL` repite `4.` y `5.`.
-- **N-8 — Reglas de consistencia (reportar, no bloquear).** `cuotas_pagadas + cuotas_pendientes = cuotas_aprobadas`; `dias_atraso` ≈ `dias_atraso_entidad`; `pagare` = columna duplicada; totales por segmento cuadran con la hoja `Td`.
+- **N-7 — Segmentos.** RF-26 cuenta por el segmento calculado de RF-50, no por un campo de la sábana. En pantalla, el calculado se llama «Segmento Financiero» y el campo `segmento_financiero`, «Segmento financiero de la sábana» (T-NUC-F6, 2026-12-12). Para agrupar por un campo de segmento de la sábana, usar la **etiqueta completa** o `tramo_actual`, nunca el prefijo numérico: `SEGMENTO FINACIERO` repite `4.` y `SEGMENTO ACTUAL` repite `4.` y `5.`.
+- **N-8 — Reglas de consistencia (reportar, no bloquear).** `cuotas_pagadas + cuotas_pendientes = cuotas_aprobadas`; `dias_atraso` ≈ `dias_atraso_entidad`; `pagare` = columna duplicada. **`dias_atraso` = fecha de corte − `fecha_vencimiento_cuota`** (RF-02, T-NUC-F6): si no coincide, la fila lleva la advertencia `dias_atraso_no_cuadra` con los días calculados, y el segmento sigue por `dias_atraso`; si falta uno de los dos, no se compara. En el corte real del 29/10/2026 cuadraban 14 993 de 15 013 filas.
 - **N-9 — Registro crudo.** Guardar la fila original completa (p. ej. JSONB) además de las columnas tipadas, para cumplir RF-21 ("almacenar la información completa") aunque cambie la estructura.
 
 ## 7. Presencia y rotación entre cortes (RF-03, RF-23)
@@ -148,7 +148,7 @@ La sábana es una **foto completa** de los productos asignados ese día, no un i
 | Salen (solo en 09.09) | 3,567 | 1,860 en mora preventiva y 1,574 en tramo 1 a 8 el día anterior. |
 | Entran (solo en 10.09) | 3,222 | 3,212 en mora preventiva; mayormente `CARTERA ANTIGUA` y `CARTERA WAYKI`. |
 
-Implicancia para la ingesta: la **ausencia** de un pagaré en un corte es un evento (omisión/salida, RF-03) que debe registrarse, no inferirse después. El motivo de salida (pago, reasignación, otro) no viene en la sábana (P-6).
+Las altas y salidas se **calculan** comparando la vigente de un corte con la de la última fecha anterior que tenga vigente (RF-03, decisión del usuario, 2026-12-11). No se guardan como eventos, así que cambiar una vigente las actualiza sin reprocesar (`versionado-sabanas.md` §2). El motivo de salida (pago, reasignación, otro) no viene en la sábana (P-6).
 
 ## 8. Decisiones y preguntas abiertas
 

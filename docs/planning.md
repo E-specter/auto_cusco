@@ -79,7 +79,7 @@ Avance:
 
 - [x] Consulta de cartera en el backend: campos consultables derivados del catálogo de la sábana, filtros multi-criterio validados antes de tocar la base, orden, paginación y "top n" con aviso de insuficiencia (RF-04, RF-05, RF-08). Ver `docs/consulta-cartera.md`.
 - [x] Segmentación por atributo con cuentas y capital (RF-06).
-- [x] Métricas de la selección: capital total, cuentas, cuentas por segmento financiero, cuota mínima y máxima, más indicadores configurables con suma, conteo, promedio, mínimo y máximo (RF-25 a RF-27).
+- [x] Métricas de la selección: capital total, cuentas, cuentas por segmento financiero (por el Segmento Financiero calculado de RF-50, desde T-NUC-F1), cuota mínima y máxima, más indicadores configurables con suma, conteo, promedio, mínimo y máximo (RF-25 a RF-27).
 - [x] Endpoints `GET /cartera`, `/cartera/campos`, `/cartera/metricas` y `/cartera/segmentacion`, probados contra PostgreSQL.
 - [x] Métricas del universo filtrado y de los primeros n lado a lado, en un solo llamado (`GET /cartera/resumen`), con el mismo orden y desempate que la lista y el archivo de carga. Pedido por la pantalla de selección.
 - [x] Selecciones guardadas y compartidas (filtros, orden, cantidad e indicadores, sin fecha de corte): se rechazan inválidas al guardar y se devuelven marcadas si pierden validez al cargar. Ver `docs/selecciones-guardadas.md`.
