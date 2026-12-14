@@ -2,3 +2,4 @@
 - [Claves huerfanas de Columnas](i18n_claves_huerfanas_columnas.md) — solo el motor tiene espejo i18n en las dos direcciones; en columnas.* y generarCarga.* buscar la clave vieja a mano
 - [Forma de respuesta y @postgres](forma_de_respuesta_y_postgres.md) — campo nuevo en un modelo: grep de @postgres que comparan el objeto; pytest -I en worktree carga app ajeno
 - [Espejo de incidencias en Vitest](espejo_incidencias_vitest.md) — clave incidencia.* la revisa i18n-incidencias.test.ts; campo nuevo de respuesta rompe fixtures e2e
+- [Premisa con el lector real](premisa_con_lector_real.md) — los lectores reales entregan "" en celdas vacías; comprobar la premisa antes de escribir el corte

@@ -19,3 +19,5 @@
 - [Selector por idioma](feedback_selector_etiqueta_por_idioma.md) — en una pasada en inglés, la etiqueta del control cambia; getByLabel en español da timeout de 30 s
 - [Ausencia y espera de la red](feedback_ausencia_espera_la_respuesta.md) — toHaveCount(0) sobre un bloque que sale tras un GET pasa vacío; esperar la respuesta antes de afirmar
 - [Junctions desde PowerShell](feedback_junction_desde_powershell.md) — mklink desde Git Bash falla; New-Item -ItemType Junction y rmdir sin /s para quitarlas
+- [Premisa con el lector real](feedback_premisa_con_lector_real.md) — en cortes de ingesta, la prueba roja con un doble y una guardia con el lector real (calamine y csv entregan "")
+- [Mutación con valores no texto](feedback_mutacion_valores_no_texto.md) — un entero y un texto con espacios para atrapar str() y strip(); copia sin frontend/ da fallos falsos de i18n
