@@ -901,3 +901,105 @@ Nuevos:
 | `whatsmkt.previa.cincoMacros` | WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa {n}. | WhatsMKT states up to 5 variables per message; this campaign uses {n}. |
 
 Se retira, en es y en: `whatsmkt.archivo.cincoMacros`, el aviso bajo la tabla de la definición.
+
+## 15. El lote es una campaña (T-WM-F13)
+
+Decisión del dueño del 2026-12-13, al revisar T-WM-F12 (RF-WM-54; amplía RF-WM-14, RF-WM-23, RF-WM-35 y RF-WM-40). En un lote por segmento:
+
+- **Los supervisores van una sola vez,** en el primer archivo del lote.
+- **Los segmentos que usan exactamente el mismo texto salen en una sola campaña,** con un solo archivo, sean rangos seguidos o no.
+
+Esta sección manda sobre §3.7, §3.8, §3.10, §4 y §13.1 donde hablan de «el segmento» de una campaña.
+
+### 15.1 Cómo se nombra una campaña con varios segmentos
+
+- **Las etiquetas de §13.1, en el orden de los rangos,** unidas como una enumeración del idioma: «Preventiva y 31 a 60 días», o «31 a 60, 61 a 90 y 91 a 120 días».
+- **«días» va una sola vez, al final.** Los rangos anteriores al último llevan la forma corta `whatsmkt.segmentos.rangoCorto`, «31 a 60» / "31 to 60". Preventiva no lleva «días», así que nunca cambia.
+- **La enumeración** usa `Intl.ListFormat` del idioma de la interfaz, con `type: 'conjunction'`. En es queda «a, b y c». En en queda "a, b, and c": la coma antes de "and" es la de `Intl` y se acepta.
+- **No se resumen rangos seguidos.** «31 a 60, 61 a 90 y 91 a 120 días» no se escribe «31 a 120 días»: son tres segmentos, y cada uno tiene su campaña en otros lotes.
+- **Con un solo segmento,** la etiqueta de §13.1, como hoy.
+
+Vale en:
+
+- el `.segmented` del lote, en la previsualización y en las fichas;
+- «Nombre de la campaña {segmento}:»;
+- la columna «Segmento» y el encabezado del detalle del seguimiento;
+- el prefijo de un problema de esa campaña.
+
+**En el nombre de la campaña,** el backend arma `{segmento}` siempre en español, con la misma forma: «31 a 60, 61 a 90 y 91 a 120 días». Ocupa hasta 47 caracteres con cinco rangos. Si el nombre pasa de 75, va `nombre_largo` en esa campaña, como hoy (§3.7), y no se crea. No se recorta el segmento: el analista acorta la plantilla.
+
+### 15.2 La previsualización
+
+- **El `.segmented` del lote** lleva una opción por campaña, en el orden de su primer rango, con la etiqueta de §15.1 y sus filas: «Preventiva y 31 a 60 días (610) · 1 a 8 días (480)». A 360 se desplaza dentro de su caja, como hoy (§13.4).
+- **Por qué se unieron:** en el bloque de una campaña con varios segmentos, bajo el nombre, un `.field__hint`:
+  - `whatsmkt.previa.segmentosUnidos`, «Una sola campaña para Preventiva y 31 a 60 días: usan el mismo mensaje.»;
+  - con un solo segmento no va.
+- **Los supervisores:** la cifra «Supervisión» muestra lo que lleva cada archivo. La primera campaña lleva 2, y las demás 0.
+  - En las campañas con 0, bajo las cifras, un `.field__hint` con `whatsmkt.supervision.soloPrimera`: «Sin supervisores: en un lote van solo en la primera campaña, para que cada supervisor reciba un solo mensaje.»
+  - En la primera no se agrega nada.
+  - En el modo global no aplica: hay una sola campaña.
+- **Las exclusiones** de una campaña con varios segmentos suman la columna «Segmento», después de «Pagaré», con la etiqueta del segmento de cada producto, según §13.1. La cabecera reusa `whatsmkt.seguimiento.col.segmento`. Con un solo segmento, la columna no va, porque repetiría el mismo valor en cada fila.
+- **La muestra no cambia:** no lleva el segmento de cada fila.
+
+### 15.3 El bloque «Mensaje», por segmento
+
+No cambia: siguen las seis filas, una por rango, cada una con su `select`. No se avisa ahí que dos rangos saldrán juntos, porque la previsualización se recalcula sola con cada cambio y lo dice en la misma página (§15.2). Además, dos textos guardados distintos pueden tener el mismo texto, y eso solo se sabe bien al previsualizar.
+
+### 15.4 Ficha y detalle del seguimiento
+
+- **Ficha «Para subir a WhatsMKT»:**
+  - el `.segmented` de las fichas lleva las etiquetas de §15.1;
+  - en el bloque de cada campaña, bajo el aviso de éxito, el mismo `whatsmkt.previa.segmentosUnidos` cuando tiene varios segmentos;
+  - el número de «¿Cuántos teléfonos tiene en su Lista de contactos?» es el de su archivo: con supervisores solo en la primera.
+- **Detalle del seguimiento:**
+  - encabezado «Campaña 37 · 31 a 60, 61 a 90 y 91 a 120 días · lote 12»;
+  - bajo las cifras, `whatsmkt.supervision.soloPrimera` cuando la campaña es por segmento y su supervisión es 0. Las campañas creadas antes de T-WM-F13 llevan supervisores en cada una, así que no les aparece;
+  - las exclusiones llevan la columna «Segmento» cuando la campaña tiene varios.
+
+### 15.5 La lista del seguimiento
+
+- **Columna «Segmento»:** la etiqueta de §15.1, entera, sin resumir. Con cinco rangos son unos 47 caracteres, y la celda parte la línea como cualquier otra. Un resumen como «5 segmentos» obligaría a abrir la campaña para saber cuáles.
+- **Filtro «Segmento»:** las opciones siguen siendo un segmento cada una, según §13.2. No se ofrecen combinaciones. Una campaña aparece al filtrar por cualquiera de sus segmentos: «61 a 90 días» encuentra la campaña de «31 a 60, 61 a 90 y 91 a 120 días».
+- **El backend manda la lista de segmentos de cada campaña,** en el orden de los rangos. Una campaña vieja manda una lista de uno. El nombre del campo lo elige el coordinator.
+
+### 15.6 Pruebas
+
+La API falsa arma un lote de 3 campañas:
+
+- Preventiva y 31 a 60 días, con el mismo texto en dos textos guardados distintos;
+- 1 a 8 días;
+- 61 a 90 y 91 a 120 días, con las copias de §13.3.
+
+Las pruebas:
+
+- **Previsualización:**
+  - el `.segmented` va en el orden de los primeros rangos, con las etiquetas de §15.1 en es y en;
+  - el hint de segmentos unidos aparece solo en las campañas con varios segmentos;
+  - la primera campaña tiene supervisión 2 y las otras 0, con `whatsmkt.supervision.soloPrimera`;
+  - las exclusiones llevan la columna «Segmento» solo en las campañas unidas;
+  - con la interfaz en en, el nombre lleva «Preventiva y 31 a 60 días», en español.
+- **Nombre:** una unión de cinco rangos con una plantilla larga da `nombre_largo` en esa campaña.
+- **Ficha:** las etiquetas, el hint y la cantidad sin supervisores en la segunda.
+- **Seguimiento:**
+  - la columna lleva la etiqueta entera;
+  - filtrar por «91 a 120 días» encuentra la campaña unida;
+  - el detalle de la segunda lleva el aviso de supervisores, y el de una campaña vieja no.
+- **axe** en claro, oscuro y 360, en la previsualización y en la ficha del lote.
+
+**Capturas para `leader_designer`,** en claro:
+
+- previsualización con la campaña unida elegida: a 1280 en es y en, y a 360 en es;
+- previsualización con la segunda campaña elegida, que tiene supervisión 0 y el aviso: a 1280 en es;
+- ficha del lote a 1280 en es;
+- lista del seguimiento con la campaña unida, a 1280 en es;
+- detalle de la campaña unida, a 1280 en es.
+
+### 15.7 Textos
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.segmentos.rangoCorto` | {desde} a {hasta} | {desde} to {hasta} |
+| `whatsmkt.previa.segmentosUnidos` | Una sola campaña para {segmentos}: usan el mismo mensaje. | A single campaign for {segmentos}: they use the same message. |
+| `whatsmkt.supervision.soloPrimera` | Sin supervisores: en un lote van solo en la primera campaña, para que cada supervisor reciba un solo mensaje. | No supervisors: in a batch they only go in the first campaign, so each supervisor gets a single message. |
+
+Se reusan `cartera.segmentos.rango.*` y `whatsmkt.seguimiento.col.segmento`. No se retira ninguna clave.
