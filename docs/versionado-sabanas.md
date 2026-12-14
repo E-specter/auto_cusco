@@ -77,7 +77,7 @@ El versionado agrega ~2 GB por año con ese nivel de correcciones, y eliminar ve
 - **V-1 — Toda carga crea una versión nueva.** Nunca se sobrescribe una versión existente.
 - **V-2 — Fechas pasadas permitidas.** Se puede cargar o corregir cualquier fecha, anterior o posterior a la última.
 - **V-3 — Primera versión de una fecha:** queda vigente automáticamente al terminar de procesarse sin errores bloqueantes.
-- **V-4 — Fecha que ya tiene vigente:** al terminar el procesamiento, el sistema **pregunta si la nueva versión pasa a ser la vigente**. Para decidir muestra: filas, incidencias por severidad, si el formato cambió y cuántos productos difieren respecto a la vigente actual. Opción preseleccionada: **mantener la vigente actual** (nada cambia sin confirmación). Ver punto a confirmar C-1.
+- **V-4 — Fecha que ya tiene vigente:** al terminar el procesamiento, el sistema **pregunta si la nueva versión pasa a ser la vigente**. Para decidir muestra: filas, incidencias por severidad, y si el formato cambió respecto a la vigente actual, con las cabeceras que cambiaron (V-9). No se cuentan los productos que difieren (decisión del usuario, 2026-12-11). Opción preseleccionada: **mantener la vigente actual** (nada cambia sin confirmación). Ver punto a confirmar C-1.
 - **V-5 — Versiones fallidas o en proceso nunca son vigentes.** Una versión fallida (p. ej. falta la columna `Pagare`) queda registrada con su motivo y puede eliminarse.
 - **V-6 — Archivo repetido.** Si el archivo es idéntico (misma huella SHA-256) a una versión existente de la misma fecha, se avisa antes de procesarlo y el usuario decide si continuar.
 - **V-7 — Cambiar la vigente en cualquier momento** desde la lista de versiones de la fecha. Todo lo derivado (cartera, presencia, historial, métricas) se calcula sobre versiones vigentes, así que refleja el cambio de inmediato.
@@ -110,12 +110,12 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 ### 4.4 Flujo de carga
 
 1. El usuario sube el archivo e indica la fecha de corte (sugerida desde el nombre).
-2. Si el archivo es idéntico a otra versión de esa fecha, se avisa (V-6).
+2. Si el archivo es idéntico a otra versión de esa fecha, no se registra: la API responde `409 archivo_identico` con las versiones idénticas, y la versión se crea solo si el usuario lo confirma (`confirmar_identico`) (V-6, T-NUC-F2).
 3. Se crea la versión en estado "en cola" y se procesa en segundo plano: lectura, normalización, guardado de filas e incidencias.
 4. Al terminar:
    - si la fecha no tenía vigente, la nueva queda vigente (V-3);
    - si ya tenía, se muestra el resumen y la pregunta de V-4.
-5. Desde la lista de versiones de cada fecha se puede cambiar la vigente, comparar versiones o eliminarlas (V-7, V-8).
+5. Desde la lista de versiones de cada fecha se puede cambiar la vigente o eliminarlas (V-7, V-8).
 
 ### 4.5 Implementación del guardado
 
@@ -127,7 +127,7 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 
   | Endpoint | Para qué |
   |---|---|
-  | `POST /cargas` | Sube el archivo con su fecha de corte, crea la versión y lanza el procesamiento. Avisa si el archivo es idéntico a otra versión de la fecha (V-6) |
+  | `POST /cargas` | Sube el archivo con su fecha de corte, crea la versión y lanza el procesamiento. Si el archivo es idéntico a otra versión de la fecha responde `409 archivo_identico` sin crear nada, y se reintenta con `confirmar_identico` (V-6) |
   | `GET /cargas` | Lista versiones, con filtro por fecha de corte |
   | `GET /cargas/{id}` | Estado, resumen de filas e incidencias de una versión |
   | `GET /cargas/{id}/incidencias` | Incidencias con filtro por severidad y paginación |
@@ -139,7 +139,7 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 
 ## 5. Costos y riesgos
 
-- **Desarrollo:** moderado. Además de la ingesta básica, suma la gestión de versiones (lista por fecha, cambio de vigente, eliminación, comparación y aviso de formato) y la pregunta al terminar de procesar. No requiere procesos de recálculo.
+- **Desarrollo:** moderado. Además de la ingesta básica, suma la gestión de versiones (lista por fecha, cambio de vigente, eliminación y aviso de formato con sus cabeceras) y la pregunta al terminar de procesar. No requiere procesos de recálculo.
 - **Riesgo: consultas de rotación sobre rangos largos.** Entradas y salidas cuestan ~0.3 s por par de días; un reporte de todo un año (~250 pares) tardaría ~75 s. Mitigación, solo si hace falta: tabla resumen de presencia por fecha recalculada al cambiar la vigente de esa fecha y de la siguiente.
 - **Riesgo: crecimiento de la base.** ~12 GB por año. Mitigación: eliminar versiones descartadas y, a partir de varios años de datos, particionar `carga_fila` por mes.
 - **Datos personales multiplicados por versión.** Cada versión es otra copia de nombres, documentos y teléfonos. Eliminar las versiones descartadas también reduce esa exposición.

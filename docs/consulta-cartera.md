@@ -12,7 +12,7 @@ La cartera de una fecha es el contenido de su **versión vigente** (ver `version
 |---|---|
 | `GET /cartera/campos` | Campos consultables con su tipo y los operadores que admite cada uno. La interfaz arma los filtros con esto, sin listas propias |
 | `GET /cartera` | Productos de la fecha, con filtros, orden y paginación (RF-04, RF-05, RF-08) |
-| `GET /cartera/metricas` | Capital, cuentas, cuota mínima y máxima, cuentas por segmento, más los indicadores que pida el usuario (RF-26, RF-27) |
+| `GET /cartera/metricas` | Capital, cuentas, cuota mínima y máxima, cuentas por segmento (por el segmento calculado de RF-50 desde T-NUC-F1), más los indicadores que pida el usuario (RF-26, RF-27) |
 | `GET /cartera/segmentacion` | Cuentas y capital por cada valor de un atributo (RF-06) |
 | `GET /cartera/resumen` | Métricas del universo filtrado y de sus primeros n, lado a lado, en un solo llamado (RF-08, RF-26 a RF-28) |
 | `GET /cartera/valores` | La lista de valores de un campo de texto con sus cantidades, para el filtro «es uno de» / «no es ninguno de» (RF-67). Ver la sección 5 bis |
@@ -68,7 +68,7 @@ Las funciones de los indicadores son las cinco de RF-27: suma, conteo, promedio,
 | `fecha_corte`, `filtro`, `indicador` | Igual que en el resto de los endpoints |
 | `orden` | Qué productos son "los primeros". Sin él, el orden es solo por pagaré |
 | `cantidad` | El n del top n, de 1 a 120 000. Sin ella no hay bloque de selección |
-| `segmento` | Campo por el que segmentar los dos bloques. Sin él, `segmentacion` es `null` |
+| `segmento` | Campo por el que segmentar los dos bloques, o la clave reservada `@segmento_calculado` (ver «Segmento calculado» en la sección 6). Sin él, `segmentacion` es `null` |
 
 La respuesta trae `disponibles`, `solicitados` y `suficiente`, y dos bloques: `universo` y `seleccion`, este último `null` si no se pidió cantidad. Cada bloque tiene `metricas`, con los indicadores de RF-27, y `segmentacion`.
 
@@ -112,7 +112,8 @@ Medición (architec): `scripts/medir_valores_filtro.py` mide p50 y p95 de cada p
 
 - **RF-08, cantidad insuficiente.** La respuesta trae `total` y `suficiente`. Cuando se piden más productos de los que hay, `suficiente` es `false` y el frontend debe avisarlo de forma explícita.
 - **Montos como texto.** Capital, cuotas y demás importes viajan como cadena para no perder precisión al pasar por JSON. Las cantidades y conteos viajan como número.
-- **Segmentos sin valor.** En las métricas por segmento, los productos sin segmento se agrupan bajo `(sin segmento)`.
+- **Segmento calculado (RF-26, RF-50; T-NUC-F1).** En pantalla se llama «Segmento Financiero» desde T-NUC-F6; el campo `segmento_financiero` de la sábana, «Segmento financiero de la sábana». `cuentas_por_segmento` de las métricas cuenta por el segmento calculado, no por el campo `segmento_financiero` de la sábana. Es un `CASE` sobre `dias_atraso` tal como viene a la fecha de corte, sin ajustarlo a hoy, armado desde `TABLA_RANGOS_POR_DEFECTO`. Los grupos son `preventiva`, `1_a_8`, `9_a_30`, `31_a_60`, `61_a_90` y `91_a_120`, siempre en ese orden y también con 0 cuentas. Después van `mas_de_120` y `sin_dato` (días de atraso nulos), solo si tienen cuentas. Ya no existe el grupo `(sin segmento)`.
+- **La clave reservada `@segmento_calculado`** pide esa misma agrupación en `segmento` de `/cartera/resumen` y en `campo` de `/cartera/segmentacion`. Empieza con `@`, que ningún nombre de campo puede tener, así que no choca con el catálogo. Cada grupo trae además `desde` y `hasta`, los límites del rango, que son `null` donde no hay límite y en los grupos fuera de rango. `segmento_financiero` sigue disponible como un campo más.
 
 ## 7. Implementación
 
