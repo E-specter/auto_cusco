@@ -18,6 +18,7 @@ import {
   listarIncidencias,
   listarVersiones,
   mensajeDeError,
+  obtenerCabeceras,
   subirSabana,
 } from '../../src/lib/api';
 import { t } from '../../src/lib/i18n';
@@ -151,6 +152,17 @@ describe('forma de las peticiones', () => {
     expect(url).toContain('/api/cargas/4?');
     expect(url).toContain('dejar_fecha_sin_vigente=true');
     expect((falso.mock.calls[0][1] as RequestInit).method).toBe('DELETE');
+  });
+
+  it('pide las cabeceras de una versión a su endpoint aparte', async () => {
+    const ID_VERSION = 8;
+    const ESTADO_OK = 200;
+    const falso = responderCon(ESTADO_OK, { frente_dia: null, frente_anterior: null });
+
+    const respuesta = await obtenerCabeceras(ID_VERSION);
+
+    expect(String(falso.mock.calls[0][0])).toContain(`/api/cargas/${ID_VERSION}/cabeceras`);
+    expect(respuesta).toEqual({ frente_dia: null, frente_anterior: null });
   });
 
   it('no intenta leer un cuerpo en el 204 de una eliminación', async () => {

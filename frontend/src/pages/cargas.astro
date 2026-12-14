@@ -413,12 +413,15 @@ import '../styles/console.css';
           </label>
         </fieldset>
 
-        <p class="notice notice--warning" data-vigente-format hidden>
+        <div class="notice notice--warning" data-vigente-format hidden>
           <Icon name="triangle-alert" size={20} />
-          <span data-i18n="console.vigente.formatChanged">
-            El formato de esta versión es distinto al de la vigente actual.
-          </span>
-        </p>
+          <div class="cabeceras__aviso">
+            <p data-i18n="console.vigente.formatChanged">
+              El formato de esta versión es distinto al de la vigente actual.
+            </p>
+            <div data-vigente-format-detalle></div>
+          </div>
+        </div>
       </div>
 
       <div class="dialog__foot">
@@ -529,12 +532,15 @@ import '../styles/console.css';
     listarIncidencias,
     listarVersiones,
     mensajeDeError,
+    obtenerCabeceras,
     obtenerVersion,
+    type CabecerasVersion,
     type Incidencia,
     type Severidad,
     type Version,
   } from '../lib/api';
   import { appendBreakable, ocupado } from '../lib/dom';
+  import { pintarComparacion, pintarDetalle } from '../lib/cabeceras';
   import { pintarPaginador } from '../lib/paginacion';
   import { applyTranslations, t } from '../lib/i18n';
   import { openWhenFree } from '../lib/dialogs';
@@ -665,6 +671,22 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
 
   function fechas(): string[] {
     return [...new Set(state.versiones.map((v) => v.fecha_corte))].sort();
+  }
+
+  /**
+   * The headers that changed, one request per version shown: a repaint (a language switch) reads the same
+   * answer. `refresh` forgets them, because which version is current can have moved.
+   */
+  const cabecerasPedidas = new Map<number, Promise<CabecerasVersion>>();
+
+  function cabecerasDe(id: number): Promise<CabecerasVersion> {
+    let pedido = cabecerasPedidas.get(id);
+    if (!pedido) {
+      pedido = obtenerCabeceras(id);
+      cabecerasPedidas.set(id, pedido);
+      pedido.catch(() => cabecerasPedidas.delete(id));
+    }
+    return pedido;
   }
 
   function seleccion(): Version | null {
@@ -889,6 +911,8 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       label.textContent = `${t('console.summary.failed')}: `;
       notice.append(label, document.createTextNode(version.motivo_fallo ?? '—'));
       host.append(notice);
+      // A failure after the headers were read (a required column missing) is when the change matters most.
+      agregarCabeceras(host, version);
       return;
     }
 
@@ -938,6 +962,62 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       note.textContent = t('console.summary.allSaved');
     }
     host.append(note);
+
+    agregarCabeceras(host, version);
+  }
+
+  /** The «Cabeceras» block depends only on the headers having been read (`huella_formato`). */
+  function agregarCabeceras(host: HTMLElement, version: Version): void {
+    if (!version.huella_formato) return;
+    const bloque = document.createElement('div');
+    bloque.className = 'cabeceras';
+    bloque.dataset.cabeceras = '';
+    host.append(bloque);
+    void pintarCabeceras(version, bloque);
+  }
+
+  /** The «Cabeceras» block of the summary. A failed request says so under the title: the rest of the summary stands. */
+  async function pintarCabeceras(version: Version, bloque: HTMLElement): Promise<void> {
+    let datos: CabecerasVersion | null;
+    try {
+      datos = await cabecerasDe(version.id);
+    } catch {
+      datos = null;
+    }
+    // The summary was repainted while the answer came: this block is no longer on the page.
+    if (!bloque.isConnected) return;
+
+    const titulo = document.createElement('h3');
+    titulo.className = 'cabeceras__titulo';
+    titulo.textContent = t('console.cabeceras.titulo');
+    bloque.append(titulo);
+
+    if (!datos) {
+      const fallo = document.createElement('p');
+      fallo.className = 'muted';
+      fallo.textContent = t('console.cabeceras.error');
+      bloque.append(fallo);
+      return;
+    }
+
+    const { frente_dia: dia, frente_anterior: anterior } = datos;
+    if (dia) {
+      bloque.append(
+        pintarComparacion(dia, t('console.cabeceras.frenteDia', { version: dia.version })),
+      );
+    }
+    if (anterior) {
+      const titulo = t('console.cabeceras.frenteAnterior', {
+        fecha: formatDate(anterior.fecha_corte),
+        version: anterior.version,
+      });
+      bloque.append(pintarComparacion(anterior, titulo));
+    } else {
+      const sin = document.createElement('p');
+      sin.className = 'muted';
+      sin.textContent = t('console.cabeceras.sinAnterior');
+      bloque.append(sin);
+    }
   }
 
   // ---- Issues -------------------------------------------------------------
@@ -1305,6 +1385,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
   // ---- Data ---------------------------------------------------------------
 
   async function refresh(): Promise<void> {
+    cabecerasPedidas.clear();
     state.versiones = await listarVersiones({ limite: 200 });
 
     const disponibles = fechas();
@@ -1937,7 +2018,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       // finished means the date had a current version, so V-4 applies.
       if (version.estado === 'terminada' && !version.vigente) {
         const actual = versionesDe(version.fecha_corte).find((v) => v.vigente);
-        if (actual) openVigenteQuestion(actual, version);
+        if (actual) void openVigenteQuestion(actual, version);
       }
     };
 
@@ -1957,7 +2038,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     ].join('  ·  ');
   }
 
-  function openVigenteQuestion(actual: Version, nueva: Version): void {
+  async function openVigenteQuestion(actual: Version, nueva: Version): Promise<void> {
     vigenteCandidate = nueva;
 
     $<HTMLElement>('[data-vigente-title]')!.textContent = t('console.vigente.title', {
@@ -1980,6 +2061,16 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       Boolean(nueva.huella_formato) &&
       actual.huella_formato !== nueva.huella_formato;
     $<HTMLElement>('[data-vigente-format]')!.hidden = !formatChanged;
+
+    // What changed goes under the notice; it waits for the answer so the dialog does not grow once open.
+    // No answer, or nothing that changed, leaves the notice as it was.
+    const detalle = $<HTMLElement>('[data-vigente-format-detalle]')!;
+    detalle.replaceChildren();
+    if (formatChanged) {
+      const cabeceras = await cabecerasDe(nueva.id).catch(() => null);
+      const pintado = cabeceras?.frente_dia ? pintarDetalle(cabeceras.frente_dia) : null;
+      if (pintado) detalle.append(pintado);
+    }
 
     // Decision C-1: keeping the current version is always preselected.
     vigenteForm.querySelector<HTMLInputElement>('input[value="keep"]')!.checked = true;

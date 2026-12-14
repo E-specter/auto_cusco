@@ -170,6 +170,41 @@ class FormatoCarga:
     mapeo: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class CabeceraRenombrada:
+    antes: str
+    ahora: str
+
+
+@dataclass(frozen=True)
+class DiferenciaCabeceras:
+    """Lo que cambio en las cabeceras de una version frente a otra (V-9), con el texto del archivo
+    (no el normalizado)."""
+
+    agregadas: tuple[str, ...] = ()
+    quitadas: tuple[str, ...] = ()
+    renombradas: tuple[CabeceraRenombrada, ...] = ()
+    solo_orden: bool = False  # las mismas cabeceras en otro orden: los tres grupos van vacios
+
+
+@dataclass(frozen=True)
+class ComparacionCabeceras:
+    """La diferencia de una version consultada frente a la vigente `carga_id`."""
+
+    carga_id: int
+    fecha_corte: date
+    version: int
+    diferencia: DiferenciaCabeceras
+
+
+@dataclass(frozen=True)
+class CabecerasVersion:
+    """Las dos comparaciones de una version: contra la vigente de su dia y de la fecha anterior."""
+
+    frente_dia: ComparacionCabeceras | None
+    frente_anterior: ComparacionCabeceras | None
+
+
 @dataclass
 class ResumenProcesamiento:
     filas_total: int = 0

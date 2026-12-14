@@ -22,10 +22,12 @@ from typing import Any
 from app.core.entities.borrador import BorradorNoEncontrado, MapeoConProblemas
 from app.core.entities.carga import (
     ArchivoIdentico,
+    CabecerasVersion,
     CargaDetalle,
     CargaNoEncontrada,
     CargaNoProcesable,
     CargaRegistrada,
+    ComparacionCabeceras,
     DatosCarga,
     EliminacionNoPermitida,
     EstadoCarga,
@@ -61,6 +63,7 @@ from app.core.services.ingesta_sabana.catalogo import (
     CATALOGO_VENCIDA,
     columna_adicional,
 )
+from app.core.services.ingesta_sabana.comparacion_cabeceras import comparar_formatos
 from app.core.services.ingesta_sabana.mapeo_explicito import (
     MapeoGuardadoInvalido,
     mapeo_desde_asignaciones,
@@ -464,6 +467,34 @@ class IngestaSabanaService:
             if detalle is None:
                 raise CargaNoEncontrada(carga_id)
             return detalle
+
+    def comparar_cabeceras(self, carga_id: int) -> CabecerasVersion:
+        """V-9: que cabeceras cambiaron frente a la vigente del dia y a la de la ultima fecha
+        anterior con vigente. Una version sin cabeceras leidas no tiene con que comparar."""
+        with self._repositorio.transaccion() as sesion:
+            carga = sesion.obtener_carga(carga_id)
+            if carga is None:
+                raise CargaNoEncontrada(carga_id)
+            formato = sesion.obtener_formato(carga_id)
+            if formato is None:
+                return CabecerasVersion(None, None)
+
+            def frente(otra_id: int | None) -> ComparacionCabeceras | None:
+                otra = None if otra_id in (None, carga_id) else sesion.obtener_carga(otra_id)
+                formato_otra = None if otra is None else sesion.obtener_formato(otra.id)
+                if otra is None or formato_otra is None:
+                    return None
+                return ComparacionCabeceras(
+                    otra.id,
+                    otra.fecha_corte,
+                    otra.version,
+                    comparar_formatos(formato, formato_otra),
+                )
+
+            return CabecerasVersion(
+                frente(sesion.id_vigente(carga.fecha_corte)),
+                frente(sesion.id_vigente_anterior(carga.fecha_corte)),
+            )
 
     def incidencias(
         self,

@@ -40,11 +40,13 @@ from app.api.respuestas import ModeloRespuesta
 from app.core.entities.borrador import BorradorNoEncontrado, MapeoConProblemas
 from app.core.entities.carga import (
     ArchivoIdentico,
+    CabecerasVersion,
     CargaDetalle,
     CargaNoEncontrada,
     CargaNoProcesable,
     CargaRegistrada,
     CodigoErrorCarga,
+    ComparacionCabeceras,
     EliminacionNoPermitida,
     EstadoCarga,
     VigenciaNoPermitida,
@@ -137,6 +139,45 @@ def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
         detalle=incidencia.detalle,
         valor_original=None if valor is None else str(valor),
         parametros=None if calculados is None else {"calculados": calculados},
+    )
+
+
+class CabeceraRenombradaRespuesta(ModeloRespuesta):
+    antes: str
+    ahora: str
+
+
+class ComparacionCabecerasRespuesta(ModeloRespuesta):
+    """Lo que cambio en las cabeceras frente a la version vigente `carga_id` (V-9)."""
+
+    carga_id: int
+    fecha_corte: date
+    version: int
+    agregadas: list[str]
+    quitadas: list[str]
+    renombradas: list[CabeceraRenombradaRespuesta]
+    solo_orden: bool
+
+
+class CabecerasVersionRespuesta(ModeloRespuesta):
+    frente_dia: ComparacionCabecerasRespuesta | None
+    frente_anterior: ComparacionCabecerasRespuesta | None
+
+
+def _a_comparacion(c: ComparacionCabeceras | None) -> ComparacionCabecerasRespuesta | None:
+    if c is None:
+        return None
+    d = c.diferencia
+    return ComparacionCabecerasRespuesta(
+        carga_id=c.carga_id,
+        fecha_corte=c.fecha_corte,
+        version=c.version,
+        agregadas=list(d.agregadas),
+        quitadas=list(d.quitadas),
+        renombradas=[
+            CabeceraRenombradaRespuesta(antes=r.antes, ahora=r.ahora) for r in d.renombradas
+        ],
+        solo_orden=d.solo_orden,
     )
 
 
@@ -335,6 +376,26 @@ def obtener_version(
         return servicio.obtener(carga_id)
     except CargaNoEncontrada as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{carga_id}/cabeceras",
+    response_model=CabecerasVersionRespuesta,
+    responses=respuestas_de_error(404),
+)
+def comparar_cabeceras(
+    carga_id: int, servicio: IngestaSabanaService = Depends(obtener_servicio)
+) -> CabecerasVersionRespuesta:
+    """V-9: las cabeceras agregadas, quitadas y renombradas frente a la vigente del dia y a la de
+    la ultima fecha anterior con vigente."""
+    try:
+        cabeceras: CabecerasVersion = servicio.comparar_cabeceras(carga_id)
+    except CargaNoEncontrada as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return CabecerasVersionRespuesta(
+        frente_dia=_a_comparacion(cabeceras.frente_dia),
+        frente_anterior=_a_comparacion(cabeceras.frente_anterior),
+    )
 
 
 @router.get(

@@ -354,6 +354,59 @@
         }
       }
     },
+    "/cargas/{carga_id}/cabeceras": {
+      "get": {
+        "tags": [
+          "cargas"
+        ],
+        "summary": "Comparar Cabeceras",
+        "description": "V-9: las cabeceras agregadas, quitadas y renombradas frente a la vigente del dia y a la de\nla ultima fecha anterior con vigente.",
+        "operationId": "comparar_cabeceras_cargas__carga_id__cabeceras_get",
+        "parameters": [
+          {
+            "name": "carga_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Carga Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabecerasVersionRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe lo pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cargas/{carga_id}/incidencias": {
       "get": {
         "tags": [
@@ -6947,6 +7000,24 @@
         ],
         "title": "Body_subir_sabana_cargas_post"
       },
+      "CabeceraRenombradaRespuesta": {
+        "properties": {
+          "antes": {
+            "type": "string",
+            "title": "Antes"
+          },
+          "ahora": {
+            "type": "string",
+            "title": "Ahora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "antes",
+          "ahora"
+        ],
+        "title": "CabeceraRenombradaRespuesta"
+      },
       "CabeceraWhatsmktRespuesta": {
         "properties": {
           "nombre": {
@@ -6973,6 +7044,36 @@
           "etiqueta"
         ],
         "title": "CabeceraWhatsmktRespuesta"
+      },
+      "CabecerasVersionRespuesta": {
+        "properties": {
+          "frente_dia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparacionCabecerasRespuesta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frente_anterior": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparacionCabecerasRespuesta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "frente_dia",
+          "frente_anterior"
+        ],
+        "title": "CabecerasVersionRespuesta"
       },
       "CambioCampoAdicionalEntrada": {
         "properties": {
@@ -8528,6 +8629,60 @@
           "problemas"
         ],
         "title": "ColumnaRespuesta"
+      },
+      "ComparacionCabecerasRespuesta": {
+        "properties": {
+          "carga_id": {
+            "type": "integer",
+            "title": "Carga Id"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "agregadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Agregadas"
+          },
+          "quitadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quitadas"
+          },
+          "renombradas": {
+            "items": {
+              "$ref": "#/components/schemas/CabeceraRenombradaRespuesta"
+            },
+            "type": "array",
+            "title": "Renombradas"
+          },
+          "solo_orden": {
+            "type": "boolean",
+            "title": "Solo Orden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carga_id",
+          "fecha_corte",
+          "version",
+          "agregadas",
+          "quitadas",
+          "renombradas",
+          "solo_orden"
+        ],
+        "title": "ComparacionCabecerasRespuesta",
+        "description": "Lo que cambio en las cabeceras frente a la version vigente `carga_id` (V-9)."
       },
       "ConciliacionRespuesta": {
         "properties": {

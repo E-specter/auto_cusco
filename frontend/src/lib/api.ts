@@ -21,6 +21,8 @@ export type EstadoCarga = Esquemas['EstadoCarga'];
 export type Severidad = Esquemas['Severidad'];
 export type Version = Esquemas['VersionRespuesta'];
 export type CargaCreada = Esquemas['CargaCreadaRespuesta'];
+export type CabecerasVersion = Esquemas['CabecerasVersionRespuesta'];
+export type ComparacionCabeceras = Esquemas['ComparacionCabecerasRespuesta'];
 export type Incidencia = Esquemas['IncidenciaRespuesta'];
 export type IncidenciasPagina = Esquemas['IncidenciasRespuesta'];
 export type Health = Esquemas['HealthRespuesta'];
@@ -160,6 +162,10 @@ export function listarVersiones(params: {
 
 export function obtenerVersion(id: number): Promise<Version> {
   return request<Version>(`/cargas/${id}`);
+}
+
+export function obtenerCabeceras(id: number): Promise<CabecerasVersion> {
+  return request<CabecerasVersion>(`/cargas/${id}/cabeceras`);
 }
 
 export function listarIncidencias(

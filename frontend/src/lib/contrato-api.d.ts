@@ -93,6 +93,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cargas/{carga_id}/cabeceras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comparar Cabeceras
+         * @description V-9: las cabeceras agregadas, quitadas y renombradas frente a la vigente del dia y a la de
+         *     la ultima fecha anterior con vigente.
+         */
+        get: operations["comparar_cabeceras_cargas__carga_id__cabeceras_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cargas/{carga_id}/incidencias": {
         parameters: {
             query?: never;
@@ -2017,6 +2038,13 @@ export interface components {
              */
             confirmar_identico: boolean;
         };
+        /** CabeceraRenombradaRespuesta */
+        CabeceraRenombradaRespuesta: {
+            /** Antes */
+            antes: string;
+            /** Ahora */
+            ahora: string;
+        };
         /** CabeceraWhatsmktRespuesta */
         CabeceraWhatsmktRespuesta: {
             /**
@@ -2029,6 +2057,11 @@ export interface components {
              * @description La etiqueta de la columna; no sale en el archivo
              */
             etiqueta: string | null;
+        };
+        /** CabecerasVersionRespuesta */
+        CabecerasVersionRespuesta: {
+            frente_dia: components["schemas"]["ComparacionCabecerasRespuesta"] | null;
+            frente_anterior: components["schemas"]["ComparacionCabecerasRespuesta"] | null;
         };
         /**
          * CambioCampoAdicionalEntrada
@@ -2624,6 +2657,29 @@ export interface components {
             nodos: components["schemas"]["NodoRespuesta"][];
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /**
+         * ComparacionCabecerasRespuesta
+         * @description Lo que cambio en las cabeceras frente a la version vigente `carga_id` (V-9).
+         */
+        ComparacionCabecerasRespuesta: {
+            /** Carga Id */
+            carga_id: number;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Version */
+            version: number;
+            /** Agregadas */
+            agregadas: string[];
+            /** Quitadas */
+            quitadas: string[];
+            /** Renombradas */
+            renombradas: components["schemas"]["CabeceraRenombradaRespuesta"][];
+            /** Solo Orden */
+            solo_orden: boolean;
         };
         /** ConciliacionRespuesta */
         ConciliacionRespuesta: {
@@ -6247,6 +6303,46 @@ export interface operations {
             };
             /** @description La operacion choca con el estado actual */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparar_cabeceras_cargas__carga_id__cabeceras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carga_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CabecerasVersionRespuesta"];
+                };
+            };
+            /** @description No existe lo pedido */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
