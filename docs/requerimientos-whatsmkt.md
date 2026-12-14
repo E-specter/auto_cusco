@@ -125,12 +125,22 @@ Fuente: «al momento de generar la carga, se use el generador de columnas para a
 * **RF-WM-15 — Productos excluidos de la carga:** Excluir de la carga, y reportar con su código, cada producto que cumpla alguna de estas condiciones:
   * `sin_telefono`: no tiene teléfono;
   * `telefono_invalido`: el teléfono no es válido según RF-02;
-  * `macro_vacia`: una de sus macros queda vacía y la columna no tiene valor por defecto. Así no sale un mensaje como «Hola  Caja Cusco». Si la columna tiene valor por defecto, entonces se usa ese valor y el producto no se excluye.
+  * `macro_vacia`: una de las macros que usa el mensaje de su campaña (RF-WM-53) queda vacía y la columna no tiene valor por defecto. Una macro de la definición que el mensaje no usa no excluye el producto. Así no sale un mensaje como «Hola  Caja Cusco». Si la columna tiene valor por defecto, entonces se usa ese valor y el producto no se excluye.
   * `sin_dias_atraso`: en el modo por segmento (RF-WM-18), el producto no cae en ningún rango del Segmento Financiero (RF-WM-20), porque no tiene días de atraso o porque sus días ajustados pasan del último rango (más de 120). En el modo global no es motivo de exclusión.
 * **RF-WM-16 — Formato del archivo:** Generar la lista de contactos en `.xlsx`, con una sola hoja (supuesto S-WM-9).
   * Los textos pasan por la protección contra fórmulas del exportador (RF-53).
   * No se divide en varios archivos: el campo de cantidad de WhatsMKT admite 18 dígitos, así que no hay un tope práctico (RF-WM-34).
   * El archivo se conserva con la campaña: una descarga posterior entrega exactamente el mismo archivo, aunque la cartera, la definición o la configuración hayan cambiado.
+* **RF-WM-53 — Macros del archivo de cada campaña:** Generar el archivo de cada campaña solo con `número` y las columnas de macro que usa su mensaje, numeradas sin saltos (decisión del usuario, 2026-12-13).
+  * Las columnas usadas van en el orden de la definición: la primera que usa el mensaje es la macro 1 del archivo, la segunda la macro 2, y así.
+  * El mensaje de la campaña se renumera igual: cada `[$MACROn$]` pasa al número de su columna en el archivo.
+  * Ejemplo: la definición tiene titular (macro 1), vencimiento (2), cuota (3) y saldo (4). Un mensaje que usa `[$MACRO1$]`, `[$MACRO2$]` y `[$MACRO4$]` da un archivo con `número`, titular, vencimiento y saldo, y su `[$MACRO4$]` pasa a `[$MACRO3$]`.
+  * El encabezado por defecto de cada macro se renumera según su posición en el archivo (RF-WM-11). Un encabezado editado se conserva.
+  * Si el mensaje no usa macros, entonces el archivo lleva solo `número`.
+  * La campaña guarda el mensaje renumerado, que es el que muestra la ficha para copiar en WhatsMKT (RF-WM-36). El mensaje guardado de la configuración no cambia: sigue con la numeración de la definición.
+  * En un lote por segmento (RF-WM-23), cada campaña tiene sus propias columnas, según su mensaje. En el modo global vale lo mismo, con su único mensaje.
+  * Las filas de supervisión copian las macros de la primera fila de productos de ese archivo (RF-WM-14).
+  * Una campaña creada antes del cambio conserva su archivo y su mensaje (RF-WM-16).
 
 ## 4. Mensaje
 
@@ -139,6 +149,7 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
 * **RF-WM-17 — Mensaje de un solo bloque:** Registrar el mensaje de la campaña como un único bloque de texto plano, con marcadores `[$MACROn$]` que WhatsMKT reemplaza por el valor de la macro n de cada fila, es decir, la columna n + 1 del archivo (RF-WM-11).
   * El sistema no compila ni reemplaza el mensaje: lo guarda, lo valida (RF-WM-24 a RF-WM-26) y lo muestra para copiarlo en WhatsMKT (RF-WM-36).
   * El marcador del mensaje es `[$MACROn$]`, como en los speeches del usuario (supuesto S-WM-6).
+  * En el archivo y en la ficha de una campaña, la numeración es la de ese archivo: el mensaje se renumera según las macros que usa (RF-WM-53).
 * **RF-WM-18 — Segmentación del mensaje:** Permitir redactar el mensaje de la campaña de una de estas dos formas: «según la segmentación de rangos de 'segmento financiero actual' según el 'día de atraso', o una segmentación global por filtro (es decir, al realizar los filtrados, ya se sobreentiende que todos van a tener el mismo speech)» (decisión del usuario, 2026-11-02).
   * **Global:** un solo mensaje para toda la selección, que da una sola campaña de WhatsMKT. Es el modo de las campañas especiales.
   * **Por segmento:** un mensaje por segmento de WhatsMKT (RF-WM-20), que da un lote de campañas (RF-WM-23).
@@ -363,6 +374,7 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
 | Enlace de WhatsApp (DU-WM-11) | Opción (a): número en la configuración, congelado por campaña; el mensaje guarda `[whatsapp]` literal (RF-WM-21, RF-WM-51) | Decisión del usuario, 2026-11-04 |
 | Motor del mensaje | Opción 2 por fases: la fase A, el editor común, la lleva herramientas; la fase B, las variables con función, este módulo (RF-WM-45 a RF-WM-52) | Decisión del usuario, 2026-11-04 |
 | Columnas idénticas | Se comparten entre los mensajes; cambiar una función crea una columna nueva y avisa (RF-WM-49) | Decisión del usuario, 2026-11-04 |
+| Macros del archivo de cada campaña | Solo las que usa su mensaje, numeradas sin saltos, y el mensaje de la campaña renumerado igual (RF-WM-53) | Decisión del usuario, 2026-12-13, al revisar T-WM-F11 |
 
 ## 9. Evidencia de los ejemplos
 
@@ -428,6 +440,8 @@ No están en el plan v2 ni en las decisiones del 2026-11-02. Mientras no se resp
 **2026-12-13**
 - **RF existentes modificados:** RF-WM-20 (los segmentos son los 6 rangos del Segmento Financiero de RF-50, sin tabla propia); RF-WM-04 (la configuración ya no edita rangos, solo el mensaje de cada uno); RF-WM-15 (`sin_dias_atraso` incluye más de 120 días ajustados); RF-WM-21 (el mensaje inicial de los rangos nuevos); RF-WM-23 (hasta 6 campañas por lote). Decisión del usuario del 2026-12-13; la implementa T-WM-F11.
 - **Supuestos:** S-WM-1 queda reemplazado.
+- **RF nuevo:** RF-WM-53 (el archivo de cada campaña lleva solo las macros que usa su mensaje, numeradas sin saltos, y el mensaje de la campaña se renumera igual), en T-WM-F12. **RF existentes ampliados:** RF-WM-15 (`macro_vacia` solo cuenta las macros que usa el mensaje) y RF-WM-17 (la numeración es la de cada archivo). **Decisión nueva:** una fila en la sección 8.
+- **Nota de numeración:** RF-WM-53 continúa la secuencia y va en la sección 3, junto al formato del archivo, sin renumerar los existentes.
 
 **2026-11-02**
 - **RF nuevos incorporados:** RF-WM-01 a RF-WM-44, documento nuevo (T-WM-0b), a partir del plan WhatsMKT v2 y de las decisiones del usuario del 2026-11-02.
