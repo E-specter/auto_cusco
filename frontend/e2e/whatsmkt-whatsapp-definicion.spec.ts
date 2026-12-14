@@ -19,7 +19,7 @@ async function abrir(page: Page, api: ApiFalsaWhatsmkt): Promise<void> {
   await montarMensajesWhatsmkt(page, mensajesFalsos());
   await page.goto(RUTA);
   await expect(page.getByRole('heading', { name: 'Configuración de WhatsMKT', level: 1 })).toBeVisible();
-  await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+  await expect(page.locator('[data-contenido]')).toBeVisible();
 }
 
 const whatsapp = (page: Page) => page.locator('#wm-whatsapp');
@@ -237,7 +237,7 @@ test.describe('definición por defecto', () => {
     // Registered last, it answers first: only this call fails.
     await page.route('**/api/definiciones-columnas', (ruta) => json(ruta, 500, { detail: 'La lista no respondió' }));
     await page.goto(RUTA);
-    await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+    await expect(page.locator('[data-contenido]')).toBeVisible();
 
     await expect(errorDefinicion(page)).toHaveText('La lista no respondió');
     await expect(definicion(page)).toBeDisabled();

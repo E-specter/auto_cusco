@@ -812,30 +812,22 @@ class WhatsmktConfiguracion(Base):
 
 
 class WhatsmktSegmento(Base):
-    """Segmento de WhatsMKT por dias de atraso ajustados (RF-WM-20); NULL es sin piso o tope.
+    """El mensaje de cada uno de los 6 rangos del Segmento Financiero (RF-WM-20, T-WM-F11).
 
-    Son 3 fijos (S-WM-1): solo se editan. `orden` es derivado y no es unico: se actualiza fila a
-    fila y un UNIQUE chocaria a mitad de camino.
+    Los rangos, sus etiquetas y su orden salen de `TABLA_RANGOS_POR_DEFECTO`: aqui solo se guarda
+    su mensaje.
     """
 
     __tablename__ = "whatsmkt_segmento"
 
     clave: Mapped[str] = mapped_column(Text, primary_key=True)
-    etiqueta: Mapped[str] = mapped_column(Text)
-    desde: Mapped[int | None] = mapped_column(Integer)
-    hasta: Mapped[int | None] = mapped_column(Integer)
-    orden: Mapped[int] = mapped_column(Integer)
     # El mensaje del segmento: un texto guardado del contexto `whatsmkt.mensaje` (RF-WM-19).
     texto_guardado_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("texto_guardado.id", ondelete="SET NULL", name="fk_whatsmkt_segmento_texto"),
     )
 
-    __table_args__ = (
-        CheckConstraint("length(btrim(clave)) > 0", name="clave_no_vacia"),
-        CheckConstraint("length(btrim(etiqueta)) > 0", name="etiqueta_no_vacia"),
-        CheckConstraint("desde IS NULL OR hasta IS NULL OR desde <= hasta", name="rango_valido"),
-    )
+    __table_args__ = (CheckConstraint("length(btrim(clave)) > 0", name="clave_no_vacia"),)
 
 
 class WhatsmktAdjunto(Base):

@@ -73,11 +73,13 @@ Al crear, la página reemplaza la previsualización por las fichas «Para subir 
 - **Modo:** un `.segmented` con «Por segmento» (por defecto) y «Global». El texto de ayuda cambia con el modo:
   - Por segmento: «Un mensaje por segmento: se crea una campaña de WhatsMKT por cada segmento con productos».
   - Global: «Un solo mensaje para toda la selección: se crea una sola campaña».
-- **Por segmento:** una fila por segmento de WhatsMKT, en una tabla apilable:
+- **Por segmento:** una fila por rango del Segmento Financiero, las seis en el orden de los rangos, en una tabla apilable (§13):
 
-  | Segmento | Días de atraso | Mensaje |
-  |---|---|---|
-  | Preventivo | hasta 0 | `select` de mensajes guardados, con el del segmento por defecto |
+  | Segmento | Mensaje |
+  |---|---|
+  | Preventiva | `select` de mensajes guardados, con el del rango por defecto |
+
+  Sin la columna «Días de atraso» (T-WM-F11): la etiqueta del rango ya dice sus días, como en Cartera.
 
   Debajo de cada `select`, el texto del mensaje elegido en un bloque de solo lectura (`.mono`, con el largo «312 / 4096»). Los marcadores `[$MACROn$]` van resaltados con su etiqueta en `title`.
 - **Global:** un solo `select`, con los mensajes globales y luego los de los segmentos, en dos `optgroup` («Mensajes globales» y «Mensajes por segmento»), y el mismo bloque de solo lectura debajo.
@@ -111,7 +113,7 @@ Al crear, la página reemplaza la previsualización por las fichas «Para subir 
 
 - Igual que el nombre de los archivos de MOWA (RF-MM-25): un `input` con la plantilla de la configuración y, debajo, las variables como fichas que se insertan con un clic: `{fecha_corte}` y `{segmento}`.
 - Un contador «62 / 75» que pasa a `.field__error` al superar el tope. El `input` no deja escribir más de 75 caracteres de plantilla.
-- **El nombre resultante,** por campaña: «Nombre de la campaña Preventivo: CUSCO_Vencida whatsapp 2026.10.29 Preventivo». Si alguno pasa de 75, va su error y no se deja crear (RF-WM-33).
+- **El nombre resultante,** por campaña: «Nombre de la campaña 9 a 30 días: CUSCO_Vencida whatsapp 2026.10.29 9 a 30 días». Si alguno pasa de 75, va su error y no se deja crear (RF-WM-33). La etiqueta de «Nombre de la campaña {segmento}:» va en el idioma de la interfaz; el nombre lleva siempre la etiqueta en español, porque es el nombre de la campaña en WhatsMKT (§13.1).
 - **DU-WM-6, provisional:** en un lote, si la plantilla no usa `{segmento}`, el hint lo dice: «Se agrega el segmento al final para que los nombres no se repitan».
 
 ### 3.8 Previsualización (RF-WM-35)
@@ -121,17 +123,17 @@ Se recalcula sola, con la misma espera y cancelación que la campaña de MOWA, c
 - **Resumen,** arriba:
   - «Se crearán 3 campañas · 1,205 filas en total», o «Se creará 1 campaña · 400 filas». Las cifras van con `formatNumber`.
   - Si hay productos fuera de las campañas, se suma a la línea: «· 87 productos fuera de las campañas», como enlace a su tabla (ver abajo).
-  - Si hay problemas, un `.notice--danger` con la lista, cada uno con el texto de su código y un enlace «Ir al campo» que lleva el foco a su sección. Un problema con `segmento` lleva delante su nombre: «Tramo 2 · El mensaje usa [whatsapp] y…». La lista conserva el orden en que llegan.
-- **Un `.segmented` por campaña del lote:** «Preventivo (520) · Tramo 2 (480) · Mayores al 2 (205)», con el número de filas. En modo global no hay `.segmented`: hay una sola campaña.
+  - Si hay problemas, un `.notice--danger` con la lista, cada uno con el texto de su código y un enlace «Ir al campo» que lleva el foco a su sección. Un problema con `segmento` lleva delante su nombre: «1 a 8 días · El mensaje usa [whatsapp] y…», con la etiqueta de §13.1. La lista conserva el orden en que llegan.
+- **Un `.segmented` por campaña del lote:** «Preventiva (520) · 1 a 8 días (480) · 9 a 30 días (205)», con el número de filas: hasta seis, en el orden de los rangos, con las etiquetas de §13.1. En modo global no hay `.segmented`: hay una sola campaña. Si no caben, se desplazan de lado dentro de su caja (§9); al elegir una, queda entera a la vista.
 - **Por campaña:**
   - **Cifras** (`.stat`), con los iconos del catálogo de MOWA: filas del archivo (`file-up`), supervisión (`user-check`) y excluidos (`ban`).
   - **Nombre:** el resultante (§3.7), en mono.
   - **Mensaje de ejemplo:** el texto con las macros reemplazadas con la primera fila de productos (`mensaje_ejemplo`; nunca una de supervisión), en un bloque de lectura, con el título «Así lo verá el cliente». Es lo que hará WhatsMKT (RF-WM-27).
   - **Muestra:** las primeras filas del archivo, en una tabla apilable. Los encabezados salen de `cabeceras` de la campaña: el `nombre` tal como va en el archivo, y la `etiqueta` en una segunda línea, en texto apagado: «[$MARCRO1$]», y debajo «Nombres del titular». Sin etiqueta, solo el nombre. Las `celdas` de cada fila van alineadas con `cabeceras`; las filas marcadas de supervisión llevan el tag «Supervisión».
   - **Exclusiones:** una tabla apilable con Pagaré, Motivo (tag con su texto corto) y Detalle, paginada con el paginador compartido. Si el backend recorta la lista, un `.field__hint` bajo la tabla: «Se muestran las primeras 100 de 240. La lista completa estará en el seguimiento de la campaña después de crearla». Sin exclusiones: «Ninguno de esta campaña queda fuera».
-- **Productos fuera de las campañas** (`exclusiones_sin_campana`): los excluidos que no pertenecen a ninguna campaña del lote, porque no tienen días de atraso (modo por segmento) o porque su segmento se quedó sin productos y no genera campaña.
+- **Productos fuera de las campañas** (`exclusiones_sin_campana`): los excluidos que no pertenecen a ninguna campaña del lote, porque no caen en ningún rango (modo por segmento: sin días de atraso, o con más de 120 a la fecha de envío) o porque su rango se quedó sin productos y no genera campaña.
   - Van **debajo del `.segmented` y del bloque de la campaña elegida,** en su propia sección, que no cambia al cambiar de campaña: no son de ninguna.
-  - Título `h3`: «Productos fuera de las campañas (87)», con `total_exclusiones_sin_campana`. Debajo, el hint: «No entran en ninguna campaña del lote: no tienen días de atraso, o su segmento se quedó sin productos».
+  - Título `h3`: «Productos fuera de las campañas (87)», con `total_exclusiones_sin_campana`. Debajo, el hint: «No entran en ninguna campaña del lote: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos».
   - La misma tabla que las exclusiones de la campaña (Pagaré, Motivo y Detalle), apilable y con el mismo paginador. Si el total pasa de los que llegan: «Se muestran las primeras {mostradas} de {total}. La lista completa estará en el seguimiento de cualquier campaña del lote después de crearlas» (§4.2).
   - Con cero, la sección no se muestra. En el modo global no aparece: todo cae en la única campaña.
 - **Un segmento sin productos no aparece** en el `.segmented` (RF-WM-23). Si ninguno tiene productos, en lugar de la previsualización va un `.notice--warning` con el motivo, y «Crear» queda inactivo.
@@ -172,7 +174,7 @@ Es el seguimiento de MOWA ([mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.2 y 
 ### 4.1 Lista de campañas (RF-WM-40 a RF-WM-42)
 
 - **`.segmented`** «Activas (N) · Descartadas (M)», con la vista en la URL.
-- **Filtros,** en una fila: «Mes de envío» (`calendar`, con `formatMesGestion`), «Lote» y «Segmento».
+- **Filtros,** en una fila: «Mes de envío» (`calendar`, con `formatMesGestion`), «Lote» y «Segmento». El de «Segmento» junta las campañas nuevas y las de antes de T-WM-F11 (§13.2).
 - **Línea de pendientes,** con `hourglass`, si hay alguna sin informe: «2 campañas pendientes del informe».
 - **Tabla apilable,** paginada:
 
@@ -186,7 +188,7 @@ Es el seguimiento de MOWA ([mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.2 y 
 
 ### 4.2 Detalle de la campaña
 
-- **Encabezado del panel:** «Campaña 37 · Preventivo · lote 12» (en una global, «Campaña 37 · lote 12»), y a la derecha, en mono, muted y `text-xs`: «Corte 13 set. 2026 · envío 15 set. 2026 · Horario 1».
+- **Encabezado del panel:** «Campaña 37 · 9 a 30 días · lote 12» (en una global, «Campaña 37 · lote 12»; en una anterior a T-WM-F11, su etiqueta guardada: «Campaña 12 · Tramo 2 · lote 4», §13.1), y a la derecha, en mono, muted y `text-xs`: «Corte 13 set. 2026 · envío 15 set. 2026 · Horario 1».
 - **Pendiente del informe:** un `.notice--warning` con «Falta importar el informe de WhatsMKT. Cuando la campaña se haya enviado, descárgalo de WhatsMKT e impórtalo aquí», y «Importar el informe» (`upload`).
 - **Cifras,** con los iconos del catálogo: productos cargados, supervisión (`user-check`), total cargados (`file-up`), excluidos (`ban`) y, con informe, enviados (`send`) y no enviados (`circle-x`).
 - **Archivos:** la lista de contactos, la foto y el adjunto, con «Descargar» y su rótulo, como en la ficha.
@@ -226,15 +228,15 @@ Cada bloque se guarda por separado, como en MOWA.
 - **Adónde llega:**
   - «Editar en la configuración» de un segmento lleva al panel «Segmentos y mensajes», con el `.segmented` en ese segmento; el del `select` global, al panel «Mensajes globales». El panel queda a la vista (`scrollIntoView`) y el foco en su título (`tabindex="-1"`).
   - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo.
-  - El destino viaja como `?ir=segmento:<clave>`, `?ir=globales` o `?ir=whatsapp`. Un valor que no se reconoce se ignora: la página se abre arriba, con el aviso.
+  - El destino viaja como `?ir=segmento:<clave>`, `?ir=globales` o `?ir=whatsapp`. Un valor que no se reconoce se ignora: la página se abre arriba, con el aviso. Las claves de antes de T-WM-F11 (`preventivo`, `tramo_2`, `mayores_2`) ya no se reconocen.
   - No se abre un mensaje concreto en el editor: el analista elige cuál editar. Si el usuario lo pide, se suma después.
 - **Un `volver` inválido** se ignora: sin aviso, y `ir` sigue valiendo.
 
 Los paneles van en este orden:
 
 1. **Segmentos y mensajes** (RF-WM-20 y RF-WM-21):
-   - La tabla de segmentos, apilable, con Segmento, «Desde (días)» y «Hasta (días)» (días de atraso ajustados), editables. Un límite vacío se lee como par: el «Desde» del preventivo dice «sin mínimo», y el «Hasta» de «Tramos mayores al 2» dice «sin máximo». Una tabla que deja huecos o se superpone se rechaza con su código, bajo la fila.
-   - Debajo, el mensaje de cada segmento con `TextosGuardados` (§11.3 del motor), un `.segmented` por segmento para elegir cuál se edita. El bloque tiene su título, «Mensaje de cada segmento», así que el componente no muestra el suyo.
+   - **Sin tabla de segmentos (T-WM-F11).** Los rangos son los del Segmento Financiero y no se editan en WhatsMKT: se van la tabla con «Desde (días)» y «Hasta (días)», «Guardar segmentos» y los errores `segmentos_superpuestos` y `segmentos_con_hueco`. En su lugar, bajo el título del panel, un `.field__hint` con `whatsmkt.configuracion.segmentosHint` (§13.6).
+   - Debajo, el mensaje de cada segmento con `TextosGuardados` (§11.3 del motor), un `.segmented` con los seis rangos para elegir cuál se edita, con las etiquetas de §13.1 y en el orden de los rangos. A 360 se desplaza de lado dentro de su caja, como el del lote (§9). El bloque tiene su título, «Mensaje de cada segmento», así que el componente no muestra el suyo.
    - Bajo el `.segmented`, la línea «Mensaje de {segmento}: {nombre}», o «{segmento} no tiene un mensaje elegido». Si el texto elegido en el componente no es el de ese segmento, al lado va «Usar como mensaje de {segmento}», que lo vincula. Si ya es el suyo, el botón no aparece. No hay desvincular: se cambia por otro.
    - La vista previa del editor usa las 3 filas de ejemplo del motor, no una por segmento de WhatsMKT. Si el usuario pide una por segmento, se suma después.
 2. **Mensajes globales** (RF-WM-19): `TextosGuardados`, con el título «Mensajes globales» y el hint «Para las campañas especiales, con un solo mensaje para toda la selección».
@@ -289,7 +291,7 @@ Los códigos los define el backend en su enum (`whatsmkt.codigo.*`, RF-WM-43) y 
 | `sin_telefono` | Exclusiones | Sin teléfono | No phone |
 | `telefono_invalido` | Exclusiones | Teléfono inválido | Invalid phone |
 | `macro_vacia` | Exclusiones | Macro vacía | Empty macro |
-| `sin_dias_atraso` | Exclusiones (solo por segmento) | Sin días de atraso | No days overdue |
+| `sin_dias_atraso` | Exclusiones (solo por segmento) | Fuera de los rangos | Outside the ranges |
 | `sin_supervisores` | Resumen de la previsualización y «Crear» | No hay supervisores configurados: sin ellos no se crea la campaña. | There are no supervisors set up: the campaign cannot be created without them. |
 | `mensaje_con_emoji` | Bajo el mensaje | No se admiten emojis: el primero es «{caracter}», en la posición {posicion}. | Emojis are not allowed: the first one is “{caracter}”, at position {posicion}. |
 | `macro_inexistente` | Bajo el mensaje | {macro} no existe en la definición elegida: tiene {n} macros. | {macro} does not exist in the chosen definition: it has {n} macros. |
@@ -308,8 +310,6 @@ Los códigos los define el backend en su enum (`whatsmkt.codigo.*`, RF-WM-43) y 
 | `adjunto_tipo` | Bajo el archivo | WhatsMKT no admite este tipo de archivo. Sube una imagen, un video, un audio o un PDF. | WhatsMKT does not accept this type of file. Upload an image, a video, an audio or a PDF. |
 | `adjunto_peso` | Bajo el archivo | El archivo pesa {peso}: el máximo para {tipo} es {maximo}. | The file weighs {peso}: the maximum for {tipo} is {maximo}. |
 | `adjunto_danado` | Bajo el archivo | El archivo está incompleto o dañado. Vuelve a descargarlo y súbelo de nuevo. | The file is incomplete or damaged. Download it again and upload it again. |
-| `segmentos_superpuestos` | Bajo la fila del segmento | Los rangos de días se superponen con {segmento}. | The day ranges overlap with {segmento}. |
-| `segmentos_con_hueco` | Bajo la tabla de segmentos | Quedan días de atraso sin segmento: {desde} a {hasta}. | Some days overdue have no segment: {desde} to {hasta}. |
 | `informe_sin_encabezados` | Bajo el informe | El informe no tiene los encabezados CAMPAÑA, TIPO DE ENVIO y NUMERO en la fila 4. ¿Es el informe de WhatsMKT? | The report does not have the headers CAMPAÑA, TIPO DE ENVIO and NUMERO in row 4. Is it the WhatsMKT report? |
 | `informe_sin_filas` | Bajo el informe | El informe no trae números enviados. | The report has no sent numbers. |
 | `informe_ya_importado` | Diálogo de reemplazo | Esta campaña ya tiene un informe; confirma para reemplazarlo. | This campaign already has a report; confirm to replace it. |
@@ -325,7 +325,7 @@ Las cuatro primeras son motivos de exclusión: además del texto corto, llevan u
 - `macro_vacia`: es «La macro {n} ({etiqueta}) queda vacía y su columna no tiene valor por defecto.» / en «Macro {n} ({etiqueta}) is empty and its column has no default value.» Sale de los campos `macro` y `etiqueta` de la exclusión (`ExclusionWhatsmktRespuesta`, el mismo esquema en la previsualización y en el detalle), con `{n}` igual a `macro`. Si `etiqueta` viene vacía o nula, `whatsmkt.exclusiones.macro_vacia_sinEtiqueta`: es «La macro {n} queda vacía y su columna no tiene valor por defecto.» / en «Macro {n} is empty and its column has no default value.»
 
 El Detalle se pinta con `whatsmkt.exclusiones.<codigo>` y los datos de la exclusión. La frase del servidor queda solo como respaldo, si no hay clave.
-- `sin_dias_atraso`: es «No tiene días de atraso, así que no cae en ningún segmento. En el modo «Global» sí entraría.» / en «It has no days overdue, so it falls in no segment. In “Global” mode it would be included.» Es el caso de `sin_speech` de MOWA. En el modo global no se excluye.
+- `sin_dias_atraso`: es «No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120. En el modo «Global» sí entraría.» / en «It falls in no Financial Segment range: it has no days overdue, or it is over 120 by the send date. In “Global” mode it would be included.» Es el caso de `sin_speech` de MOWA. En el modo global no se excluye.
 
 `sin_supervisores` se detecta en la previsualización, no recién al crear: va en el resumen de problemas, deja «Crear» inactivo, y en lugar de «Ir al campo» lleva «Configurar supervisores» (`whatsmkt.previa.irSupervisores`), que abre Supervisores con ir y volver (§2). Si aun así llega al crear (alguien los borró entretanto), va arriba en `role="alert"` con el mismo enlace.
 
@@ -419,11 +419,6 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.mensaje.global` | Mensaje | Message |
 | `whatsmkt.mensaje.sinMensajes` | No hay mensajes guardados. Se escriben en la configuración. | There are no saved messages. They are written in the settings. |
 | `whatsmkt.mensaje.sinProductos` | Sin productos en esta selección: no genera campaña. | No products in this selection: it creates no campaign. |
-| `whatsmkt.campana.col.dias` | Días de atraso | Days overdue |
-| `whatsmkt.campana.diasRango` | {desde} a {hasta} | {desde} to {hasta} |
-| `whatsmkt.campana.diasHasta` | hasta {n} | up to {n} |
-| `whatsmkt.campana.diasDesde` | {n} o más | {n} or more |
-| `whatsmkt.campana.diasTodos` | todos | all |
 | `whatsmkt.campana.sinSeleccion` | Elige una selección guardada para armar la campaña. | Choose a saved selection to build the campaign. |
 | `whatsmkt.campana.sinCantidad` | La selección no dice cuántos productos lleva. Elige una con «Cantidad (primeros n)» para armar la campaña. | The selection does not say how many products it takes. Choose one with “Count (first n)” to build the campaign. |
 | `whatsmkt.campana.seleccionBorrada` | La selección que editaste en Cartera ya no existe. Elige otra selección guardada. | The selection you edited in Portfolio no longer exists. Choose another saved selection. |
@@ -456,7 +451,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.previa.resumenFuera` | · {n} productos fuera de las campañas | · {n} products outside the campaigns |
 | `whatsmkt.previa.resumenFueraUno` | · 1 producto fuera de las campañas | · 1 product outside the campaigns |
 | `whatsmkt.previa.fuera.titulo` | Productos fuera de las campañas ({n}) | Products outside the campaigns ({n}) |
-| `whatsmkt.previa.fuera.hint` | No entran en ninguna campaña del lote: no tienen días de atraso, o su segmento se quedó sin productos. | They are in no campaign of the batch: they have no days overdue, or their segment was left with no products. |
+| `whatsmkt.previa.fuera.hint` | No entran en ninguna campaña del lote: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos. | They are in no campaign of the batch: they fall in no Financial Segment range, or their range was left with no products. |
 | `whatsmkt.previa.fuera.truncadas` | Se muestran las primeras {mostradas} de {total}. La lista completa estará en el seguimiento de cualquier campaña del lote después de crearlas. | Showing the first {mostradas} of {total}. The full list will be in the tracking of any campaign of the batch once they are created. |
 | `whatsmkt.seguimiento.exclusiones` | Exclusiones | Exclusions |
 | `whatsmkt.seguimiento.exclusionesTruncadas` | Se muestran las primeras {mostradas} de {total}. | Showing the first {mostradas} of {total}. |
@@ -464,7 +459,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.exclusiones.telefono_invalido` | El teléfono no es un celular válido. | The phone number is not a valid mobile number. |
 | `whatsmkt.exclusiones.macro_vacia` | La macro {n} ({etiqueta}) queda vacía y su columna no tiene valor por defecto. | Macro {n} ({etiqueta}) is empty and its column has no default value. |
 | `whatsmkt.exclusiones.macro_vacia_sinEtiqueta` | La macro {n} queda vacía y su columna no tiene valor por defecto. | Macro {n} is empty and its column has no default value. |
-| `whatsmkt.exclusiones.sin_dias_atraso` | No tiene días de atraso, así que no cae en ningún segmento. En el modo «Global» sí entraría. | It has no days overdue, so it falls in no segment. In “Global” mode it would be included. |
+| `whatsmkt.exclusiones.sin_dias_atraso` | No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120. En el modo «Global» sí entraría. | It falls in no Financial Segment range: it has no days overdue, or it is over 120 by the send date. In “Global” mode it would be included. |
 | `whatsmkt.seguimiento.fueraLote` | Productos fuera de las campañas del lote {lote} ({n}) | Products outside the campaigns of batch {lote} ({n}) |
 | `whatsmkt.crear.una` | Crear campaña | Create campaign |
 | `whatsmkt.crear.varias` | Crear {n} campañas | Create {n} campaigns |
@@ -560,15 +555,10 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.configuracion.titulo` | Configuración de WhatsMKT | WhatsMKT settings |
 | `whatsmkt.configuracion.herramientas` | Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla: | Load columns, Supervisors and Working calendar have their own screens: |
 | `whatsmkt.configuracion.segmentos` | Segmentos y mensajes | Segments and messages |
-| `whatsmkt.configuracion.sinPiso` | sin mínimo | no minimum |
-| `whatsmkt.configuracion.sinTope` | sin máximo | no maximum |
-| `whatsmkt.configuracion.col.segmento` | Segmento | Segment |
-| `whatsmkt.configuracion.col.desde` | Desde (días) | From (days) |
-| `whatsmkt.configuracion.col.hasta` | Hasta (días) | To (days) |
 | `whatsmkt.configuracion.horario.desde` | Desde | From |
 | `whatsmkt.configuracion.horario.hasta` | Hasta | To |
 | `whatsmkt.configuracion.pronto` | Disponible pronto. | Available soon. |
-| `whatsmkt.configuracion.nombre.variablesHint` | {fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el nombre del segmento; queda vacío en una campaña global. | {fecha_corte}: the cut-off date, as YYYY.MM.DD. {segmento}: the segment name; empty in a global campaign. |
+| `whatsmkt.configuracion.nombre.variablesHint` | {fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el rango del Segmento Financiero, como «9 a 30 días», siempre en español; queda vacío en una campaña global. | {fecha_corte}: the cut-off date, as YYYY.MM.DD. {segmento}: the Financial Segment range, such as “9 a 30 días”, always in Spanish; empty in a global campaign. |
 | `whatsmkt.configuracion.globalesHint` | Para las campañas especiales, con un solo mensaje para toda la selección. | For special campaigns, with a single message for the whole selection. |
 | `whatsmkt.configuracion.whatsapp` | WhatsApp de contacto | Contact WhatsApp |
 | `whatsmkt.configuracion.whatsapp.numero` | Número | Number |
@@ -633,8 +623,8 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 
 ## 9. A 360 px
 
-- Todas las tablas son apilables desde el inicio (`.table--apilable`): columnas del archivo, mensajes por segmento, muestra, exclusiones, campañas, conciliación, segmentos y biblioteca. Ninguna se desplaza de lado (RF-WM-44).
-- Los `.segmented` del lote se desplazan de lado dentro de su caja si no caben, con el elegido siempre a la vista.
+- Todas las tablas son apilables desde el inicio (`.table--apilable`): columnas del archivo, mensajes por segmento, muestra, exclusiones, campañas, conciliación y biblioteca. Ninguna se desplaza de lado (RF-WM-44).
+- Los `.segmented` del lote y el de «Mensaje de cada segmento» se desplazan de lado dentro de su caja si no caben, con el elegido siempre a la vista. Con seis rangos, a 360 no caben: es lo esperado, y la página no desborda.
 - El `dl` de la ficha se apila: el dato arriba, y el valor con su «Copiar» debajo.
 - La barra «Insertar macro» se parte en varias líneas; ningún botón se corta.
 - La página nunca desborda: lo comprueba una prueba de geometría en las tres pantallas.
@@ -652,7 +642,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 
 - **T-WM-F1 (navegación y configuración):**
   - el desplegable de WhatsMKT y los enlaces a Herramientas con su vuelta;
-  - segmentos con hueco y superpuestos, por su código;
+  - los seis rangos del Segmento Financiero, sin tabla que editar (§13.5);
   - mensajes con `TextosGuardados`: insertar macro, el contador, el emoji en su posición, la macro inexistente y la vista previa;
   - horarios, plantilla con su tope, definición por defecto y topes;
   - el WhatsApp de contacto: vacío con su aviso, `whatsapp_invalido`, y guardar;
@@ -695,3 +685,124 @@ Se aplica la regla provisional de [requerimientos-whatsmkt.md](requerimientos-wh
 | DU-WM-7 (total) | Avisa y no bloquea (§4.2) | Un error que rechaza el informe |
 | DU-WM-9 (costo y límite) | Sin costo ni límite | Un panel de límite como el de MOWA, con su barra de uso |
 | DU-WM-2, 8, 10 y 11 | No cambian el diseño: son contenido o formato | — |
+
+## 13. Los rangos del Segmento Financiero (T-WM-F11)
+
+Decisión del dueño del 2026-12-13 (RF-WM-04, RF-WM-15, RF-WM-20, RF-WM-21 y RF-WM-23; S-WM-1 queda reemplazado). WhatsMKT deja su tabla de tres segmentos (Preventivo, Tramo 2 y Tramos mayores al 2) y usa los seis rangos del Segmento Financiero de Cartera ([cartera-interfaz.md](cartera-interfaz.md) §3), con los días de atraso ajustados a la fecha de envío: Preventiva, 1 a 8, 9 a 30, 31 a 60, 61 a 90 y 91 a 120 días. Cada rango tiene su mensaje y su campaña, así que un lote tiene hasta seis campañas.
+
+### 13.1 Cómo se nombra un segmento
+
+Un mismo dato en todas las pantallas, sin una tabla de etiquetas propia de WhatsMKT:
+
+- **Clave de uno de los seis rangos** (`preventiva`, `1_a_8`, `9_a_30`, `31_a_60`, `61_a_90` y `91_a_120`): la etiqueta de Cartera, en el idioma de la interfaz:
+  - `preventiva` lleva `cartera.segmentos.rango.preventiva`, «Preventiva» / "Preventive";
+  - las demás llevan `cartera.segmentos.rango.dias` con `desde` y `hasta`, «9 a 30 días» / "9 to 30 days".
+- **`desde` y `hasta` los manda el backend** con cada segmento, de `RANGOS_SEGMENTO`, como la muestra de MOWA MES en T-NUC-F6. No se sacan partiendo la clave.
+- **Una campaña creada antes de T-WM-F11** tiene otra clave (`preventivo`, `tramo_2` o `mayores_2`). Lleva su `segmento_etiqueta` tal como se guardó, «Tramo 2», en los dos idiomas: es un registro de lo que se creó.
+- **Sin segmento** (campaña global): `whatsmkt.seguimiento.filtro.global` en el filtro, y nada en el encabezado, como hoy.
+- **Nunca la clave:** «9_a_30» no se ve en ninguna pantalla.
+
+Vale en:
+
+- el `.segmented` y las líneas «Mensaje de {segmento}» de la configuración;
+- la tabla «Por segmento» de la campaña;
+- el prefijo de cada problema;
+- el `.segmented` del lote, en la previsualización y en las fichas;
+- «Nombre de la campaña {segmento}:»;
+- la columna «Segmento» y el filtro del seguimiento;
+- el encabezado del detalle.
+
+**El nombre de la campaña** es la excepción. Su `{segmento}` lo arma el backend con la etiqueta en español, «9 a 30 días», aunque la interfaz esté en inglés: es el nombre que se escribe en WhatsMKT, y queda congelado al crear.
+
+### 13.2 El filtro «Segmento» del seguimiento
+
+Las opciones salen de las campañas que hay, como hoy, en este orden:
+
+1. «Todos».
+2. «Global», si hay campañas globales.
+3. Los rangos del Segmento Financiero que tienen campañas, en el orden de los rangos.
+4. Las etiquetas de antes que tienen campañas, por orden alfabético: Preventivo, Tramo 2 y Tramos mayores al 2.
+
+- **Con campañas de los dos tipos,** los rangos y las etiquetas de antes van en dos `optgroup`:
+  - el de los rangos lleva `cartera.segmentos.calculado`, «Segmento Financiero»;
+  - el de las de antes lleva `whatsmkt.seguimiento.filtro.anteriores`, «Segmentos anteriores».
+- **Con un solo tipo,** la lista va sin grupos.
+- **Filtrar** sigue siendo por clave. «Preventiva» y «Preventivo» son dos opciones distintas: son claves distintas, de después y de antes del cambio.
+
+### 13.3 Los mensajes al pasar a seis rangos
+
+- **Preventiva** queda con el mensaje de Preventivo, y **1 a 8 días** con el de Tramo 2: el mismo texto guardado, sin copia.
+- **9 a 30 días** queda con el mensaje de Tramos mayores al 2, con su historial de versiones (decisión del dueño, 2026-12-13).
+- **31 a 60, 61 a 90 y 91 a 120 días** empiezan con una copia de ese mensaje, y cada copia se edita por separado. Para que las tres no se llamen igual en la lista de `TextosGuardados`, cada una lleva el nombre del original y su rango entre paréntesis, «{nombre} (31 a 60 días)». El motor no acepta nombres repetidos, así que, si ese nombre ya existe, la migración le agrega « (2)», « (3)» y así hasta dar con uno libre: «{nombre} (31 a 60 días) (2)».
+- **Ningún mensaje queda sin rango** por el cambio.
+- **Ninguna pantalla avisa del cambio.** La configuración muestra los seis rangos, cada uno con su mensaje.
+
+### 13.4 A 360 px
+
+- El `.segmented` de la configuración y el del lote no caben con seis rangos. Se desplazan de lado dentro de su caja (§9), con el elegido entero a la vista: al elegir uno, se lleva a la vista con `scrollIntoView({ block: 'nearest', inline: 'nearest' })`.
+- La página no desborda.
+- No se parten en dos filas: un `.segmented` partido se lee como dos grupos.
+
+### 13.5 Pruebas
+
+- **Configuración:**
+  - el `.segmented` con los seis rangos en orden y las etiquetas de Cartera, en es y en;
+  - sin tabla de segmentos, sin «Guardar segmentos», y con el hint;
+  - `?ir=segmento:31_a_60` llega a ese rango, y `?ir=segmento:tramo_2` se ignora;
+  - a 360, la página no desborda y el rango elegido queda entero dentro de la caja.
+- **Campaña:**
+  - «Por segmento», con seis filas y sin la columna «Días de atraso»;
+  - el `.segmented` del lote, con seis campañas y sus filas, en el orden de los rangos;
+  - a 360, elegir la sexta la deja entera a la vista;
+  - el prefijo de un problema lleva la etiqueta;
+  - con la interfaz en inglés, «Nombre de la campaña» lleva la etiqueta en inglés y el nombre la lleva en español.
+- **Previsualización:**
+  - `sin_dias_atraso`, con «Fuera de los rangos» y su detalle;
+  - un producto con más de 120 días ajustados cae entre los productos fuera de las campañas;
+  - el hint nuevo de esa sección.
+- **Seguimiento:**
+  - una lista con campañas viejas y nuevas: «Tramo 2» igual en es y en, y «9 a 30 días» / "9 to 30 days";
+  - el filtro, con sus dos `optgroup` y sin grupos cuando hay un solo tipo;
+  - filtrar por una etiqueta de antes;
+  - el encabezado del detalle, en una campaña vieja y en una nueva.
+- **En ningún texto de las tres pantallas** aparece una clave de rango (`/\b\d+_a_\d+\b/`).
+- **axe** en claro, oscuro y 360, en la configuración y en una previsualización de seis campañas.
+- **Capturas para `leader_designer`,** en claro:
+  - el panel «Segmentos y mensajes», a 1280 en es y en, y a 360 en es;
+  - «Mensaje», por segmento, a 1280 y a 360 en es;
+  - la previsualización de un lote de seis campañas:
+    - a 1280, en es y en;
+    - a 360, en es, con la sexta elegida;
+  - las fichas del lote a 360, en es;
+  - la lista del seguimiento con campañas viejas y nuevas, a 1280 en es y en;
+  - las exclusiones con «Fuera de los rangos», a 1280 en es.
+
+### 13.6 Textos
+
+Nuevos:
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.seguimiento.filtro.anteriores` | Segmentos anteriores | Earlier segments |
+
+Se reusan, sin copiarlas: `cartera.segmentos.rango.preventiva`, `cartera.segmentos.rango.dias` y `cartera.segmentos.calculado` (T-NUC-F6).
+
+Cambian:
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.configuracion.segmentosHint` | Son los rangos del Segmento Financiero, los mismos de Cartera, con los días de atraso ajustados a la fecha de envío. No se editan aquí. Un producto sin días de atraso, o con más de 120, no entra en ninguna campaña por segmento. | These are the Financial Segment ranges, the same as in Portfolio, with the days overdue adjusted to the send date. They are not edited here. A product with no days overdue, or with more than 120, is in no by-segment campaign. |
+| `whatsmkt.codigo.sin_dias_atraso` | Fuera de los rangos | Outside the ranges |
+| `whatsmkt.exclusiones.sin_dias_atraso` | (§8) | (§8) |
+| `whatsmkt.previa.fuera.hint` | (§8) | (§8) |
+| `whatsmkt.configuracion.nombre.variablesHint` | (§8) | (§8) |
+
+Se retiran, en es y en:
+
+- **Tabla de segmentos:**
+  - `whatsmkt.configuracion.sinPiso` y `sinTope`;
+  - `col.segmento`, `col.desde` y `col.hasta`;
+  - `segmento.etiquetaDe`, `segmento.desdeDe`, `segmento.hastaDe`, `segmento.etiquetaVacia`, `segmento.diasInvalido` y `segmento.rangoInvalido`;
+  - `guardarSegmentos`.
+- **Columna de días de la campaña:** `whatsmkt.campana.col.dias`, `diasRango`, `diasHasta`, `diasDesde` y `diasTodos`.
+- **Errores de la tabla:** `whatsmkt.codigo.segmentos_superpuestos` y `whatsmkt.codigo.segmentos_con_hueco`, solo si el backend saca esos códigos de su enum. Si los deja, la prueba de espejos del backend los sigue pidiendo.

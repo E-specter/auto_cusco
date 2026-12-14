@@ -5,7 +5,7 @@ from typing import Protocol
 from app.core.entities.whatsmkt import (
     AdjuntoWhatsmkt,
     ConfiguracionWhatsmkt,
-    SegmentoWhatsmkt,
+    MensajeDeSegmento,
     TipoAdjunto,
 )
 
@@ -17,13 +17,14 @@ class RepositorioWhatsmktPort(Protocol):
         self, configuracion: ConfiguracionWhatsmkt
     ) -> ConfiguracionWhatsmkt: ...
 
-    def listar_segmentos(self) -> list[SegmentoWhatsmkt]:
-        """De menor a mayor (por `orden`)."""
+    def listar_segmentos(self) -> list[MensajeDeSegmento]:
+        """El mensaje de cada rango. Los rangos y sus etiquetas no se guardan: salen de Cartera
+        (`segmentos.segmentos_con_mensaje` los junta)."""
         ...
 
-    def reemplazar_segmentos(self, segmentos: list[SegmentoWhatsmkt]) -> list[SegmentoWhatsmkt]:
-        """Edita etiqueta, limites y orden de los segmentos (ya existen, son fijos) en una sola
-        transaccion: si algo falla, queda la tabla anterior."""
+    def reemplazar_segmentos(self, mensajes: list[MensajeDeSegmento]) -> list[MensajeDeSegmento]:
+        """Guarda el mensaje de cada rango en una sola transaccion: si algo falla, queda como
+        estaba."""
         ...
 
     def guardar_adjunto(self, tipo: TipoAdjunto, nombre: str, contenido: bytes) -> AdjuntoWhatsmkt:

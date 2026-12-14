@@ -39,6 +39,7 @@ import {
   campanaDeLaUrl,
   cifrasDeDetalle,
   encabezadoDeDetalle,
+  etiquetaDeCampana,
   estadoDeFila,
   fechaDeDescarte,
   fechasDeDetalle,
@@ -140,7 +141,22 @@ function pintarFiltros(): void {
   if (!segmentos.some((s) => s.valor === estado.filtro.segmento)) estado.filtro.segmento = '';
   selectores.mes.replaceChildren(opcion('', todos), ...meses.map((m) => opcion(m.valor, m.texto)));
   selectores.lote.replaceChildren(opcion('', todos), ...lotes.map((l) => opcion(String(l), String(l))));
-  selectores.segmento.replaceChildren(opcion('', todos), ...segmentos.map((s) => opcion(s.valor, s.texto)));
+  // Ranges and earlier labels go in two groups only when the campaigns have both kinds (§13.2).
+  const hayDeAntes = segmentos.some((s) => s.tipo === 'anterior');
+  const hayRangos = segmentos.some((s) => s.tipo === 'rango');
+  const grupo = (tipo: 'rango' | 'anterior', clave: string): HTMLOptGroupElement => {
+    const nodo = document.createElement('optgroup');
+    nodo.label = t(clave);
+    nodo.append(...segmentos.filter((s) => s.tipo === tipo).map((s) => opcion(s.valor, s.texto)));
+    return nodo;
+  };
+  selectores.segmento.replaceChildren(
+    opcion('', todos),
+    ...segmentos.filter((s) => s.tipo === 'global').map((s) => opcion(s.valor, s.texto)),
+    ...(hayDeAntes && hayRangos
+      ? [grupo('rango', 'cartera.segmentos.calculado'), grupo('anterior', 'whatsmkt.seguimiento.filtro.anteriores')]
+      : segmentos.filter((s) => s.tipo !== 'global').map((s) => opcion(s.valor, s.texto))),
+  );
   selectores.mes.value = estado.filtro.mes;
   selectores.lote.value = estado.filtro.lote === null ? '' : String(estado.filtro.lote);
   selectores.segmento.value = estado.filtro.segmento;
@@ -217,7 +233,7 @@ function filaDeCampana(campana: ResumenCampana): HTMLTableRowElement {
     celda('td', formatDate(campana.creada_en.slice(0, 10)), '', t('whatsmkt.seguimiento.col.creada')),
     celda('td', campana.nombre, 'mono wm-seg__nombre', t('whatsmkt.seguimiento.col.nombre')),
     lote,
-    celda('td', campana.segmento_etiqueta ?? t('whatsmkt.seguimiento.filtro.global'), '', t('whatsmkt.seguimiento.col.segmento')),
+    celda('td', etiquetaDeCampana(campana) || t('whatsmkt.seguimiento.filtro.global'), '', t('whatsmkt.seguimiento.col.segmento')),
     celda('td', `${formatDate(campana.fecha_envio)} · ${textoDeHorarios(campana)}`, '', t('whatsmkt.seguimiento.col.envio')),
     celda('td', formatNumber(campana.cantidad), 'num', t('whatsmkt.seguimiento.col.filas')),
     estadoCelda,

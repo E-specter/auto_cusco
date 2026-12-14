@@ -1,5 +1,5 @@
 /**
- * Calls for the WhatsMKT connector: its configuration and its segment table.
+ * Calls for the WhatsMKT connector: its configuration and the message of each segment.
  * The default supervisors, the working-day calendar and the load columns are shared by every connector
  * (`api-supervision.ts`, `api-calendario.ts`, `api-definiciones.ts`).
  *
@@ -42,7 +42,7 @@ export function listarSegmentos(): Promise<SegmentoWhatsmkt[]> {
   return request<SegmentoWhatsmkt[]>('/whatsmkt/segmentos');
 }
 
-/** Replaces the label and the limits of the 3 fixed segments in one transaction. */
+/** Chooses the message of the segments sent (the others keep theirs; `null` clears it). The six ranges are Cartera's and are not edited. */
 export function guardarSegmentos(entrada: SegmentoWhatsmktEntrada[]): Promise<SegmentoWhatsmkt[]> {
   return request<SegmentoWhatsmkt[]>('/whatsmkt/segmentos', conJson('PUT', entrada));
 }

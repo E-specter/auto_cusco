@@ -53,7 +53,7 @@ El cambio de RF-MM-08 a lunes a sábado (D-A) lo escribe `coordinador_modulo_mow
   * La campaña y la Configuración de WhatsMKT enlazan a esas pantallas con ir y volver, como «Editar en Cartera» (RF-MM-09).
 * **RF-WM-04 — Configuración de WhatsMKT:** Mantener en `/whatsmkt/configuracion` todos los valores propios de la plataforma, sin fijar ninguna regla de WhatsMKT en el código (RF-32):
   * los dos horarios de envío (RF-WM-07);
-  * la tabla de segmentos y el mensaje guardado de cada uno (RF-WM-20);
+  * el mensaje guardado de cada rango del Segmento Financiero (RF-WM-20). Los rangos no se editan aquí: son los del Segmento Financiero (RF-50);
   * los mensajes globales (RF-WM-19);
   * la plantilla del nombre de campaña (RF-WM-33);
   * la definición de columnas por defecto (RF-WM-09);
@@ -126,7 +126,7 @@ Fuente: «al momento de generar la carga, se use el generador de columnas para a
   * `sin_telefono`: no tiene teléfono;
   * `telefono_invalido`: el teléfono no es válido según RF-02;
   * `macro_vacia`: una de sus macros queda vacía y la columna no tiene valor por defecto. Así no sale un mensaje como «Hola  Caja Cusco». Si la columna tiene valor por defecto, entonces se usa ese valor y el producto no se excluye.
-  * `sin_dias_atraso`: en el modo por segmento (RF-WM-18), el producto no tiene días de atraso y no cae en ningún segmento (RF-WM-20). En el modo global no es motivo de exclusión.
+  * `sin_dias_atraso`: en el modo por segmento (RF-WM-18), el producto no cae en ningún rango del Segmento Financiero (RF-WM-20), porque no tiene días de atraso o porque sus días ajustados pasan del último rango (más de 120). En el modo global no es motivo de exclusión.
 * **RF-WM-16 — Formato del archivo:** Generar la lista de contactos en `.xlsx`, con una sola hoja (supuesto S-WM-9).
   * Los textos pasan por la protección contra fórmulas del exportador (RF-53).
   * No se divide en varios archivos: el campo de cantidad de WhatsMKT admite 18 dígitos, así que no hay un tope práctico (RF-WM-34).
@@ -146,17 +146,20 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * Hay un mensaje por segmento (RF-WM-20) y los mensajes globales que se quieran, para las campañas especiales.
   * Cada campaña registra la versión del mensaje y una copia de su texto. Si después cambia el mensaje, entonces la campaña conserva el que usó.
   * Si una versión ya se usó en una campaña, entonces no se modifica: el cambio crea una versión nueva.
-* **RF-WM-20 — Segmentos de WhatsMKT:** Asignar cada producto a un segmento de WhatsMKT según sus días de atraso ajustados a la fecha de envío (RF-55), con una tabla de segmentos propia del módulo:
+* **RF-WM-20 — Segmentos de WhatsMKT:** Asignar cada producto a un rango del Segmento Financiero (RF-50) según sus días de atraso ajustados a la fecha de envío (RF-55) (decisión del usuario, 2026-12-13):
 
-  | Segmento | Días de atraso ajustados |
+  | Rango | Días de atraso ajustados |
   |---|---|
-  | Preventivo | `dias_ajustados <= 0` |
-  | Tramo 2 | `1 <= dias_ajustados <= 8` |
-  | Tramos mayores al 2 | `dias_ajustados >= 9`, sin tope |
+  | Preventiva | `dias_ajustados <= 0` |
+  | 1 a 8 días | `1 <= dias_ajustados <= 8` |
+  | 9 a 30 días | `9 <= dias_ajustados <= 30` |
+  | 31 a 60 días | `31 <= dias_ajustados <= 60` |
+  | 61 a 90 días | `61 <= dias_ajustados <= 90` |
+  | 91 a 120 días | `91 <= dias_ajustados <= 120` |
 
-  * Los límites son los del supuesto S-WM-1 y se editan en la configuración (RF-WM-04).
-  * La tabla es propia de WhatsMKT: cambiarla no altera los segmentos del speech de MOWA MES (RF-MM-15).
-  * Los rangos no se superponen y cubren todos los días de atraso, así que ningún producto queda sin segmento.
+  * Los rangos, sus claves y sus etiquetas son los mismos de Cartera: WhatsMKT no tiene una tabla propia ni los edita.
+  * Si un producto no tiene días de atraso, o sus días ajustados pasan de 120, entonces no cae en ningún rango y se excluye con `sin_dias_atraso` (RF-WM-15).
+  * Una campaña creada antes del cambio conserva el segmento y la etiqueta con que se creó.
 * **RF-WM-21 — Mensajes iniciales de los segmentos:** Sembrar como versión 1 del mensaje de cada segmento el speech dado por el usuario, textual (decisión del usuario, 2026-11-02):
   * Preventivo:
 
@@ -177,6 +180,7 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
     ```
 
   * Los espacios dobles («vence  el», «agentes  KASNET») y los espacios antes de una coma se conservan tal como vienen, hasta que el usuario decida (duda DU-WM-2).
+  * **Con el Segmento Financiero (2026-12-13):** Preventiva usa el mensaje de Preventivo; 1 a 8 días, el de Tramo 2; y 9 a 30 días, el de Tramos mayores al 2, con su historial de versiones. 31 a 60, 61 a 90 y 91 a 120 días empiezan con una copia de ese mensaje, llamada «{nombre} (31 a 60 días)» con su rango, que después se edita por separado (decisión del usuario, 2026-12-13).
   * `[whatsapp]` reemplaza aquí el enlace `https://wa.me/+51…` con el número de WhatsApp de contacto que trae el speech original. El número real no se escribe en el repositorio (regla de datos sintéticos, `AGENTS.md`), ni en este documento ni en la siembra. Cómo entra a los mensajes lo decidió el usuario (DU-WM-11, opción (a)):
     * el número de WhatsApp de contacto se guarda en la configuración (RF-WM-04), y el sistema reemplaza `[whatsapp]` por `https://wa.me/+51<número>` al mostrar y copiar el mensaje (RF-WM-36);
     * cada campaña congela el número vigente al crearla: si después cambia la configuración, la ficha de la campaña sigue mostrando el que usó;
@@ -187,7 +191,7 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
 * **RF-WM-23 — Lote de campañas por segmento:** Si el modo es por segmento, entonces crear una campaña de WhatsMKT por cada segmento que tenga productos, porque cada campaña de WhatsMKT lleva un solo mensaje.
   * Cada campaña del lote tiene su archivo, su mensaje, su nombre (RF-WM-33) y su cantidad (RF-WM-34).
   * Las campañas del lote se crean juntas, con un identificador de lote común: o se crean todas, o ninguna.
-  * Un segmento sin productos no genera campaña.
+  * Un segmento sin productos no genera campaña. Un lote tiene como máximo 6 campañas, una por rango del Segmento Financiero.
   * Si ningún segmento tiene productos, después de las exclusiones, entonces no se crea nada y se informa el motivo.
 * **RF-WM-24 — Mensaje sin emojis:** Rechazar el mensaje que contenga emojis: «mensaje solo texto, sin emoticons» (decisión del usuario, 2026-11-02, P-14).
   * Se rechazan los pictogramas, el unificador de ancho cero (ZWJ) y los selectores de variante, con una lista explícita de rangos.
@@ -354,6 +358,7 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
 | Mensajes guardados (P-12) | Textos guardados y versionados, compartidos (RF-WM-19, RF-69) | Decisión del usuario, 2026-11-02 |
 | Nombre, mensaje y cantidad (P-14) | Nombre de hasta 75 caracteres; mensaje solo texto, sin emojis, con el largo de WhatsApp; cantidad con `maxlength="18"` (RF-WM-24, RF-WM-26, RF-WM-33, RF-WM-34) | Decisión del usuario, 2026-11-02 |
 | Nombre de campaña (P-15) | Plantilla editable, como RF-MM-25 (RF-WM-33) | Decisión del usuario, 2026-11-02 |
+| Segmentos de WhatsMKT | Los 6 rangos del Segmento Financiero, con un mensaje y una campaña por rango; los rangos no se editan en WhatsMKT, y más de 120 días ajustados queda fuera (RF-WM-20, RF-WM-21, RF-WM-23) | Decisión del usuario, 2026-12-13 |
 | Variables por mensaje (DU-WM-1) | 5 macros por mensaje; la definición no tiene tope (RF-WM-25, RF-WM-47) | Decisión del usuario, 2026-11-04 |
 | Enlace de WhatsApp (DU-WM-11) | Opción (a): número en la configuración, congelado por campaña; el mensaje guarda `[whatsapp]` literal (RF-WM-21, RF-WM-51) | Decisión del usuario, 2026-11-04 |
 | Motor del mensaje | Opción 2 por fases: la fase A, el editor común, la lleva herramientas; la fase B, las variables con función, este módulo (RF-WM-45 a RF-WM-52) | Decisión del usuario, 2026-11-04 |
@@ -385,7 +390,7 @@ Vienen del plan v2 (S-1 a S-9). No frenan el desarrollo: cada uno se corrige con
 
 | Supuesto | Qué se asumió | Dónde aplica |
 |---|---|---|
-| S-WM-1 | Los segmentos se calculan con los días de atraso ajustados: preventivo hasta 0 días, tramo 2 de 1 a 8 (el `2. 1 a 8` de `segmento_financiero`) y mayores al 2 desde 9, sin tope | RF-WM-20 |
+| S-WM-1 | ~~Los segmentos se calculan con los días de atraso ajustados: preventivo hasta 0 días, tramo 2 de 1 a 8 (el `2. 1 a 8` de `segmento_financiero`) y mayores al 2 desde 9, sin tope~~. Reemplazado el 2026-12-13 por los rangos del Segmento Financiero | RF-WM-20 |
 | S-WM-2 | Los horarios son por campaña: una campaña marca uno o los dos, y otras pueden usar el mismo | RF-WM-07 |
 | S-WM-3 | «Lo antes posible» solo se guarda y se copia en la ficha | RF-WM-08 |
 | S-WM-4 | La cantidad declarada son las filas del archivo, con los supervisores (105 el 29.10) | RF-WM-34 |
@@ -419,6 +424,10 @@ No están en el plan v2 ni en las decisiones del 2026-11-02. Mientras no se resp
 | DU-WM-14 | `❤` y `♥` son símbolos de texto para Unicode, pero WhatsApp puede mostrar `❤` como emoji. ¿Se rechazan, por el «sin emoticons» de P-14? (Pasan.) | RF-WM-24 |
 
 ## 12. Registro de cambios
+
+**2026-12-13**
+- **RF existentes modificados:** RF-WM-20 (los segmentos son los 6 rangos del Segmento Financiero de RF-50, sin tabla propia); RF-WM-04 (la configuración ya no edita rangos, solo el mensaje de cada uno); RF-WM-15 (`sin_dias_atraso` incluye más de 120 días ajustados); RF-WM-21 (el mensaje inicial de los rangos nuevos); RF-WM-23 (hasta 6 campañas por lote). Decisión del usuario del 2026-12-13; la implementa T-WM-F11.
+- **Supuestos:** S-WM-1 queda reemplazado.
 
 **2026-11-02**
 - **RF nuevos incorporados:** RF-WM-01 a RF-WM-44, documento nuevo (T-WM-0b), a partir del plan WhatsMKT v2 y de las decisiones del usuario del 2026-11-02.

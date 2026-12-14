@@ -5,13 +5,13 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-import { apiWhatsmkt, montarApiWhatsmkt, type ApiFalsaWhatsmkt } from './api-falsa-whatsmkt';
+import { RANGOS, apiWhatsmkt, montarApiWhatsmkt, type ApiFalsaWhatsmkt } from './api-falsa-whatsmkt';
 import { campanaFalsa, montarCampanaWhatsmkt, texto, type CampanaFalsa } from './api-falsa-whatsmkt-campana';
 import { montarSeleccion } from './apoyo-seleccion';
 
 const RUTA = '/whatsmkt/campana';
 
-/** The configuration of a screen that is already set up: a default definition and a message for two of the segments. */
+/** The configuration of a screen that is already set up: a default definition and a message for the first two ranges. */
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = 11;
@@ -155,32 +155,31 @@ test.describe('archivo de carga', () => {
 });
 
 test.describe('mensaje', () => {
-  test('por segmento: una fila por segmento con sus días y el mensaje propio ya elegido', async ({ page }) => {
+  test('por segmento: una fila por rango, con su etiqueta y el mensaje propio ya elegido, sin columna de días', async ({ page }) => {
     await conSeleccion(page);
 
     const filas = page.locator('[data-mensaje-segmentos] tbody tr');
-    await expect(filas).toHaveCount(3);
-    await expect(filas.nth(0)).toContainText('hasta 0');
-    await expect(filas.nth(1)).toContainText('1 a 8');
-    await expect(filas.nth(2)).toContainText('9 o más');
-    await expect(mensajeDe(page, 'preventivo')).toHaveValue('101');
-    await expect(mensajeDe(page, 'tramo_2')).toHaveValue('102');
-    await expect(mensajeDe(page, 'mayores_2')).toHaveValue('');
+    await expect(filas).toHaveCount(6);
+    await expect(filas.locator(':scope > :first-child')).toHaveText(['Preventiva', '1 a 8 días', '9 a 30 días', '31 a 60 días', '61 a 90 días', '91 a 120 días']);
+    await expect(page.locator('[data-mensaje-segmentos] thead th')).toHaveText(['Segmento', 'Mensaje']);
+    await expect(mensajeDe(page, 'preventiva')).toHaveValue('101');
+    await expect(mensajeDe(page, '1_a_8')).toHaveValue('102');
+    await expect(mensajeDe(page, '9_a_30')).toHaveValue('');
     await expect(page.locator('[data-modo-hint]')).toContainText('Un mensaje por segmento');
   });
 
-  test('un segmento sin productos en la selección lo dice bajo su select: no genera campaña', async ({ page }) => {
+  test('un rango sin productos en la selección lo dice bajo su select: no genera campaña', async ({ page }) => {
     await conSeleccion(page);
 
-    await expect(page.locator('[data-sin-productos="mayores_2"]')).toHaveText('Sin productos en esta selección: no genera campaña.');
-    await expect(page.locator('[data-sin-productos="mayores_2"]')).toBeVisible();
-    await expect(page.locator('[data-sin-productos="preventivo"]')).toBeHidden();
-    await expect(page.locator('[data-sin-productos="tramo_2"]')).toBeHidden();
+    await expect(page.locator('[data-sin-productos="9_a_30"]')).toHaveText('Sin productos en esta selección: no genera campaña.');
+    await expect(page.locator('[data-sin-productos="9_a_30"]')).toBeVisible();
+    await expect(page.locator('[data-sin-productos="preventiva"]')).toBeHidden();
+    await expect(page.locator('[data-sin-productos="1_a_8"]')).toBeHidden();
   });
 
   test('bajo cada select va el texto del mensaje elegido, de solo lectura, con su largo contra el tope y sus macros marcadas', async ({ page }) => {
     await conSeleccion(page);
-    const bloque = page.locator('[data-texto-mensaje="preventivo"]');
+    const bloque = page.locator('[data-texto-mensaje="preventiva"]');
 
     await expect(bloque.locator('.wm-mensaje-texto__cuerpo')).toHaveText('Hola [$MACRO1$], Preventivo: tu saldo es [$MACRO2$]. INFO por [whatsapp]');
     // «[whatsapp]» counts as the link it becomes (26): 72 characters of text plus the 16 the link adds.
@@ -190,23 +189,23 @@ test.describe('mensaje', () => {
     await expect(bloque.locator('mark.wm-macro').first()).toHaveAttribute('title', 'MACRO1 · Nombres del titular');
     await expect(bloque.locator('mark.wm-macro').last()).toHaveAttribute('title', 'Enlace de WhatsApp');
     // The segment with no message has no block.
-    await expect(page.locator('[data-texto-mensaje="mayores_2"]')).toBeHidden();
+    await expect(page.locator('[data-texto-mensaje="9_a_30"]')).toBeHidden();
 
-    await mensajeDe(page, 'tramo_2').selectOption({ label: 'Oferta de octubre' });
-    await expect(page.locator('[data-texto-mensaje="tramo_2"] .wm-mensaje-texto__cuerpo')).toContainText('Oferta de octubre');
-    await mensajeDe(page, 'tramo_2').selectOption({ label: 'Elige un mensaje' });
-    await expect(page.locator('[data-texto-mensaje="tramo_2"]')).toBeHidden();
+    await mensajeDe(page, '1_a_8').selectOption({ label: 'Oferta de octubre' });
+    await expect(page.locator('[data-texto-mensaje="1_a_8"] .wm-mensaje-texto__cuerpo')).toContainText('Oferta de octubre');
+    await mensajeDe(page, '1_a_8').selectOption({ label: 'Elige un mensaje' });
+    await expect(page.locator('[data-texto-mensaje="1_a_8"]')).toBeHidden();
   });
 
   test('elegir otro mensaje de un segmento lo manda en la previsualización', async ({ page }) => {
     const { campana } = await conSeleccion(page);
 
-    await mensajeDe(page, 'tramo_2').selectOption({ label: 'Oferta de octubre' });
+    await mensajeDe(page, '1_a_8').selectOption({ label: 'Oferta de octubre' });
 
-    await expect.poll(() => ultimaPrevia(campana).mensajes?.tramo_2?.texto_guardado_id).toBe(103);
-    expect(ultimaPrevia(campana).mensajes?.preventivo?.texto_guardado_id).toBe(101);
+    await expect.poll(() => ultimaPrevia(campana).mensajes?.['1_a_8']?.texto_guardado_id).toBe(103);
+    expect(ultimaPrevia(campana).mensajes?.preventiva?.texto_guardado_id).toBe(101);
     // The version is the API's to pick (the latest): the request does not ask for one.
-    expect(ultimaPrevia(campana).mensajes?.tramo_2).toEqual({ texto_guardado_id: 103 });
+    expect(ultimaPrevia(campana).mensajes?.['1_a_8']).toEqual({ texto_guardado_id: 103 });
   });
 
   test('global: un solo select con los mensajes globales y los de los segmentos en dos grupos, y un solo mensaje en el pedido', async ({ page }) => {
@@ -237,21 +236,21 @@ test.describe('mensaje', () => {
   test('los problemas del mensaje van bajo el select de su segmento, en el orden en que llegan', async ({ page }) => {
     const campana = campanaFalsa({
       problemasExtra: [
-        { codigo: 'mensaje_con_emoji', detalle: 'emoji', segmento: 'tramo_2', parametros: { caracter: '😀', posicion: 42 } },
-        { codigo: 'macro_inexistente', detalle: 'macro', segmento: 'tramo_2', parametros: { macro: '[$MACRO4$]', n: 3 } },
+        { codigo: 'mensaje_con_emoji', detalle: 'emoji', segmento: '1_a_8', parametros: { caracter: '😀', posicion: 42 } },
+        { codigo: 'macro_inexistente', detalle: 'macro', segmento: '1_a_8', parametros: { macro: '[$MACRO4$]', n: 3 } },
       ],
     });
     await conSeleccion(page, apiConfigurada(), campana);
 
-    const bajo = page.locator('[data-problemas-mensaje="tramo_2"] p');
+    const bajo = page.locator('[data-problemas-mensaje="1_a_8"] p');
     await expect(bajo).toHaveText([
       'No se admiten emojis: el primero es «😀», en la posición 42.',
       '[$MACRO4$] no existe en la definición elegida: tiene 3 macros.',
     ]);
-    await expect(mensajeDe(page, 'tramo_2')).toHaveAttribute('aria-invalid', 'true');
-    await expect(mensajeDe(page, 'preventivo')).not.toHaveAttribute('aria-invalid', 'true');
-    // The summary lists them too, with the segment in front.
-    await expect(problemas(page).filter({ hasText: 'Tramo 2 · No se admiten emojis' })).toHaveCount(1);
+    await expect(mensajeDe(page, '1_a_8')).toHaveAttribute('aria-invalid', 'true');
+    await expect(mensajeDe(page, 'preventiva')).not.toHaveAttribute('aria-invalid', 'true');
+    // The summary lists them too, with the label of the range in front.
+    await expect(problemas(page).filter({ hasText: '1 a 8 días · No se admiten emojis' })).toHaveCount(1);
   });
 
   test('un mensaje deshabilitado no se ofrece: el select queda sin elegir y el problema lo dice', async ({ page }) => {
@@ -260,8 +259,8 @@ test.describe('mensaje', () => {
     });
     await conSeleccion(page, apiConfigurada(), campana);
 
-    await expect(mensajeDe(page, 'tramo_2').locator('option')).toHaveText(['Elige un mensaje', 'Preventivo']);
-    await expect(mensajeDe(page, 'tramo_2')).toHaveValue('');
+    await expect(mensajeDe(page, '1_a_8').locator('option')).toHaveText(['Elige un mensaje', 'Preventivo']);
+    await expect(mensajeDe(page, '1_a_8')).toHaveValue('');
   });
 
   test('si los textos guardados no se pueden leer, lo dice en la sección y el resto sigue', async ({ page }) => {
@@ -439,7 +438,7 @@ test.describe('nombre de la campaña', () => {
     await conSeleccion(page);
 
     await expect(page.locator('#wm-plantilla')).toHaveValue('CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}');
-    // The longest of the lot: «CUZCO_Vencida (Preventivo) whatsapp 2026.09.13», 46 characters.
+    // The longest of the lot: «CUZCO_Vencida (Preventiva) whatsapp 2026.09.13», 46 characters.
     await expect(page.locator('[data-contador]')).toHaveText('46 / 75');
   });
 
@@ -459,12 +458,12 @@ test.describe('nombre de la campaña', () => {
     await page.locator('#wm-plantilla').fill('Campaña {fecha_corte}');
 
     await expect(page.locator('[data-segmento-al-final]')).toBeVisible();
-    await expect(page.locator('[data-nombre-resultante]')).toHaveText('Campaña 2026.09.13 Preventivo');
+    await expect(page.locator('[data-nombre-resultante]')).toHaveText('Campaña 2026.09.13 Preventiva');
   });
 
   test('un nombre de más de 75 caracteres, o una variable que no existe, son problemas', async ({ page }) => {
     // A long label makes a long name: the template is under its 75, the name it gives is not (35 + 41 = 76).
-    const etiquetas = { preventivo: 'Preventivo de la campaña de octubre', tramo_2: 'Tramo 2', mayores_2: 'Tramos mayores al 2' };
+    const etiquetas = { ...Object.fromEntries(RANGOS.map((rango) => [rango.clave, rango.etiqueta])), preventiva: 'Preventivo de la campaña de octubre' };
     await conSeleccion(page, apiConfigurada(), campanaFalsa({ etiquetas }));
     await page.locator('[data-franja="horario_1"]').check();
 
@@ -487,12 +486,12 @@ test.describe('previsualización', () => {
     await expect(resumen(page).getByRole('link', { name: '3 productos fuera de las campañas' })).toHaveAttribute('href', '#wm-fuera-titulo');
     // The segment with no products is not in the selector.
     const botones = page.locator('[data-campanas] button');
-    await expect(botones).toHaveText(['Preventivo (520)', 'Tramo 2 (480)']);
+    await expect(botones).toHaveText(['Preventiva (520)', '1 a 8 días (480)']);
     await expect(botones.first()).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-cifras]')).toContainText('Filas del archivo');
     await expect(page.locator('[data-cifras]')).toContainText('520');
-    await expect(page.locator('[data-nombre-rotulo]')).toHaveText('Nombre de la campaña Preventivo:');
-    await expect(page.locator('[data-nombre-resultante]')).toHaveText('CUZCO_Vencida (Preventivo) whatsapp 2026.09.13');
+    await expect(page.locator('[data-nombre-rotulo]')).toHaveText('Nombre de la campaña Preventiva:');
+    await expect(page.locator('[data-nombre-resultante]')).toHaveText('CUZCO_Vencida (Preventiva) whatsapp 2026.09.13');
     await expect(page.locator('[data-ejemplo-bloque] h3')).toHaveText('Así lo verá el cliente');
     // The text is kept as written: line breaks and double spaces.
     await expect(page.locator('[data-ejemplo]')).toHaveCSS('white-space', 'pre-wrap');
@@ -501,7 +500,7 @@ test.describe('previsualización', () => {
 
     await expect(botones.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-cifras]')).toContainText('480');
-    await expect(page.locator('[data-nombre-resultante]')).toHaveText('CUZCO_Vencida (Tramo 2) whatsapp 2026.09.13');
+    await expect(page.locator('[data-nombre-resultante]')).toHaveText('CUZCO_Vencida (1 a 8 días) whatsapp 2026.09.13');
   });
 
   test('la muestra lleva el nombre de cada columna con su etiqueta debajo, y las filas de supervisión su marca', async ({ page }) => {
@@ -531,7 +530,7 @@ test.describe('previsualización', () => {
     await expect(filas.first()).toContainText('No tiene un teléfono registrado.');
     await expect(page.locator('[data-exclusiones-pager] [data-page-range]')).toContainText('1');
     // The detail of a product out of every campaign reads whole, with its two sentences.
-    await expect(page.locator('[data-fuera-tabla] tbody tr').first()).toContainText('No tiene días de atraso, así que no cae en ningún segmento. En el modo «Global» sí entraría.');
+    await expect(page.locator('[data-fuera-tabla] tbody tr').first()).toContainText('No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120. En el modo «Global» sí entraría.');
 
     await page.locator('[data-exclusiones-pager] [data-page-next]').click();
 
@@ -600,7 +599,7 @@ test.describe('los problemas y «Crear»', () => {
     const campana = campanaFalsa({
       problemasExtra: [
         { codigo: 'sin_supervisores', detalle: 'Sin supervisores', segmento: null, parametros: {} },
-        { codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} },
+        { codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} },
       ],
     });
     const { api } = await conSeleccion(page, apiConfigurada(), campana);

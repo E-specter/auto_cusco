@@ -9,7 +9,7 @@ beforeAll(() => setLanguageForTests('es'));
 afterEach(() => setLanguageForTests('es'));
 
 function cuerpo(codigo: CodigoWhatsmkt, parcial: Partial<ErrorWhatsmkt> = {}): ErrorWhatsmkt {
-  return { detail: 'motivo del servidor', codigo, horarios: null, variable: null, segmento: null, fila: null, desde: null, hasta: null, peso: null, maximo: null, tipo: null, ancho: null, alto: null, ...parcial };
+  return { detail: 'motivo del servidor', codigo, horarios: null, variable: null, peso: null, maximo: null, tipo: null, ancho: null, alto: null, ...parcial };
 }
 
 const completos: ErrorWhatsmkt[] = [

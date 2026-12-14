@@ -2,7 +2,7 @@
 
 import hashlib
 
-from sqlalchemy import Engine, func, select, update
+from sqlalchemy import Connection, Engine, func, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_pg
 from sqlalchemy.engine import Row
 from sqlalchemy.exc import IntegrityError
@@ -17,7 +17,7 @@ from app.core.entities.whatsmkt import (
     ConfiguracionWhatsmkt,
     DefinicionDefectoNoExiste,
     Horario,
-    SegmentoWhatsmkt,
+    MensajeDeSegmento,
     TipoAdjunto,
 )
 from app.core.ports.repositorio_whatsmkt_port import RepositorioWhatsmktPort
@@ -45,12 +45,6 @@ def _configuracion(fila: Row) -> ConfiguracionWhatsmkt:
         tope_pdf=fila.tope_pdf,
         actualizado_en=fila.actualizado_en,
         whatsapp_contacto=fila.whatsapp_contacto,
-    )
-
-
-def _segmento(fila: Row) -> SegmentoWhatsmkt:
-    return SegmentoWhatsmkt(
-        fila.clave, fila.etiqueta, fila.desde, fila.hasta, fila.orden, fila.texto_guardado_id
     )
 
 
@@ -115,28 +109,25 @@ class RepositorioWhatsmktPostgres(RepositorioWhatsmktPort):
 
     # --- Segmentos -----------------------------------------------------
 
-    def listar_segmentos(self) -> list[SegmentoWhatsmkt]:
+    def listar_segmentos(self) -> list[MensajeDeSegmento]:
         with self._engine.connect() as cx:
-            filas = cx.execute(select(_SEGMENTO).order_by(_SEGMENTO.c.orden)).all()
-        return [_segmento(f) for f in filas]
+            return self._mensajes(cx)
 
-    def reemplazar_segmentos(self, segmentos: list[SegmentoWhatsmkt]) -> list[SegmentoWhatsmkt]:
-        # Los segmentos son fijos: se actualizan por clave, no se borran (B3 les cuelga una FK).
+    def reemplazar_segmentos(self, mensajes: list[MensajeDeSegmento]) -> list[MensajeDeSegmento]:
+        # Las filas ya existen (las siembra la migracion): se actualizan por clave.
         with self._engine.begin() as cx:
-            for s in segmentos:
+            for m in mensajes:
                 cx.execute(
                     update(_SEGMENTO)
-                    .where(_SEGMENTO.c.clave == s.clave)
-                    .values(
-                        etiqueta=s.etiqueta,
-                        desde=s.desde,
-                        hasta=s.hasta,
-                        orden=s.orden,
-                        texto_guardado_id=s.texto_guardado_id,
-                    )
+                    .where(_SEGMENTO.c.clave == m.clave)
+                    .values(texto_guardado_id=m.texto_guardado_id)
                 )
-            filas = cx.execute(select(_SEGMENTO).order_by(_SEGMENTO.c.orden)).all()
-        return [_segmento(f) for f in filas]
+            return self._mensajes(cx)
+
+    @staticmethod
+    def _mensajes(cx: Connection) -> list[MensajeDeSegmento]:
+        filas = cx.execute(select(_SEGMENTO.c.clave, _SEGMENTO.c.texto_guardado_id)).all()
+        return [MensajeDeSegmento(f.clave, f.texto_guardado_id) for f in filas]
 
     # --- Adjuntos ------------------------------------------------------
 

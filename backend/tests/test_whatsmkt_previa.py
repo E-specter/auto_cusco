@@ -64,9 +64,9 @@ def test_por_segmento_sale_una_campana_por_segmento_con_productos() -> None:
     assert [
         (c.segmento.clave, c.segmento.etiqueta, c.archivo.productos) for c in resultado.campanas
     ] == [
-        ("preventivo", "Preventivo", 1),
-        ("tramo_2", "Tramo 2", 1),
-        ("mayores_2", "Tramos mayores al 2", 2),
+        ("preventiva", "Preventiva", 1),
+        ("1_a_8", "1 a 8 días", 1),
+        ("9_a_30", "9 a 30 días", 2),
     ]
     assert all(c.archivo.supervisores == 2 for c in resultado.campanas)  # cada archivo, los suyos
 
@@ -93,17 +93,17 @@ def test_disponibles_y_solicitados_salen_de_la_seleccion() -> None:
 def test_las_exclusiones_van_a_la_campana_de_su_segmento() -> None:
     productos = [
         producto(1, 5),
-        producto(2, 5, telefono=None),  # tramo_2
+        producto(2, 5, telefono=None),  # 1_a_8
         producto(3, 20),
-        producto(4, 20, titular=None),  # mayores_2
-        producto(5, 20, telefono="12345"),  # mayores_2
+        producto(4, 20, titular=None),  # 9_a_30
+        producto(5, 20, telefono="12345"),  # 9_a_30
     ]
 
     resultado = previa(productos, POR_SEGMENTO)
 
     por_segmento = {c.segmento.clave: c for c in resultado.campanas}
-    assert [e.codigo for e in por_segmento["tramo_2"].exclusiones] == [CodigoWhatsmkt.SIN_TELEFONO]
-    assert [e.fila for e in por_segmento["mayores_2"].exclusiones] == [4, 5]
+    assert [e.codigo for e in por_segmento["1_a_8"].exclusiones] == [CodigoWhatsmkt.SIN_TELEFONO]
+    assert [e.fila for e in por_segmento["9_a_30"].exclusiones] == [4, 5]
     assert resultado.exclusiones_sin_campana == ()
     assert resultado.total_exclusiones == 3
 
@@ -117,10 +117,10 @@ def test_en_modo_global_todas_las_exclusiones_son_de_la_unica_campana() -> None:
 
 
 def test_las_exclusiones_de_un_segmento_sin_productos_no_se_pierden() -> None:
-    # El unico producto de `mayores_2` se excluye: no hay campana de ese segmento.
+    # El unico producto de `9_a_30` se excluye: no hay campana de ese segmento.
     resultado = previa([producto(1, 5), producto(2, 20, telefono=None)], POR_SEGMENTO)
 
-    assert [c.segmento.clave for c in resultado.campanas] == ["tramo_2"]
+    assert [c.segmento.clave for c in resultado.campanas] == ["1_a_8"]
     assert [(e.fila, e.codigo) for e in resultado.exclusiones_sin_campana] == [
         (2, CodigoWhatsmkt.SIN_TELEFONO)
     ]
@@ -227,12 +227,12 @@ def test_una_definicion_o_version_que_no_existe_lanza_su_error() -> None:
 @pytest.mark.parametrize(
     ("dias", "dias_extra", "segmento"),
     [
-        (0, 0, "preventivo"),  # 0 -> preventivo
-        (0, 1, "tramo_2"),  # 1 -> tramo_2
-        (7, 1, "tramo_2"),  # 8 -> tramo_2
-        (7, 2, "mayores_2"),  # 9 -> mayores_2
-        (-1, 1, "preventivo"),  # 0
-        (-1, 2, "tramo_2"),  # 1
+        (0, 0, "preventiva"),  # 0 -> preventiva
+        (0, 1, "1_a_8"),  # 1 -> 1_a_8
+        (7, 1, "1_a_8"),  # 8 -> 1_a_8
+        (7, 2, "9_a_30"),  # 9 -> 9_a_30
+        (-1, 1, "preventiva"),  # 0
+        (-1, 2, "1_a_8"),  # 1
     ],
 )
 def test_la_fecha_de_envio_cambia_el_segmento_en_los_bordes(dias, dias_extra, segmento) -> None:
@@ -251,7 +251,7 @@ def test_un_sabado_es_dia_de_envio_y_los_dias_se_ajustan_a_el() -> None:
 
     assert resultado.fecha_no_gestionable is None
     assert resultado.problemas == ()
-    assert [c.segmento.clave for c in resultado.campanas] == ["mayores_2"]  # 4 + 5 dias = 9
+    assert [c.segmento.clave for c in resultado.campanas] == ["9_a_30"]  # 4 + 5 dias = 9
 
 
 def test_un_domingo_no_es_dia_de_envio_y_la_previa_lo_dice_con_la_sugerida() -> None:
@@ -266,4 +266,4 @@ def test_un_domingo_no_es_dia_de_envio_y_la_previa_lo_dice_con_la_sugerida() -> 
     assert resultado.fecha_no_gestionable.sugerida == date(2026, 11, 9)
     # Lo demas se calcula igual: es un problema, no un error.
     assert resultado.fecha_envio == domingo
-    assert [c.segmento.clave for c in resultado.campanas] == ["mayores_2"]  # 3 + 6 dias = 9
+    assert [c.segmento.clave for c in resultado.campanas] == ["9_a_30"]  # 3 + 6 dias = 9

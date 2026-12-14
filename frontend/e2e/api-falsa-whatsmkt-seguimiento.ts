@@ -8,6 +8,7 @@
 import type { Page, Route } from '@playwright/test';
 
 import type { DetalleCampana, EstadoInforme, ExclusionCampana, ListaCampanas, PaginaExclusiones, ResumenCampana } from '../src/lib/api-whatsmkt';
+import { RANGOS } from './api-falsa-whatsmkt';
 import { json, siguiente } from './apoyo';
 
 /** What the API answers instead of its normal answer: a status with its body, or the connection lost. */
@@ -75,6 +76,12 @@ export function informeFalso(campanaId: number, parcial: Partial<NonNullable<Est
   };
 }
 
+/** What a campaign made after T-WM-F11 says of its segment: the key, its label in Spanish and the limits of its range (`RANGOS`). */
+export function rango(clave: string): Pick<ResumenCampana, 'segmento' | 'segmento_etiqueta' | 'segmento_desde' | 'segmento_hasta'> {
+  const { etiqueta, desde, hasta } = RANGOS.find((r) => r.clave === clave)!;
+  return { segmento: clave, segmento_etiqueta: etiqueta, segmento_desde: desde, segmento_hasta: hasta };
+}
+
 export function campanaGuardada(id: number, parcial: Partial<ResumenCampana> = {}, resto: Partial<Omit<CampanaGuardada, 'resumen'>> = {}): CampanaGuardada {
   return {
     resumen: {
@@ -83,6 +90,8 @@ export function campanaGuardada(id: number, parcial: Partial<ResumenCampana> = {
       lote_id: 12,
       segmento: 'preventivo',
       segmento_etiqueta: 'Preventivo',
+      segmento_desde: null,
+      segmento_hasta: null,
       fecha_envio: '2026-10-15',
       horarios: [horario1],
       cantidad: 520,
@@ -105,9 +114,10 @@ export function seguimientoFalso(): SeguimientoFalso {
   return {
     campanas: [
       campanaGuardada(38, { nombre: 'CUZCO_Vencida (Tramo 2) whatsapp 2026.09.13', segmento: 'tramo_2', segmento_etiqueta: 'Tramo 2', cantidad: 480 }),
-      campanaGuardada(37, { nombre: 'CUZCO_Vencida (Preventivo) whatsapp 2026.09.13' }, { fotoId: 1, adjuntoId: 1 }),
+      // From after T-WM-F11 (a range with its limits): 37 is Preventiva and 35 is 31 a 60 días. 38, 36 and 30 are from before it, or global.
+      campanaGuardada(37, { nombre: 'CUZCO_Vencida (Preventiva) whatsapp 2026.09.13', ...rango('preventiva') }, { fotoId: 1, adjuntoId: 1 }),
       campanaGuardada(36, { nombre: 'CUZCO_Vencida whatsapp especial', lote_id: 11, segmento: null, segmento_etiqueta: null, fecha_envio: '2026-11-02', cantidad: 1000, con_informe: true }, { modo: 'global' }),
-      campanaGuardada(35, { lote_id: 10, fecha_envio: '2026-09-28', con_informe: true, nombre: 'CUZCO_Vencida (Preventivo) whatsapp 2026.08.30' }),
+      campanaGuardada(35, { lote_id: 10, fecha_envio: '2026-09-28', con_informe: true, nombre: 'CUZCO_Vencida (31 a 60 días) whatsapp 2026.08.30', ...rango('31_a_60') }),
       campanaGuardada(30, { lote_id: 9, fecha_envio: '2026-09-10', descartada_en: '2026-09-12T09:00:00-05:00', nombre: 'CUZCO_Vencida (Preventivo) whatsapp 2026.08.01' }),
     ],
     fueraPorLote: { 12: 15, 11: 0, 10: 3, 9: 0 },

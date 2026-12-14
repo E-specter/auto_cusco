@@ -123,10 +123,44 @@ def test_por_segmento_trae_una_campana_por_segmento_con_su_etiqueta(cliente) -> 
         (c["segmento"], c["etiqueta_segmento"], c["productos"])
         for c in respuesta.json()["campanas"]
     ] == [
-        ("preventivo", "Preventivo", 1),
-        ("tramo_2", "Tramo 2", 1),
-        ("mayores_2", "Tramos mayores al 2", 1),
+        ("preventiva", "Preventiva", 1),
+        ("1_a_8", "1 a 8 días", 1),
+        ("9_a_30", "9 a 30 días", 1),
     ]
+
+
+def test_cada_campana_por_segmento_trae_los_limites_de_su_rango(cliente) -> None:
+    productos = [producto(1, -3), producto(2, 5), producto(3, 20), producto(4, 45)]
+
+    respuesta = pedir(cliente, productos, modo="por_segmento")
+
+    assert [
+        (c["segmento"], c["segmento_desde"], c["segmento_hasta"])
+        for c in respuesta.json()["campanas"]
+    ] == [("preventiva", None, 0), ("1_a_8", 1, 8), ("9_a_30", 9, 30), ("31_a_60", 31, 60)]
+
+
+def test_una_campana_global_trae_los_limites_nulos(cliente) -> None:
+    [campana] = pedir(cliente, [producto(1, 5)]).json()["campanas"]
+
+    assert (campana["segmento_desde"], campana["segmento_hasta"]) == (None, None)
+
+
+def test_con_mas_de_120_dias_el_producto_queda_fuera_con_sin_dias_atraso(cliente) -> None:
+    respuesta = pedir(cliente, [producto(1, 5), producto(2, 500)], modo="por_segmento")
+
+    cuerpo_ = respuesta.json()
+    assert [c["segmento"] for c in cuerpo_["campanas"]] == ["1_a_8"]
+    assert [e["codigo"] for e in cuerpo_["exclusiones_sin_campana"]] == ["sin_dias_atraso"]
+
+
+def test_una_clave_de_antes_en_los_mensajes_responde_el_422_de_validacion(cliente) -> None:
+    mensajes = {"tramo_2": {"texto_guardado_id": 10}}
+
+    respuesta = pedir(cliente, [producto(1, 5)], modo="por_segmento", mensajes=mensajes)
+
+    assert respuesta.status_code == 422
+    assert isinstance(respuesta.json()["detail"], list)
 
 
 # --- Los cortes -------------------------------------------------------------------------------
@@ -212,10 +246,10 @@ def test_sin_dias_de_atraso_es_exclusion_solo_por_segmento(cliente) -> None:
 @pytest.mark.parametrize(
     ("dias", "envio", "segmento"),
     [
-        (0, "2026-11-02", "preventivo"),
-        (0, "2026-11-03", "tramo_2"),
-        (7, "2026-11-03", "tramo_2"),
-        (7, "2026-11-04", "mayores_2"),
+        (0, "2026-11-02", "preventiva"),
+        (0, "2026-11-03", "1_a_8"),
+        (7, "2026-11-03", "1_a_8"),
+        (7, "2026-11-04", "9_a_30"),
     ],
 )
 def test_la_fecha_de_envio_cambia_el_segmento_en_los_bordes(cliente, dias, envio, segmento) -> None:
@@ -234,7 +268,7 @@ def test_un_domingo_no_se_rechaza_pero_la_previa_trae_el_problema_con_la_sugerid
     [problema] = [p for p in cuerpo_["problemas"] if p["codigo"] == "fecha_no_gestionable"]
     assert problema["parametros"] == {"fecha": "2026-11-08", "sugerida": "2026-11-09"}
     assert problema["segmento"] is None
-    assert [c["segmento"] for c in cuerpo_["campanas"]] == ["mayores_2"]
+    assert [c["segmento"] for c in cuerpo_["campanas"]] == ["9_a_30"]
 
 
 def test_una_fecha_de_envio_anterior_al_corte_responde_400_con_su_codigo(cliente) -> None:

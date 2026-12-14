@@ -190,24 +190,24 @@ def test_por_segmento_el_mapa_elige_el_mensaje_de_cada_segmento_y_los_problemas_
         productos,
         modo="por_segmento",
         mensajes={
-            "preventivo": {"texto_guardado_id": 10},
-            "tramo_2": {"texto_guardado_id": 11},
+            "preventiva": {"texto_guardado_id": 10},
+            "1_a_8": {"texto_guardado_id": 11},
         },
     )
 
     cuerpo = respuesta.json()
     assert [(c["segmento"], c["mensaje_ejemplo"]) for c in cuerpo["campanas"]] == [
-        ("preventivo", "Bien A"),
-        ("tramo_2", "Mal [$MACRO9$]"),
+        ("preventiva", "Bien A"),
+        ("1_a_8", "Mal [$MACRO9$]"),
     ]
     [problema] = cuerpo["problemas"]
-    assert (problema["codigo"], problema["segmento"]) == ("macro_inexistente", "tramo_2")
+    assert (problema["codigo"], problema["segmento"]) == ("macro_inexistente", "1_a_8")
 
 
 def test_por_segmento_sin_mapa_cada_segmento_usa_el_mensaje_de_su_configuracion(cliente) -> None:
     _, estado = cliente
     estado["textos"].agregar(10, "Del segmento [$MACRO1$]")
-    estado["whatsmkt"].con_texto_en("tramo_2", 10)
+    estado["whatsmkt"].con_texto_en("1_a_8", 10)
 
     respuesta = pedir(cliente, [producto(1, 5, titular="B")], modo="por_segmento")
 

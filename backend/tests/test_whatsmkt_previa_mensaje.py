@@ -269,8 +269,8 @@ def test_por_segmento_cada_campana_usa_el_mensaje_pedido_o_el_de_su_segmento() -
     textos.agregar(11, "Tramo dos [$MACRO1$]")
     textos.agregar(12, "Pedido para mayores [$MACRO1$]")
     whatsmkt = RepositorioWhatsmktFalso()
-    whatsmkt.con_texto_en("preventivo", 10)
-    whatsmkt.con_texto_en("tramo_2", 11)
+    whatsmkt.con_texto_en("preventiva", 10)
+    whatsmkt.con_texto_en("1_a_8", 11)
     productos = [
         producto(1, -3, titular="A"),
         producto(2, 5, titular="B"),
@@ -280,7 +280,7 @@ def test_por_segmento_cada_campana_usa_el_mensaje_pedido_o_el_de_su_segmento() -
     resultado = previa(
         productos,
         modo=POR_SEGMENTO,
-        mensajes={"mayores_2": MensajePedido(12)},
+        mensajes={"9_a_30": MensajePedido(12)},
         textos=textos,
         whatsmkt=whatsmkt,
     )
@@ -288,9 +288,9 @@ def test_por_segmento_cada_campana_usa_el_mensaje_pedido_o_el_de_su_segmento() -
     assert [
         (c.segmento.clave, c.mensaje.texto_id, c.mensaje.ejemplo) for c in resultado.campanas
     ] == [
-        ("preventivo", 10, "Preventivo A"),
-        ("tramo_2", 11, "Tramo dos B"),
-        ("mayores_2", 12, "Pedido para mayores C"),
+        ("preventiva", 10, "Preventivo A"),
+        ("1_a_8", 11, "Tramo dos B"),
+        ("9_a_30", 12, "Pedido para mayores C"),
     ]
 
 
@@ -299,12 +299,12 @@ def test_lo_pedido_para_un_segmento_gana_al_de_su_configuracion() -> None:
     textos.agregar(10, "De la configuracion")
     textos.agregar(12, "Elegido ahora")
     whatsmkt = RepositorioWhatsmktFalso()
-    whatsmkt.con_texto_en("tramo_2", 10)
+    whatsmkt.con_texto_en("1_a_8", 10)
 
     resultado = previa(
         [producto(1, 5)],
         modo=POR_SEGMENTO,
-        mensajes={"tramo_2": MensajePedido(12)},
+        mensajes={"1_a_8": MensajePedido(12)},
         textos=textos,
         whatsmkt=whatsmkt,
     )
@@ -320,16 +320,16 @@ def test_un_segmento_sin_mensaje_pedido_ni_configurado_va_sin_mensaje() -> None:
     resultado = previa(
         productos,
         modo=POR_SEGMENTO,
-        mensajes={"tramo_2": MensajePedido(10)},
+        mensajes={"1_a_8": MensajePedido(10)},
         textos=textos,
     )
 
     assert [(c.segmento.clave, c.mensaje is None) for c in resultado.campanas] == [
-        ("tramo_2", False),
-        ("mayores_2", True),
+        ("1_a_8", False),
+        ("9_a_30", True),
     ]
     assert [(p.codigo, p.segmento) for p in resultado.problemas] == [
-        (CodigoWhatsmkt.SIN_MENSAJE, "mayores_2")
+        (CodigoWhatsmkt.SIN_MENSAJE, "9_a_30")
     ]
 
 
@@ -344,16 +344,16 @@ def test_los_problemas_del_mensaje_dicen_a_que_segmento_se_refieren() -> None:
         productos,
         modo=POR_SEGMENTO,
         mensajes={
-            "preventivo": MensajePedido(10),
-            "tramo_2": MensajePedido(11),
-            "mayores_2": MensajePedido(12),
+            "preventiva": MensajePedido(10),
+            "1_a_8": MensajePedido(11),
+            "9_a_30": MensajePedido(12),
         },
         textos=textos,
     )
 
     assert [(p.codigo, p.segmento) for p in resultado.problemas] == [
-        (CodigoWhatsmkt.MACRO_INEXISTENTE, "tramo_2"),
-        (CodigoWhatsmkt.MENSAJE_CON_EMOJI, "mayores_2"),
+        (CodigoWhatsmkt.MACRO_INEXISTENTE, "1_a_8"),
+        (CodigoWhatsmkt.MENSAJE_CON_EMOJI, "9_a_30"),
     ]
 
 
@@ -365,17 +365,17 @@ def test_el_mensaje_global_se_ignora_en_modo_por_segmento_y_el_mapa_en_modo_glob
     por_segmento = previa(
         [producto(1, 5)], modo=POR_SEGMENTO, mensaje=MensajePedido(10), textos=textos
     )
-    en_global = previa([producto(1, 5)], mensajes={"tramo_2": MensajePedido(11)}, textos=textos)
+    en_global = previa([producto(1, 5)], mensajes={"1_a_8": MensajePedido(11)}, textos=textos)
 
     assert por_segmento.campanas[0].mensaje is None
     assert en_global.campanas[0].mensaje is None
 
 
 def test_un_segmento_sin_productos_no_resuelve_su_mensaje() -> None:
-    # `mayores_2` no tiene productos: aunque su texto no exista, no se busca ni da error.
+    # `9_a_30` no tiene productos: aunque su texto no exista, no se busca ni da error.
     whatsmkt = RepositorioWhatsmktFalso()
-    whatsmkt.con_texto_en("mayores_2", 999)
+    whatsmkt.con_texto_en("9_a_30", 999)
 
     resultado = previa([producto(1, 5)], modo=POR_SEGMENTO, whatsmkt=whatsmkt)
 
-    assert [c.segmento.clave for c in resultado.campanas] == ["tramo_2"]
+    assert [c.segmento.clave for c in resultado.campanas] == ["1_a_8"]

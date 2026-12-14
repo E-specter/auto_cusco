@@ -1433,13 +1433,12 @@ export interface paths {
         /** Listar Segmentos */
         get: operations["listar_segmentos_whatsmkt_segmentos_get"];
         /**
-         * Editar los 3 segmentos (etiqueta y limites)
-         * @description Edita la etiqueta y los limites de los 3 segmentos fijos, en una transaccion (RF-WM-20).
-         *     El `orden` lo fija la API, de menor a mayor.
+         * Elegir el mensaje de cada rango
+         * @description Guarda el mensaje de los rangos que vienen, en una transaccion (RF-WM-20); los demas lo
+         *     conservan. Los rangos y sus etiquetas son los de Cartera y no se editan.
          *
-         *     Otras claves, una repetida o una que falta responden el 422 de validacion, sin codigo.
-         *     Segmentos que se superponen o dejan huecos responden 422 con su `codigo` y sus parametros, y
-         *     la tabla anterior queda como estaba.
+         *     Una clave desconocida, vieja o repetida, una lista vacia o un texto que no existe o es de otro
+         *     contexto responden el 422 de validacion, sin codigo, y la tabla queda como estaba.
          */
         put: operations["reemplazar_segmentos_whatsmkt_segmentos_put"];
         post?: never;
@@ -2051,6 +2050,12 @@ export interface components {
             nombre: string;
             /** Segmento */
             segmento: string | null;
+            /** Segmento Etiqueta */
+            segmento_etiqueta: string | null;
+            /** Segmento Desde */
+            segmento_desde: number | null;
+            /** Segmento Hasta */
+            segmento_hasta: number | null;
             archivo: components["schemas"]["ArchivoCampanaWhatsmktRespuesta"];
             ficha: components["schemas"]["FichaWhatsmktRespuesta"];
         };
@@ -2061,8 +2066,21 @@ export interface components {
              * @description La clave del segmento; null en una campana global
              */
             segmento: string | null;
-            /** Etiqueta Segmento */
+            /**
+             * Etiqueta Segmento
+             * @description En espanol: «Preventiva» o «9 a 30 días»
+             */
             etiqueta_segmento: string | null;
+            /**
+             * Segmento Desde
+             * @description null: sin piso (Preventiva) o campana global
+             */
+            segmento_desde: number | null;
+            /**
+             * Segmento Hasta
+             * @description null en una campana global
+             */
+            segmento_hasta: number | null;
             /**
              * Cantidad
              * @description Filas del archivo, supervisores incluidos (S-WM-4)
@@ -2474,11 +2492,11 @@ export interface components {
          *     `sin_supervisores`), todos desde B1 para que la
          *     prueba espejo de i18n no cambie en cada corte. Un codigo por linea, con la forma
          *     `NOMBRE = "codigo"`: la prueba espejo lee esta clase. Un codigo nuevo se acuerda antes con
-         *     designer. B1 emite solo `horario_invalido`, `variable_inexistente`, `segmentos_superpuestos`
-         *     y `segmentos_con_hueco`; los demas los emiten B2 a B6.
+         *     designer. B1 emite solo `horario_invalido` y `variable_inexistente`; los demas los emiten B2
+         *     a B6.
          * @enum {string}
          */
-        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "segmentos_superpuestos" | "segmentos_con_hueco" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje";
+        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje";
         /**
          * ColumnaAnalizadaRespuesta
          * @description Una columna del archivo. `indice` va en base 0 y es su posicion en el archivo (los
@@ -3189,6 +3207,13 @@ export interface components {
             /** Segmento Etiqueta */
             segmento_etiqueta: string | null;
             /**
+             * Segmento Desde
+             * @description Del rango de Cartera; null en una campana global o de antes de T-WM-F11
+             */
+            segmento_desde: number | null;
+            /** Segmento Hasta */
+            segmento_hasta: number | null;
+            /**
              * Fecha Envio
              * Format: date
              */
@@ -3438,26 +3463,6 @@ export interface components {
              */
             variable: string | null;
             /**
-             * Segmento
-             * @description segmentos_superpuestos: el segmento con el que se pisa
-             */
-            segmento: string | null;
-            /**
-             * Fila
-             * @description segmentos_superpuestos: la fila bajo la que se muestra
-             */
-            fila: string | null;
-            /**
-             * Desde
-             * @description segmentos_con_hueco: primer dia sin segmento (null: -inf)
-             */
-            desde: number | null;
-            /**
-             * Hasta
-             * @description segmentos_con_hueco: ultimo dia sin segmento (null: +inf)
-             */
-            hasta: number | null;
-            /**
              * Peso
              * @description adjunto_peso y foto_peso: bytes del archivo
              */
@@ -3557,26 +3562,6 @@ export interface components {
              * @description variable_inexistente: la que no existe
              */
             variable: string | null;
-            /**
-             * Segmento
-             * @description segmentos_superpuestos: el segmento con el que se pisa
-             */
-            segmento: string | null;
-            /**
-             * Fila
-             * @description segmentos_superpuestos: la fila bajo la que se muestra
-             */
-            fila: string | null;
-            /**
-             * Desde
-             * @description segmentos_con_hueco: primer dia sin segmento (null: -inf)
-             */
-            desde: number | null;
-            /**
-             * Hasta
-             * @description segmentos_con_hueco: ultimo dia sin segmento (null: +inf)
-             */
-            hasta: number | null;
             /**
              * Peso
              * @description adjunto_peso y foto_peso: bytes del archivo
@@ -5183,6 +5168,13 @@ export interface components {
             /** Segmento Etiqueta */
             segmento_etiqueta: string | null;
             /**
+             * Segmento Desde
+             * @description Del rango de Cartera; null en una campana global o de antes de T-WM-F11
+             */
+            segmento_desde: number | null;
+            /** Segmento Hasta */
+            segmento_hasta: number | null;
+            /**
              * Fecha Envio
              * Format: date
              */
@@ -5323,21 +5315,9 @@ export interface components {
         SegmentoWhatsmktEntrada: {
             /**
              * Clave
-             * @description Una de las 3 fijas: preventivo, tramo_2 o mayores_2
+             * @description Uno de los 6 rangos: preventiva, 1_a_8, 9_a_30, 31_a_60...
              */
             clave: string;
-            /** Etiqueta */
-            etiqueta: string;
-            /**
-             * Desde
-             * @description null: sin piso
-             */
-            desde: number | null;
-            /**
-             * Hasta
-             * @description null: sin tope
-             */
-            hasta: number | null;
             /**
              * Texto Guardado Id
              * @description El mensaje del segmento: un texto del contexto `whatsmkt.mensaje` (RF-WM-19). Sin el campo se conserva el actual; null lo quita; uno que no existe o es de otro contexto responde el 422 de validacion
@@ -5348,14 +5328,18 @@ export interface components {
         SegmentoWhatsmktRespuesta: {
             /** Clave */
             clave: string;
-            /** Etiqueta */
+            /**
+             * Etiqueta
+             * @description En espanol: «Preventiva» o «9 a 30 días»
+             */
             etiqueta: string;
-            /** Desde */
+            /**
+             * Desde
+             * @description null: sin piso (Preventiva)
+             */
             desde: number | null;
             /** Hasta */
             hasta: number | null;
-            /** Orden */
-            orden: number;
             /**
              * Texto Guardado Id
              * @description Su mensaje; null si no tiene
@@ -9707,13 +9691,13 @@ export interface operations {
                     "application/json": components["schemas"]["SegmentoWhatsmktRespuesta"][];
                 };
             };
-            /** @description Una regla del modulo no se cumple; `codigo` dice cual y `detail` el motivo */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorWhatsmktRespuesta"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

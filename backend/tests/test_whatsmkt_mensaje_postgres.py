@@ -29,7 +29,22 @@ pytestmark = [
 ]
 
 BACKEND = Path(__file__).resolve().parents[1]
-SEMBRADOS = {clave: (nombre, texto) for clave, nombre, texto in MIGRACION.MENSAJES}
+# T-WM-F11 renombra las claves de la siembra de B3; los 3 rangos nuevos llevan copias del de 9_a_30.
+CLAVE_NUEVA = {"preventivo": "preventiva", "tramo_2": "1_a_8", "mayores_2": "9_a_30"}
+SEMBRADOS = {CLAVE_NUEVA[c]: (nombre, texto) for c, nombre, texto in MIGRACION.MENSAJES}
+COPIAS = {"31_a_60": "31 a 60 días", "61_a_90": "61 a 90 días", "91_a_120": "91 a 120 días"}
+# El nombre de una copia, con o sin el « (2)» de un nombre repetido.
+SQL_COPIAS = (
+    "contexto = 'whatsmkt.mensaje' AND nombre ~ "
+    "' \\((31 a 60|61 a 90|91 a 120) días\\)( \\([0-9]+\\))?$'"
+)
+
+
+def _borrar_copias(engine) -> None:
+    """El downgrade de F11 conserva las copias (son textos del analista): sin borrarlas, cada
+    ida y vuelta suma otras tres con « (2)», « (3)»..."""
+    with engine.begin() as cx:
+        cx.execute(text(f"DELETE FROM texto_guardado WHERE {SQL_COPIAS}"))
 
 
 def _alembic() -> Config:
@@ -61,6 +76,7 @@ def estado():
         yield engine, RepositorioWhatsmktPostgres(engine)
     finally:
         command.downgrade(_alembic(), REVISION_ANTERIOR)
+        _borrar_copias(engine)
         command.upgrade(_alembic(), "head")
 
 
@@ -72,10 +88,16 @@ def test_cada_segmento_apunta_a_su_mensaje_sembrado_como_version_1(estado) -> No
 
     mensajes = _mensajes_de_los_segmentos(engine)
 
-    assert set(mensajes) == set(SEMBRADOS)
+    assert set(mensajes) == set(SEMBRADOS) | set(COPIAS)
     for clave, (nombre, contexto, numero, contenido) in mensajes.items():
-        assert (nombre, contexto, numero) == (SEMBRADOS[clave][0], "whatsmkt.mensaje", 1)
-        assert contenido == {"texto": SEMBRADOS[clave][1]}  # textual, con sus espacios dobles
+        # Las copias de F11 son del texto de 9_a_30: el nombre lleva su rango.
+        origen = SEMBRADOS[clave] if clave in SEMBRADOS else SEMBRADOS["9_a_30"]
+        assert (contexto, numero) == ("whatsmkt.mensaje", 1)
+        if clave in SEMBRADOS:
+            assert nombre == origen[0]
+        else:  # con un « (2)» si otra subida dejo las suyas
+            assert nombre.startswith(f"{origen[0]} ({COPIAS[clave]})")
+        assert contenido == {"texto": origen[1]}  # textual, con sus espacios dobles
 
 
 def test_los_mensajes_sembrados_los_acepta_el_validador_del_contexto(estado) -> None:
@@ -90,7 +112,7 @@ def test_los_segmentos_se_leen_con_su_texto_guardado_id(estado) -> None:
 
     segmentos = repo.listar_segmentos()
 
-    assert [s.clave for s in segmentos] == ["preventivo", "tramo_2", "mayores_2"]
+    assert {s.clave for s in segmentos} == set(SEMBRADOS) | set(COPIAS)
     assert all(s.texto_guardado_id is not None for s in segmentos)
 
 
@@ -110,14 +132,17 @@ def test_la_migracion_va_y_vuelve_y_resiembra_los_mensajes(estado) -> None:
             ).scalar_one()
         assert "texto_guardado_id" not in columnas_segmento
         assert "whatsapp_contacto" not in columnas_config
-        assert quedan == 0  # los sembrados se fueron, con sus versiones
+        # Los sembrados se fueron, con sus versiones; las 3 copias de F11 se conservan.
+        assert quedan == len(COPIAS)
 
+        _borrar_copias(engine)
         command.upgrade(_alembic(), "head")
         assert {c["name"] for c in inspect(engine).get_columns("whatsmkt_segmento")} >= {
             "texto_guardado_id"
         }
-        assert set(_mensajes_de_los_segmentos(engine)) == set(SEMBRADOS)
+        assert set(_mensajes_de_los_segmentos(engine)) == set(SEMBRADOS) | set(COPIAS)
     finally:
+        _borrar_copias(engine)
         command.upgrade(_alembic(), "head")
 
 
@@ -141,6 +166,7 @@ def test_el_downgrade_no_borra_los_textos_propios_del_contexto(estado) -> None:
             ).scalar_one()
         assert quedan == 1
     finally:
+        _borrar_copias(engine)
         command.upgrade(_alembic(), "head")
         with engine.begin() as cx:
             cx.execute(text("DELETE FROM texto_guardado WHERE nombre = 'zz prueba propio'"))
@@ -155,14 +181,14 @@ def test_borrar_el_texto_de_un_segmento_deja_al_segmento_sin_mensaje(estado) -> 
         cx.execute(
             text(
                 "DELETE FROM texto_guardado WHERE id = "
-                "(SELECT texto_guardado_id FROM whatsmkt_segmento WHERE clave = 'tramo_2')"
+                "(SELECT texto_guardado_id FROM whatsmkt_segmento WHERE clave = '1_a_8')"
             )
         )
 
     por_clave = {s.clave: s.texto_guardado_id for s in repo.listar_segmentos()}
 
-    assert por_clave["tramo_2"] is None
-    assert por_clave["preventivo"] is not None and por_clave["mayores_2"] is not None
+    assert por_clave["1_a_8"] is None
+    assert por_clave["preventiva"] is not None and por_clave["9_a_30"] is not None
 
 
 def test_el_whatsapp_de_contacto_se_guarda_y_la_base_rechaza_uno_mal_escrito(estado) -> None:

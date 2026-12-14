@@ -5,6 +5,7 @@ from datetime import date, time
 
 import pytest
 
+from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO
 from app.core.entities.whatsmkt import (
     CLAVES_SEGMENTOS,
     PLANTILLA_NOMBRE_POR_DEFECTO,
@@ -13,17 +14,13 @@ from app.core.entities.whatsmkt import (
     ConfiguracionWhatsmkt,
     ErrorWhatsmkt,
     Horario,
-    SegmentoWhatsmkt,
+    MensajeDeSegmento,
 )
 from app.core.services import segmentacion
 from app.core.services.plataformas.whatsmkt import configuracion, segmentos
 from tests.speech_congelado import cargar_migracion
 
 MIGRACION = cargar_migracion("b7e4c1a9d826_configuracion_segmentos_y_adjuntos_de_whatsmkt.py")
-
-
-def _seg(clave: str, desde: int | None, hasta: int | None) -> SegmentoWhatsmkt:
-    return SegmentoWhatsmkt(clave, clave.title(), desde, hasta, 0)
 
 
 # --- Valores por defecto ------------------------------------------------------------------------
@@ -45,27 +42,34 @@ def test_la_configuracion_por_defecto_son_los_supuestos_del_documento() -> None:
     assert configuracion.configuracion_valida(c) == c  # el defecto cumple sus propias reglas
 
 
-def test_las_claves_fijas_son_las_de_los_segmentos_por_defecto() -> None:
-    assert CLAVES_SEGMENTOS == {"preventivo", "tramo_2", "mayores_2"}
+def test_las_claves_fijas_son_las_de_los_seis_rangos_de_cartera() -> None:
+    assert CLAVES_SEGMENTOS == {r.clave for r in TABLA_RANGOS_POR_DEFECTO}
+    assert len(CLAVES_SEGMENTOS) == 6
 
 
-def test_los_segmentos_por_defecto_son_los_de_s_wm_1_y_cumplen_sus_reglas() -> None:
-    assert [(s.clave, s.desde, s.hasta) for s in SEGMENTOS_POR_DEFECTO] == [
-        ("preventivo", None, 0),
-        ("tramo_2", 1, 8),
-        ("mayores_2", 9, None),
+def test_los_segmentos_por_defecto_son_los_rangos_de_cartera_con_etiqueta_en_espanol() -> None:
+    assert [(s.clave, s.etiqueta, s.desde, s.hasta) for s in SEGMENTOS_POR_DEFECTO] == [
+        ("preventiva", "Preventiva", None, 0),
+        ("1_a_8", "1 a 8 días", 1, 8),
+        ("9_a_30", "9 a 30 días", 9, 30),
+        ("31_a_60", "31 a 60 días", 31, 60),
+        ("61_a_90", "61 a 90 días", 61, 90),
+        ("91_a_120", "91 a 120 días", 91, 120),
     ]
-    assert segmentos.segmentos_validos(SEGMENTOS_POR_DEFECTO) == SEGMENTOS_POR_DEFECTO
+    assert all(s.texto_guardado_id is None for s in SEGMENTOS_POR_DEFECTO)
 
 
-def test_la_siembra_de_la_migracion_es_la_misma_que_la_de_las_entidades() -> None:
+def test_la_siembra_de_la_migracion_de_b1_es_la_de_s_wm_1() -> None:
     # La migracion copia los valores a proposito (no importa codigo de la app): aqui no se desvian.
     assert MIGRACION.PLANTILLA_POR_DEFECTO == PLANTILLA_NOMBRE_POR_DEFECTO
-    sembrados = [
-        SegmentoWhatsmkt(s["clave"], s["etiqueta"], s["desde"], s["hasta"], s["orden"])
-        for s in MIGRACION.SEGMENTOS
+    # La siembra de B1 son los 3 segmentos de S-WM-1; T-WM-F11 los reemplaza con otra migracion.
+    assert [
+        (x["clave"], x["etiqueta"], x["desde"], x["hasta"], x["orden"]) for x in MIGRACION.SEGMENTOS
+    ] == [
+        ("preventivo", "Preventivo", None, 0, 0),
+        ("tramo_2", "Tramo 2", 1, 8, 1),
+        ("mayores_2", "Tramos mayores al 2", 9, None, 2),
     ]
-    assert tuple(sembrados) == SEGMENTOS_POR_DEFECTO
 
 
 # --- Horarios -----------------------------------------------------------------------------------
@@ -150,83 +154,41 @@ def test_una_llave_suelta_se_rechaza(plantilla: str) -> None:
 # --- Segmentos ----------------------------------------------------------------------------------
 
 
-def test_los_segmentos_se_ordenan_de_menor_a_mayor_y_reciben_su_orden() -> None:
-    desordenados = [_seg("c", 9, None), _seg("a", None, 0), _seg("b", 1, 8)]
-
-    validos = segmentos.segmentos_validos(desordenados)
-
-    assert [(s.clave, s.orden) for s in validos] == [("a", 0), ("b", 1), ("c", 2)]
-
-
-def test_un_solo_segmento_sin_piso_ni_tope_cubre_todo() -> None:
-    assert [s.clave for s in segmentos.segmentos_validos([_seg("todos", None, None)])] == ["todos"]
-
-
-def test_la_etiqueta_se_recorta() -> None:
-    [uno] = segmentos.segmentos_validos([SegmentoWhatsmkt("x", " Equis  ", None, None, 7)])
-
-    assert (uno.etiqueta, uno.orden) == ("Equis", 0)
-
-
-def test_un_hueco_entre_segmentos_se_rechaza_diciendo_los_dias_sin_segmento() -> None:
-    with pytest.raises(ErrorWhatsmkt) as error:
-        segmentos.segmentos_validos([_seg("a", None, 0), _seg("b", 4, None)])
-
-    assert error.value.codigo is CodigoWhatsmkt.SEGMENTOS_CON_HUECO
-    assert error.value.parametros == {"desde": 1, "hasta": 3}
-
-
-@pytest.mark.parametrize(
-    ("tabla", "extremos"),
-    [
-        ([_seg("a", 0, 5), _seg("b", 6, None)], {"desde": None, "hasta": -1}),  # sin piso
-        ([_seg("a", None, 5), _seg("b", 6, 9)], {"desde": 10, "hasta": None}),  # sin tope
-    ],
-)
-def test_un_hueco_arriba_o_abajo_de_la_tabla_se_rechaza(tabla, extremos) -> None:
-    with pytest.raises(ErrorWhatsmkt) as error:
-        segmentos.segmentos_validos(tabla)
-
-    assert error.value.codigo is CodigoWhatsmkt.SEGMENTOS_CON_HUECO
-    assert error.value.parametros == extremos
-
-
-@pytest.mark.parametrize(
-    "tabla",
-    [
-        [_seg("a", None, 3), _seg("b", 3, None)],  # se tocan en el 3
-        [_seg("a", None, 8), _seg("b", 1, 5), _seg("c", 9, None)],  # b esta dentro de a
-        [_seg("a", None, None), _seg("b", 1, None)],  # a cubre todo
-        [_seg("a", None, 0), _seg("b", None, 5), _seg("c", 6, None)],  # dos sin piso
-    ],
-)
-def test_segmentos_que_se_superponen_se_rechazan(tabla: list[SegmentoWhatsmkt]) -> None:
-    with pytest.raises(ErrorWhatsmkt) as error:
-        segmentos.segmentos_validos(tabla)
-
-    assert error.value.codigo is CodigoWhatsmkt.SEGMENTOS_SUPERPUESTOS
-    assert set(error.value.parametros) == {"segmento", "fila"}
-
-
-def test_el_error_de_superposicion_nombra_con_quien_se_pisa_cada_fila() -> None:
-    with pytest.raises(ErrorWhatsmkt) as error:
-        segmentos.segmentos_validos([_seg("a", None, 3), _seg("b", 3, None)])
-
-    assert error.value.parametros == {"segmento": "a", "fila": "b"}
-
-
-def test_una_tabla_vacia_se_rechaza() -> None:
-    with pytest.raises(ErrorWhatsmkt):
-        segmentos.segmentos_validos([])
-
-
 @pytest.mark.parametrize(
     ("dias", "clave"),
-    [(-5, "preventivo"), (0, "preventivo"), (1, "tramo_2"), (8, "tramo_2"), (9, "mayores_2")]
-    + [(500, "mayores_2")],
+    [(-5, "preventiva"), (0, "preventiva"), (1, "1_a_8"), (8, "1_a_8"), (9, "9_a_30")]
+    + [(30, "9_a_30"), (31, "31_a_60"), (60, "31_a_60"), (61, "61_a_90"), (90, "61_a_90")]
+    + [(91, "91_a_120"), (120, "91_a_120")],
 )
 def test_segmento_de_en_los_bordes(dias: int, clave: str) -> None:
     assert segmentos.segmento_de(dias, SEGMENTOS_POR_DEFECTO).clave == clave
+
+
+def test_los_limites_de_una_campana_salen_de_su_clave_y_los_de_antes_son_nulos() -> None:
+    assert segmentos.limites_de("preventiva") == (None, 0)
+    assert segmentos.limites_de("31_a_60") == (31, 60)
+    for clave in ("tramo_2", "mayores_2", "preventivo", None):
+        assert segmentos.limites_de(clave) == (None, None)
+
+
+def test_los_segmentos_con_mensaje_son_los_seis_en_orden_y_una_clave_ajena_se_ignora() -> None:
+    guardados = [MensajeDeSegmento("9_a_30", 12), MensajeDeSegmento("tramo_2", 7)]
+
+    con_mensaje = segmentos.segmentos_con_mensaje(guardados)
+
+    assert [(s.clave, s.texto_guardado_id) for s in con_mensaje] == [
+        ("preventiva", None),
+        ("1_a_8", None),
+        ("9_a_30", 12),
+        ("31_a_60", None),
+        ("61_a_90", None),
+        ("91_a_120", None),
+    ]
+
+
+def test_segmento_de_con_mas_de_120_dias_no_da_segmento() -> None:
+    assert segmentos.segmento_de(121, SEGMENTOS_POR_DEFECTO) is None
+    assert segmentos.segmento_de(500, SEGMENTOS_POR_DEFECTO) is None
 
 
 def test_segmento_de_sin_dias_no_da_segmento() -> None:
@@ -239,5 +201,5 @@ def test_segmento_de_con_los_dias_ajustados_de_rf_55() -> None:
         dias = segmentacion.dias_ajustados(3, date(2026, 11, 1), envio)
         return segmentos.segmento_de(dias, SEGMENTOS_POR_DEFECTO).clave
 
-    assert segmento(date(2026, 11, 6)) == "tramo_2"
-    assert segmento(date(2026, 11, 7)) == "mayores_2"
+    assert segmento(date(2026, 11, 6)) == "1_a_8"
+    assert segmento(date(2026, 11, 7)) == "9_a_30"

@@ -73,12 +73,11 @@ describe('segmentos', () => {
     expect(llamada(falso).url).toBe('/api/whatsmkt/segmentos');
   });
 
-  it('reemplaza con PUT y el cuerpo es la lista de los tres', async () => {
+  it('elige mensajes con PUT y el cuerpo es lo que se manda, sin límites ni etiquetas', async () => {
     const falso = responderCon(200, []);
     const entrada = [
-      { clave: 'preventivo', etiqueta: 'Preventivo', desde: null, hasta: 0 },
-      { clave: 'tramo_2', etiqueta: 'Tramo 2', desde: 1, hasta: 8 },
-      { clave: 'mayores_2', etiqueta: 'Tramos mayores al 2', desde: 9, hasta: null },
+      { clave: 'preventiva', texto_guardado_id: 12 },
+      { clave: '31_a_60', texto_guardado_id: null },
     ];
 
     await guardarSegmentos(entrada);
@@ -89,11 +88,12 @@ describe('segmentos', () => {
     expect(cuerpoDe(opciones)).toEqual(entrada);
   });
 
-  it('un hueco llega como ApiError con los días que quedan sin segmento', async () => {
-    responderCon(422, { detail: 'x', codigo: 'segmentos_con_hueco', horarios: null, variable: null, segmento: null, fila: null, desde: 3, hasta: 5 });
+  it('una lista vacía llega como ApiError de validación, sin código del módulo', async () => {
+    responderCon(422, { detail: [{ type: 'too_short', loc: ['body'], msg: 'List should have at least 1 item' }] });
 
     const error = await guardarSegmentos([]).catch((e: unknown) => e);
 
-    expect(errorDeModulo(error)).toMatchObject({ codigo: 'segmentos_con_hueco', desde: 3, hasta: 5 });
+    expect(error).toBeInstanceOf(ApiError);
+    expect(errorDeModulo(error)).toBeNull();
   });
 });

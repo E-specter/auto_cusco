@@ -25,9 +25,12 @@ const CANTIDAD_PREVENTIVA = 1000;
 const CANTIDAD_MORA = 500;
 const VOLVER_CON_SELECCION = `${CAMPANA}?seleccion=${SELECCION}`;
 const SEGMENTOS = [
-  { clave: 'preventivo', nombre: 'Preventivo' },
-  { clave: 'tramo_2', nombre: 'Tramo 2' },
-  { clave: 'mayores_2', nombre: 'Tramos mayores al 2' },
+  { clave: 'preventiva', nombre: 'Preventiva' },
+  { clave: '1_a_8', nombre: '1 a 8 días' },
+  { clave: '9_a_30', nombre: '9 a 30 días' },
+  { clave: '31_a_60', nombre: '31 a 60 días' },
+  { clave: '61_a_90', nombre: '61 a 90 días' },
+  { clave: '91_a_120', nombre: '91 a 120 días' },
 ] as const;
 const ANCHO_ESCRITORIO = 1280;
 const ANCHO_MOVIL = 360;
@@ -77,12 +80,12 @@ const seleccionesFalsas = () =>
     ],
   });
 
-/** The configuration of a screen already set up: a default definition and a message for the first two segments. */
+/** The configuration of a screen already set up: a default definition and a message for the first two ranges. */
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = DEFINICION_POR_DEFECTO;
-  api.segmentos.find((s) => s.clave === 'preventivo')!.texto_guardado_id = TEXTO_PREVENTIVO;
-  api.segmentos.find((s) => s.clave === 'tramo_2')!.texto_guardado_id = TEXTO_TRAMO_2;
+  api.segmentos.find((s) => s.clave === 'preventiva')!.texto_guardado_id = TEXTO_PREVENTIVO;
+  api.segmentos.find((s) => s.clave === '1_a_8')!.texto_guardado_id = TEXTO_TRAMO_2;
   return api;
 }
 
@@ -116,7 +119,7 @@ async function abrirConfiguracion(
   page: Page,
   busqueda: string,
   api: ApiFalsaWhatsmkt = apiConfigurada(),
-  segmento: (typeof SEGMENTOS)[number]['clave'] = 'preventivo',
+  segmento: (typeof SEGMENTOS)[number]['clave'] = 'preventiva',
 ): Promise<ApiFalsaWhatsmkt> {
   await montarApiWhatsmkt(page, api);
   await montarMensajesWhatsmkt(page, mensajesFalsos(), api);
@@ -129,8 +132,9 @@ async function abrirConfiguracion(
   await expect(page.locator('#wm-definicion')).toBeEnabled();
   // The message panel shows the segment `ir` asked for (the first one by default) and selects its text once the list has come back: a change
   // made before that is taken for a choice. The text is not fixed here: a segment with no text chosen gets the first one of the list.
-  const nombre = SEGMENTOS.find((s) => s.clave === segmento)!.nombre;
-  await expect(botonDeSegmento(page, nombre)).toHaveAttribute('aria-pressed', 'true');
+  // By position, not by name: the names change with the language.
+  const posicion = SEGMENTOS.findIndex((s) => s.clave === segmento);
+  await expect(page.locator('[data-segmentos-mensaje] button').nth(posicion)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#wm-mensajes-segmento-texto')).not.toHaveValue('');
   return api;
 }
@@ -160,7 +164,6 @@ const fuenteDeVariable = (page: Page, variable: string) =>
 
 /** The settings' own state of each block that can be changed without saving: a change in it is what the way back asks about. */
 const CAMBIOS: ReadonlyArray<{ bloque: string; cambiar: (page: Page) => Promise<unknown> }> = [
-  { bloque: 'los segmentos', cambiar: (page) => page.getByLabel('Nombre del segmento Tramo 2').fill('Tramo medio') },
   { bloque: 'el WhatsApp de contacto', cambiar: (page) => page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP) },
   { bloque: 'los horarios', cambiar: (page) => page.locator('#wm-h1-inicio').fill('08:30') },
   { bloque: 'la plantilla del nombre', cambiar: (page) => page.locator('#wm-plantilla').fill('CUZCO_Vencida ({segmento}) whatsapp {fecha_corte} v2') },
@@ -173,7 +176,8 @@ const CAMBIOS: ReadonlyArray<{ bloque: string; cambiar: (page: Page) => Promise<
 const VOLVER_INVALIDOS = ['//evil.com', 'https://evil.com/whatsmkt/', 'javascript:alert(1)', '/cartera', '/whatsmkt/../cartera'];
 
 /** The values of `ir` the page does not recognise: the page opens at the top, as before. */
-const IR_IGNORADOS = ['ir=otro', `ir=${encodeURIComponent('segmento:no_existe')}`, 'ir='];
+// `segmento:tramo_2` is a key from before T-WM-F11: it is not one of the six ranges any more, so it is ignored like any other.
+const IR_IGNORADOS = ['ir=otro', `ir=${encodeURIComponent('segmento:no_existe')}`, `ir=${encodeURIComponent('segmento:tramo_2')}`, 'ir='];
 
 test.describe('la campaña, en modo por segmento', () => {
   SEGMENTOS.forEach(({ clave }) => {
@@ -206,7 +210,7 @@ test.describe('la campaña, en modo por segmento', () => {
 
   test('el enlace de la fila va en la fuente de los textos, no en la mono de la celda, y con el peso del botón', async ({ page }) => {
     await abrirCampana(page);
-    const enlace = enlaceDeFila(page, 'preventivo');
+    const enlace = enlaceDeFila(page, 'preventiva');
     await expect(enlace).toBeVisible();
 
     const { familia, peso } = await enlace.evaluate((elemento) => ({
@@ -249,7 +253,7 @@ test.describe('«Configurar el WhatsApp de contacto», en el resumen de la previ
   test('apunta a la configuración con ir=whatsapp y la misma vuelta', async ({ page }) => {
     await abrirCampana(
       page,
-      campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} }] }),
+      campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} }] }),
     );
 
     await expect(enlaceWhatsapp(page)).toBeVisible();
@@ -261,14 +265,14 @@ test.describe('«Configurar el WhatsApp de contacto», en el resumen de la previ
 
 test.describe('con una selección guardada, la vuelta lleva su id', () => {
   const campanaConWhatsapp = () =>
-    campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} }] });
+    campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} }] });
 
   test('los tres tipos de enlace llevan seleccion=<id> en el volver, en cada modo', async ({ page }) => {
     await abrirCampana(page, campanaConWhatsapp());
     await expect(enlaceWhatsapp(page)).toBeVisible();
 
     await expect
-      .poll(async () => leerEnlace(await enlaceDeFila(page, 'preventivo').getAttribute('href')).volver, { message: 'vuelta del enlace de una fila' })
+      .poll(async () => leerEnlace(await enlaceDeFila(page, 'preventiva').getAttribute('href')).volver, { message: 'vuelta del enlace de una fila' })
       .toBe(VOLVER_CON_SELECCION);
     await expect
       .poll(async () => leerEnlace(await enlaceWhatsapp(page).getAttribute('href')).volver, { message: 'vuelta del enlace del WhatsApp' })
@@ -289,12 +293,12 @@ test.describe('con una selección guardada, la vuelta lleva su id', () => {
     await expect(page).toHaveURL((url) => url.pathname === CAMPANA && url.search === '');
 
     await expect
-      .poll(async () => leerEnlace(await enlaceDeFila(page, 'tramo_2').getAttribute('href')).volver, { message: 'vuelta tras limpiar la dirección' })
+      .poll(async () => leerEnlace(await enlaceDeFila(page, '1_a_8').getAttribute('href')).volver, { message: 'vuelta tras limpiar la dirección' })
       .toBe(VOLVER_CON_SELECCION);
   });
 
   test('al elegir otra selección guardada, la vuelta de los enlaces pasa a su id', async ({ page }) => {
-    await abrirCampana(page, campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} }] }));
+    await abrirCampana(page, campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} }] }));
     // The link of the problem is drawn with the list, which waits for the preview. Once it is there, the preview of the other selection
     // is held: the links can only change with the selection itself, not with a list that comes back later.
     await expect(enlaceWhatsapp(page)).toBeVisible();
@@ -306,7 +310,7 @@ test.describe('con una selección guardada, la vuelta lleva su id', () => {
     await page.locator('[data-selector-guardada]').selectOption({ label: 'Mora alta' });
 
     await expect
-      .poll(async () => leerEnlace(await enlaceDeFila(page, 'preventivo').getAttribute('href')).volver, { message: 'vuelta tras elegir otra selección' })
+      .poll(async () => leerEnlace(await enlaceDeFila(page, 'preventiva').getAttribute('href')).volver, { message: 'vuelta tras elegir otra selección' })
       .toBe(`${CAMPANA}?seleccion=${OTRA_SELECCION}`);
     await expect
       .poll(async () => leerEnlace(await enlaceWhatsapp(page).getAttribute('href')).volver, { message: 'vuelta del WhatsApp tras elegir otra selección' })
@@ -381,14 +385,14 @@ test.describe('con cambios sin guardar, el enlace pide confirmar', () => {
 
   test('«Seguir editando» se queda en la configuración con el cambio', async ({ page }) => {
     await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION)));
-    await page.getByLabel('Nombre del segmento Tramo 2').fill('Tramo medio');
+    await page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP);
 
     await enlaceAviso(page).click();
     await dialogoDescartar(page).getByRole('button', { name: 'Seguir editando' }).click();
 
     await expect(dialogoDescartar(page)).toBeHidden();
     await expect(page).toHaveURL((url) => url.pathname === CONFIGURACION);
-    await expect(page.getByLabel('Nombre del segmento Tramo 2')).toHaveValue('Tramo medio');
+    await expect(page.locator('#wm-whatsapp')).toHaveValue(NUMERO_WHATSAPP);
   });
 
   test('«Descartar cambios» vuelve a volver sin guardar nada', async ({ page }) => {
@@ -503,7 +507,7 @@ test.describe('accesibilidad de la vuelta', () => {
         });
 
         test('configuración con el aviso de volver', async ({ page }) => {
-          await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION), irA('segmento:tramo_2')), undefined, 'tramo_2');
+          await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION), irA('segmento:1_a_8')), undefined, '1_a_8');
           await expect(aviso(page)).toBeVisible();
           await sinViolaciones(page);
         });
@@ -511,9 +515,9 @@ test.describe('accesibilidad de la vuelta', () => {
         test('campaña con los enlaces que van a la configuración', async ({ page }) => {
           await abrirCampana(
             page,
-            campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} }] }),
+            campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} }] }),
           );
-          await expect(enlaceDeFila(page, 'preventivo')).toBeVisible();
+          await expect(enlaceDeFila(page, 'preventiva')).toBeVisible();
           await expect(enlaceWhatsapp(page)).toBeVisible();
           await sinViolaciones(page);
         });

@@ -22,7 +22,7 @@ from tests.ayudas.campanas_whatsmkt_falsas import Entorno
 from tests.test_api_whatsmkt_campanas_crear import HOLA, RUTA, cuerpo
 from tests.test_whatsmkt_contactos import producto
 
-SEGMENTOS = dict.fromkeys(("preventivo", "tramo_2", "mayores_2"), {"texto_guardado_id": 10})
+SEGMENTOS = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
 POR_SEGMENTO = {"modo": "por_segmento", "mensaje": None, "mensajes": SEGMENTOS}
 
 
@@ -81,6 +81,8 @@ def test_cada_fila_de_la_lista_trae_sus_datos(cliente) -> None:
         "lote_id": 1,
         "segmento": None,
         "segmento_etiqueta": None,
+        "segmento_desde": None,
+        "segmento_hasta": None,
         "fecha_envio": "2026-11-03",
         "horarios": [
             {"nombre": "horario_1", "inicio": "08:00", "fin": "14:00"},
@@ -102,8 +104,8 @@ def test_una_campana_por_segmento_trae_su_clave_y_su_etiqueta(cliente) -> None:
     filas = client.get(RUTA).json()["campanas"]
 
     assert sorted((f["segmento"], f["segmento_etiqueta"]) for f in filas) == [
-        ("preventivo", "Preventivo"),
-        ("tramo_2", "Tramo 2"),
+        ("1_a_8", "1 a 8 días"),
+        ("preventiva", "Preventiva"),
     ]
 
 
@@ -246,9 +248,9 @@ def test_el_detalle_de_una_campana_por_segmento_trae_su_segmento_y_el_modo_del_l
 
     d = client.get(f"{RUTA}/2").json()
 
-    assert (d["segmento"], d["segmento_etiqueta"]) == ("tramo_2", "Tramo 2")
+    assert (d["segmento"], d["segmento_etiqueta"]) == ("1_a_8", "1 a 8 días")
     assert d["lote"] == {"id": 1, "modo": "por_segmento"}
-    assert d["nombre"] == "CUZCO_Vencida (Tramo 2) whatsapp 2026.11.02"
+    assert d["nombre"] == "CUZCO_Vencida (1 a 8 días) whatsapp 2026.11.02"
 
 
 def test_el_mensaje_de_la_ficha_usa_el_whatsapp_congelado_aunque_cambie_la_configuracion(
@@ -329,7 +331,7 @@ def lote_con_exclusiones(cliente) -> None:
     _, e = cliente
     e.productos = [
         producto(1, -3),
-        producto(2, -3, telefono=None),  # preventivo: sin telefono
+        producto(2, -3, telefono=None),  # preventiva: sin telefono
         producto(3, 5),
         producto(4, 5, telefono=None),  # tramo 2: sin telefono
         producto(5, 5, telefono=None),  # tramo 2: sin telefono
@@ -343,16 +345,16 @@ def test_las_exclusiones_de_la_campana_son_las_suyas_y_traen_su_total(cliente) -
     client, _ = cliente
     lote_con_exclusiones(cliente)
 
-    preventivo = client.get(f"{RUTA}/1").json()
-    tramo_2 = client.get(f"{RUTA}/2").json()
+    preventiva = client.get(f"{RUTA}/1").json()
+    uno_a_8 = client.get(f"{RUTA}/2").json()
 
-    assert (preventivo["segmento"], preventivo["exclusiones"]["total"]) == ("preventivo", 1)
-    assert (tramo_2["segmento"], tramo_2["exclusiones"]["total"]) == ("tramo_2", 2)
-    assert [(e["codigo"], e["pagare"]) for e in tramo_2["exclusiones"]["exclusiones"]] == [
+    assert (preventiva["segmento"], preventiva["exclusiones"]["total"]) == ("preventiva", 1)
+    assert (uno_a_8["segmento"], uno_a_8["exclusiones"]["total"]) == ("1_a_8", 2)
+    assert [(e["codigo"], e["pagare"]) for e in uno_a_8["exclusiones"]["exclusiones"]] == [
         ("sin_telefono", f"{4:018d}"),
         ("sin_telefono", f"{5:018d}"),
     ]
-    assert (tramo_2["exclusiones"]["limite"], tramo_2["exclusiones"]["desplazamiento"]) == (100, 0)
+    assert (uno_a_8["exclusiones"]["limite"], uno_a_8["exclusiones"]["desplazamiento"]) == (100, 0)
 
 
 def test_las_exclusiones_de_la_campana_se_paginan_con_su_total_intacto(cliente) -> None:

@@ -19,7 +19,7 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - Las tareas hechas están en el [tablero archivado](../../agents/historial/tasks-hasta-2026-12-10.md), en las filas `T-WM`.
 - **Datos reales:** los ejemplos de `data/whatsmkt/` solo se leen por su estructura y con conteos.
 
-## Dónde quedó (2026-12-11)
+## Dónde quedó (2026-12-13)
 
 - **En main hasta la fase A3 del motor:** el mensaje ya usa el editor común en el contexto `whatsmkt.mensaje`, sin funciones (T-WM-B9, B9b y F4; el último commit es `d23a8ce`).
 - **La fase B** (RF-WM-45 a 52) suma al mensaje las variables de la cartera con sus funciones. Insertar una variable crea una columna macro o reusa una idéntica. Las reglas:
@@ -30,6 +30,12 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 - **Auditoría de completitud:** las 24 filas hechas tienen su commit. Quedan dos pedidos a medias: ir y volver a la configuración (T-WM-F8, con su regla ya escrita en el §5 de la interfaz) y la lista con tope de 500 campañas (T-WM-B12).
 - **T-WM-F7 (2026-12-10):** el error del texto de la foto con medidas incorrectas está corregido en la rama `fix-wm-f7`. `textoDeErrorAdjunto` llena `ancho` y `alto`, y si falta un parámetro muestra el `detail` del servidor. Las specs del audit cubren los errores de la foto y de `adjunto_peso`. Corte: [cortes/T-WM-F7.md](cortes/T-WM-F7.md); las tareas cerradas desde hoy están en [historial/tareas-hechas.md](historial/tareas-hechas.md).
 - **T-WM-F8 (2026-12-11):** ir y volver a la configuración desde la campaña, en la rama `feat-wm-f8`. «Editar en la configuración» va en cada fila de mensajes y junto al `select` global; la configuración acepta `?volver=` con su aviso y la confirmación de descartar, y `?ir=` lleva al segmento, a los mensajes globales o al WhatsApp. Corte: [cortes/T-WM-F8.md](cortes/T-WM-F8.md). Quedan como deuda la carrera al montar los mensajes (T-WM-F9) y el viaje encadenado configuración → herramienta → configuración (T-WM-F10).
+- **T-WM-F11 (2026-12-13):** los segmentos de WhatsMKT son los 6 rangos del Segmento Financiero, en la rama `feat-wm-f11`. Ya no hay tabla propia de límites: los rangos salen de `TABLA_RANGOS_POR_DEFECTO`, y `whatsmkt_segmento` guarda solo el mensaje de cada rango. Más de 120 días ajustados se excluye con `sin_dias_atraso`, y un lote tiene hasta 6 campañas. La migración `f6a2c9e4b138`:
+  - renombra las 3 claves;
+  - copia el mensaje de 9 a 30 días a 31 a 60, 61 a 90 y 91 a 120, con « (2)» si el nombre se repite;
+  - al bajar, no borra textos.
+
+  Las campañas viejas conservan su clave y su etiqueta. Corte: [cortes/T-WM-F11.md](cortes/T-WM-F11.md).
 
 ## Qué sigue
 

@@ -19,6 +19,7 @@ import type {
   ProblemaCampana,
 } from '../src/lib/api-whatsmkt';
 import { catalogoSintetico } from './api-falsa-texto-enriquecido';
+import { RANGOS } from './api-falsa-whatsmkt';
 import { json, siguiente } from './apoyo';
 
 type Guion = { estado: number; cuerpo?: unknown };
@@ -32,8 +33,10 @@ export interface CampanaFalsa {
   fuera: { total: number; listadas: number };
   /** How many exclusions the first campaign has. */
   exclusiones: number;
-  /** The label of each segment as the preview names it (a long one makes a long campaign name). */
+  /** The label of each range as the preview names it, in Spanish (a long one makes a long campaign name). */
   etiquetas: Record<string, string>;
+  /** The ranges the selection has products in, in the order of the ranges: the others make no campaign. By default the first two; all six make a lot of six. */
+  conProductos: string[];
   /** Scripted answers to the preview, taken in order (the last repeats); empty means the fake builds it. */
   respuestasPrevia: Guion[];
   /** The requests of the preview, in order. */
@@ -84,6 +87,7 @@ export function campanaFalsa(parcial: Partial<CampanaFalsa> = {}): CampanaFalsa 
     fuera: { total: 3, listadas: 3 },
     exclusiones: 12,
     etiquetas: ETIQUETAS,
+    conProductos: ['preventiva', '1_a_8'],
     respuestasPrevia: [],
     previas: [],
     // The clock of `montarApiWhatsmkt` is Thursday 15 Oct 2026: tomorrow is the first working day.
@@ -97,7 +101,10 @@ export function campanaFalsa(parcial: Partial<CampanaFalsa> = {}): CampanaFalsa 
   };
 }
 
-const ETIQUETAS: Record<string, string> = { preventivo: 'Preventivo', tramo_2: 'Tramo 2', mayores_2: 'Tramos mayores al 2' };
+const ETIQUETAS: Record<string, string> = Object.fromEntries(RANGOS.map((rango) => [rango.clave, rango.etiqueta]));
+
+/** How many rows each range of the fake has when the selection reaches it (the first two are the ones of the default lot). */
+const FILAS_POR_RANGO = [520, 480, 205, 150, 90, 60];
 
 const exclusion = (fila: number, codigo: ExclusionCampana['codigo'], detalle: string): ExclusionCampana => ({
   codigo,
@@ -122,6 +129,8 @@ function campanaPrevista(clave: string | null, cantidad: number, estado: Campana
   return {
     segmento: clave,
     etiqueta_segmento: clave === null ? null : estado.etiquetas[clave],
+    segmento_desde: RANGOS.find((r) => r.clave === clave)?.desde ?? null,
+    segmento_hasta: RANGOS.find((r) => r.clave === clave)?.hasta ?? null,
     cantidad,
     productos: cantidad - 2,
     supervisores: 2,
@@ -143,7 +152,7 @@ function campanaPrevista(clave: string | null, cantidad: number, estado: Campana
   };
 }
 
-/** The preview the fake builds: by segment, Preventivo and Tramo 2 have products and the third does not; global is one campaign. */
+/** The preview the fake builds: by segment, the ranges of `conProductos` have products and the rest make no campaign; global is one campaign. */
 function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFalsa): PrevisualizacionCampanas {
   const mensajeDe = (pedido: { texto_guardado_id: number } | null | undefined): CampanaPrevista['mensaje'] => {
     const encontrado = pedido ? estado.textos.find((t) => t.id === pedido.texto_guardado_id) : undefined;
@@ -151,13 +160,13 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
       ? { texto_guardado_id: encontrado.id, nombre: encontrado.nombre, version: encontrado.version_vigente, deshabilitado: encontrado.deshabilitado_en !== null }
       : null;
   };
-  const claves = entrada.modo === 'global' ? [null] : ['preventivo', 'tramo_2'];
+  const claves = entrada.modo === 'global' ? [null] : RANGOS.map((r) => r.clave).filter((clave) => estado.conProductos.includes(clave));
   const problemas: ProblemaCampana[] = [];
   const campanas = claves.map((clave, i) => {
     const mensaje = mensajeDe(clave === null ? entrada.mensaje : entrada.mensajes?.[clave]);
     if (mensaje === null) problemas.push({ codigo: 'sin_mensaje', detalle: 'La campaña no tiene mensaje', segmento: clave, parametros: {} });
     else if (mensaje.deshabilitado) problemas.push({ codigo: 'mensaje_deshabilitado', detalle: 'El mensaje está deshabilitado', segmento: clave, parametros: {} });
-    return campanaPrevista(clave, clave === null ? 1000 : i === 0 ? 520 : 480, estado, mensaje);
+    return campanaPrevista(clave, clave === null ? 1000 : FILAS_POR_RANGO[i], estado, mensaje);
   });
   if (entrada.fecha_envio && estado.fechasNoGestionables.includes(entrada.fecha_envio)) {
     problemas.push({
@@ -176,7 +185,7 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
     total_exclusiones: campanas.reduce((suma, c) => suma + c.total_exclusiones, 0) + fuera.total,
     total_exclusiones_sin_campana: fuera.total,
     exclusiones_sin_campana: Array.from({ length: fuera.listadas }, (_, i) =>
-      exclusion(100 + i, 'sin_dias_atraso', 'No tiene días de atraso, así que no cae en ningún segmento. En el modo «Global» sí entraría.'),
+      exclusion(100 + i, 'sin_dias_atraso', 'No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120.'),
     ),
   };
 }
@@ -203,6 +212,9 @@ function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCre
       lote_id: 12,
       nombre,
       segmento: campana.segmento,
+      segmento_etiqueta: campana.etiqueta_segmento,
+      segmento_desde: campana.segmento_desde,
+      segmento_hasta: campana.segmento_hasta,
       archivo: { nombre: `${nombre}.xlsx`, tamano: 18_000, filas: campana.cantidad },
       ficha: {
         nombre,

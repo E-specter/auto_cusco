@@ -250,12 +250,18 @@ def test_sin_supervisores_el_archivo_trae_solo_productos() -> None:
 @pytest.mark.parametrize(
     ("dias", "segmento"),
     [
-        (-5, "preventivo"),
-        (0, "preventivo"),
-        (1, "tramo_2"),
-        (8, "tramo_2"),
-        (9, "mayores_2"),
-        (500, "mayores_2"),
+        (-5, "preventiva"),
+        (0, "preventiva"),
+        (1, "1_a_8"),
+        (8, "1_a_8"),
+        (9, "9_a_30"),
+        (30, "9_a_30"),
+        (31, "31_a_60"),
+        (60, "31_a_60"),
+        (61, "61_a_90"),
+        (90, "61_a_90"),
+        (91, "91_a_120"),
+        (120, "91_a_120"),
     ],
 )
 def test_el_reparto_respeta_los_bordes_de_los_dias_ajustados(dias, segmento) -> None:
@@ -265,26 +271,36 @@ def test_el_reparto_respeta_los_bordes_de_los_dias_ajustados(dias, segmento) -> 
     assert archivo.segmento == segmento
 
 
+def test_con_mas_de_120_dias_el_producto_no_cae_en_ningun_segmento() -> None:
+    resultado = armar([producto(1, 121), producto(2, 500)], por_segmento=True, supervisores=())
+
+    assert resultado.archivos == ()
+    assert [s.fila for s in resultado.sin_segmento] == [1, 2]
+
+
 def test_los_dias_se_ajustan_a_la_fecha_de_envio_y_no_a_la_de_corte() -> None:
-    # 7 dias al corte: enviado 2 dias despues son 9 (`mayores_2`); al corte serian 7 (`tramo_2`).
+    # 7 dias al corte: enviado 2 dias despues son 9 (`9_a_30`); al corte serian 7 (`1_a_8`).
     enviado_tarde = armar(
         [producto(1, 7)], por_segmento=True, supervisores=(), fecha_envio=date(2026, 11, 4)
     )
     enviado_al_corte = armar([producto(1, 7)], por_segmento=True, supervisores=())
 
-    assert [a.segmento for a in enviado_tarde.archivos] == ["mayores_2"]
-    assert [a.segmento for a in enviado_al_corte.archivos] == ["tramo_2"]
+    assert [a.segmento for a in enviado_tarde.archivos] == ["9_a_30"]
+    assert [a.segmento for a in enviado_al_corte.archivos] == ["1_a_8"]
 
 
 def test_un_archivo_por_segmento_con_productos_en_el_orden_de_los_segmentos() -> None:
     productos = [producto(1, 20), producto(2, -3), producto(3, 20), producto(4, 5)]
+    productos += [producto(5, 100), producto(6, 45)]
 
     resultado = armar(productos, por_segmento=True, supervisores=())
 
     assert [(a.segmento, a.productos) for a in resultado.archivos] == [
-        ("preventivo", 1),
-        ("tramo_2", 1),
-        ("mayores_2", 2),
+        ("preventiva", 1),
+        ("1_a_8", 1),
+        ("9_a_30", 2),
+        ("31_a_60", 1),
+        ("91_a_120", 1),
     ]
     # Cada producto esta en un solo archivo.
     assert sorted(n for a in resultado.archivos for n in numeros(a)) == [
@@ -292,13 +308,15 @@ def test_un_archivo_por_segmento_con_productos_en_el_orden_de_los_segmentos() ->
         "51900000002",
         "51900000003",
         "51900000004",
+        "51900000005",
+        "51900000006",
     ]
 
 
 def test_un_segmento_sin_productos_no_genera_archivo() -> None:
     resultado = armar([producto(1, 2), producto(2, 3)], por_segmento=True, supervisores=())
 
-    assert [a.segmento for a in resultado.archivos] == ["tramo_2"]
+    assert [a.segmento for a in resultado.archivos] == ["1_a_8"]
 
 
 def test_los_supervisores_van_primero_en_cada_archivo_con_la_primera_fila_de_ese_archivo() -> None:
@@ -306,16 +324,16 @@ def test_los_supervisores_van_primero_en_cada_archivo_con_la_primera_fila_de_ese
 
     resultado = armar(productos, por_segmento=True)
 
-    assert [a.segmento for a in resultado.archivos] == ["tramo_2", "mayores_2"]
+    assert [a.segmento for a in resultado.archivos] == ["1_a_8", "9_a_30"]
     for archivo in resultado.archivos:
         filas = archivo.tabla.filas
         assert numeros(archivo)[:2] == ["51900000902", "51900000901"]
         primera_de_productos = filas[archivo.supervisores]
         for supervisor in filas[: archivo.supervisores]:
             assert supervisor["[$MARCRO2$]"] == primera_de_productos["[$MARCRO2$]"]
-    tramo_2, mayores_2 = resultado.archivos
-    assert tramo_2.tabla.filas[0]["[$MARCRO2$]"] == f"{2:018d}"  # el producto 2 abre su archivo
-    assert mayores_2.tabla.filas[0]["[$MARCRO2$]"] == f"{1:018d}"  # y el 1 abre el suyo
+    uno_a_8, nueve_a_30 = resultado.archivos
+    assert uno_a_8.tabla.filas[0]["[$MARCRO2$]"] == f"{2:018d}"  # el producto 2 abre su archivo
+    assert nueve_a_30.tabla.filas[0]["[$MARCRO2$]"] == f"{1:018d}"  # y el 1 abre el suyo
 
 
 def test_las_exclusiones_se_reportan_una_vez_en_todo_el_lote() -> None:
@@ -327,7 +345,7 @@ def test_las_exclusiones_se_reportan_una_vez_en_todo_el_lote() -> None:
         (1, CodigoWhatsmkt.SIN_TELEFONO),
         (3, CodigoWhatsmkt.MACRO_VACIA),
     ]
-    assert [a.segmento for a in resultado.archivos] == ["tramo_2"]
+    assert [a.segmento for a in resultado.archivos] == ["1_a_8"]
 
 
 def test_un_producto_sin_dias_de_atraso_no_cae_en_ningun_segmento() -> None:
@@ -337,7 +355,7 @@ def test_un_producto_sin_dias_de_atraso_no_cae_en_ningun_segmento() -> None:
     global_ = armar(productos, supervisores=())
 
     assert [(s.fila, s.pagare) for s in por_segmento.sin_segmento] == [(1, f"{1:018d}")]
-    assert [a.segmento for a in por_segmento.archivos] == ["tramo_2"]
+    assert [a.segmento for a in por_segmento.archivos] == ["1_a_8"]
     assert por_segmento.exclusiones == ()  # no es una exclusion del catalogo
     assert global_.sin_segmento == () and global_.archivos[0].productos == 2
 
@@ -400,8 +418,8 @@ def test_cada_exclusion_sabe_su_segmento_en_un_lote_por_segmento() -> None:
     resultado = armar(productos, por_segmento=True, supervisores=())
 
     assert [(e.fila, e.segmento) for e in resultado.exclusiones] == [
-        (1, "mayores_2"),
-        (2, "tramo_2"),
+        (1, "9_a_30"),
+        (2, "1_a_8"),
         (3, None),
     ]
 

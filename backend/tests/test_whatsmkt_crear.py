@@ -63,7 +63,7 @@ def pedido(
 
 
 def todos_los_segmentos(texto_id=10) -> dict:
-    return dict.fromkeys(("preventivo", "tramo_2", "mayores_2"), MensajePedido(texto_id))
+    return dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), MensajePedido(texto_id))
 
 
 def problemas_de(entorno_, peticion) -> list[CodigoWhatsmkt]:
@@ -147,15 +147,15 @@ def test_un_lote_por_segmento_crea_una_campana_por_segmento_con_productos() -> N
     lote = e.servicio().crear(pedido(POR_SEGMENTO, mensaje=None, mensajes=todos_los_segmentos()))
 
     assert [(c.segmento, c.segmento_etiqueta, c.productos) for c in lote.campanas] == [
-        ("preventivo", "Preventivo", 1),
-        ("tramo_2", "Tramo 2", 1),
-        ("mayores_2", "Tramos mayores al 2", 2),
+        ("preventiva", "Preventiva", 1),
+        ("1_a_8", "1 a 8 días", 1),
+        ("9_a_30", "9 a 30 días", 2),
     ]
     assert {c.lote_id for c in lote.campanas} == {1}
     assert [c.nombre for c in lote.campanas] == [
-        "CUZCO_Vencida (Preventivo) whatsapp 2026.11.02",
-        "CUZCO_Vencida (Tramo 2) whatsapp 2026.11.02",
-        "CUZCO_Vencida (Tramos mayores al 2) whatsapp 2026.11.02",
+        "CUZCO_Vencida (Preventiva) whatsapp 2026.11.02",
+        "CUZCO_Vencida (1 a 8 días) whatsapp 2026.11.02",
+        "CUZCO_Vencida (9 a 30 días) whatsapp 2026.11.02",
     ]
 
 
@@ -172,12 +172,12 @@ def test_las_exclusiones_van_a_su_campana_y_las_de_fuera_del_lote_sin_campana() 
 
     [lote] = e.campanas.lotes
     [campana] = lote.campanas
-    assert campana.segmento == "tramo_2"
+    assert campana.segmento == "1_a_8"
     assert [x.fila for x in campana.exclusiones] == [2]
     assert sorted(x.fila for x in lote.exclusiones_sin_campana) == [
         3,
         4,
-    ]  # sin dias, y mayores_2 sin productos
+    ]  # sin dias, y 9_a_30 sin productos
 
 
 def test_el_archivo_se_llama_como_la_campana_mas_xlsx_y_son_los_bytes_del_xlsx() -> None:
@@ -283,8 +283,8 @@ def test_en_un_lote_con_varias_campanas_y_una_plantilla_sin_segmento_se_agrega_e
     lote = e.servicio().crear(pedido(POR_SEGMENTO, mensaje=None, mensajes=todos_los_segmentos()))
 
     assert [c.nombre for c in lote.campanas] == [
-        "Cobranza 2026.11.02 Preventivo",
-        "Cobranza 2026.11.02 Tramo 2",
+        "Cobranza 2026.11.02 Preventiva",
+        "Cobranza 2026.11.02 1 a 8 días",
     ]
 
 
@@ -312,12 +312,12 @@ def test_un_nombre_largo_dice_a_que_segmento_se_refiere() -> None:
                 POR_SEGMENTO,
                 mensaje=None,
                 mensajes=todos_los_segmentos(),
-                nombres={"preventivo": "ok", "tramo_2": "b" * 80},
+                nombres={"preventiva": "ok", "1_a_8": "b" * 80},
             )
         )
 
     [problema] = error.value.problemas
-    assert (problema.codigo, problema.segmento) == (CodigoWhatsmkt.NOMBRE_LARGO, "tramo_2")
+    assert (problema.codigo, problema.segmento) == (CodigoWhatsmkt.NOMBRE_LARGO, "1_a_8")
     assert e.campanas.lotes == []
 
 

@@ -46,7 +46,6 @@ import {
   MACROS_PUBLICADAS,
   borradorInicial,
   cantidadDeMacros,
-  diasDeSegmento,
   entradaDeCreacion,
   entradaDePrevisualizacion,
   etiquetaDeAdjunto,
@@ -62,7 +61,7 @@ import {
   type SeccionDeProblema,
   type SeleccionBase,
 } from '../lib/whatsmkt-campana';
-import { FECHA_DE_EJEMPLO, LARGO_MAXIMO_NOMBRE, definicionesDeWhatsmkt, errorDeModulo, textoDeCodigo } from '../lib/whatsmkt';
+import { FECHA_DE_EJEMPLO, LARGO_MAXIMO_NOMBRE, definicionesDeWhatsmkt, errorDeModulo, etiquetaDeSegmento, textoDeCodigo } from '../lib/whatsmkt';
 import { EVENTO_SELECCION, montarSelector, type ControladorSelector, type EstadoSeleccion } from './selector-seleccion';
 
 /** Long enough that a typed template or a click on a box does not ask the API for each change. */
@@ -381,13 +380,15 @@ function pintarEnlacesDeConfiguracion(): void {
   });
 }
 
-/** One row per segment of the platform: its days, and the select of its message with its problems under it. */
+/** The name of a segment of the configuration in the language of the screen (§13.1). */
+const nombreDeSegmento = (segmento: SegmentoWhatsmkt): string => etiquetaDeSegmento(segmento, t);
+
+/** One row per range of the Financial Segment: the select of its message with its problems under it (its label already says its days). */
 function pintarMensajesPorSegmento(): void {
   const { envoltorio, cuerpo } = tabla(
     'wm-mensajes',
     [
-      [t('whatsmkt.configuracion.col.segmento'), false],
-      [t('whatsmkt.campana.col.dias'), false],
+      [t('whatsmkt.seguimiento.col.segmento'), false],
       [t('whatsmkt.seccion.mensaje'), false],
     ],
     { apilable: true },
@@ -402,7 +403,7 @@ function pintarMensajesPorSegmento(): void {
     select.className = 'input';
     select.id = identificador;
     select.dataset.selectMensaje = segmento.clave;
-    select.setAttribute('aria-label', t('whatsmkt.mensaje.paraSegmento', { segmento: segmento.etiqueta }));
+    select.setAttribute('aria-label', t('whatsmkt.mensaje.paraSegmento', { segmento: nombreDeSegmento(segmento) }));
     select.setAttribute('aria-describedby', `${identificador}-problemas`);
     select.append(opcion('', t('whatsmkt.mensaje.elegir')));
     estado.textos.forEach((texto) => select.append(opcion(String(texto.id), texto.nombre)));
@@ -433,7 +434,7 @@ function pintarMensajesPorSegmento(): void {
     select.setAttribute('aria-describedby', `${identificador}-problemas ${identificador}-sin-productos`);
     celdaMensaje.append(select, problemas, sinProductos, textoElegido, enlaceEditarConfig(segmento.clave));
 
-    fila.append(celdaDeFila(segmento.etiqueta, '', t('whatsmkt.configuracion.col.segmento')), celda('td', diasDeSegmento(segmento), 'mono', t('whatsmkt.campana.col.dias')), celdaMensaje);
+    fila.append(celdaDeFila(nombreDeSegmento(segmento), '', t('whatsmkt.seguimiento.col.segmento')), celdaMensaje);
     cuerpo.append(fila);
   });
   contenedorSegmentos.replaceChildren(envoltorio);
@@ -758,8 +759,11 @@ function irAlCampo(seccion: SeccionDeProblema, codigo: string, segmento: string 
   (campo ?? sec)?.scrollIntoView({ block: 'center' });
 }
 
+/** The prefix of a problem: each range's label by its key. */
+const etiquetasDeSegmentos = (): Record<string, string> => Object.fromEntries(estado.segmentos.map((s) => [s.clave, nombreDeSegmento(s)]));
+
 function pintarProblemas(): void {
-  const etiquetas = Object.fromEntries(estado.segmentos.map((s) => [s.clave, s.etiqueta]));
+  const etiquetas = etiquetasDeSegmentos();
   const delServidor = (estado.previa?.problemas ?? []).filter((p) => p.codigo !== 'sin_productos');
   const lista = $<HTMLElement>('[data-problemas-lista]');
   const items: HTMLElement[] = [];
@@ -849,7 +853,7 @@ function decirFalloDeCrear(caido: unknown): void {
     mostrarFechaVencida(caido.cuerpo as unknown as ErrorFechaNoGestionable);
     return;
   }
-  const etiquetas = Object.fromEntries(estado.segmentos.map((s) => [s.clave, s.etiqueta]));
+  const etiquetas = etiquetasDeSegmentos();
   const problemas = caido instanceof ApiError && Array.isArray(caido.cuerpo?.problemas) ? (caido.cuerpo.problemas as ProblemaCampana[]) : [];
   const delModulo = errorDeModulo(caido);
   const lineas =
@@ -881,8 +885,11 @@ async function crear(): Promise<void> {
   try {
     const creadas = await crearCampanas(entradaDeCreacion(entrada, previa, borrador(), nombresActuales()));
     cerrarFormulario();
-    const nombreDeSegmento = (clave: string | null): string | undefined => estado.segmentos.find((s) => s.clave === clave)?.etiqueta;
-    ficha.mostrar(creadas, estado.adjuntos, (campana) => nombreDeSegmento(campana.segmento) ?? campana.nombre);
+    ficha.mostrar(
+      creadas,
+      estado.adjuntos,
+      (campana) => etiquetaDeSegmento({ clave: campana.segmento, etiqueta: campana.segmento_etiqueta, desde: campana.segmento_desde, hasta: campana.segmento_hasta }, t) || campana.nombre,
+    );
   } catch (caido) {
     decirFalloDeCrear(caido);
   } finally {
@@ -960,6 +967,14 @@ function pintarMuestra(campana: CampanaPrevista): void {
   $<HTMLElement>('[data-muestra]').replaceChildren(envoltorio);
 }
 
+/** What a campaign of the preview says about its segment: the key, the label it was given and its limits. */
+const datosDeCampana = (campana: CampanaPrevista) => ({
+  clave: campana.segmento,
+  etiqueta: campana.etiqueta_segmento,
+  desde: campana.segmento_desde,
+  hasta: campana.segmento_hasta,
+});
+
 function pintarCampana(): void {
   const previa = estado.previa;
   const campana = previa?.campanas[estado.campanaElegida] ?? null;
@@ -972,8 +987,9 @@ function pintarCampana(): void {
     cifra(t('whatsmkt.previa.cifra.excluidos'), formatNumber(campana.total_exclusiones), undefined, false, icono('excluidos')),
   );
   const nombre = nombresActuales()[estado.campanaElegida] ?? '';
-  $<HTMLElement>('[data-nombre-rotulo]').textContent =
-    campana.etiqueta_segmento === null ? t('whatsmkt.seccion.nombre') : t('whatsmkt.nombre.resultante', { segmento: campana.etiqueta_segmento });
+  // «Nombre de la campaña 9 to 30 days:» in the screen's language; the name itself keeps the label in Spanish (§13.1).
+  const rango = etiquetaDeSegmento(datosDeCampana(campana), t);
+  $<HTMLElement>('[data-nombre-rotulo]').textContent = rango === '' ? t('whatsmkt.seccion.nombre') : t('whatsmkt.nombre.resultante', { segmento: rango });
   $<HTMLElement>('[data-nombre-resultante]').textContent = nombre;
   const ejemplo = $<HTMLElement>('[data-ejemplo]');
   $<HTMLElement>('[data-ejemplo-bloque]').hidden = campana.mensaje_ejemplo === null;
@@ -991,12 +1007,16 @@ function pintarSelectorDeCampanas(): void {
       boton.type = 'button';
       boton.className = 'segmented__item';
       boton.setAttribute('aria-pressed', String(indice === estado.campanaElegida));
-      boton.textContent = `${campana.etiqueta_segmento ?? ''} (${formatNumber(campana.cantidad)})`;
+      boton.textContent = `${etiquetaDeSegmento(datosDeCampana(campana), t)} (${formatNumber(campana.cantidad)})`;
       boton.addEventListener('click', () => {
         estado.campanaElegida = indice;
         estado.paginaExclusiones = 1;
         pintarSelectorDeCampanas();
         pintarCampana();
+        // Drawn again: the focus goes back to the one chosen, and the box scrolls to show it whole (§13.4).
+        const elegida = campanas.querySelectorAll<HTMLElement>('button')[indice];
+        elegida?.focus({ preventScroll: true });
+        elegida?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       });
       return boton;
     }),
