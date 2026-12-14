@@ -878,7 +878,7 @@ La API falsa usa una definición de 4 macros: titular, vencimiento, cuota y sald
   - «Copiar» copia ese texto;
   - el aviso va debajo, también a 360.
 - **Seguimiento:** el detalle de una campaña renumerada lleva el aviso, y el de una campaña vieja no.
-- **Lo que no cambia:** la tabla de la definición y el bloque de «Mensaje» de la campaña siguen con `[$MACRO4$]`.
+- **Lo que no cambia:** en la tabla de la definición, la fila del saldo sigue con «4» en «Macro» y `[$MARCRO4$]` en «Encabezado», y el bloque de «Mensaje» de la campaña sigue con `[$MACRO4$]`.
 - **5 macros:**
   - una campaña cuyo archivo lleva 6 macros muestra `whatsmkt.previa.cincoMacros`;
   - una definición de 7 macros con un mensaje que usa 3 no lo muestra;
