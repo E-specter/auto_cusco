@@ -247,8 +247,8 @@ test.describe('el detalle', () => {
     const filasDeExclusiones = page.locator('[data-detalle-exclusiones] tbody tr');
 
     await expect(filasDeExclusiones.nth(4).locator('.tag')).toHaveText('Macro vacía');
-    await expect(filasDeExclusiones.nth(4)).toContainText('La macro 2 (Nombres del titular) queda vacía y su columna no tiene valor por defecto.');
-    await expect(filasDeExclusiones.nth(5)).toContainText('La macro 3 queda vacía y su columna no tiene valor por defecto.');
+    await expect(filasDeExclusiones.nth(4)).toContainText('La macro 1 (Nombres del titular) queda vacía y su columna no tiene valor por defecto.');
+    await expect(filasDeExclusiones.nth(5)).toContainText('La macro 2 queda vacía y su columna no tiene valor por defecto.');
     await expect(filasDeExclusiones.nth(5)).not.toContainText('(');
   });
 });

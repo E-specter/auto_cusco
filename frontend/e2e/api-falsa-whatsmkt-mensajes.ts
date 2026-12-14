@@ -138,7 +138,7 @@ export function respuestaDeRegla(codigoContexto: 'mensaje_con_emoji' | 'mensaje_
 }
 
 const columnaDeFila = (texto: string, i: number) => ({
-  nombre: i === 0 ? 'número' : `[$MACRO${i}$]`,
+  nombre: i === 0 ? 'número' : `[$MARCRO${i}$]`,
   tipo: 'texto' as const,
   texto,
   largo: texto.length,

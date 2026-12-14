@@ -140,7 +140,7 @@ test.describe('crear el lote', () => {
   test('el POST lleva el texto y la versión que se previsualizaron, y la ficha muestra el texto de esa versión', async ({ page }) => {
     const { campana } = await conSeleccion(page);
     // «Así lo verá el cliente» already shows the version 3 of the message of Preventivo.
-    await expect(page.locator('[data-ejemplo]')).toHaveText('Hola Maria, Preventivo: tu saldo es 1500.50. INFO por https://wa.me/+51900000123 (v3)');
+    await expect(page.locator('[data-ejemplo]')).toHaveText('Hola Maria, Preventivo: tu saldo es 230.00. INFO por https://wa.me/+51900000123 (v3)');
 
     await crearLote(page);
 

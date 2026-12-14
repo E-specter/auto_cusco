@@ -113,7 +113,7 @@ test.describe('archivo de carga', () => {
     await expect(filas).toHaveCount(3);
     // The first column is the number, with no macro; the others are macro 1, 2 by position.
     await expect(filas.nth(0)).toContainText('—');
-    await expect(filas.nth(1)).toContainText('[$MACRO1$]');
+    await expect(filas.nth(1)).toContainText('[$MARCRO1$]');
     await expect(filas.nth(1)).toContainText('Nombres del titular');
     // The content reads with the catalogue's label of each variable, never the technical name.
     await expect(filas.nth(0)).toContainText('Texto: 51[Teléfono]');
@@ -146,11 +146,11 @@ test.describe('archivo de carga', () => {
     await expect(page.getByRole('link', { name: 'Crear en Columnas de carga' })).toHaveAttribute('href', /^\/columnas\?plataforma=whatsmkt&volver=%2Fwhatsmkt%2Fcampana(%3Fseleccion%3D\d+)?$/);
   });
 
-  test('más de 5 macros avisan sin bloquear (DU-WM-1)', async ({ page }) => {
-    // The fake's definition has 2 macros: no warning.
+  test('más de 5 macros avisan sin bloquear (DU-WM-1), ahora en la previsualización (T-WM-F12)', async ({ page }) => {
+    // The fake's definition has 2 macros: no warning, and nothing under the table of the definition any more.
     await conSeleccion(page);
 
-    await expect(page.locator('[data-cinco-macros]')).toBeHidden();
+    await expect(page.locator('[data-cinco-macros-previa]')).toBeHidden();
   });
 });
 
@@ -509,11 +509,11 @@ test.describe('previsualización', () => {
     const cabeceras = page.locator('[data-muestra] thead th');
     await expect(cabeceras.nth(0)).toContainText('número');
     await expect(cabeceras.nth(0)).toContainText('Número con prefijo');
-    await expect(cabeceras.nth(1)).toContainText('[$MACRO1$]');
+    await expect(cabeceras.nth(1)).toContainText('[$MARCRO1$]');
     await expect(cabeceras.nth(1)).toContainText('Nombres del titular');
     // Every column of the definition is there, the one with no label too.
     await expect(cabeceras).toHaveCount(3);
-    await expect(cabeceras.nth(2)).toContainText('[$MACRO2$]');
+    await expect(cabeceras.nth(2)).toContainText('[$MARCRO2$]');
     const filas = page.locator('[data-muestra] tbody tr');
     await expect(filas).toHaveCount(4);
     await expect(filas.nth(0).locator('.tag')).toHaveText('Supervisión');

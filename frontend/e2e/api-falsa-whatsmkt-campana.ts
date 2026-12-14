@@ -53,6 +53,10 @@ export interface CampanaFalsa {
   avisosFicha: CodigoWhatsmkt[];
   /** The ids of the campaigns whose file was downloaded. */
   descargas: number[];
+  /** How many macros the definition has (the number column is not one): 2 by default; T-WM-F12 uses 4 (titular, vencimiento, cuota, saldo). */
+  definicion: number;
+  /** The macros of the definition each message uses, by id of the saved text. Without an entry a message uses 1 and 2. */
+  usadas: Record<number, number[]>;
 }
 
 const ENLACE_FALSO = 'https://wa.me/+51900000123';
@@ -61,7 +65,8 @@ const ENLACE_FALSO = 'https://wa.me/+51900000123';
  * The text of a version of a message. The block under the select, «Así lo verá el cliente» and the card of the campaign created all come from
  * it, so each says what the message chosen says; a version after the first carries its number, which tells it from the latest.
  */
-export function textoDeMensaje(resumen: Pick<ResumenTexto, 'nombre' | 'version_vigente'>, version = resumen.version_vigente): string {
+export function textoDeMensaje(resumen: Pick<ResumenTexto, 'nombre' | 'version_vigente'>, version = resumen.version_vigente, usadas?: number[]): string {
+  if (usadas) return `Hola${usadas.map((n) => ` [$MACRO${n}$]`).join('')}, ${resumen.nombre}. INFO por [whatsapp]${version > 1 ? ` (v${version})` : ''}`;
   return `Hola [$MACRO1$], ${resumen.nombre}: tu saldo es [$MACRO2$]. INFO por [whatsapp]${version > 1 ? ` (v${version})` : ''}`;
 }
 
@@ -97,6 +102,8 @@ export function campanaFalsa(parcial: Partial<CampanaFalsa> = {}): CampanaFalsa 
     respuestasCrear: [],
     avisosFicha: [],
     descargas: [],
+    definicion: 2,
+    usadas: {},
     ...parcial,
   };
 }
@@ -115,18 +122,43 @@ const exclusion = (fila: number, codigo: ExclusionCampana['codigo'], detalle: st
   etiqueta: null,
 });
 
-/** What the customer would read: the message with the first row's values and the contact link. */
+/** The rows of the sample: the two of supervision, then the products; the example takes the first product (the third). */
+const FILAS_MUESTRA = [
+  { supervision: true, celdas: ['51900000501', 'Supervisor Uno', '1500.50'] },
+  { supervision: true, celdas: ['51900000502', 'Supervisor Dos', '1500.50'] },
+  { supervision: false, celdas: ['51900000001', 'Maria', '230.00'] },
+  { supervision: false, celdas: ['51900000002', 'Jose', '410.75'] },
+];
+
+/**
+ * What the customer would read: the message with the file's values and the contact link. As in the backend (`previa.py`), it is renumbered with the
+ * macros the message uses, and each marker takes the cell of its column in the first product row, so none is left unreplaced.
+ */
 function ejemploDe(mensaje: CampanaPrevista['mensaje'], estado: CampanaFalsa): string | null {
   const resumen = mensaje === null ? undefined : estado.textos.find((t) => t.id === mensaje.texto_guardado_id);
   if (!mensaje || !resumen) return null;
-  return textoDeMensaje(resumen, mensaje.version).replace('[whatsapp]', ENLACE_FALSO).replace('[$MACRO1$]', 'Maria').replace('[$MACRO2$]', '1500.50');
+  const usadas = estado.usadas[resumen.id] ?? [1, 2];
+  const renumerado = textoDeMensaje(resumen, mensaje.version, estado.usadas[resumen.id]).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => `[$MACRO${usadas.indexOf(Number(n)) + 1}$]`);
+  const celdas = usadas.map((n) => valorDe(estado.definicion, n, FILAS_MUESTRA[2].celdas.slice(1)));
+  return renumerado.replace('[whatsapp]', ENLACE_FALSO).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => celdas[Number(n) - 1]);
 }
+
+/** The label of each macro of a definition of `n`: the two-macro one keeps its old labels (the second has none). */
+const etiquetasDe = (n: number): Array<string | null> =>
+  n === 2 ? ['Nombres del titular', null] : Array.from({ length: n }, (_, i) => ['Nombres del titular', 'Vencimiento', 'Cuota', 'Saldo'][i] ?? `Variable ${i + 1}`);
+
+/** The row values of a macro: the two-macro definition keeps its old amount; the others have a name, a date, then amounts. */
+const valorDe = (n: number, macro: number, fila: string[]): string => (n === 2 ? fila[macro === 1 ? 0 : 1] : macro === 1 ? fila[0] : macro === 2 ? '2026-10-20' : macro === 3 ? '150.00' : '1500.50');
 
 function campanaPrevista(clave: string | null, cantidad: number, estado: CampanaFalsa, mensaje: CampanaPrevista['mensaje']): CampanaPrevista {
   const exclusiones = Array.from({ length: estado.exclusiones }, (_, i) =>
     exclusion(i + 1, i % 2 === 0 ? 'sin_telefono' : 'telefono_invalido', i % 2 === 0 ? 'No tiene teléfono' : 'El teléfono no es válido'),
   );
+  const usadas = (mensaje && estado.usadas[mensaje.texto_guardado_id]) || [1, 2];
+  const etiquetas = etiquetasDe(estado.definicion);
+  const filas = FILAS_MUESTRA;
   return {
+    macros_renumeradas: usadas.length < estado.definicion,
     segmento: clave,
     etiqueta_segmento: clave === null ? null : estado.etiquetas[clave],
     segmento_desde: RANGOS.find((r) => r.clave === clave)?.desde ?? null,
@@ -134,19 +166,11 @@ function campanaPrevista(clave: string | null, cantidad: number, estado: Campana
     cantidad,
     productos: cantidad - 2,
     supervisores: 2,
-    cabeceras: [
-      { nombre: 'número', etiqueta: 'Número con prefijo' },
-      { nombre: '[$MACRO1$]', etiqueta: 'Nombres del titular' },
-      { nombre: '[$MACRO2$]', etiqueta: null },
-    ],
+    // The file has the number and only the macros the message uses, numbered from 1 (the label is the one of the definition).
+    cabeceras: [{ nombre: 'número', etiqueta: 'Número con prefijo' }, ...usadas.map((n, i) => ({ nombre: `[$MARCRO${i + 1}$]`, etiqueta: etiquetas[n - 1] }))],
     total_exclusiones: exclusiones.length,
     exclusiones,
-    muestra: [
-      { supervision: true, celdas: ['51900000501', 'Supervisor Uno', '1500.50'] },
-      { supervision: true, celdas: ['51900000502', 'Supervisor Dos', '1500.50'] },
-      { supervision: false, celdas: ['51900000001', 'Maria', '230.00'] },
-      { supervision: false, celdas: ['51900000002', 'Jose', '410.75'] },
-    ],
+    muestra: filas.map((f) => ({ supervision: f.supervision, celdas: [f.celdas[0], ...usadas.map((n) => valorDe(estado.definicion, n, f.celdas.slice(1)))] })),
     mensaje,
     mensaje_ejemplo: ejemploDe(mensaje, estado),
   };
@@ -195,7 +219,8 @@ function mensajeDeLaFicha(entrada: PeticionCreacion, segmento: string | null, es
   const pedido = segmento === null ? entrada.mensaje : entrada.mensajes?.[segmento];
   const resumen = estado.textos.find((t) => t.id === pedido?.texto_guardado_id);
   if (!pedido || !resumen) return '';
-  return textoDeMensaje(resumen, pedido.version ?? resumen.version_vigente).replace('[whatsapp]', ENLACE_FALSO);
+  const usadas = estado.usadas[resumen.id]?.map((_, i) => i + 1); // the file renumbers: the card says the macros as the file has them
+  return textoDeMensaje(resumen, pedido.version ?? resumen.version_vigente, usadas).replace('[whatsapp]', ENLACE_FALSO);
 }
 
 /** The lot the backend answers (201): one campaign per campaign of the preview, with the card of its form written as the request says. */
@@ -227,6 +252,7 @@ function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCre
         tipo_envio: entrada.tipo_envio ?? 'solo_texto',
         adjunto_id: entrada.adjunto_id ?? null,
         etiqueta_vcard: entrada.etiqueta_vcard ?? null,
+        macros_renumeradas: campana.macros_renumeradas,
         mensaje: mensajeDeLaFicha(entrada, campana.segmento, estado),
         avisos: estado.avisosFicha,
       },
@@ -243,7 +269,7 @@ export function siguienteDiaGestionable(fecha: string): string {
 }
 
 /** The columns of a definition: the number, then the macros (the first with a label, the second without). */
-export function definicionConColumnas(id: number) {
+export function definicionConColumnas(id: number, macros = 2) {
   const variable = (nombre: string) => ({ nodos: [{ tipo: 'variable' as const, nombre, funciones: [], obligatoria: false }] });
   const columna = (orden: number, nombre: string, etiqueta: string | null, expresion: { nodos: unknown[] }) => ({
     nombre,
@@ -276,8 +302,7 @@ export function definicionConColumnas(id: number) {
         segmentacion: null,
         columnas: [
           columna(0, 'número', 'Número con prefijo', { nodos: [{ tipo: 'texto', valor: '51' }, ...variable('telefono').nodos] }),
-          columna(1, '[$MACRO1$]', 'Nombres del titular', variable('titular')),
-          columna(2, '[$MACRO2$]', null, variable('saldo_capital_pendiente')),
+          ...etiquetasDe(macros).map((etiqueta, i) => columna(i + 1, `[$MARCRO${i + 1}$]`, etiqueta, variable(['titular', 'saldo_capital_pendiente'][i] ?? `campo${i + 1}`))),
         ],
       },
     },
@@ -332,7 +357,7 @@ export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): P
         creado_en: resumen.actualizado_en,
         usada_en: null,
         usada: false,
-        contenido: { texto: textoDeMensaje(resumen) },
+        contenido: { texto: textoDeMensaje(resumen, resumen.version_vigente, estado.usadas[resumen.id]) },
       };
       return json(route, 200, {
         id: resumen.id,
@@ -347,7 +372,7 @@ export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): P
       });
     }
     const definicion = /^\/definiciones-columnas\/(\d+)$/.exec(ruta);
-    if (definicion && metodo === 'GET') return json(route, 200, definicionConColumnas(Number(definicion[1])));
+    if (definicion && metodo === 'GET') return json(route, 200, definicionConColumnas(Number(definicion[1]), estado.definicion));
 
     return route.fallback();
   });

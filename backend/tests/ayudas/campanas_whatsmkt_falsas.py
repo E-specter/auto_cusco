@@ -81,6 +81,7 @@ def registrada(
         descartada_en=None,
         archivo_nombre=c.archivo_nombre,
         archivo_tamano=len(c.archivo_contenido),
+        macros_renumeradas=c.macros_renumeradas,
     )
 
 

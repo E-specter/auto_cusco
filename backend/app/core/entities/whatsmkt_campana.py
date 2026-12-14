@@ -61,6 +61,8 @@ class CampanaNueva:
     archivo_contenido: bytes
     filas: tuple[FilaNueva, ...]
     exclusiones: tuple[ExclusionContacto, ...]
+    # El archivo deja fuera alguna macro de la definicion; `mensaje_texto` va renumerado (RF-WM-53).
+    macros_renumeradas: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,8 @@ class CampanaWhatsmkt:
     archivo_tamano: int
     # Si ya tiene el informe de WhatsMKT importado (RF-WM-40: las otras estan pendientes).
     con_informe: bool = False
+    # Ver `CampanaNueva.macros_renumeradas`. Una campana de antes de T-WM-F12 es falso (RF-WM-16).
+    macros_renumeradas: bool = False
 
 
 @dataclass(frozen=True)

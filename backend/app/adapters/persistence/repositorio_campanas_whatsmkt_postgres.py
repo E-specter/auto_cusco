@@ -100,6 +100,7 @@ def _valores_campana(lote_id: int, c: CampanaNueva) -> dict[str, Any]:
         "cantidad": c.cantidad,
         "productos": c.productos,
         "supervisores": list(c.supervisores),
+        "macros_renumeradas": c.macros_renumeradas,
     }
 
 
@@ -159,6 +160,7 @@ def _campana(fila: Row) -> CampanaWhatsmkt:
         archivo_nombre=fila.archivo_nombre,
         archivo_tamano=fila.archivo_tamano,
         con_informe=fila.con_informe,
+        macros_renumeradas=fila.macros_renumeradas,
     )
 
 

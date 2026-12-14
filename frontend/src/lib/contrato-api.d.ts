@@ -2111,6 +2111,11 @@ export interface components {
              * @description El mensaje con las macros de la primera fila de productos y el WhatsApp de contacto (RF-WM-27); null sin mensaje
              */
             mensaje_ejemplo: string | null;
+            /**
+             * Macros Renumeradas
+             * @description El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)
+             */
+            macros_renumeradas: boolean;
         };
         /** CampanaRespuesta */
         CampanaRespuesta: {
@@ -3802,6 +3807,11 @@ export interface components {
              * @description Texto para copiar: [whatsapp] ya es el enlace (con el numero congelado) y las [$MACROn$] quedan tal cual
              */
             mensaje: string;
+            /**
+             * Macros Renumeradas
+             * @description El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)
+             */
+            macros_renumeradas: boolean;
             /**
              * Avisos
              * @description `sin_whatsapp`: el mensaje usa [whatsapp] y no hay WhatsApp de contacto configurado; el marcador queda sin reemplazar

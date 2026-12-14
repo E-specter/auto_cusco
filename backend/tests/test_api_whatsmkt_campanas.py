@@ -27,7 +27,8 @@ RUTA = "/whatsmkt/campanas/previsualizacion"
 @pytest.fixture
 def cliente():
     textos = TextosFalsos()
-    textos.agregar(10, "Hola")  # sin macros ni [whatsapp]: ningun problema del mensaje
+    # Usa las dos macros de la definicion y no usa [whatsapp]: ningun problema del mensaje.
+    textos.agregar(10, "Hola [$MACRO1$] [$MACRO2$]")
     estado = {
         "productos": [],
         "plataforma": "whatsmkt",
@@ -100,6 +101,7 @@ def test_una_campana_global_trae_cifras_cabeceras_muestra_y_exclusiones(cliente)
             "etiqueta": None,
         }
     ]
+    assert campana["macros_renumeradas"] is False  # el mensaje usa las dos macros
     assert cuerpo_["problemas"] == []
     assert (cuerpo_["disponibles"], cuerpo_["solicitados"]) == (2, 1000)
     assert cuerpo_["total_exclusiones"] == 1
@@ -334,3 +336,21 @@ def test_el_contrato_declara_la_previsualizacion() -> None:
     assert {"segmento", "cantidad", "total_exclusiones", "exclusiones", "muestra"} <= set(
         campana["required"]
     )
+
+
+def test_el_archivo_trae_solo_las_macros_del_mensaje_y_dice_que_se_renumero(cliente) -> None:
+    _, estado = cliente
+    estado["textos"].agregar(12, "Pagare [$MACRO2$]")
+
+    respuesta = pedir(
+        cliente, [producto(1, titular="Ana")], mensaje={"texto_guardado_id": 12}, mensajes={}
+    )
+
+    [campana] = respuesta.json()["campanas"]
+    assert campana["cabeceras"] == [
+        {"nombre": "número", "etiqueta": None},
+        {"nombre": "[$MARCRO1$]", "etiqueta": None},
+    ]
+    assert campana["muestra"][2]["celdas"] == ["51900000001", f"{1:018d}"]
+    assert campana["macros_renumeradas"] is True
+    assert campana["mensaje_ejemplo"] == f"Pagare {1:018d}"

@@ -73,6 +73,12 @@ export function pintarDatosDeFicha(destino: HTMLElement, datos: readonly DatoDeF
       texto.className = `mono wm-ficha__valor${dato.multilinea ? ' wm-ficha__valor--bloque' : ''}`;
       texto.textContent = dato.valor;
       valor.append(texto);
+      if (dato.aviso) {
+        const nota = document.createElement('p');
+        nota.className = 'field__hint';
+        nota.textContent = dato.aviso;
+        valor.append(nota);
+      }
       const copiar = document.createElement('dd');
       copiar.className = 'wm-ficha__copiar';
       const boton = document.createElement('button');

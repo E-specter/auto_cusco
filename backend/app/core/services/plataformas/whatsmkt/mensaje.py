@@ -121,6 +121,19 @@ def marcadores_del_texto(texto: str) -> MarcadoresDelMensaje:
     )
 
 
+def renumerar(texto: str, macros_del_archivo: Sequence[int]) -> str:
+    """RF-WM-53: cada `[$MACROn$]` cuyo n esta en `macros_del_archivo` (los numeros de la
+    definicion, en el orden del archivo) pasa a `[$MACRO{posicion + 1}$]`. Los demas marcadores y
+    el resto del texto quedan tal cual."""
+    nuevos = {n: posicion for posicion, n in enumerate(macros_del_archivo, 1)}
+
+    def reemplazo(encontrado: re.Match[str]) -> str:
+        n = nuevos.get(int(encontrado.group(1)))
+        return encontrado.group(0) if n is None else f"[$MACRO{n}$]"
+
+    return _MACRO.sub(reemplazo, texto)
+
+
 def validar_macros(texto: str, cantidad_de_macros: int) -> None:
     """RF-WM-25: lanza `macro_inexistente` con el PRIMER `[$MACROn$]` (en el orden del texto) cuya
     macro no existe: la definicion tiene `cantidad_de_macros` (1 a n).

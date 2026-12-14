@@ -23,6 +23,8 @@ export interface CampanaGuardada {
   adjuntoId: number | null;
   /** The message as it was frozen when the campaign was created. */
   mensaje: string;
+  /** Its file left out a macro of the definition (the message is then written with the numbers of the file). */
+  renumerada: boolean;
   /** The report imported and its reconciliation, as `GET .../conciliacion` gives them; `null` while the campaign has none. */
   informe: EstadoInforme | null;
 }
@@ -104,6 +106,7 @@ export function campanaGuardada(id: number, parcial: Partial<ResumenCampana> = {
     exclusiones: 12,
     fotoId: null,
     adjuntoId: null,
+    renumerada: false,
     mensaje: `Hola [$MACRO1$], tu cuota vence pronto. INFO por https://wa.me/+51900000123 (campaña ${id})`,
     informe: parcial.con_informe ? informeFalso(id) : null,
     ...resto,
@@ -142,10 +145,14 @@ export function conMuchasCampanas(estado: SeguimientoFalso, cantidad: number): S
  * The exclusions a campaign has of its own: phone problems, and two empty macros, one with its column's label and one without (the third of the
  * page and the fourth). The sentence is the server's: the screen writes its own by the code, and falls back on this one only for a code with no key.
  */
-const exclusion = (fila: number, i: number): ExclusionCampana => {
+const exclusion = (fila: number, i: number, renumerada = false): ExclusionCampana => {
   const base = { fila, pagare: `00000000000${String(1000 + fila)}` };
-  if (i === 4) return { ...base, codigo: 'macro_vacia', detalle: 'La macro 2 queda vacía', macro: 2, etiqueta: 'Nombres del titular' };
-  if (i === 5) return { ...base, codigo: 'macro_vacia', detalle: 'La macro 3 queda vacía', macro: 3, etiqueta: null };
+  // The number is the one in the campaign's file. The definition has titular, vencimiento, cuota and saldo: a renumbered file (macros 1, 2 and 4 of
+  // it) has the saldo as its macro 3; an old one is the two-macro file, whose second macro has no label.
+  if (i === 4) return renumerada
+    ? { ...base, codigo: 'macro_vacia', detalle: 'La macro 3 queda vacía', macro: 3, etiqueta: 'Saldo' }
+    : { ...base, codigo: 'macro_vacia', detalle: 'La macro 1 queda vacía', macro: 1, etiqueta: 'Nombres del titular' };
+  if (i === 5) return { ...base, codigo: 'macro_vacia', detalle: 'La macro 2 queda vacía', macro: 2, etiqueta: null };
   return {
     ...base,
     codigo: i % 2 === 0 ? 'sin_telefono' : 'telefono_invalido',
@@ -162,11 +169,11 @@ const sinDiasDeAtraso = (fila: number, i: number): ExclusionCampana => ({
   detalle: 'No tiene días de atraso',
 });
 
-const pagina = (total: number, desde = 1, fuera = false): PaginaExclusiones => ({
+const pagina = (total: number, desde = 1, fuera = false, renumerada = false): PaginaExclusiones => ({
   total,
   limite: 1000,
   desplazamiento: 0,
-  exclusiones: Array.from({ length: total }, (_, i) => (fuera ? sinDiasDeAtraso(desde + i, i) : exclusion(desde + i, i))),
+  exclusiones: Array.from({ length: total }, (_, i) => (fuera ? sinDiasDeAtraso(desde + i, i) : exclusion(desde + i, i, renumerada))),
 });
 
 function lista(estado: SeguimientoFalso, descartadas: boolean): ListaCampanas {
@@ -206,10 +213,11 @@ function detalle(estado: SeguimientoFalso, campana: CampanaGuardada): DetalleCam
       tipo_envio: campana.adjuntoId === null ? 'solo_texto' : 'archivo',
       adjunto_id: campana.adjuntoId,
       etiqueta_vcard: null,
+      macros_renumeradas: campana.renumerada,
       mensaje: campana.mensaje,
       avisos: [],
     },
-    exclusiones: pagina(campana.exclusiones),
+    exclusiones: pagina(campana.exclusiones, 1, false, campana.renumerada),
     exclusiones_fuera_del_lote: pagina(campana.modo === 'global' ? 0 : (estado.fueraPorLote[r.lote_id] ?? 0), 2000, true),
   };
 }

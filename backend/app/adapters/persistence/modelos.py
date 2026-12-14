@@ -912,6 +912,8 @@ class WhatsmktCampana(Base):
     supervisores: Mapped[list[str]] = mapped_column(JSONB(none_as_null=True))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     descartada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # El archivo lleva solo las macros de su mensaje y `mensaje_texto` va renumerado (RF-WM-53).
+    macros_renumeradas: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
     __table_args__ = (
         Index(None, "lote_id"),

@@ -221,6 +221,7 @@ class CreacionCampanasWhatsmktService:
             archivo_contenido=self._exportar(archivo).contenido,
             filas=self._filas(archivo),
             exclusiones=campana.exclusiones,
+            macros_renumeradas=archivo.renumeradas,
         )
 
     @staticmethod
