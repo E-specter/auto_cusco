@@ -949,7 +949,7 @@ No cambia: siguen las seis filas, una por rango, cada una con su `select`. No se
 
 - **Ficha «Para subir a WhatsMKT»:**
   - el `.segmented` de las fichas lleva las etiquetas de §15.1;
-  - en el bloque de cada campaña, bajo el aviso de éxito, el mismo `whatsmkt.previa.segmentosUnidos` cuando tiene varios segmentos;
+  - el mismo `whatsmkt.previa.segmentosUnidos` cuando la campaña elegida tiene varios segmentos, debajo del `.segmented`, al empezar el bloque de esa campaña y antes de «1. Descarga los archivos». No va encima del `.segmented`: el aviso de éxito es del lote, y el hint es de la campaña que se elige;
   - el número de «¿Cuántos teléfonos tiene en su Lista de contactos?» es el de su archivo: con supervisores solo en la primera.
 - **Detalle del seguimiento:**
   - encabezado «Campaña 37 · 31 a 60, 61 a 90 y 91 a 120 días · lote 12»;
