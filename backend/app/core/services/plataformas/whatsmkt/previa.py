@@ -117,13 +117,19 @@ class MensajeDeCampana:
 
 @dataclass(frozen=True)
 class CampanaPrevista:
-    """Una campana que resultara: su segmento (None si es global), su archivo y sus exclusiones."""
+    """Una campana que resultara: sus segmentos (ninguno si es global), su archivo y sus
+    exclusiones. Los segmentos con el mismo texto van en una sola campana (RF-WM-54)."""
 
-    segmento: SegmentoWhatsmkt | None
+    segmentos: tuple[SegmentoWhatsmkt, ...]
     archivo: ArchivoContactos
     cabeceras: tuple[CabeceraPrevia, ...]
     exclusiones: tuple[ExclusionContacto, ...]
     mensaje: MensajeDeCampana | None = None
+
+    @property
+    def segmento(self) -> SegmentoWhatsmkt | None:
+        """El primer segmento: el de la clave de la campana."""
+        return self.segmentos[0] if self.segmentos else None
 
 
 @dataclass(frozen=True)
@@ -153,6 +159,14 @@ class PreviaCampanas:
 def _contenido(version: VersionTexto) -> str:
     texto = version.contenido.get("texto")
     return texto if isinstance(texto, str) else ""
+
+
+def _deshabilitado(texto: TextoGuardado, segmento: str | None) -> ProblemaCampana:
+    return ProblemaCampana(
+        CodigoWhatsmkt.MENSAJE_DESHABILITADO,
+        f"El mensaje {texto.nombre!r} esta deshabilitado",
+        segmento,
+    )
 
 
 def _problema_de_fecha(error: FechaNoGestionable) -> ProblemaCampana:
@@ -226,6 +240,10 @@ class PrevisualizacionWhatsmktService:
                 else mensaje.marcadores_del_texto(_contenido(resuelto[1])).macros
             )
 
+        def texto_de(clave: str) -> str | None:
+            resuelto = resolver(clave)
+            return None if resuelto is None else _contenido(resuelto[1])
+
         armado = self._archivos.armar(
             seleccion,
             cargada.definicion,
@@ -234,6 +252,7 @@ class PrevisualizacionWhatsmktService:
             supervision.procedencias,
             por_segmento,
             macros_de,
+            texto_de,
         )
         # RF-WM-20: solo en un lote por segmento un producto sin dias de atraso se excluye.
         exclusiones = sorted(
@@ -255,24 +274,30 @@ class PrevisualizacionWhatsmktService:
         campanas = []
         problemas_del_mensaje: list[ProblemaCampana] = []
         for a in armado.archivos:
-            segmento = None if a.segmento is None else por_clave[a.segmento]
             resuelto, problemas = self._mensaje(
                 resolver(a.segmento), a, len(cargada.definicion.campos) - 1, configuracion
             )
             problemas_del_mensaje += problemas
+            # D4: el contenido se valida una vez; el texto guardado de cada segmento, no.
+            for otro in a.segmentos[1:]:
+                otro_resuelto = resolver(otro)
+                if otro_resuelto and otro_resuelto[0].deshabilitado:
+                    problemas_del_mensaje.append(_deshabilitado(otro_resuelto[0], otro))
             campanas.append(
                 CampanaPrevista(
-                    segmento=segmento,
+                    segmentos=tuple(por_clave[c] for c in a.segmentos),
                     archivo=a,
                     cabeceras=tuple(
                         CabeceraPrevia(nombre, cargada.definicion.campos[n].etiqueta)
                         for nombre, n in zip(a.tabla.cabeceras, (0, *a.macros), strict=True)
                     ),
-                    exclusiones=tuple(e for e in exclusiones if e.segmento == a.segmento),
+                    exclusiones=tuple(
+                        e for e in exclusiones if e.segmento in (a.segmentos or (None,))
+                    ),
                     mensaje=resuelto,
                 )
             )
-        con_campana = {a.segmento for a in armado.archivos}
+        con_campana = {c for a in armado.archivos for c in a.segmentos or (None,)}
         fecha_no_gestionable = self._fecha_no_gestionable(armado.fecha_envio)
         return PreviaCampanas(
             campanas=tuple(campanas),
@@ -353,13 +378,7 @@ class PrevisualizacionWhatsmktService:
         segmento = archivo.segmento
         problemas = []
         if texto.deshabilitado:
-            problemas.append(
-                ProblemaCampana(
-                    CodigoWhatsmkt.MENSAJE_DESHABILITADO,
-                    f"El mensaje {texto.nombre!r} esta deshabilitado",
-                    segmento,
-                )
-            )
+            problemas.append(_deshabilitado(texto, segmento))
         for regla in (
             lambda: mensaje.validar_macros(contenido, macros_de_la_definicion),
             lambda: mensaje.validar_sin_emojis(contenido),

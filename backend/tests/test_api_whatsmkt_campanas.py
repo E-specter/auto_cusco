@@ -12,12 +12,13 @@ from app.api.whatsmkt_campanas import (
     FILAS_DE_MUESTRA,
     obtener_servicio_previa_whatsmkt,
 )
-from app.core.entities.whatsmkt import CLAVES_SEGMENTOS
 from app.main import app
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
+    MENSAJES_POR_SEGMENTO,
     TextosFalsos,
     servicio_de_previa,
+    textos_por_segmento,
 )
 from tests.test_whatsmkt_contactos import SUPERVISORES, definicion, producto
 
@@ -29,6 +30,7 @@ def cliente():
     textos = TextosFalsos()
     # Usa las dos macros de la definicion y no usa [whatsapp]: ningun problema del mensaje.
     textos.agregar(10, "Hola [$MACRO1$] [$MACRO2$]")
+    textos_por_segmento(textos, "Hola [$MACRO1$] [$MACRO2$]")
     estado = {
         "productos": [],
         "plataforma": "whatsmkt",
@@ -57,7 +59,7 @@ def cuerpo(**cambios) -> dict:
         "modo": "global",
         # La B4a no prueba el mensaje: elige uno valido para toda campana.
         "mensaje": {"texto_guardado_id": 10},
-        "mensajes": dict.fromkeys(CLAVES_SEGMENTOS, {"texto_guardado_id": 10}),
+        "mensajes": MENSAJES_POR_SEGMENTO,
     }
     return {**base, **cambios}
 
@@ -99,6 +101,7 @@ def test_una_campana_global_trae_cifras_cabeceras_muestra_y_exclusiones(cliente)
             "detalle": "El producto no tiene telefono",
             "macro": None,
             "etiqueta": None,
+            "segmento": None,  # campana global
         }
     ]
     assert campana["macros_renumeradas"] is False  # el mensaje usa las dos macros

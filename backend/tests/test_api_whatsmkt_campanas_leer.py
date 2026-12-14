@@ -19,10 +19,11 @@ from app.core.entities.whatsmkt import Horario
 from app.core.services.plataformas.whatsmkt.consulta import ConsultaCampanasWhatsmktService
 from app.main import app
 from tests.ayudas.campanas_whatsmkt_falsas import Entorno
+from tests.ayudas.previa_whatsmkt_falsos import MENSAJES_POR_SEGMENTO, textos_por_segmento
 from tests.test_api_whatsmkt_campanas_crear import HOLA, RUTA, cuerpo
 from tests.test_whatsmkt_contactos import producto
 
-SEGMENTOS = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+SEGMENTOS = MENSAJES_POR_SEGMENTO
 POR_SEGMENTO = {"modo": "por_segmento", "mensaje": None, "mensajes": SEGMENTOS}
 
 
@@ -30,6 +31,7 @@ POR_SEGMENTO = {"modo": "por_segmento", "mensaje": None, "mensajes": SEGMENTOS}
 def cliente():
     e = Entorno([producto(1, 0), producto(2, 0)])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
+    textos_por_segmento(e.textos, HOLA, "Cobranza")
     e.textos.agregar(11, "Hola [$MACRO1$]", nombre="Sin enlace")
     e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
@@ -83,6 +85,7 @@ def test_cada_fila_de_la_lista_trae_sus_datos(cliente) -> None:
         "segmento_etiqueta": None,
         "segmento_desde": None,
         "segmento_hasta": None,
+        "segmentos": [],
         "fecha_envio": "2026-11-03",
         "horarios": [
             {"nombre": "horario_1", "inicio": "08:00", "fin": "14:00"},

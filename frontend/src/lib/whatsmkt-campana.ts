@@ -31,6 +31,7 @@ import {
   LARGO_MAXIMO_NOMBRE,
   esImagen,
   nombreDeCampana,
+  nombreDeSegmentos,
   nombreDeFranja,
   nombreDeTipo,
   tamanoLegible,
@@ -125,20 +126,20 @@ export function entradaDePrevisualizacion(base: SeleccionBase, borrador: Borrado
 
 /**
  * The name each campaign of the lot would have. In a lot, a template that does not use `{segmento}` gets the segment
- * added at the end so the names do not repeat (DU-WM-6).
+ * added at the end so the names do not repeat (DU-WM-6). A campaign with several segments names all of them (§15.1).
  *
  * shortcut: this mirrors the backend's rule to show the names before creating; the real ones are the API's, and the sheet
  * of F2a2 shows them. Upgrade if the rule stops being this one (the preview could return the names).
  */
 export function nombresDeLote(
   plantilla: string,
-  campanas: ReadonlyArray<{ etiqueta_segmento: string | null }>,
+  campanas: ReadonlyArray<{ segmentos: ReadonlyArray<{ etiqueta: string | null }> }>,
   fechaCorte: string,
 ): string[] {
   const fecha = fechaCorte.replaceAll('-', '.');
   const agregarSegmento = campanas.length > 1 && !plantilla.includes('{segmento}');
   return campanas.map((campana) => {
-    const etiqueta = campana.etiqueta_segmento ?? '';
+    const etiqueta = nombreDeSegmentos(campana.segmentos);
     const nombre = nombreDeCampana(plantilla, { fecha_corte: fecha, segmento: etiqueta });
     return agregarSegmento ? `${nombre} ${etiqueta}` : nombre;
   });
@@ -274,7 +275,8 @@ export function entradaDeCreacion(
       if (campana.mensaje) mensajes[campana.segmento] = exacta(campana.mensaje);
       if (nombres[i] !== undefined) nombresPorSegmento[campana.segmento] = nombres[i];
     });
-    creacion.mensajes = mensajes;
+    // Each segment of a joined campaign keeps the message asked for it (without a version): the API decides again what is joined.
+    creacion.mensajes = { ...entrada.mensajes, ...mensajes };
     creacion.nombres = nombresPorSegmento;
   }
   if (borrador.fotoId !== null) creacion.foto_id = borrador.fotoId;

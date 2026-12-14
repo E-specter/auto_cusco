@@ -140,7 +140,7 @@ test.describe('descartar, restaurar y eliminar con error', () => {
 
     await aceptar.click();
     await expect(dialogo(page)).toBeHidden();
-    await expect(estadoLista(page)).toHaveText('Se descartó la campaña 37.');
+    await expect(estadoLista(page)).toHaveText('Se descartó la carga 37.');
     expect(estado.acciones).toEqual(['DESCARTAR 37', 'DESCARTAR 37']);
   });
 
@@ -165,7 +165,7 @@ test.describe('descartar, restaurar y eliminar con error', () => {
 
     await dialogo(page).getByRole('button', { name: 'Descartar', exact: true }).click();
 
-    await expect(dialogo(page).locator('[data-confirmar-error]')).toHaveText('Solo se puede eliminar una campaña descartada. Descártala primero.');
+    await expect(dialogo(page).locator('[data-confirmar-error]')).toHaveText('Solo se puede eliminar una carga descartada. Descártala primero.');
   });
 
   test('restaurar con un error lo dice en el diálogo y la campaña sigue descartada', async ({ page }) => {
@@ -193,8 +193,8 @@ test.describe('descartar, restaurar y eliminar con error', () => {
     await dialogo(page).getByRole('button', { name: 'Eliminar definitivamente' }).click();
 
     await expect(dialogo(page)).toBeHidden();
-    await expect(estadoLista(page)).toHaveText('Se eliminó la campaña 30.');
-    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay campañas descartadas.');
+    await expect(estadoLista(page)).toHaveText('Se eliminó la carga 30.');
+    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay cargas descartadas.');
     await expect(detalle(page)).toBeHidden();
     await expect(page).not.toHaveURL(/campana=/);
   });
@@ -268,7 +268,7 @@ test.describe('el foco al cerrar una confirmación', () => {
 
     await dialogo(page).getByRole('button', { name: 'Descartar', exact: true }).click();
 
-    await expect(estadoLista(page)).toHaveText('Se descartó la campaña 37.');
+    await expect(estadoLista(page)).toHaveText('Se descartó la carga 37.');
     await expect(page.locator('[data-tabla]')).toBeFocused();
   });
 
@@ -280,7 +280,7 @@ test.describe('el foco al cerrar una confirmación', () => {
 
     await dialogo(page).getByRole('button', { name: 'Eliminar definitivamente' }).click();
 
-    await expect(estadoLista(page)).toHaveText('Se eliminó la campaña 30.');
+    await expect(estadoLista(page)).toHaveText('Se eliminó la carga 30.');
     await expect(detalle(page)).toBeHidden();
     await expect(page.locator('[data-tabla]')).toBeFocused();
   });
@@ -298,7 +298,7 @@ test.describe('descartar lo que otro ya descartó', () => {
     await dialogo(page).getByRole('button', { name: 'Descartar', exact: true }).click();
 
     await expect(dialogo(page)).toBeHidden();
-    await expect(estadoLista(page)).toHaveText('Esta campaña ya estaba descartada: alguien la descartó mientras tanto. Se actualizó la lista.');
+    await expect(estadoLista(page)).toHaveText('Esta carga ya estaba descartada: alguien la descartó mientras tanto. Se actualizó la lista.');
     await expect.poll(() => ids(page)).toEqual([38, 36, 35]);
   });
 
@@ -362,7 +362,7 @@ test.describe('la lista que no se pudo leer otra vez después de una acción', (
     await dialogoError(page).getByRole('button', { name: 'Cerrar' }).click();
     expect(estado.acciones).toEqual(['DESCARTAR 37']);
     // The action did work, and the page says what it says and what it could not do.
-    await expect(estadoLista(page)).toHaveText('Se descartó la campaña 37.');
+    await expect(estadoLista(page)).toHaveText('Se descartó la carga 37.');
     await expect(page.locator('[data-lista-vieja]')).toBeVisible();
     await expect(page.locator('[data-lista-vieja]')).toContainText('No se pudo actualizar la lista: lo que ves puede estar desactualizado.');
     expect(await ids(page)).toEqual([38, 37, 36, 35]);

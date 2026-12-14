@@ -220,6 +220,9 @@ class ExclusionWhatsmktRespuesta(ModeloRespuesta):
     detalle: str
     macro: int | None = Field(description="macro_vacia: el numero de la macro (1 es la segunda)")
     etiqueta: str | None = Field(description="macro_vacia: la etiqueta de la columna")
+    segmento: str | None = Field(
+        description="La clave del segmento del producto; null en una campana global"
+    )
 
 
 class MensajeCampanaWhatsmktRespuesta(ModeloRespuesta):
@@ -229,11 +232,40 @@ class MensajeCampanaWhatsmktRespuesta(ModeloRespuesta):
     deshabilitado: bool
 
 
+class SegmentoCampanaWhatsmktRespuesta(ModeloRespuesta):
+    """Un segmento de la campana (RF-WM-54): los de una campana unida van en el orden de los
+    rangos."""
+
+    clave: str
+    etiqueta: str = Field(description="En espanol: «Preventiva» o «9 a 30 días»")
+    desde: int | None = Field(
+        description="Del rango de Cartera; null sin piso (Preventiva) o de antes de T-WM-F11"
+    )
+    hasta: int | None = Field(description="null en una clave de antes de T-WM-F11")
+
+
+def _segmento(clave: str, etiqueta: str) -> SegmentoCampanaWhatsmktRespuesta:
+    desde, hasta = limites_de(clave)
+    return SegmentoCampanaWhatsmktRespuesta(
+        clave=clave, etiqueta=etiqueta, desde=desde, hasta=hasta
+    )
+
+
 class CampanaPrevistaWhatsmktRespuesta(ModeloRespuesta):
-    segmento: str | None = Field(description="La clave del segmento; null en una campana global")
-    etiqueta_segmento: str | None = Field(description="En espanol: «Preventiva» o «9 a 30 días»")
+    segmento: str | None = Field(
+        description="La clave del primer segmento; null en una campana global"
+    )
+    etiqueta_segmento: str | None = Field(
+        description="Del primer segmento, en espanol: «Preventiva» o «9 a 30 días»"
+    )
     segmento_desde: int | None = Field(description="null: sin piso (Preventiva) o campana global")
     segmento_hasta: int | None = Field(description="null en una campana global")
+    segmentos: list[SegmentoCampanaWhatsmktRespuesta] = Field(
+        description=(
+            "Los segmentos de la campana en el orden de los rangos: varios si tienen el mismo "
+            "texto (RF-WM-54); vacia en una campana global"
+        )
+    )
     cantidad: int = Field(description="Filas del archivo, supervisores incluidos (S-WM-4)")
     productos: int
     supervisores: int
@@ -303,6 +335,7 @@ def _exclusion(e: ExclusionContacto) -> ExclusionWhatsmktRespuesta:
         detalle=e.detalle,
         macro=e.macro,
         etiqueta=e.etiqueta,
+        segmento=e.segmento,
     )
 
 
@@ -314,6 +347,7 @@ def _campana(c: CampanaPrevista) -> CampanaPrevistaWhatsmktRespuesta:
         etiqueta_segmento=None if c.segmento is None else c.segmento.etiqueta,
         segmento_desde=None if c.segmento is None else c.segmento.desde,
         segmento_hasta=None if c.segmento is None else c.segmento.hasta,
+        segmentos=[_segmento(s.clave, s.etiqueta) for s in c.segmentos],
         cantidad=archivo.cantidad,
         productos=archivo.productos,
         supervisores=archivo.supervisores,
@@ -538,10 +572,11 @@ class CampanaCreadaWhatsmktRespuesta(ModeloRespuesta):
     id: int
     lote_id: int
     nombre: str
-    segmento: str | None
+    segmento: str | None = Field(description="La clave del primer segmento; nula en el modo global")
     segmento_etiqueta: str | None
     segmento_desde: int | None
     segmento_hasta: int | None
+    segmentos: list[SegmentoCampanaWhatsmktRespuesta]
     archivo: ArchivoCampanaWhatsmktRespuesta
     ficha: FichaWhatsmktRespuesta
 
@@ -593,6 +628,10 @@ def _respuesta_de_ficha(f: FichaCampana) -> FichaWhatsmktRespuesta:
     )
 
 
+def _segmentos(c: CampanaWhatsmkt) -> list[SegmentoCampanaWhatsmktRespuesta]:
+    return [_segmento(s.clave, s.etiqueta) for s in c.segmentos]
+
+
 def _campana_creada(c: CampanaWhatsmkt) -> CampanaCreadaWhatsmktRespuesta:
     desde, hasta = limites_de(c.segmento)
     return CampanaCreadaWhatsmktRespuesta(
@@ -603,6 +642,7 @@ def _campana_creada(c: CampanaWhatsmkt) -> CampanaCreadaWhatsmktRespuesta:
         segmento_etiqueta=c.segmento_etiqueta,
         segmento_desde=desde,
         segmento_hasta=hasta,
+        segmentos=_segmentos(c),
         archivo=ArchivoCampanaWhatsmktRespuesta(
             nombre=c.archivo_nombre, tamano=c.archivo_tamano, filas=c.cantidad
         ),
@@ -763,12 +803,15 @@ class ResumenCampanaWhatsmktRespuesta(ModeloRespuesta):
     id: int
     nombre: str
     lote_id: int
-    segmento: str | None = Field(description="La clave del segmento; nula en el modo global")
+    segmento: str | None = Field(description="La clave del primer segmento; nula en el modo global")
     segmento_etiqueta: str | None
     segmento_desde: int | None = Field(
         description="Del rango de Cartera; null en una campana global o de antes de T-WM-F11"
     )
     segmento_hasta: int | None
+    segmentos: list[SegmentoCampanaWhatsmktRespuesta] = Field(
+        description="Todos sus segmentos en el orden de los rangos; vacia en el modo global"
+    )
     fecha_envio: date
     horarios: list[HorarioCampanaWhatsmktRespuesta]
     cantidad: int = Field(description="Filas del archivo, supervisores incluidos")
@@ -842,6 +885,7 @@ def _resumen(c: CampanaWhatsmkt) -> dict[str, Any]:
         "segmento_etiqueta": c.segmento_etiqueta,
         "segmento_desde": desde,
         "segmento_hasta": hasta,
+        "segmentos": _segmentos(c),
         "fecha_envio": c.fecha_envio,
         "horarios": _horarios(c.horarios),
         "cantidad": c.cantidad,
@@ -862,17 +906,7 @@ def _pagina_de_exclusiones(
         total=pagina.total,
         limite=paginacion.limite,
         desplazamiento=paginacion.desplazamiento,
-        exclusiones=[
-            ExclusionWhatsmktRespuesta(
-                codigo=e.codigo,
-                fila=e.fila,
-                pagare=e.pagare,
-                detalle=e.detalle,
-                macro=e.macro,
-                etiqueta=e.etiqueta,
-            )
-            for e in pagina.exclusiones
-        ],
+        exclusiones=[_exclusion(e) for e in pagina.exclusiones],
     )
 
 

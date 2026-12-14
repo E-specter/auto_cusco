@@ -62,7 +62,7 @@ test.describe('la base', () => {
       'Mensaje',
       'Programación',
       'Envío',
-      'Nombre de la campaña',
+      'Nombre en WhatsMKT',
       'Previsualización',
       // The card of the lot, hidden until one is created.
       'Para subir a WhatsMKT',
@@ -171,7 +171,7 @@ test.describe('mensaje', () => {
   test('un rango sin productos en la selección lo dice bajo su select: no genera campaña', async ({ page }) => {
     await conSeleccion(page);
 
-    await expect(page.locator('[data-sin-productos="9_a_30"]')).toHaveText('Sin productos en esta selección: no genera campaña.');
+    await expect(page.locator('[data-sin-productos="9_a_30"]')).toHaveText('Sin productos en esta selección: no genera carga.');
     await expect(page.locator('[data-sin-productos="9_a_30"]')).toBeVisible();
     await expect(page.locator('[data-sin-productos="preventiva"]')).toBeHidden();
     await expect(page.locator('[data-sin-productos="1_a_8"]')).toBeHidden();
@@ -481,16 +481,16 @@ test.describe('previsualización', () => {
   test('resume el lote, y un .segmented elige la campaña con sus cifras, su nombre y su mensaje de ejemplo', async ({ page }) => {
     await conSeleccion(page);
 
-    await expect(resumen(page)).toContainText('Se crearán 2 campañas');
+    await expect(resumen(page)).toContainText('Se creará una campaña con 2 cargas');
     await expect(resumen(page)).toContainText(/1[.,]000 filas en total/);
-    await expect(resumen(page).getByRole('link', { name: '3 productos fuera de las campañas' })).toHaveAttribute('href', '#wm-fuera-titulo');
+    await expect(resumen(page).getByRole('link', { name: '3 productos fuera de la campaña' })).toHaveAttribute('href', '#wm-fuera-titulo');
     // The segment with no products is not in the selector.
     const botones = page.locator('[data-campanas] button');
     await expect(botones).toHaveText(['Preventiva (520)', '1 a 8 días (480)']);
     await expect(botones.first()).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-cifras]')).toContainText('Filas del archivo');
     await expect(page.locator('[data-cifras]')).toContainText('520');
-    await expect(page.locator('[data-nombre-rotulo]')).toHaveText('Nombre de la campaña Preventiva:');
+    await expect(page.locator('[data-nombre-rotulo]')).toHaveText('Nombre de la carga Preventiva:');
     await expect(page.locator('[data-nombre-resultante]')).toHaveText('CUZCO_Vencida (Preventiva) whatsapp 2026.09.13');
     await expect(page.locator('[data-ejemplo-bloque] h3')).toHaveText('Así lo verá el cliente');
     // The text is kept as written: line breaks and double spaces.
@@ -541,11 +541,11 @@ test.describe('previsualización', () => {
   test('los productos fuera de las campañas van aparte, no cambian con la campaña y no salen en el modo global', async ({ page }) => {
     await conSeleccion(page, apiConfigurada(), campanaFalsa({ fuera: { total: 120, listadas: 100 } }));
 
-    await expect(page.locator('[data-fuera-titulo]')).toHaveText('Productos fuera de las campañas (120)');
+    await expect(page.locator('[data-fuera-titulo]')).toHaveText('Productos fuera de la campaña (120)');
     await expect(page.locator('[data-fuera-truncadas]')).toContainText('Se muestran las primeras 100 de 120.');
     await expect(page.locator('[data-fuera-tabla] tbody tr')).toHaveCount(10);
     await page.locator('[data-campanas] button').nth(1).click();
-    await expect(page.locator('[data-fuera-titulo]')).toHaveText('Productos fuera de las campañas (120)');
+    await expect(page.locator('[data-fuera-titulo]')).toHaveText('Productos fuera de la campaña (120)');
 
     await page.getByRole('button', { name: 'Global' }).click();
 
@@ -555,7 +555,7 @@ test.describe('previsualización', () => {
   test('una exclusión sin ninguna dice que ninguno queda fuera', async ({ page }) => {
     await conSeleccion(page, apiConfigurada(), campanaFalsa({ exclusiones: 0, fuera: { total: 0, listadas: 0 } }));
 
-    await expect(page.locator('[data-exclusiones]')).toContainText('Ninguno de esta campaña queda fuera.');
+    await expect(page.locator('[data-exclusiones]')).toContainText('Ninguno de esta carga queda fuera.');
     await expect(page.locator('[data-fuera]')).toBeHidden();
   });
 
@@ -605,7 +605,7 @@ test.describe('los problemas y «Crear»', () => {
     const { api } = await conSeleccion(page, apiConfigurada(), campana);
 
     await expect(crear(page)).toBeDisabled();
-    await expect(crear(page)).toContainText('Crear 2 campañas');
+    await expect(crear(page)).toContainText('Crear campaña');
     // The horario is also missing: three problems in all.
     await expect(page.locator('[data-crear-motivo]')).toHaveText('Corrige 3 problemas para crear.');
     // It reads as a hint (small, muted, sans), like «Disponible pronto.», not as data.
@@ -633,7 +633,7 @@ test.describe('los problemas y «Crear»', () => {
     await page.locator('#wm-mensaje-global').selectOption({ label: 'Oferta de octubre' });
 
     await expect(crear(page)).toContainText('Crear campaña');
-    await expect(resumen(page)).toContainText('Se creará 1 campaña');
+    await expect(resumen(page)).toContainText('Se creará una campaña con 1 carga');
   });
 });
 
@@ -655,8 +655,8 @@ test.describe('pantalla angosta e inglés', () => {
     await page.getByLabel('Saved selection').selectOption({ label: 'Preventiva top 1000' });
     await expect(page.locator('[data-campana]')).toBeVisible();
 
-    await expect(page.locator('h2.panel__title')).toContainText(['Selection', 'Load file', 'Message', 'Scheduling', 'Sending', 'Campaign name', 'Preview']);
-    await expect(resumen(page)).toContainText('2 campaigns will be created');
+    await expect(page.locator('h2.panel__title')).toContainText(['Selection', 'Load file', 'Message', 'Scheduling', 'Sending', 'Name in WhatsMKT', 'Preview']);
+    await expect(resumen(page)).toContainText('One campaign with 2 loads will be created');
     await expect(page.locator('[data-ejemplo-bloque] h3')).toHaveText('This is how the customer will see it');
   });
 });

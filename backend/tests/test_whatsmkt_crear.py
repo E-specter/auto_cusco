@@ -26,7 +26,11 @@ from app.core.services.plataformas.whatsmkt.previa import MensajePedido, Peticio
 from app.core.services.plataformas.whatsmkt.programacion import FechaNoGestionable
 from tests.ayudas import adjuntos_sinteticos as sint
 from tests.ayudas.campanas_whatsmkt_falsas import Entorno
-from tests.ayudas.previa_whatsmkt_falsos import DEFINICION_ID
+from tests.ayudas.previa_whatsmkt_falsos import (
+    DEFINICION_ID,
+    pedidos_por_segmento,
+    textos_por_segmento,
+)
 from tests.test_whatsmkt_contactos import CORTE, producto
 
 GLOBAL, POR_SEGMENTO = ModoCampana.GLOBAL, ModoCampana.POR_SEGMENTO
@@ -36,6 +40,7 @@ HOLA = "Hola [$MACRO1$], tu pagare es [$MACRO2$]. INFO por [whatsapp]"
 def entorno(productos=None, **kwargs) -> Entorno:
     e = Entorno(productos if productos is not None else [producto(1), producto(2)], **kwargs)
     e.textos.agregar(10, HOLA, "Hola [$MACRO1$] version 2 [whatsapp]")
+    textos_por_segmento(e.textos, HOLA)
     e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
     return e
 
@@ -64,8 +69,8 @@ def pedido(
     )
 
 
-def todos_los_segmentos(texto_id=10) -> dict:
-    return dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), MensajePedido(texto_id))
+def todos_los_segmentos() -> dict:
+    return pedidos_por_segmento()
 
 
 def problemas_de(entorno_, peticion) -> list[CodigoWhatsmkt]:

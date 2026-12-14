@@ -2048,7 +2048,10 @@ export interface components {
             lote_id: number;
             /** Nombre */
             nombre: string;
-            /** Segmento */
+            /**
+             * Segmento
+             * @description La clave del primer segmento; nula en el modo global
+             */
             segmento: string | null;
             /** Segmento Etiqueta */
             segmento_etiqueta: string | null;
@@ -2056,6 +2059,8 @@ export interface components {
             segmento_desde: number | null;
             /** Segmento Hasta */
             segmento_hasta: number | null;
+            /** Segmentos */
+            segmentos: components["schemas"]["SegmentoCampanaWhatsmktRespuesta"][];
             archivo: components["schemas"]["ArchivoCampanaWhatsmktRespuesta"];
             ficha: components["schemas"]["FichaWhatsmktRespuesta"];
         };
@@ -2063,12 +2068,12 @@ export interface components {
         CampanaPrevistaWhatsmktRespuesta: {
             /**
              * Segmento
-             * @description La clave del segmento; null en una campana global
+             * @description La clave del primer segmento; null en una campana global
              */
             segmento: string | null;
             /**
              * Etiqueta Segmento
-             * @description En espanol: «Preventiva» o «9 a 30 días»
+             * @description Del primer segmento, en espanol: «Preventiva» o «9 a 30 días»
              */
             etiqueta_segmento: string | null;
             /**
@@ -2081,6 +2086,11 @@ export interface components {
              * @description null en una campana global
              */
             segmento_hasta: number | null;
+            /**
+             * Segmentos
+             * @description Los segmentos de la campana en el orden de los rangos: varios si tienen el mismo texto (RF-WM-54); vacia en una campana global
+             */
+            segmentos: components["schemas"]["SegmentoCampanaWhatsmktRespuesta"][];
             /**
              * Cantidad
              * @description Filas del archivo, supervisores incluidos (S-WM-4)
@@ -3206,7 +3216,7 @@ export interface components {
             lote_id: number;
             /**
              * Segmento
-             * @description La clave del segmento; nula en el modo global
+             * @description La clave del primer segmento; nula en el modo global
              */
             segmento: string | null;
             /** Segmento Etiqueta */
@@ -3218,6 +3228,11 @@ export interface components {
             segmento_desde: number | null;
             /** Segmento Hasta */
             segmento_hasta: number | null;
+            /**
+             * Segmentos
+             * @description Todos sus segmentos en el orden de los rangos; vacia en el modo global
+             */
+            segmentos: components["schemas"]["SegmentoCampanaWhatsmktRespuesta"][];
             /**
              * Fecha Envio
              * Format: date
@@ -3720,6 +3735,11 @@ export interface components {
              * @description macro_vacia: la etiqueta de la columna
              */
             etiqueta: string | null;
+            /**
+             * Segmento
+             * @description La clave del segmento del producto; null en una campana global
+             */
+            segmento: string | null;
         };
         /** ExpresionEntrada */
         ExpresionEntrada: {
@@ -5172,7 +5192,7 @@ export interface components {
             lote_id: number;
             /**
              * Segmento
-             * @description La clave del segmento; nula en el modo global
+             * @description La clave del primer segmento; nula en el modo global
              */
             segmento: string | null;
             /** Segmento Etiqueta */
@@ -5184,6 +5204,11 @@ export interface components {
             segmento_desde: number | null;
             /** Segmento Hasta */
             segmento_hasta: number | null;
+            /**
+             * Segmentos
+             * @description Todos sus segmentos en el orden de los rangos; vacia en el modo global
+             */
+            segmentos: components["schemas"]["SegmentoCampanaWhatsmktRespuesta"][];
             /**
              * Fecha Envio
              * Format: date
@@ -5309,6 +5334,30 @@ export interface components {
          * @enum {string}
          */
         Segmento: "preventiva" | "1_a_8" | "9_a_30" | "31_a_60" | "61_a_90" | "91_a_120";
+        /**
+         * SegmentoCampanaWhatsmktRespuesta
+         * @description Un segmento de la campana (RF-WM-54): los de una campana unida van en el orden de los
+         *     rangos.
+         */
+        SegmentoCampanaWhatsmktRespuesta: {
+            /** Clave */
+            clave: string;
+            /**
+             * Etiqueta
+             * @description En espanol: «Preventiva» o «9 a 30 días»
+             */
+            etiqueta: string;
+            /**
+             * Desde
+             * @description Del rango de Cartera; null sin piso (Preventiva) o de antes de T-WM-F11
+             */
+            desde: number | null;
+            /**
+             * Hasta
+             * @description null en una clave de antes de T-WM-F11
+             */
+            hasta: number | null;
+        };
         /** SegmentoConteoRespuesta */
         SegmentoConteoRespuesta: {
             segmento: components["schemas"]["Segmento"];

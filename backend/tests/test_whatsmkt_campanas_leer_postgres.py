@@ -12,6 +12,7 @@ from datetime import date
 import pytest
 
 from app.core.entities.whatsmkt import CodigoWhatsmkt, ExclusionContacto, ModoCampana
+from app.core.entities.whatsmkt_campana import SegmentoDeCampana
 from tests.test_whatsmkt_campanas_postgres import PREFIJO, XLSX, Entorno
 
 pytestmark = [
@@ -77,7 +78,7 @@ def test_el_total_cuenta_todas_las_del_filtro_y_la_pagina_solo_las_pedidas(entor
 
 def test_la_fila_de_la_lista_conserva_lo_que_se_guardo(entorno) -> None:
     lote = entorno.crear(
-        entorno.campana(nombre=PREFIJO + "x", segmento="tramo_2", segmento_etiqueta="Tramo 2")
+        entorno.campana(nombre=PREFIJO + "x", segmentos=(SegmentoDeCampana("tramo_2", "Tramo 2"),))
     )
 
     [fila] = entorno.repo.listar(10, 0, lote_id=lote.lote_id).campanas

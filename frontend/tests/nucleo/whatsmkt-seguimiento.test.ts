@@ -12,6 +12,7 @@ import {
   avisoDeTotalDistinto,
   cifrasDeDetalle,
   encabezadoDeDetalle,
+  etiquetaDeCampana,
   estadoDeFila,
   fechasDeDetalle,
   filtrarCampanas,
@@ -22,6 +23,7 @@ import {
   mesesDeLista,
   pendienteDeInforme,
   segmentosDeLista,
+  supervisoresSoloEnLaPrimera,
   tablasDeConciliacion,
   textoDeHorarios,
   textoDeNombreInformado,
@@ -34,7 +36,12 @@ beforeAll(() => setLanguageForTests('es'));
 afterEach(() => setLanguageForTests('es'));
 
 const horario = (nombre: string) => ({ nombre, inicio: '08:00', fin: '14:00' });
-const campana = (id: number, parcial: Partial<ResumenCampana> = {}): ResumenCampana => ({
+const campana = (id: number, parcial: Partial<ResumenCampana> = {}): ResumenCampana => {
+  const completa = campanaBase(id, parcial);
+  const unico = { clave: completa.segmento ?? '', etiqueta: completa.segmento_etiqueta ?? '', desde: completa.segmento_desde, hasta: completa.segmento_hasta };
+  return { ...completa, segmentos: parcial.segmentos ?? (completa.segmento === null ? [] : [unico]) };
+};
+const campanaBase = (id: number, parcial: Partial<ResumenCampana>): ResumenCampana => ({
   id,
   nombre: `CUZCO ${id}`,
   lote_id: 12,
@@ -48,6 +55,7 @@ const campana = (id: number, parcial: Partial<ResumenCampana> = {}): ResumenCamp
   creada_en: '2026-10-14T10:00:00-05:00',
   descartada_en: null,
   con_informe: false,
+  segmentos: [],
   ...parcial,
 });
 
@@ -135,8 +143,56 @@ describe('lo que dice una fila', () => {
 
   it('los pendientes, en singular o plural y nada con cero', () => {
     expect(textoDePendientes(0)).toBeNull();
-    expect(textoDePendientes(1)).toBe('1 campaña pendiente del informe');
-    expect(textoDePendientes(2)).toBe('2 campañas pendientes del informe');
+    expect(textoDePendientes(1)).toBe('1 carga pendiente del informe');
+    expect(textoDePendientes(2)).toBe('2 cargas pendientes del informe');
+  });
+});
+
+describe('una campaña con varios segmentos (§15.5)', () => {
+  const seg = (clave: string, desde: number | null, hasta: number) => ({ clave, etiqueta: `${desde} a ${hasta} días`, desde, hasta });
+  const UNIDA = campana(7, {
+    segmento: '61_a_90',
+    segmento_etiqueta: '61 a 90 días',
+    segmento_desde: 61,
+    segmento_hasta: 90,
+    segmentos: [seg('61_a_90', 61, 90), seg('91_a_120', 91, 120)],
+  });
+  const DE_UNO = campana(8, { segmento: '1_a_8', segmento_etiqueta: '1 a 8 días', segmento_desde: 1, segmento_hasta: 8 });
+
+  it('el filtro la encuentra por cualquiera de sus segmentos, no solo por el primero', () => {
+    expect(filtrarCampanas([UNIDA, DE_UNO], { ...SIN_FILTRO, segmento: '91_a_120' }).map((c) => c.id)).toEqual([7]);
+    expect(filtrarCampanas([UNIDA, DE_UNO], { ...SIN_FILTRO, segmento: '61_a_90' }).map((c) => c.id)).toEqual([7]);
+    expect(filtrarCampanas([UNIDA, DE_UNO], { ...SIN_FILTRO, segmento: '1_a_8' }).map((c) => c.id)).toEqual([8]);
+  });
+
+  it('las opciones del filtro son una por segmento de cada campaña, por su tope y sin combinaciones', () => {
+    expect(segmentosDeLista([UNIDA, DE_UNO]).map(({ valor, texto }) => [valor, texto])).toEqual([
+      ['1_a_8', '1 a 8 días'],
+      ['61_a_90', '61 a 90 días'],
+      ['91_a_120', '91 a 120 días'],
+    ]);
+  });
+
+  it('un segmento que dos campañas comparten sale una sola vez', () => {
+    const otra = campana(9, { segmento: '91_a_120', segmento_etiqueta: '91 a 120 días', segmento_desde: 91, segmento_hasta: 120 });
+
+    expect(segmentosDeLista([UNIDA, otra]).map((o) => o.valor)).toEqual(['61_a_90', '91_a_120']);
+  });
+
+  it('la etiqueta de la fila y el encabezado la dicen entera, en el idioma de la pantalla', () => {
+    const detalle = { ...UNIDA, id: 37, lote: { id: 12, modo: 'por_segmento' as const } };
+    const tres = { ...detalle, segmentos: [seg('31_a_60', 31, 60), seg('61_a_90', 61, 90), seg('91_a_120', 91, 120)] };
+
+    expect(etiquetaDeCampana(UNIDA)).toBe('61 a 90 y 91 a 120 días');
+    expect(encabezadoDeDetalle(tres)).toBe('Carga 37 · 31 a 60, 61 a 90 y 91 a 120 días · campaña 12');
+    setLanguageForTests('en');
+    expect(encabezadoDeDetalle(tres)).toBe('Load 37 · 31 to 60, 61 to 90, and 91 to 120 days · campaign 12');
+  });
+
+  it('el aviso de supervisores solo va en una campaña por segmento sin supervisión: la global y la vieja no', () => {
+    expect(supervisoresSoloEnLaPrimera({ segmento: '1_a_8', supervisores: 0 })).toBe(true);
+    expect(supervisoresSoloEnLaPrimera({ segmento: '1_a_8', supervisores: 2 })).toBe(false);
+    expect(supervisoresSoloEnLaPrimera({ segmento: null, supervisores: 0 })).toBe(false);
   });
 });
 
@@ -144,7 +200,7 @@ describe('el detalle', () => {
   const pagina = (total: number): DetalleCampana['exclusiones'] => ({ total, limite: 100, desplazamiento: 0, exclusiones: [] });
   const detalle = (parcial: Partial<DetalleCampana> = {}): DetalleCampana =>
     ({
-      ...campana(37),
+      ...campana(37, parcial),
       lote: { id: 12, modo: 'por_segmento' },
       fecha_corte: '2026-09-13',
       productos: 1000,
@@ -156,16 +212,16 @@ describe('el detalle', () => {
     }) as DetalleCampana;
 
   it('el encabezado dice la campaña, su segmento y su lote; una global no dice segmento', () => {
-    expect(encabezadoDeDetalle(detalle())).toBe('Campaña 37 · Preventivo · lote 12');
-    expect(encabezadoDeDetalle(detalle({ segmento: null, segmento_etiqueta: null }))).toBe('Campaña 37 · lote 12');
+    expect(encabezadoDeDetalle(detalle())).toBe('Carga 37 · Preventivo · campaña 12');
+    expect(encabezadoDeDetalle(detalle({ segmento: null, segmento_etiqueta: null }))).toBe('Carga 37 · campaña 12');
   });
 
   it('el encabezado de un rango dice su etiqueta en el idioma de la pantalla; el de una campaña de antes, la que se guardó', () => {
     const nueva = detalle({ segmento: '9_a_30', segmento_etiqueta: '9 a 30 días', segmento_desde: 9, segmento_hasta: 30 });
-    expect(encabezadoDeDetalle(nueva)).toBe('Campaña 37 · 9 a 30 días · lote 12');
+    expect(encabezadoDeDetalle(nueva)).toBe('Carga 37 · 9 a 30 días · campaña 12');
     setLanguageForTests('en');
-    expect(encabezadoDeDetalle(nueva)).toBe('Campaign 37 · 9 to 30 days · batch 12');
-    expect(encabezadoDeDetalle(detalle({ segmento: 'tramo_2', segmento_etiqueta: 'Tramo 2' }))).toBe('Campaign 37 · Tramo 2 · batch 12');
+    expect(encabezadoDeDetalle(nueva)).toBe('Load 37 · 9 to 30 days · campaign 12');
+    expect(encabezadoDeDetalle(detalle({ segmento: 'tramo_2', segmento_etiqueta: 'Tramo 2' }))).toBe('Load 37 · Tramo 2 · campaign 12');
   });
 
   it('las fechas dicen el corte, el envío y los horarios', () => {

@@ -12,7 +12,7 @@ import type { ConciliacionCampana, DetalleCampana, InformeCampana, ResumenCampan
 import { formatDate, formatNumber, toApiDate } from './format';
 import { t } from './i18n';
 import { ordenarMeses } from './mowa-mes-seguimiento';
-import { etiquetaDeSegmento, nombreDeFranja, type Franja } from './whatsmkt';
+import { etiquetaDeSegmento, etiquetaDeSegmentos, nombreDeFranja, type Franja } from './whatsmkt';
 
 export { busquedaConVista, campanaDeLaUrl, fechaDeDescarte, opcionesDeMeses, vistaDeLaUrl, type VistaCampanas } from './mowa-mes-seguimiento';
 
@@ -43,13 +43,17 @@ export const mesDeEnvio = (campana: Pick<ResumenCampana, 'fecha_envio'>): string
 export const pendienteDeInforme = (campana: Pick<ResumenCampana, 'con_informe' | 'descartada_en'>): boolean =>
   !campana.con_informe && campana.descartada_en === null;
 
+/** The keys a campaign answers to in the segment filter: each of its segments (RF-WM-54), or `SEGMENTO_GLOBAL` when it has none. */
+const clavesDeCampana = (campana: Pick<ResumenCampana, 'segmentos'>): string[] =>
+  campana.segmentos.length === 0 ? [SEGMENTO_GLOBAL] : campana.segmentos.map((s) => s.clave);
+
 /** The campaigns that pass the filter, in the order they came (the latest first, a lot together). */
 export function filtrarCampanas(campanas: readonly ResumenCampana[], filtro: FiltroDeLista): ResumenCampana[] {
   return campanas.filter(
     (campana) =>
       (filtro.mes === '' || mesDeEnvio(campana) === filtro.mes) &&
       (filtro.lote === null || campana.lote_id === filtro.lote) &&
-      (filtro.segmento === '' || (campana.segmento ?? SEGMENTO_GLOBAL) === filtro.segmento),
+      (filtro.segmento === '' || clavesDeCampana(campana).includes(filtro.segmento)),
   );
 }
 
@@ -60,14 +64,17 @@ export const mesesDeLista = (campanas: readonly ResumenCampana[]): string[] => o
 export const lotesDeLista = (campanas: readonly ResumenCampana[]): number[] =>
   [...new Set(campanas.map((campana) => campana.lote_id))].sort((a, b) => b - a);
 
-type DatosDeCampana = Pick<ResumenCampana, 'segmento' | 'segmento_etiqueta' | 'segmento_desde' | 'segmento_hasta'>;
+type DatosDeCampana = Pick<ResumenCampana, 'segmentos'>;
 
-/** The segment of a campaign as the screen names it (§13.1): a range in the language of the screen, an earlier label as it was saved, `''` for a global one. */
-export const etiquetaDeCampana = (campana: DatosDeCampana): string =>
-  etiquetaDeSegmento(
-    { clave: campana.segmento, etiqueta: campana.segmento_etiqueta, desde: campana.segmento_desde, hasta: campana.segmento_hasta },
-    t,
-  );
+/**
+ * The segments of a campaign as the screen names them (§13.1, §15.1): each range in the language of the screen, an earlier label as it was
+ * saved, all of them in one list, and `''` for a global one.
+ */
+export const etiquetaDeCampana = (campana: DatosDeCampana): string => etiquetaDeSegmentos(campana.segmentos, t);
+
+/** Whether the detail says that the supervisors only go in the first campaign of a batch (§15.4): a campaign by segment with none. */
+export const supervisoresSoloEnLaPrimera = (campana: Pick<ResumenCampana, 'segmento'> & { supervisores: number }): boolean =>
+  campana.segmento !== null && campana.supervisores === 0;
 
 /** `rango`: one of the six ranges of the Financial Segment; `anterior`: the label of a campaign made before T-WM-F11. */
 export interface OpcionDeSegmento {
@@ -78,16 +85,19 @@ export interface OpcionDeSegmento {
 
 /**
  * The options of «Segmento», one per key the campaigns have (§13.2, D4): «Global» first, then the ranges by their upper limit, then the
- * earlier labels alphabetically. A range is the campaign that brings its `segmento_hasta`.
+ * earlier labels alphabetically. A campaign with several segments gives one option for each of them, never their combination (§15.5).
  */
 export function segmentosDeLista(campanas: readonly ResumenCampana[]): OpcionDeSegmento[] {
   const vistos = new Map<string, { opcion: OpcionDeSegmento; hasta: number }>();
+  const global = { clave: SEGMENTO_GLOBAL, etiqueta: t('whatsmkt.seguimiento.filtro.global'), desde: null, hasta: null };
   for (const campana of campanas) {
-    const valor = campana.segmento ?? SEGMENTO_GLOBAL;
-    if (vistos.has(valor)) continue;
-    const tipo = campana.segmento === null ? 'global' : campana.segmento_hasta === null ? 'anterior' : 'rango';
-    const texto = tipo === 'global' ? t('whatsmkt.seguimiento.filtro.global') : etiquetaDeCampana(campana);
-    vistos.set(valor, { opcion: { valor, texto, tipo }, hasta: campana.segmento_hasta ?? 0 });
+    for (const segmento of campana.segmentos.length === 0 ? [global] : campana.segmentos) {
+      const valor = segmento.clave;
+      if (vistos.has(valor)) continue;
+      const tipo = segmento === global ? 'global' : segmento.hasta === null ? 'anterior' : 'rango';
+      const texto = tipo === 'global' ? global.etiqueta : etiquetaDeSegmento(segmento, t);
+      vistos.set(valor, { opcion: { valor, texto, tipo }, hasta: segmento.hasta ?? 0 });
+    }
   }
   const de = (tipo: OpcionDeSegmento['tipo']) => [...vistos.values()].filter((v) => v.opcion.tipo === tipo);
   return [

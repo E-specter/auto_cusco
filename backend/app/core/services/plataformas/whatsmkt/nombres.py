@@ -8,15 +8,26 @@ Windows no admite cambiados por `_`.
 """
 
 import re
+from collections.abc import Sequence
 from datetime import date
 
-from app.core.entities.whatsmkt import CodigoWhatsmkt, ErrorWhatsmkt
+from app.core.entities.whatsmkt import CodigoWhatsmkt, ErrorWhatsmkt, SegmentoWhatsmkt
 
 LARGO_MAXIMO_NOMBRE = 75
 EXTENSION = ".xlsx"
 _PARENTESIS_VACIOS = re.compile(r"\(\s*\)")
 # Lo que Windows no admite en un nombre de archivo, y los caracteres de control.
 _NO_ADMITIDOS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def etiqueta_de_segmentos(segmentos: Sequence[SegmentoWhatsmkt]) -> str:
+    """La variable `{segmento}` de una campana unida (T-WM-F13, §15.1), siempre en espanol: las
+    etiquetas en el orden de los rangos, «a y b» o «a, b y c», con «días» una sola vez, al final.
+    Los rangos antes del ultimo van en forma corta («31 a 60»); nunca se resumen rangos seguidos."""
+    partes = [
+        s.etiqueta if s.desde is None else f"{s.desde} a {s.hasta}" for s in segmentos[:-1]
+    ] + [segmentos[-1].etiqueta]
+    return partes[0] if len(partes) == 1 else f"{', '.join(partes[:-1])} y {partes[-1]}"
 
 
 def nombre_de_campana(

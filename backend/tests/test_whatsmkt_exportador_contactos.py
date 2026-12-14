@@ -110,7 +110,7 @@ def test_una_macro_con_celda_de_texto_en_la_definicion_tambien_lleva_el_formato(
 
 def test_el_nombre_del_archivo_sale_de_la_tabla() -> None:
     archivo = ArchivoContactos(
-        segmento=None,
+        segmentos=(),
         tabla=Tabla(
             nombre="CUZCO Vencida", cabeceras=("número",), filas=({"número": "51900000001"},)
         ),

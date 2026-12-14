@@ -61,7 +61,7 @@ import {
   type SeccionDeProblema,
   type SeleccionBase,
 } from '../lib/whatsmkt-campana';
-import { FECHA_DE_EJEMPLO, LARGO_MAXIMO_NOMBRE, definicionesDeWhatsmkt, errorDeModulo, etiquetaDeSegmento, textoDeCodigo } from '../lib/whatsmkt';
+import { FECHA_DE_EJEMPLO, LARGO_MAXIMO_NOMBRE, definicionesDeWhatsmkt, errorDeModulo, etiquetaDeSegmento, etiquetaDeSegmentos, textoDeCodigo } from '../lib/whatsmkt';
 import { EVENTO_SELECCION, montarSelector, type ControladorSelector, type EstadoSeleccion } from './selector-seleccion';
 
 /** Long enough that a typed template or a click on a box does not ask the API for each change. */
@@ -489,7 +489,7 @@ function pintarProblemasDeMensaje(): void {
     const previa = estado.previa;
     const aviso = caja.parentElement?.querySelector<HTMLElement>('[data-sin-productos]');
     if (aviso) {
-      aviso.hidden = !(previa !== null && clave !== 'global' && propios.length === 0 && !previa.campanas.some((c) => c.segmento === clave));
+      aviso.hidden = !(previa !== null && clave !== 'global' && propios.length === 0 && !previa.campanas.some((c) => c.segmentos.some((s) => s.clave === clave)));
     }
   });
 }
@@ -644,7 +644,7 @@ const errorPlantilla = $<HTMLElement>('[data-plantilla-error]');
 function nombresActuales(): string[] {
   const campanas =
     estado.previa?.campanas ??
-    (borrador().modo === 'global' ? [{ etiqueta_segmento: null }] : estado.segmentos.map((s) => ({ etiqueta_segmento: s.etiqueta })));
+    (borrador().modo === 'global' ? [{ segmentos: [] }] : estado.segmentos.map((s) => ({ segmentos: [s] })));
   return nombresDeLote(borrador().plantilla, campanas, estado.seleccion?.fechaCorte ?? FECHA_DE_EJEMPLO.replaceAll('.', '-'));
 }
 
@@ -754,8 +754,15 @@ function irAlCampo(seccion: SeccionDeProblema, codigo: string, segmento: string 
   (campo ?? sec)?.scrollIntoView({ block: 'center' });
 }
 
-/** The prefix of a problem: each range's label by its key. */
-const etiquetasDeSegmentos = (): Record<string, string> => Object.fromEntries(estado.segmentos.map((s) => [s.clave, nombreDeSegmento(s)]));
+/** The prefix of a problem: each range's label by its key; the key of a joined campaign (its first segment) names all the segments it holds (§15.1). */
+const etiquetasDeSegmentos = (): Record<string, string> => ({
+  ...Object.fromEntries(estado.segmentos.map((s) => [s.clave, nombreDeSegmento(s)])),
+  ...Object.fromEntries(
+    (estado.previa?.campanas ?? [])
+      .filter((c) => c.segmento !== null && c.segmentos.length > 1)
+      .map((c) => [c.segmento, etiquetaDeSegmentos(c.segmentos, t)]),
+  ),
+});
 
 function pintarProblemas(): void {
   const etiquetas = etiquetasDeSegmentos();
@@ -810,7 +817,6 @@ let problemasActuales = 0;
 function pintarCrear(problemas = problemasActuales): void {
   problemasActuales = problemas;
   const cantidad = estado.previa?.campanas.length ?? 0;
-  $<HTMLElement>('[data-crear-texto]').textContent = cantidad > 1 ? t('whatsmkt.crear.varias', { n: cantidad }) : t('whatsmkt.crear.una');
   const calculando = panelPrevia.dataset.calculando === 'true';
   botonCrear.disabled = problemas > 0 || cantidad === 0 || calculando || estado.creando;
   $<HTMLElement>('[data-crear-motivo]').textContent = problemas > 0 ? motivoDeCrear(problemas) : '';
@@ -883,7 +889,7 @@ async function crear(): Promise<void> {
     ficha.mostrar(
       creadas,
       estado.adjuntos,
-      (campana) => etiquetaDeSegmento({ clave: campana.segmento, etiqueta: campana.segmento_etiqueta, desde: campana.segmento_desde, hasta: campana.segmento_hasta }, t) || campana.nombre,
+      (campana) => etiquetaDeSegmentos(campana.segmentos, t) || campana.nombre,
     );
   } catch (caido) {
     decirFalloDeCrear(caido);
@@ -923,7 +929,7 @@ function pintarExclusiones(campana: CampanaPrevista): void {
   const pagina = paginar(campana.exclusiones, estado.paginaExclusiones, FILAS_POR_PAGINA);
   estado.paginaExclusiones = pagina.pagina;
   $<HTMLElement>('[data-exclusiones]').replaceChildren(
-    campana.exclusiones.length === 0 ? vacio(t('whatsmkt.previa.sinExclusiones')) : tablaDeExclusiones(pagina.filas),
+    campana.exclusiones.length === 0 ? vacio(t('whatsmkt.previa.sinExclusiones')) : tablaDeExclusiones(pagina.filas, campana.segmentos),
   );
   pintarPaginador(pagerExclusiones, pagina.hayPaginador ? pagina : null);
   const truncadas = $<HTMLElement>('[data-exclusiones-truncadas]');
@@ -968,14 +974,6 @@ function pintarMuestra(campana: CampanaPrevista): void {
   cinco.textContent = macros > MACROS_PUBLICADAS ? t('whatsmkt.previa.cincoMacros', { n: macros }) : '';
 }
 
-/** What a campaign of the preview says about its segment: the key, the label it was given and its limits. */
-const datosDeCampana = (campana: CampanaPrevista) => ({
-  clave: campana.segmento,
-  etiqueta: campana.etiqueta_segmento,
-  desde: campana.segmento_desde,
-  hasta: campana.segmento_hasta,
-});
-
 function pintarCampana(): void {
   const previa = estado.previa;
   const campana = previa?.campanas[estado.campanaElegida] ?? null;
@@ -989,9 +987,16 @@ function pintarCampana(): void {
   );
   const nombre = nombresActuales()[estado.campanaElegida] ?? '';
   // «Nombre de la campaña 9 to 30 days:» in the screen's language; the name itself keeps the label in Spanish (§13.1).
-  const rango = etiquetaDeSegmento(datosDeCampana(campana), t);
+  const rango = etiquetaDeSegmentos(campana.segmentos, t);
   $<HTMLElement>('[data-nombre-rotulo]').textContent = rango === '' ? t('whatsmkt.seccion.nombre') : t('whatsmkt.nombre.resultante', { segmento: rango });
   $<HTMLElement>('[data-nombre-resultante]').textContent = nombre;
+  // Why several segments came out as one campaign (§15.2); with one segment there is nothing to say.
+  const unidos = $<HTMLElement>('[data-segmentos-unidos]');
+  unidos.hidden = campana.segmentos.length < 2;
+  unidos.textContent = unidos.hidden ? '' : t('whatsmkt.previa.segmentosUnidos', { segmentos: rango });
+  // The supervisors go in the first campaign only; the others say why theirs is 0 (not in a global lot, which has one campaign).
+  const soloPrimera = $<HTMLElement>('[data-supervision-solo-primera]');
+  soloPrimera.hidden = !(borrador().modo === 'por_segmento' && estado.campanaElegida > 0 && campana.supervisores === 0);
   const ejemplo = $<HTMLElement>('[data-ejemplo]');
   $<HTMLElement>('[data-ejemplo-bloque]').hidden = campana.mensaje_ejemplo === null;
   ejemplo.textContent = campana.mensaje_ejemplo ?? '';
@@ -1008,7 +1013,7 @@ function pintarSelectorDeCampanas(): void {
       boton.type = 'button';
       boton.className = 'segmented__item';
       boton.setAttribute('aria-pressed', String(indice === estado.campanaElegida));
-      boton.textContent = `${etiquetaDeSegmento(datosDeCampana(campana), t)} (${formatNumber(campana.cantidad)})`;
+      boton.textContent = `${etiquetaDeSegmentos(campana.segmentos, t)} (${formatNumber(campana.cantidad)})`;
       boton.addEventListener('click', () => {
         estado.campanaElegida = indice;
         estado.paginaExclusiones = 1;

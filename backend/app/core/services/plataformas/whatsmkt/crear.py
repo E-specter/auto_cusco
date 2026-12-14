@@ -30,6 +30,7 @@ from app.core.entities.whatsmkt_campana import (
     HorarioElegido,
     LoteCreado,
     LoteNuevo,
+    SegmentoDeCampana,
 )
 from app.core.ports.repositorio_campanas_whatsmkt_port import RepositorioCampanasWhatsmktPort
 from app.core.ports.repositorio_whatsmkt_port import RepositorioWhatsmktPort
@@ -52,7 +53,8 @@ Exportador = Callable[[ArchivoContactos], ArchivoGenerado]
 @dataclass(frozen=True)
 class PeticionCreacion:
     """La previsualizacion y lo que se agrega para crear. `filtros` y `orden` son los TEXTOS tal
-    como llegaron: es lo que se congela. `nombres` va por clave de segmento (None: la global)."""
+    como llegaron: es lo que se congela. `nombres` va por la clave del primer segmento de la
+    campana (None: la global)."""
 
     previa: PeticionPrevia
     filtros: tuple[str, ...]
@@ -160,8 +162,9 @@ class CreacionCampanasWhatsmktService:
         validos, problemas = [], []
         fecha_corte = peticion.previa.seleccion.fecha_corte
         for c in previa.campanas:
+            # D5: la clave de la campana es la de su primer segmento; otra del grupo no cuenta.
             clave = None if c.segmento is None else c.segmento.clave
-            etiqueta = None if c.segmento is None else c.segmento.etiqueta
+            etiqueta = nombres.etiqueta_de_segmentos(c.segmentos) if c.segmentos else None
             pedido = peticion.nombres.get(clave)
             nombre = pedido or nombres.nombre_de_campana(plantilla, fecha_corte, etiqueta, varias)
             try:
@@ -192,8 +195,7 @@ class CreacionCampanasWhatsmktService:
         cabeceras = archivo.tabla.cabeceras
         return CampanaNueva(
             nombre=nombre,
-            segmento=None if campana.segmento is None else campana.segmento.clave,
-            segmento_etiqueta=None if campana.segmento is None else campana.segmento.etiqueta,
+            segmentos=tuple(SegmentoDeCampana(s.clave, s.etiqueta) for s in campana.segmentos),
             definicion_id=previa.definicion_id,
             definicion_nombre=previa.definicion_nombre,
             definicion_version=previa.definicion_version,

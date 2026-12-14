@@ -328,21 +328,20 @@ def test_un_segmento_sin_productos_no_genera_archivo() -> None:
     assert [a.segmento for a in resultado.archivos] == ["1_a_8"]
 
 
-def test_los_supervisores_van_primero_en_cada_archivo_con_la_primera_fila_de_ese_archivo() -> None:
+def test_los_supervisores_van_solo_en_el_primer_archivo_con_su_primera_fila_de_productos() -> None:
     productos = [producto(1, 20), producto(2, 5), producto(3, 20), producto(4, 5)]
 
     resultado = armar(productos, por_segmento=True)
 
     assert [a.segmento for a in resultado.archivos] == ["1_a_8", "9_a_30"]
-    for archivo in resultado.archivos:
-        filas = archivo.tabla.filas
-        assert numeros(archivo)[:2] == ["51900000902", "51900000901"]
-        primera_de_productos = filas[archivo.supervisores]
-        for supervisor in filas[: archivo.supervisores]:
-            assert supervisor["[$MARCRO2$]"] == primera_de_productos["[$MARCRO2$]"]
     uno_a_8, nueve_a_30 = resultado.archivos
+    assert [a.supervisores for a in resultado.archivos] == [2, 0]
+    assert numeros(uno_a_8)[:2] == ["51900000902", "51900000901"]
+    assert numeros(nueve_a_30)[0] == "51900000001"  # el segundo archivo abre con un producto
+    assert nueve_a_30.tabla.filas[0]["[$MARCRO2$]"] == f"{1:018d}"  # el 1, sin supervisores
+    for supervisor in uno_a_8.tabla.filas[:2]:
+        assert supervisor["[$MARCRO2$]"] == uno_a_8.tabla.filas[2]["[$MARCRO2$]"]
     assert uno_a_8.tabla.filas[0]["[$MARCRO2$]"] == f"{2:018d}"  # el producto 2 abre su archivo
-    assert nueve_a_30.tabla.filas[0]["[$MARCRO2$]"] == f"{1:018d}"  # y el 1 abre el suyo
 
 
 def test_las_exclusiones_se_reportan_una_vez_en_todo_el_lote() -> None:

@@ -32,10 +32,19 @@ class FilaNueva:
 
 
 @dataclass(frozen=True)
+class SegmentoDeCampana:
+    """Un segmento de la campana tal como se guardo: su clave y su etiqueta al crearse (las claves
+    de antes de T-WM-F11 se conservan)."""
+
+    clave: str
+    etiqueta: str
+
+
+@dataclass(frozen=True)
 class CampanaNueva:
     nombre: str
-    segmento: str | None
-    segmento_etiqueta: str | None
+    # En el orden de los rangos; vacia en una campana global. Varios si tienen el mismo texto.
+    segmentos: tuple[SegmentoDeCampana, ...]
     definicion_id: int
     definicion_nombre: str
     definicion_version: int
@@ -64,6 +73,11 @@ class CampanaNueva:
     # El archivo deja fuera alguna macro de la definicion; `mensaje_texto` va renumerado (RF-WM-53).
     macros_renumeradas: bool = False
 
+    @property
+    def segmento(self) -> str | None:
+        """La clave de la campana: la de su primer segmento."""
+        return self.segmentos[0].clave if self.segmentos else None
+
 
 @dataclass(frozen=True)
 class LoteNuevo:
@@ -80,8 +94,7 @@ class CampanaWhatsmkt:
     id: int
     lote_id: int
     nombre: str
-    segmento: str | None
-    segmento_etiqueta: str | None
+    segmentos: tuple[SegmentoDeCampana, ...]
     definicion_id: int | None
     definicion_nombre: str
     definicion_version: int
@@ -111,6 +124,15 @@ class CampanaWhatsmkt:
     con_informe: bool = False
     # Ver `CampanaNueva.macros_renumeradas`. Una campana de antes de T-WM-F12 es falso (RF-WM-16).
     macros_renumeradas: bool = False
+
+    @property
+    def segmento(self) -> str | None:
+        """La clave de la campana: la de su primer segmento."""
+        return self.segmentos[0].clave if self.segmentos else None
+
+    @property
+    def segmento_etiqueta(self) -> str | None:
+        return self.segmentos[0].etiqueta if self.segmentos else None
 
 
 @dataclass(frozen=True)

@@ -44,7 +44,7 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
   Corte: [cortes/T-WM-F12.md](cortes/T-WM-F12.md).
 
-  Sigue [T-WM-F13](tareas.md): el lote es una campaña. Los supervisores van una sola vez, en el primer archivo, y los segmentos con el mismo mensaje salen en un solo archivo.
+- **T-WM-F13 (2026-12-14):** el lote es una campaña. Los supervisores van una sola vez, en el primer archivo del lote, y los segmentos con el mismo texto salen en una sola carga, que registra todos sus segmentos (RF-WM-54). La migración `c4e8a1d7f362` pasa `whatsmkt_campana.segmento` y `segmento_etiqueta` a `segmentos` (`jsonb`) y suma `whatsmkt_exclusion.segmento`. En todas las pantallas, la campaña es el lote y cada archivo es una carga (RF-WM-55); la API, los códigos y la base siguen con `campana` y `lote`. OK del dueño el 2026-12-14; su PR va encima del de T-WM-F12. Corte: [cortes/T-WM-F13.md](cortes/T-WM-F13.md).
 
 ## Qué sigue
 

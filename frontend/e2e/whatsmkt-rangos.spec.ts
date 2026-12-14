@@ -159,6 +159,7 @@ function previa(entrada: { modo: string }, estado: RangosFalsos) {
       etiqueta_segmento: clave === null ? null : ES[clave],
       segmento_desde: clave === null ? null : LIMITES[clave].desde,
       segmento_hasta: clave === null ? null : LIMITES[clave].hasta,
+      segmentos: clave === null ? [] : [{ clave, etiqueta: ES[clave], desde: LIMITES[clave].desde, hasta: LIMITES[clave].hasta }],
       cantidad: CANTIDAD_CAMPANA,
       productos: PRODUCTOS_CAMPANA,
       supervisores: SUPERVISORES,
@@ -192,6 +193,7 @@ function creadas(entrada: { modo: string }, estado: RangosFalsos) {
       segmento_etiqueta: campana.etiqueta_segmento,
       segmento_desde: campana.segmento_desde,
       segmento_hasta: campana.segmento_hasta,
+      segmentos: campana.segmentos,
       archivo: { nombre: `${nombre}.xlsx`, tamano: TAMANO_ARCHIVO, filas: campana.cantidad },
       ficha: {
         nombre,
@@ -348,6 +350,7 @@ function ponerRango(resumen: Record<string, unknown>, clave: Clave) {
     segmento_etiqueta: ES[clave],
     segmento_desde: LIMITES[clave].desde,
     segmento_hasta: LIMITES[clave].hasta,
+    segmentos: [{ clave, etiqueta: ES[clave], desde: LIMITES[clave].desde, hasta: LIMITES[clave].hasta }],
   });
 }
 
@@ -367,7 +370,13 @@ function seguimientoCon(opciones: { todosRangos?: boolean } = {}) {
   }
   const antes = porId(CAMPANA_DE_ANTES);
   if (antes) {
-    Object.assign(antes.resumen, { segmento: 'tramo_2', segmento_etiqueta: 'Tramo 2', segmento_desde: null, segmento_hasta: null });
+    Object.assign(antes.resumen, {
+      segmento: 'tramo_2',
+      segmento_etiqueta: 'Tramo 2',
+      segmento_desde: null,
+      segmento_hasta: null,
+      segmentos: [{ clave: 'tramo_2', etiqueta: 'Tramo 2', desde: null, hasta: null }],
+    });
   }
   const preventiva = porId(CAMPANA_PREVENTIVA);
   if (preventiva) ponerRango(preventiva.resumen, 'preventiva');
@@ -558,7 +567,7 @@ IDIOMAS.forEach((idioma) => {
       // The name's label is the one of the campaign open in the batch: the one of 31 a 60 días.
       await page.locator('[data-campanas] button', { hasText: t['31_a_60'] }).click();
       await expect(page.locator('[data-nombre-rotulo]')).toHaveText(
-        idioma === 'es' ? `Nombre de la campaña ${t['31_a_60']}:` : `Campaign name ${t['31_a_60']}:`,
+        idioma === 'es' ? `Nombre de la carga ${t['31_a_60']}:` : `Load name ${t['31_a_60']}:`,
       );
       await expect(page.locator('[data-nombre-resultante]')).toContainText(ES['31_a_60']);
       await page.locator('[data-franja="horario_1"]').check();
@@ -581,7 +590,7 @@ IDIOMAS.forEach((idioma) => {
 
       const fuera = page.locator('[data-fuera]');
       await expect(fuera).toBeVisible();
-      await expect(page.locator('[data-fuera-titulo]')).toContainText(idioma === 'es' ? 'Productos fuera de las campañas' : 'Products outside the campaigns');
+      await expect(page.locator('[data-fuera-titulo]')).toContainText(idioma === 'es' ? 'Productos fuera de la campaña' : 'Products outside the campaign');
       // Each product of the section: its motive is «Fuera de los rangos» and its detail the new one.
       await expect(fuera.locator('tbody tr')).toHaveCount(DOS);
       await expect(fuera.locator('tbody tr').first()).toContainText(idioma === 'es' ? 'Fuera de los rangos' : 'Outside the ranges');

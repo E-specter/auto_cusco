@@ -20,7 +20,11 @@ from app.core.entities.whatsmkt import Horario
 from app.main import app
 from tests.ayudas import adjuntos_sinteticos as sint
 from tests.ayudas.campanas_whatsmkt_falsas import Entorno
-from tests.ayudas.previa_whatsmkt_falsos import DEFINICION_ID
+from tests.ayudas.previa_whatsmkt_falsos import (
+    DEFINICION_ID,
+    MENSAJES_POR_SEGMENTO,
+    textos_por_segmento,
+)
 from tests.test_whatsmkt_contactos import producto
 
 RUTA = "/whatsmkt/campanas"
@@ -31,6 +35,7 @@ HOLA = "Hola [$MACRO1$], tu pagare es [$MACRO2$]. INFO por [whatsapp]"
 def cliente():
     e = Entorno([producto(1, titular="Ana"), producto(2, titular="Bea")])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
+    textos_por_segmento(e.textos, HOLA, "Cobranza")
     e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
@@ -91,7 +96,7 @@ def test_crear_responde_201_con_cada_campana_su_archivo_y_su_ficha(cliente) -> N
 def test_un_lote_por_segmento_responde_una_campana_por_segmento(cliente) -> None:
     _, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+    segmentos = MENSAJES_POR_SEGMENTO
 
     respuesta = crear(cliente, modo="por_segmento", mensaje=None, mensajes=segmentos)
 
@@ -105,7 +110,7 @@ def test_un_lote_por_segmento_responde_una_campana_por_segmento(cliente) -> None
 def test_cada_campana_creada_trae_su_etiqueta_y_los_limites_de_su_rango(cliente) -> None:
     _, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+    segmentos = MENSAJES_POR_SEGMENTO
 
     lote = crear(cliente, modo="por_segmento", mensaje=None, mensajes=segmentos).json()
     global_ = crear(cliente).json()[0]
@@ -130,7 +135,7 @@ def test_una_clave_de_antes_en_los_nombres_responde_el_422_de_validacion(cliente
 def test_el_nombre_pedido_y_los_nombres_por_segmento(cliente) -> None:
     _, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+    segmentos = MENSAJES_POR_SEGMENTO
 
     global_ = crear(cliente, nombre="  Mi campana  ")
     lote = crear(

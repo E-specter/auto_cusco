@@ -237,7 +237,7 @@ import '../../styles/whatsmkt.css';
         <!-- ---- 6. Campaign name: the template, editable for this campaign (RF-WM-33) --------------------------- -->
         <section class="panel" id="wm-sec-nombre" tabindex="-1" aria-labelledby="wm-nombre-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-nombre-title" data-i18n="whatsmkt.seccion.nombre">Nombre de la campaña</h2>
+            <h2 class="panel__title" id="wm-nombre-title" data-i18n="whatsmkt.seccion.nombre">Nombre en WhatsMKT</h2>
           </div>
           <div class="panel__body wm-form">
             <div class="field">
@@ -289,13 +289,15 @@ import '../../styles/whatsmkt.css';
               <span data-sin-campanas-texto></span>
             </p>
 
-            <div class="segmented" role="group" data-i18n-attr="aria-label:whatsmkt.previa.campanas" aria-label="Campañas del lote" data-campanas hidden></div>
+            <div class="segmented" role="group" data-i18n-attr="aria-label:whatsmkt.previa.campanas" aria-label="Cargas de la campaña" data-campanas hidden></div>
 
             <div class="wm-campana" data-campana hidden>
               <dl class="wm-cifras" data-cifras></dl>
+              <p class="field__hint" data-supervision-solo-primera data-i18n="whatsmkt.supervision.soloPrimera" hidden>Sin supervisores: en una campaña van solo en la primera carga, para que cada supervisor reciba un solo mensaje.</p>
               <div class="wm-previa__nombre">
                 <p class="field__label" data-nombre-rotulo></p>
                 <p class="mono wm-previa__valor" data-nombre-resultante></p>
+                <p class="field__hint" data-segmentos-unidos hidden></p>
               </div>
               <div class="wm-previa__ejemplo" data-ejemplo-bloque hidden>
                 <h3 class="wm-subtitulo" data-i18n="whatsmkt.mensaje.vistaPrevia">Así lo verá el cliente</h3>
@@ -327,11 +329,11 @@ import '../../styles/whatsmkt.css';
             <div class="wm-fuera" data-fuera hidden>
               <h3 class="wm-subtitulo" id="wm-fuera-titulo" data-fuera-titulo></h3>
               <p class="field__hint" data-i18n="whatsmkt.previa.fuera.hint">
-                No entran en ninguna campaña del lote: no tienen días de atraso, o su segmento se quedó sin productos.
+                No entran en ninguna carga: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos.
               </p>
               <p class="field__hint" data-fuera-truncadas hidden></p>
               <div data-fuera-tabla></div>
-              <div class="pager" data-pager role="group" data-i18n-attr="aria-label:whatsmkt.previa.fuera.titulo" aria-label="Productos fuera de las campañas" data-fuera-pager hidden>
+              <div class="pager" data-pager role="group" data-i18n-attr="aria-label:whatsmkt.previa.fuera.titulo" aria-label="Productos fuera de la campaña" data-fuera-pager hidden>
                 <button type="button" class="btn btn--sm" data-page-prev>
                   <Icon name="chevron-left" size={16} />
                   <span data-i18n="console.incidencias.prev">Anteriores</span>
@@ -347,7 +349,7 @@ import '../../styles/whatsmkt.css';
             <div class="wm-form__foot">
               <button type="button" class="btn btn--primary" data-crear disabled aria-describedby="wm-crear-motivo">
                 <span class="btn__spinner" aria-hidden="true"></span>
-                <span class="btn__label" data-crear-texto>Crear campaña</span>
+                <span class="btn__label" data-i18n="whatsmkt.crear.una">Crear campaña</span>
               </button>
               <p class="field__hint" id="wm-crear-motivo" data-crear-motivo></p>
             </div>
@@ -364,7 +366,8 @@ import '../../styles/whatsmkt.css';
               <Icon name="circle-check" size={20} />
               <span data-ficha-aviso></span>
             </p>
-            <div class="segmented" role="group" data-i18n-attr="aria-label:whatsmkt.previa.campanas" aria-label="Campañas del lote" data-ficha-campanas hidden></div>
+            <div class="segmented" role="group" data-i18n-attr="aria-label:whatsmkt.previa.campanas" aria-label="Cargas de la campaña" data-ficha-campanas hidden></div>
+            <p class="field__hint" data-ficha-unidos hidden></p>
             <ol class="wm-pasos">
               <li class="wm-pasos__paso">
                 <h3 class="wm-subtitulo" data-i18n="whatsmkt.subir.paso1">Descarga los archivos</h3>
@@ -379,7 +382,7 @@ import '../../styles/whatsmkt.css';
               </li>
               <li class="wm-pasos__paso">
                 <h3 class="wm-subtitulo" data-i18n="whatsmkt.subir.paso3">Después del envío, importa el informe</h3>
-                <a class="btn" href="/whatsmkt/seguimiento" data-ficha-seguimiento data-i18n="whatsmkt.subir.irSeguimiento">Ir al seguimiento de la campaña</a>
+                <a class="btn" href="/whatsmkt/seguimiento" data-ficha-seguimiento data-i18n="whatsmkt.subir.irSeguimiento">Ir al seguimiento de la carga</a>
               </li>
             </ol>
             <div class="wm-form__foot">

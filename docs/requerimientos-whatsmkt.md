@@ -121,6 +121,7 @@ Fuente: «al momento de generar la carga, se use el generador de columnas para a
 * **RF-WM-14 — Supervisores en WhatsMKT:** Ubicar los registros de supervisión (RF-37 a RF-40) al inicio del archivo, antes de los productos, sin cambios respecto de la regla general (decisión del usuario, 2026-11-02, P-11).
   * `número`: `51` más el número del supervisor.
   * Las macros copian las de la primera fila de productos del archivo (RF-40). En un lote por segmento (RF-WM-23), es la primera fila de productos del archivo de esa campaña.
+  * Si el modo es por segmento, entonces los registros de supervisión van solo en el primer archivo del lote, en el orden de los rangos: cada supervisor recibe un solo mensaje por lote, porque todos los archivos del lote son una misma campaña y más envíos solo suman costo (decisión del usuario, 2026-12-13). Las demás campañas del lote no llevan supervisores, y su cantidad (RF-WM-34) cuenta solo sus productos.
   * Si no hay supervisores configurados, entonces la campaña no se crea, como en MOWA MES (RF-37). La previsualización ya lo indica con el código `sin_supervisores` y no deja crear, con un enlace a Supervisores.
 * **RF-WM-15 — Productos excluidos de la carga:** Excluir de la carga, y reportar con su código, cada producto que cumpla alguna de estas condiciones:
   * `sin_telefono`: no tiene teléfono;
@@ -201,9 +202,20 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * Una versión deshabilitada no se ofrece, y crear o previsualizar una campaña con ella se rechaza con el motivo.
 * **RF-WM-23 — Lote de campañas por segmento:** Si el modo es por segmento, entonces crear una campaña de WhatsMKT por cada segmento que tenga productos, porque cada campaña de WhatsMKT lleva un solo mensaje.
   * Cada campaña del lote tiene su archivo, su mensaje, su nombre (RF-WM-33) y su cantidad (RF-WM-34).
+  * Una campaña del lote puede cubrir varios segmentos, si usan el mismo mensaje (RF-WM-54).
+  * En la pantalla, el lote es «la campaña» y cada una de sus campañas de WhatsMKT es «una carga» (RF-WM-55).
   * Las campañas del lote se crean juntas, con un identificador de lote común: o se crean todas, o ninguna.
   * Un segmento sin productos no genera campaña. Un lote tiene como máximo 6 campañas, una por rango del Segmento Financiero.
   * Si ningún segmento tiene productos, después de las exclusiones, entonces no se crea nada y se informa el motivo.
+* **RF-WM-54 — Segmentos con el mismo mensaje:** Si dos o más segmentos del lote usan exactamente el mismo mensaje, entonces generar para ellos una sola campaña de WhatsMKT, con un solo archivo, que indica a qué segmentos corresponde (decisión del usuario, 2026-12-13).
+  * «El mismo mensaje» es el mismo texto, carácter por carácter, en la versión que usa cada segmento, aunque sean textos guardados distintos, como las copias de RF-WM-21. Con el mismo texto, el archivo lleva las mismas macros (RF-WM-53).
+  * Se unen siempre, sean rangos seguidos o no. Ejemplo: si Preventiva y 31 a 60 días usan el mismo texto, entonces salen en una sola campaña.
+  * El archivo lleva los productos de todos esos segmentos, en el orden de la selección.
+  * La campaña registra todos sus segmentos, en el orden de los rangos. La variable de segmento del nombre (RF-WM-33) lleva las etiquetas de todos ellos.
+  * Las campañas del lote van en el orden de su primer rango. La primera lleva los supervisores (RF-WM-14).
+  * Cada exclusión sigue indicando el segmento de su producto.
+  * Los adjuntos son uno por lote (RF-WM-28 a RF-WM-30), así que no cambian la unión. Si alguna vez se eligen por segmento, entonces dos segmentos se unen solo si también sus adjuntos son iguales.
+  * Una campaña creada antes del cambio conserva su único segmento.
 * **RF-WM-24 — Mensaje sin emojis:** Rechazar el mensaje que contenga emojis: «mensaje solo texto, sin emoticons» (decisión del usuario, 2026-11-02, P-14).
   * Se rechazan los pictogramas, el unificador de ancho cero (ZWJ) y los selectores de variante, con una lista explícita de rangos.
   * Criterio: se rechaza lo que Unicode dibuja como emoji por defecto, más las piezas de los emojis compuestos (ZWJ, selectores de variante, el cierre de tecla y las etiquetas). Los símbolos de texto como `©`, `®`, `™`, `✓` o `→` pasan; con un selector de variante pegado (por ejemplo `©️`) se rechazan. `❤` y `♥` pasan por ahora (duda DU-WM-14).
@@ -285,7 +297,7 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
   * Si una variable de la plantilla no existe, entonces se rechaza al guardarla, indicando cuál.
 * **RF-WM-34 — Cantidad de teléfonos declarada:** Calcular la cantidad que se declara en el campo «¿Cuántos teléfonos tiene en su Lista de contactos?» de WhatsMKT como las filas del archivo, incluidos los supervisores (supuesto S-WM-4).
   * El campo de WhatsMKT admite hasta 18 dígitos (`maxlength="18"`, P-14).
-* **RF-WM-35 — Previsualización de la campaña:** Mostrar antes de crear, por cada campaña que resultará: el segmento, la cantidad, las exclusiones con su código, una muestra de filas con sus macros y un mensaje de ejemplo con las macros reemplazadas.
+* **RF-WM-35 — Previsualización de la campaña:** Mostrar antes de crear, por cada campaña que resultará: su segmento o sus segmentos (RF-WM-54), la cantidad, las exclusiones con su código, una muestra de filas con sus macros y un mensaje de ejemplo con las macros reemplazadas.
   * La muestra y las exclusiones se paginan con el paginador compartido, sin volver a calcular, como RF-MM-26.
   * Muestra los problemas de validación del mensaje (RF-WM-24 a RF-WM-26) y de la definición (RF-WM-09).
 * **RF-WM-36 — Ficha «Para subir a WhatsMKT»:** Al crear la campaña, mostrar una ficha por cada campaña del lote con cada dato del formulario de WhatsMKT y su valor listo para copiar, y el archivo para descargar, como «Para subir a MES» (RF-MM-35):
@@ -329,6 +341,7 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
   * Los registros de supervisión se concilian y se muestran aparte de los productos (RF-41).
   * El nombre de campaña que trae el informe solo se muestra: no sirve como clave, porque se escribe a mano en WhatsMKT (el del 29.10 dice `CUZCO` donde el archivo dice `CUSCO`).
 * **RF-WM-40 — Lista de campañas:** Mostrar en el seguimiento las campañas activas, paginadas, con filtros, con su lote, su segmento, su fecha de envío y su estado de conciliación, y descargar de nuevo su archivo.
+  * Una campaña con varios segmentos (RF-WM-54) los muestra todos. El filtro por segmento la encuentra por cualquiera de ellos.
   * Se señalan las campañas que todavía no tienen informe importado, con el paso siguiente, como RF-MM-33.
 * **RF-WM-41 — Descartar una campaña:** Permitir descartar una campaña desde el seguimiento como operación lógica, con las mismas reglas que RF-MM-31: no se borra nada, sale de todos los cálculos del módulo y pide confirmación.
 * **RF-WM-42 — Campañas descartadas:** Mostrar las campañas descartadas en una sección propia, donde se pueden ver, restaurar y eliminar definitivamente, con las mismas reglas que RF-MM-32.
@@ -342,6 +355,12 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
 * **RF-WM-44 — Accesibilidad y diseño:** Construir las pantallas del módulo con controles nativos, con las ayudas asociadas a su campo, y que pasen el análisis de accesibilidad en tema claro y oscuro, a 1280 y a 360 px.
   * Las tablas de conciliación se apilan en celular desde el inicio.
   * Usa los tokens de diseño del proyecto y los iconos con el criterio de RF-MM-36. Los textos llevan el visto bueno de `designer`.
+* **RF-WM-55 — Campaña y cargas en la pantalla:** Llamar «campaña» al lote y «carga» a cada uno de sus archivos en todas las pantallas del módulo: la creación, la ficha, el seguimiento, las descartadas y el informe (decisión del usuario, 2026-12-14).
+  * Cada carga se sigue subiendo a WhatsMKT como su propia campaña de la plataforma, con su nombre, su mensaje y su lista, porque cada campaña de WhatsMKT lleva un solo mensaje (RF-WM-23). Cada carga importa su propio informe.
+  * Los textos que copian un campo de WhatsMKT conservan su nombre, como «Nombre de campaña» en la ficha.
+  * Un lote de una sola carga es una campaña con una carga.
+  * Ejemplo: el botón dice «Crear campaña», y la previsualización avisa cuántas cargas lleva.
+  * Solo cambian los textos. La API, los códigos y la base siguen llamando `campana` a cada carga y `lote` a la campaña.
 
 ## 8. Decisiones tomadas
 
@@ -375,6 +394,9 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
 | Motor del mensaje | Opción 2 por fases: la fase A, el editor común, la lleva herramientas; la fase B, las variables con función, este módulo (RF-WM-45 a RF-WM-52) | Decisión del usuario, 2026-11-04 |
 | Columnas idénticas | Se comparten entre los mensajes; cambiar una función crea una columna nueva y avisa (RF-WM-49) | Decisión del usuario, 2026-11-04 |
 | Macros del archivo de cada campaña | Solo las que usa su mensaje, numeradas sin saltos, y el mensaje de la campaña renumerado igual (RF-WM-53) | Decisión del usuario, 2026-12-13, al revisar T-WM-F11 |
+| Supervisores en un lote | Un solo mensaje por supervisor y lote, en el primer archivo en el orden de los rangos (RF-WM-14) | Decisión del usuario, 2026-12-13, al revisar T-WM-F12 |
+| Segmentos con el mismo mensaje | Una sola campaña y un solo archivo, siempre, sean rangos seguidos o no; los adjuntos siguen siendo uno por lote (RF-WM-54) | Decisión del usuario, 2026-12-13, al revisar T-WM-F12 |
+| Campaña y cargas en la pantalla | La campaña es el lote y cada archivo es una carga, en todo el módulo; cada carga se sigue subiendo a WhatsMKT como su propia campaña (RF-WM-55) | Decisión del usuario, 2026-12-14, al revisar T-WM-F13 |
 
 ## 9. Evidencia de los ejemplos
 
@@ -442,6 +464,8 @@ No están en el plan v2 ni en las decisiones del 2026-11-02. Mientras no se resp
 - **Supuestos:** S-WM-1 queda reemplazado.
 - **RF nuevo:** RF-WM-53 (el archivo de cada campaña lleva solo las macros que usa su mensaje, numeradas sin saltos, y el mensaje de la campaña se renumera igual), en T-WM-F12. **RF existentes ampliados:** RF-WM-15 (`macro_vacia` solo cuenta las macros que usa el mensaje) y RF-WM-17 (la numeración es la de cada archivo). **Decisión nueva:** una fila en la sección 8.
 - **Nota de numeración:** RF-WM-53 continúa la secuencia y va en la sección 3, junto al formato del archivo, sin renumerar los existentes.
+- **RF nuevo:** RF-WM-54 (los segmentos del lote con el mismo mensaje salen en una sola campaña), en T-WM-F13. **RF existentes ampliados:** RF-WM-14 (los supervisores, una sola vez por lote, en el primer archivo), RF-WM-23 (una campaña puede cubrir varios segmentos), RF-WM-35 y RF-WM-40 (muestran todos los segmentos de la campaña). **Decisiones nuevas:** dos filas en la sección 8. RF-WM-54 continúa la secuencia y va en la sección 4, después de RF-WM-23.
+- **RF nuevo:** RF-WM-55 (en la pantalla, la campaña es el lote y cada archivo es una carga), en T-WM-F13. **RF existente ampliado:** RF-WM-23 (remite a RF-WM-55). **Decisión nueva:** una fila en la sección 8. RF-WM-55 continúa la secuencia y va al final de la sección 7.
 
 **2026-11-02**
 - **RF nuevos incorporados:** RF-WM-01 a RF-WM-44, documento nuevo (T-WM-0b), a partir del plan WhatsMKT v2 y de las decisiones del usuario del 2026-11-02.

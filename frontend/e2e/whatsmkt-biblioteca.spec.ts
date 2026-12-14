@@ -153,6 +153,8 @@ test.describe('la biblioteca', () => {
   test('si el adjunto ya no existe (404), el motivo va en el panel', async ({ page }) => {
     const api = apiWhatsmkt();
     await abrir(page, api);
+    // The list must be on screen before the fake API forgets the attachment, or it never shows up.
+    await expect(page.getByRole('button', { name: 'Archivar tarifario.pdf' })).toBeVisible();
     api.adjuntos = api.adjuntos.filter((a) => a.id !== 2);
 
     await page.getByRole('button', { name: 'Archivar tarifario.pdf' }).click();

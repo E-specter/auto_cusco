@@ -9,13 +9,15 @@ from datetime import date
 import pytest
 
 from app.core.entities.definiciones_columnas import DefinicionNoEncontrada, VersionNoEncontrada
-from app.core.entities.whatsmkt import CLAVES_SEGMENTOS, CodigoWhatsmkt, ModoCampana
+from app.core.entities.whatsmkt import CodigoWhatsmkt, ModoCampana
 from app.core.services.plataformas.whatsmkt.archivo_contactos import SeleccionCampana
 from app.core.services.plataformas.whatsmkt.previa import MensajePedido, PeticionPrevia
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
     TextosFalsos,
+    pedidos_por_segmento,
     servicio_de_previa,
+    textos_por_segmento,
 )
 from tests.test_whatsmkt_contactos import CORTE, definicion, producto
 
@@ -30,12 +32,13 @@ def previa(productos, modo=GLOBAL, *, fecha_envio=CORTE, version=None, corte=COR
         version,
         modo,
         mensaje=MENSAJE,
-        mensajes_por_segmento=dict.fromkeys(CLAVES_SEGMENTOS, MENSAJE),
+        mensajes_por_segmento=pedidos_por_segmento(),
     )
     textos = TextosFalsos()
     # Usa las dos macros de la definicion (el archivo las lleva todas) y no usa [whatsapp]:
     # ningun problema del mensaje.
     textos.agregar(10, "Hola [$MACRO1$] [$MACRO2$]")
+    textos_por_segmento(textos, "Hola [$MACRO1$] [$MACRO2$]")
     return servicio_de_previa(productos, definicion(), textos=textos, **servicio).previsualizar(
         peticion
     )
@@ -70,7 +73,8 @@ def test_por_segmento_sale_una_campana_por_segmento_con_productos() -> None:
         ("1_a_8", "1 a 8 días", 1),
         ("9_a_30", "9 a 30 días", 2),
     ]
-    assert all(c.archivo.supervisores == 2 for c in resultado.campanas)  # cada archivo, los suyos
+    # Los supervisores van una sola vez: en la primera campana (T-WM-F13).
+    assert [c.archivo.supervisores for c in resultado.campanas] == [2, 0, 0]
 
 
 def test_las_cabeceras_traen_la_etiqueta_de_cada_columna() -> None:

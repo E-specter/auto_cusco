@@ -12,7 +12,7 @@ import { descargarAdjunto, descargarArchivoCampana, type AdjuntoWhatsmkt, type C
 import { $ } from '../lib/dom';
 import { t } from '../lib/i18n';
 import { datosDeFicha } from '../lib/whatsmkt-campana';
-import { textoDeCodigo } from '../lib/whatsmkt';
+import { etiquetaDeSegmentos, textoDeCodigo } from '../lib/whatsmkt';
 import { filaDeArchivo, pintarDatosDeFicha } from './whatsmkt-ficha-partes';
 
 export interface Ficha {
@@ -25,6 +25,7 @@ export interface Ficha {
 export function montarFicha(): Ficha {
   const panel = $<HTMLElement>('[data-ficha]');
   const aviso = $<HTMLElement>('[data-ficha-aviso]');
+  const unidos = $<HTMLElement>('[data-ficha-unidos]');
   const campanas = $<HTMLElement>('[data-ficha-campanas]');
   const archivos = $<HTMLElement>('[data-ficha-archivos]');
   const errorDescarga = $<HTMLElement>('[data-ficha-descarga-error]');
@@ -47,6 +48,9 @@ export function montarFicha(): Ficha {
     const campana = creadas[elegida];
     if (!campana) return;
     const ficha = campana.ficha;
+    // Why several segments are one campaign (§15.4); with one segment there is nothing to say.
+    unidos.hidden = campana.segmentos.length < 2;
+    unidos.textContent = unidos.hidden ? '' : t('whatsmkt.previa.segmentosUnidos', { segmentos: etiquetaDeSegmentos(campana.segmentos, t) });
     errorDescarga.textContent = '';
     estadoCopia.textContent = '';
 
@@ -76,7 +80,7 @@ export function montarFicha(): Ficha {
     aviso.textContent =
       creadas.length > 1
         ? t('whatsmkt.subir.creadas', { n: creadas.length, lote: creadas[0].lote_id })
-        : t('whatsmkt.subir.creada', { id: creadas[0].id });
+        : t('whatsmkt.subir.creada', { lote: creadas[0].lote_id });
     campanas.hidden = creadas.length < 2;
     campanas.replaceChildren(
       ...(creadas.length < 2

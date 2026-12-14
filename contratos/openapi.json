@@ -7028,7 +7028,8 @@
                 "type": "null"
               }
             ],
-            "title": "Segmento"
+            "title": "Segmento",
+            "description": "La clave del primer segmento; nula en el modo global"
           },
           "segmento_etiqueta": {
             "anyOf": [
@@ -7063,6 +7064,13 @@
             ],
             "title": "Segmento Hasta"
           },
+          "segmentos": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentoCampanaWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Segmentos"
+          },
           "archivo": {
             "$ref": "#/components/schemas/ArchivoCampanaWhatsmktRespuesta"
           },
@@ -7079,6 +7087,7 @@
           "segmento_etiqueta",
           "segmento_desde",
           "segmento_hasta",
+          "segmentos",
           "archivo",
           "ficha"
         ],
@@ -7096,7 +7105,7 @@
               }
             ],
             "title": "Segmento",
-            "description": "La clave del segmento; null en una campana global"
+            "description": "La clave del primer segmento; null en una campana global"
           },
           "etiqueta_segmento": {
             "anyOf": [
@@ -7108,7 +7117,7 @@
               }
             ],
             "title": "Etiqueta Segmento",
-            "description": "En espanol: «Preventiva» o «9 a 30 días»"
+            "description": "Del primer segmento, en espanol: «Preventiva» o «9 a 30 días»"
           },
           "segmento_desde": {
             "anyOf": [
@@ -7133,6 +7142,14 @@
             ],
             "title": "Segmento Hasta",
             "description": "null en una campana global"
+          },
+          "segmentos": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentoCampanaWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Segmentos",
+            "description": "Los segmentos de la campana en el orden de los rangos: varios si tienen el mismo texto (RF-WM-54); vacia en una campana global"
           },
           "cantidad": {
             "type": "integer",
@@ -7209,6 +7226,7 @@
           "etiqueta_segmento",
           "segmento_desde",
           "segmento_hasta",
+          "segmentos",
           "cantidad",
           "productos",
           "supervisores",
@@ -9928,7 +9946,7 @@
               }
             ],
             "title": "Segmento",
-            "description": "La clave del segmento; nula en el modo global"
+            "description": "La clave del primer segmento; nula en el modo global"
           },
           "segmento_etiqueta": {
             "anyOf": [
@@ -9963,6 +9981,14 @@
               }
             ],
             "title": "Segmento Hasta"
+          },
+          "segmentos": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentoCampanaWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Segmentos",
+            "description": "Todos sus segmentos en el orden de los rangos; vacia en el modo global"
           },
           "fecha_envio": {
             "type": "string",
@@ -10058,6 +10084,7 @@
           "segmento_etiqueta",
           "segmento_desde",
           "segmento_hasta",
+          "segmentos",
           "fecha_envio",
           "horarios",
           "cantidad",
@@ -11128,6 +11155,18 @@
             ],
             "title": "Etiqueta",
             "description": "macro_vacia: la etiqueta de la columna"
+          },
+          "segmento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento",
+            "description": "La clave del segmento del producto; null en una campana global"
           }
         },
         "type": "object",
@@ -11137,7 +11176,8 @@
           "pagare",
           "detalle",
           "macro",
-          "etiqueta"
+          "etiqueta",
+          "segmento"
         ],
         "title": "ExclusionWhatsmktRespuesta"
       },
@@ -14851,7 +14891,7 @@
               }
             ],
             "title": "Segmento",
-            "description": "La clave del segmento; nula en el modo global"
+            "description": "La clave del primer segmento; nula en el modo global"
           },
           "segmento_etiqueta": {
             "anyOf": [
@@ -14886,6 +14926,14 @@
               }
             ],
             "title": "Segmento Hasta"
+          },
+          "segmentos": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentoCampanaWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Segmentos",
+            "description": "Todos sus segmentos en el orden de los rangos; vacia en el modo global"
           },
           "fecha_envio": {
             "type": "string",
@@ -14937,6 +14985,7 @@
           "segmento_etiqueta",
           "segmento_desde",
           "segmento_hasta",
+          "segmentos",
           "fecha_envio",
           "horarios",
           "cantidad",
@@ -15230,6 +15279,52 @@
           "91_a_120"
         ],
         "title": "Segmento"
+      },
+      "SegmentoCampanaWhatsmktRespuesta": {
+        "properties": {
+          "clave": {
+            "type": "string",
+            "title": "Clave"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta",
+            "description": "En espanol: «Preventiva» o «9 a 30 días»"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde",
+            "description": "Del rango de Cartera; null sin piso (Preventiva) o de antes de T-WM-F11"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta",
+            "description": "null en una clave de antes de T-WM-F11"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clave",
+          "etiqueta",
+          "desde",
+          "hasta"
+        ],
+        "title": "SegmentoCampanaWhatsmktRespuesta",
+        "description": "Un segmento de la campana (RF-WM-54): los de una campana unida van en el orden de los\nrangos."
       },
       "SegmentoConteoRespuesta": {
         "properties": {

@@ -125,7 +125,7 @@ describe('el pedido de la previsualización', () => {
 });
 
 describe('los nombres del lote', () => {
-  const lote = [{ etiqueta_segmento: 'Preventivo' }, { etiqueta_segmento: 'Tramo 2' }];
+  const lote = [{ segmentos: [{ etiqueta: 'Preventivo' }] }, { segmentos: [{ etiqueta: 'Tramo 2' }] }];
 
   it('reemplaza las dos variables, con la fecha de corte como AAAA.MM.DD', () => {
     expect(nombresDeLote('CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}', lote, '2026-10-29')).toEqual([
@@ -142,7 +142,19 @@ describe('los nombres del lote', () => {
   });
 
   it('una campaña sola (global) no agrega nada, aunque la plantilla no use {segmento}', () => {
-    expect(nombresDeLote('Campaña {fecha_corte}', [{ etiqueta_segmento: null }], '2026-10-29')).toEqual(['Campaña 2026.10.29']);
+    expect(nombresDeLote('Campaña {fecha_corte}', [{ segmentos: [] }], '2026-10-29')).toEqual(['Campaña 2026.10.29']);
+  });
+
+  it('una campaña con varios segmentos los dice todos en el nombre, siempre en español (§15.1)', () => {
+    setLanguageForTests('en');
+    const unida = { segmentos: [{ etiqueta: '31 a 60 días' }, { etiqueta: '61 a 90 días' }, { etiqueta: '91 a 120 días' }] };
+    const preventiva = { segmentos: [{ etiqueta: 'Preventiva' }, { etiqueta: '31 a 60 días' }] };
+
+    expect(nombresDeLote('CUZCO ({segmento}) {fecha_corte}', [preventiva, unida], '2026-10-29')).toEqual([
+      'CUZCO (Preventiva y 31 a 60 días) 2026.10.29',
+      'CUZCO (31 a 60, 61 a 90 y 91 a 120 días) 2026.10.29',
+    ]);
+    setLanguageForTests('es');
   });
 
   it('detecta las variables que la API no lista, una vez cada una y en orden', () => {
@@ -317,6 +329,25 @@ describe('el pedido de crear', () => {
     expect(creacion.nombres).toEqual({ preventiva: 'CUZCO (Preventiva)', '1_a_8': 'CUZCO (1 a 8 días)' });
     expect(creacion.nombre).toBeUndefined();
     expect(creacion.mensaje).toBeUndefined();
+  });
+
+  it('en una campaña unida el nombre va con la clave de su primer segmento y el mensaje de los otros segmentos no se pierde (D5)', () => {
+    const previa = {
+      campanas: [
+        { segmento: 'preventiva', segmentos: [{ clave: 'preventiva' }, { clave: '31_a_60' }], mensaje: mensaje(7, 3) },
+        { segmento: '1_a_8', segmentos: [{ clave: '1_a_8' }], mensaje: mensaje(8, 1) },
+      ],
+    } as Parameters<typeof entradaDeCreacion>[1];
+    const borrador = conHorario({ modo: 'por_segmento', mensajesPorSegmento: { preventiva: 7, '31_a_60': 12, '1_a_8': 8, '9_a_30': null } });
+
+    const creacion = entradaDeCreacion(pedido(borrador), previa, borrador, ['CUZCO (Preventiva y 31 a 60 días)', 'CUZCO (1 a 8 días)']);
+
+    expect(creacion.mensajes).toEqual({
+      preventiva: { texto_guardado_id: 7, version: 3 },
+      '31_a_60': { texto_guardado_id: 12 },
+      '1_a_8': { texto_guardado_id: 8, version: 1 },
+    });
+    expect(Object.keys(creacion.nombres ?? {})).toEqual(['preventiva', '1_a_8']);
   });
 
   it('en modo global manda un solo mensaje con su versión y un solo nombre', () => {

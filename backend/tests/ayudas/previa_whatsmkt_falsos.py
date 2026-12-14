@@ -15,7 +15,10 @@ from app.core.entities.mapeo import DefinicionCarga
 from app.core.entities.whatsmkt import SEGMENTOS_POR_DEFECTO, ConfiguracionWhatsmkt
 from app.core.services.generacion_cargas.servicio import GeneracionCargasService
 from app.core.services.plataformas.whatsmkt.archivo_contactos import ArchivoContactosService
-from app.core.services.plataformas.whatsmkt.previa import PrevisualizacionWhatsmktService
+from app.core.services.plataformas.whatsmkt.previa import (
+    MensajePedido,
+    PrevisualizacionWhatsmktService,
+)
 from app.core.services.plataformas.whatsmkt.programacion import ProgramacionWhatsmktService
 from app.core.services.seleccion_cartera.servicio import ConsultaCarteraService
 from tests.ayudas.calendario_falso import programacion_de_prueba
@@ -24,6 +27,10 @@ from tests.test_whatsmkt_contactos import PROCEDENCIAS, SUPERVISORES, Repositori
 DEFINICION_ID = 5
 MOMENTO = datetime(2026, 11, 2, 12, 0)
 CONTEXTO_MENSAJE = "whatsmkt.mensaje"
+IDS_POR_SEGMENTO = {s.clave: 20 + i for i, s in enumerate(SEGMENTOS_POR_DEFECTO)}
+# El pedido de cada rango con su texto (`textos_por_segmento`): el del cuerpo de la API, y el del
+# nucleo (clave -> `MensajePedido`) con `pedidos_por_segmento()`.
+MENSAJES_POR_SEGMENTO = {c: {"texto_guardado_id": i} for c, i in IDS_POR_SEGMENTO.items()}
 
 
 class DefinicionesGuardadasFalsas:
@@ -111,6 +118,18 @@ class TextosFalsos:
 
     def obtener(self, texto_id: int):
         return self.textos.get(texto_id)
+
+
+def textos_por_segmento(textos: TextosFalsos, contenido: str, nombre: str | None = None) -> None:
+    """Un texto guardado por rango (ids 20 a 25), iguales salvo un espacio mas al final cada uno:
+    ningun par de segmentos comparte texto, asi que el lote sale con una campana por segmento (los
+    iguales se unen, T-WM-F13)."""
+    for i, s in enumerate(SEGMENTOS_POR_DEFECTO):
+        textos.agregar(IDS_POR_SEGMENTO[s.clave], contenido + " " * i, nombre=nombre)
+
+
+def pedidos_por_segmento() -> dict[str, MensajePedido]:
+    return {c: MensajePedido(i) for c, i in IDS_POR_SEGMENTO.items()}
 
 
 def servicio_de_previa(
