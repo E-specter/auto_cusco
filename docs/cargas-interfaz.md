@@ -278,15 +278,18 @@ Esta sección manda sobre §3 donde habla de «la vigente de este día» o «la 
 - **Por qué radios y no un desplegable con texto libre:** las partes son pocas, y verlas todas a la vez evita elegir la equivocada. Un `input` con `datalist` deja escribir un nombre parecido sin ver la lista, y en cada navegador se ve distinto. Si algún día pasan de 6 partes, se revisa.
 - **Preselección:**
   - Si solo existe una parte, va elegida. Hoy existe solo «Completa», así que quien nunca usa partes no nota el cambio.
+  - Si no existe ninguna, como en una base nueva, va elegida «Otra parte» con «Completa» escrito en el campo, que se puede cambiar. Así la primera sábana queda en la misma parte que tendría con la migración.
   - Con dos o más, no va ninguna. Elegir la parte equivocada puede reemplazar la vigente de otra parte, y un clic de más cuesta menos.
-  - Sin elegir, «Subir» marca el error `console.parte.error.falta` en el `fieldset`, como los demás errores del diálogo.
+  - Sin elegir, «Continuar» (`console.mapeo.continuar`, el botón del paso 1, que no cambia) marca el error `console.parte.error.falta`.
+- **Los errores, accesibles:**
+  - El texto del error va dentro del `fieldset`, bajo la leyenda y antes de los radios. El `fieldset` lo enlaza con `aria-describedby`, junto al hint.
+  - `aria-invalid` no se pone en el `fieldset`: en ARIA 1.2 no aplica a un grupo, y los lectores lo ignoran. Va en el campo del nombre cuando falla ese campo.
+  - El foco va al primer control que falla: al primer radio con `error.falta`, y al campo del nombre con `error.nombre`.
 - **Una parte nueva:**
   - El nombre es obligatorio: si falta, va el error `console.parte.error.nombre`. Se le quitan los espacios de los extremos. Admite hasta 40 caracteres, como fija el contrato de F7: el campo lleva `maxlength="40"`.
   - Si el nombre coincide con una parte existente sin contar mayúsculas, tildes ni espacios, bajo el campo va el `.field__hint` `console.parte.existe`, «Es la parte «{parte}»: la sábana irá en ella.», y se envía tal cual. El backend la reconoce (V-12): la consola no la corrige ni bloquea el envío.
 - **Sin vuelta atrás:** la parte de una versión no se cambia después, así que el hint lo dice y propone el remedio. No hace falta otra confirmación: equivocarse se arregla eliminando la versión y subiéndola de nuevo.
-- **Con un borrador** (las cabeceras que se mapean antes de cargar):
-  - La parte elegida al subir viaja con el borrador. El paso de mapeo la muestra como una línea `.muted`, `console.parte.del`, «Parte: {parte}», sobre «Confirmar y cargar», y la envía en `POST /cargas/desde-borrador`.
-  - Si el borrador se abre sin parte, por ejemplo uno anterior a F8, el paso de mapeo muestra el mismo `fieldset` de arriba en lugar de la línea, con la misma preselección y los mismos errores.
+- **Con un borrador** (las cabeceras que se mapean antes de cargar): la parte elegida en el paso 1 viaja con el borrador. El paso de mapeo la muestra como una línea `.muted`, `console.parte.del`, «Parte: {parte}», sobre «Confirmar y cargar», y la envía en `POST /cargas/desde-borrador`. Un borrador sin parte no existe: se crea en el paso 1 del mismo diálogo, con la parte ya elegida, y se descarta al cerrarlo.
 
 ### 5.2 Las versiones de una fecha, por parte
 
@@ -303,7 +306,7 @@ Esta sección manda sobre §3 donde habla de «la vigente de este día» o «la 
   - Con una sola parte vigente, la línea no va: el estado del grupo ya lo dice.
   - Si ninguna parte tiene vigente, sigue `console.day.noVigente`, que no cambia.
 - **El listón de fechas no cambia.** El punto «Con vigente» quiere decir que la fecha tiene asignación, o sea, al menos una parte vigente. Que una parte esté sin vigente se ve en su grupo, al abrir la fecha. No se agrega un tercer estado al listón, porque no hay una lista de partes esperadas con qué medir si falta una.
-- **A 360,** el estado pasa bajo el subtítulo del grupo, en su propia línea.
+- **Debajo de 48rem** (`max-width: 47.99rem`, el corte de la consola), el estado pasa bajo el subtítulo del grupo, en su propia línea.
 
 ### 5.3 La pregunta de V-4, por parte
 
@@ -413,11 +416,13 @@ Cambian:
 
 - **Subir:**
   - Con una sola parte en la lista, va elegida.
-  - Con dos, ninguna. «Subir» sin elegir marca `error.falta` y lleva el foco al primer radio.
+  - Con dos, ninguna. «Continuar» sin elegir marca `error.falta` y lleva el foco al primer radio.
+  - Sin ninguna parte, «Otra parte» va elegida con «Completa».
+  - El error del nombre lleva el foco al campo, con `aria-invalid`.
   - «Otra parte» sin nombre marca `error.nombre`.
   - « preventiva » con «Preventiva» en la lista muestra `parte.existe`.
   - La lista sigue el orden de la API.
-- **Borrador:** la parte elegida al subir aparece en el paso de mapeo y llega en `desde-borrador`. Un borrador sin parte muestra el `fieldset`.
+- **Borrador:** la parte elegida al subir aparece en el paso de mapeo y llega en `desde-borrador`.
 - **Versiones:**
   - Una fecha con «Preventiva» (vigente v3) y «Vencida» (vigente v4) muestra dos grupos en orden alfabético, cada uno con su estado, y la línea de asignación.
   - Con una parte sin vigente, su grupo dice «Sin vigente» y la línea solo cuenta la otra.
@@ -443,7 +448,7 @@ Cambian:
 
 Con partes sintéticas, «Preventiva» y «Vencida», todas en claro:
 
-- el diálogo «Subir una sábana» con dos partes y ninguna elegida, después de «Subir» con el error, a 1280 en es;
+- el diálogo «Subir una sábana» con dos partes y ninguna elegida, después de «Continuar» con el error, a 1280 en es;
 - el mismo diálogo con «Otra parte» y `parte.existe`, a 1280 en es;
 - el panel de versiones con dos grupos, uno «Sin vigente» con el aviso de V-13, a 1280 en es y en, y a 360 en es;
 - el diálogo V-4 de una parte, a 1280 en es;
