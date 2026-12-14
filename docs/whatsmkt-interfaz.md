@@ -999,7 +999,139 @@ Las pruebas:
 | Clave | es | en |
 |---|---|---|
 | `whatsmkt.segmentos.rangoCorto` | {desde} a {hasta} | {desde} to {hasta} |
-| `whatsmkt.previa.segmentosUnidos` | Una sola campaña para {segmentos}: usan el mismo mensaje. | A single campaign for {segmentos}: they use the same message. |
-| `whatsmkt.supervision.soloPrimera` | Sin supervisores: en un lote van solo en la primera campaña, para que cada supervisor reciba un solo mensaje. | No supervisors: in a batch they only go in the first campaign, so each supervisor gets a single message. |
+| `whatsmkt.previa.segmentosUnidos` | Una sola carga para {segmentos}: usan el mismo mensaje. (§16) | A single load for {segmentos}: they use the same message. (§16) |
+| `whatsmkt.supervision.soloPrimera` | Sin supervisores: en una campaña van solo en la primera carga, para que cada supervisor reciba un solo mensaje. (§16) | No supervisors: in a campaign they only go in the first load, so each supervisor gets a single message. (§16) |
 
 Se reusan `cartera.segmentos.rango.*` y `whatsmkt.seguimiento.col.segmento`. No se retira ninguna clave.
+
+## 16. La campaña y sus cargas (T-WM-F13, RF-WM-55)
+
+Decisión del dueño del 2026-12-14, al revisar T-WM-F13: en todas las pantallas del módulo, **la campaña es el lote** y **cada archivo es una carga**. Vale para la creación, la ficha, el seguimiento, las descartadas y el informe.
+
+- **Cada carga se sigue subiendo a WhatsMKT como su propia campaña de la plataforma,** con su nombre, su mensaje y su lista, y cada una importa su propio informe.
+- **Solo cambian los textos.** La API, los códigos y la base siguen llamando `campana` a la carga y `lote` a la campaña.
+- **El número de la campaña es el número de lote.** «Campaña 12» es el lote 12. Cada carga conserva su número de siempre (`id`): «Carga 41». No se renumeran las cargas dentro de la campaña.
+- **Una campaña global o de un solo segmento** es una campaña con una carga. Se dice igual: «campaña 12, 1 carga».
+- **Lo que copia un campo de WhatsMKT conserva su nombre:** en la ficha, «Nombre de campaña» y el bloque «Datos del formulario de WhatsMKT» siguen como están.
+- **En inglés,** la campaña es "campaign" y la carga es "load", como en «Generar carga» / "Generate load". No se usa "upload", que ya nombra las cargas de sábanas, ni "batch".
+
+Esta sección manda sobre los textos de §3 a §15 donde dicen «campaña» por cada archivo, o «lote».
+
+### 16.1 La creación
+
+- **El botón dice siempre «Crear campaña»,** con una carga o con varias. Se retira `whatsmkt.crear.varias`. Cuántas cargas lleva lo dice el resumen, justo encima.
+- **El resumen** dice «Se creará una campaña con 3 cargas · 1,445 filas en total», y con una sola, «Se creará una campaña con 1 carga · 1,000 filas».
+- **El `.segmented`** se llama «Cargas de la campaña» y sus opciones no cambian: las etiquetas de §15.1.
+- **«Nombre en WhatsMKT»:** la sección del nombre se llama así, porque es el nombre que cada carga lleva en la plataforma. El nombre resultante de cada carga se titula «Nombre de la carga {segmento}:».
+- **«Productos fuera de la campaña»:** ya no se dice «de las campañas», porque esos productos no entran en ninguna carga de la campaña.
+
+### 16.2 La ficha «Para subir a WhatsMKT»
+
+- **El aviso de éxito** nombra la campaña por su número de lote y dice cuántas cargas lleva: «Se creó la campaña 12 con 3 cargas. Sube cada carga a WhatsMKT como su propia campaña, con estos datos.»
+- **Con una sola carga,** `whatsmkt.subir.creada` pasa a usar `{lote}` en vez de `{id}`: «Se creó la campaña 12 con 1 carga. Súbela a WhatsMKT con estos datos.»
+- **El botón del paso 3** dice «Ir al seguimiento de la carga», porque lleva al detalle de la carga elegida.
+- **No cambian:** «Nombre de campaña», «Datos del formulario de WhatsMKT» y «Armar otra campaña».
+
+### 16.3 El seguimiento, las descartadas y el informe
+
+- **Cada fila de la lista es una carga.**
+  - El título del panel dice «Cargas».
+  - La columna «Lote» pasa a «Campaña», con el mismo número.
+  - «#» sigue siendo el número de la carga.
+- **El filtro «Lote»** pasa a «Campaña», y el enlace del número dice «Ver solo la campaña {lote}».
+- **El encabezado del detalle** dice «Carga 41 · Preventiva y 31 a 60 días · campaña 13», y en una carga global, «Carga 41 · campaña 13».
+- **Descartar, restaurar y eliminar** hablan de la carga: «Descartar la carga 41», «Se descartó la carga 41.».
+  - El cuerpo de eliminar aclara que las demás cargas de la campaña no cambian.
+  - Descartar o eliminar una carga no toca a las otras: es lo que hace la API.
+- **El informe es de cada carga:** «Esta carga ya tiene un informe», y el aviso de pendiente dice «cuando la carga se haya enviado».
+
+### 16.4 Los textos
+
+Los que cambian:
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.crear.una` | Crear campaña (sin cambio) | Create campaign (sin cambio) |
+| `whatsmkt.crear.varias` | se retira | se retira |
+| `whatsmkt.previa.resumenVarias` | Se creará una campaña con {n} cargas · {filas} filas en total | One campaign with {n} loads will be created · {filas} rows in total |
+| `whatsmkt.previa.resumenUna` | Se creará una campaña con 1 carga · {filas} filas | One campaign with 1 load will be created · {filas} rows |
+| `whatsmkt.previa.campanas` | Cargas de la campaña | Loads in the campaign |
+| `whatsmkt.previa.segmentosUnidos` | Una sola carga para {segmentos}: usan el mismo mensaje. | A single load for {segmentos}: they use the same message. |
+| `whatsmkt.supervision.soloPrimera` | Sin supervisores: en una campaña van solo en la primera carga, para que cada supervisor reciba un solo mensaje. | No supervisors: in a campaign they only go in the first load, so each supervisor gets a single message. |
+| `whatsmkt.previa.cincoMacros` | WhatsMKT publica hasta 5 variables por mensaje; esta carga usa {n}. | WhatsMKT states up to 5 variables per message; this load uses {n}. |
+| `whatsmkt.previa.sinExclusiones` | Ninguno de esta carga queda fuera. | None from this load is left out. |
+| `whatsmkt.previa.exclusionesTruncadas` | Se muestran las primeras {mostradas} de {total}. La lista completa estará en el seguimiento de la carga después de crear la campaña. | Showing the first {mostradas} of {total}. The full list will be in the load's tracking once the campaign is created. |
+| `whatsmkt.previa.resumenFuera` | · {n} productos fuera de la campaña | · {n} products outside the campaign |
+| `whatsmkt.previa.resumenFueraUno` | · 1 producto fuera de la campaña | · 1 product outside the campaign |
+| `whatsmkt.previa.fuera.titulo` | Productos fuera de la campaña ({n}) | Products outside the campaign ({n}) |
+| `whatsmkt.previa.fuera.hint` | No entran en ninguna carga: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos. | They are in no load: they fall in no Financial Segment range, or their range was left with no products. |
+| `whatsmkt.previa.fuera.truncadas` | Se muestran las primeras {mostradas} de {total}. La lista completa estará en el seguimiento de cualquier carga de la campaña después de crearla. | Showing the first {mostradas} of {total}. The full list will be in the tracking of any load of the campaign once it is created. |
+| `whatsmkt.mensaje.modo.segmentoHint` | Un mensaje por segmento: la campaña lleva una carga por cada segmento con productos, y los segmentos con el mismo mensaje van en una sola carga. | One message per segment: the campaign has a load for each segment with products, and segments with the same message go in a single load. |
+| `whatsmkt.mensaje.modo.globalHint` | Un solo mensaje para toda la selección: la campaña lleva una sola carga. | A single message for the whole selection: the campaign has a single load. |
+| `whatsmkt.mensaje.sinProductos` | Sin productos en esta selección: no genera carga. | No products in this selection: it creates no load. |
+| `whatsmkt.seccion.nombre` | Nombre en WhatsMKT | Name in WhatsMKT |
+| `whatsmkt.nombre.resultante` | Nombre de la carga {segmento}: | Load name {segmento}: |
+| `whatsmkt.subir.creadas` | Se creó la campaña {lote} con {n} cargas. Sube cada carga a WhatsMKT como su propia campaña, con estos datos. | Campaign {lote} was created with {n} loads. Upload each load to WhatsMKT as its own campaign, with this data. |
+| `whatsmkt.subir.creada` | Se creó la campaña {lote} con 1 carga. Súbela a WhatsMKT con estos datos. | Campaign {lote} was created with 1 load. Upload it to WhatsMKT with this data. |
+| `whatsmkt.subir.irSeguimiento` | Ir al seguimiento de la carga | Go to the load's tracking |
+| `whatsmkt.seguimiento.intro` | Las cargas de cada campaña y el informe de cada una. | The loads of each campaign and the report of each one. |
+| `whatsmkt.seguimiento.enConstruccion` | Esta pantalla está en construcción. Aquí verás las cargas de cada campaña, importarás el informe de WhatsMKT de cada carga y revisarás cuántos productos se enviaron y cuántos no. | This screen is under construction. Here you will see the loads of each campaign, import the WhatsMKT report of each load and check how many products were sent and how many were not. |
+| `whatsmkt.seguimiento.lista` | Cargas | Loads |
+| `whatsmkt.seguimiento.tabla` | Cargas de WhatsMKT | WhatsMKT loads |
+| `whatsmkt.seguimiento.filtro.lote` | Campaña | Campaign |
+| `whatsmkt.seguimiento.col.lote` | Campaña | Campaign |
+| `whatsmkt.seguimiento.vacia` | No hay cargas con estos filtros. | There are no loads with these filters. |
+| `whatsmkt.seguimiento.verLote` | Ver solo la campaña {lote} | Show only campaign {lote} |
+| `whatsmkt.seguimiento.encabezado` | Carga {id} · {segmento} · campaña {lote} | Load {id} · {segmento} · campaign {lote} |
+| `whatsmkt.seguimiento.encabezadoGlobal` | Carga {id} · campaña {lote} | Load {id} · campaign {lote} |
+| `whatsmkt.seguimiento.descartada` | Se descartó la carga {id}. | Load {id} was discarded. |
+| `whatsmkt.seguimiento.restaurada` | Se restauró la carga {id}. | Load {id} was restored. |
+| `whatsmkt.seguimiento.eliminada` | Se eliminó la carga {id}. | Load {id} was deleted. |
+| `whatsmkt.seguimiento.fueraLote` | Productos fuera de la campaña {lote} ({n}) | Products outside campaign {lote} ({n}) |
+| `whatsmkt.seguimiento.pendientes` | {n} cargas pendientes del informe | {n} loads with the report pending |
+| `whatsmkt.seguimiento.pendientesUna` | 1 carga pendiente del informe | 1 load with the report pending |
+| `whatsmkt.seguimiento.yaDescartada` | Esta carga ya estaba descartada: alguien la descartó mientras tanto. Se actualizó la lista. | This load was already discarded: someone discarded it in the meantime. The list was refreshed. |
+| `whatsmkt.seguimiento.pendiente.aviso` | Falta importar el informe de WhatsMKT. Cuando la carga se haya enviado, descárgalo de WhatsMKT e impórtalo aquí. | The WhatsMKT report has not been imported yet. Once the load is sent, download it from WhatsMKT and import it here. |
+| `whatsmkt.informe.descartada` | Esta carga está descartada: restáurala para importar su informe. | This load is discarded: restore it to import its report. |
+| `whatsmkt.informe.yaImportado` | Esta carga ya tiene un informe | This load already has a report |
+| `whatsmkt.confirmar.descartar.titulo` | Descartar la carga {id} | Discard load {id} |
+| `whatsmkt.confirmar.restaurar.titulo` | Restaurar la carga {id} | Restore load {id} |
+| `whatsmkt.confirmar.eliminar.titulo` | Eliminar definitivamente la carga {id} | Delete load {id} permanently |
+| `whatsmkt.confirmar.eliminar.cuerpo` | Se borran la carga, su lista de contactos, sus filas, exclusiones e informe. Las demás cargas de la campaña, la biblioteca de adjuntos y los mensajes no cambian. No se puede deshacer. | The load, its contact list, rows, exclusions and report are deleted. The other loads of the campaign, the attachment library and the messages do not change. This cannot be undone. |
+| `whatsmkt.codigo.sin_productos` | Ningún segmento tiene productos después de las exclusiones: no se crea la campaña. | No segment has products after the exclusions: the campaign is not created. |
+| `whatsmkt.codigo.informe_ya_importado` | Esta carga ya tiene un informe; confirma para reemplazarlo. | This load already has a report; confirm to replace it. |
+| `whatsmkt.codigo.campana_descartada` | La carga está descartada. Restáurala primero. | The load is discarded. Restore it first. |
+| `whatsmkt.codigo.campana_no_descartada` | Solo se puede eliminar una carga descartada. Descártala primero. | Only a discarded load can be deleted. Discard it first. |
+
+Los que **no cambian,** porque «campaña» ya es la campaña entera o un campo de WhatsMKT:
+
+- `whatsmkt.campana.titulo` «Campaña de WhatsMKT», `campana.intro`, `campana.enConstruccion`, `campana.sinSeleccion` y `campana.sinCantidad`;
+- `creada.otra` «Armar otra campaña», `problema.sin_mensaje.global` «Elige el mensaje de la campaña» y `codigo.sin_supervisores`;
+- `subir.dato.nombre` «Nombre de campaña», que es un campo de WhatsMKT;
+- `seguimiento.sinCampanas` «Todavía no hay campañas. Se crean en la pantalla de Campaña.»;
+- toda la configuración: `configuracion.intro`, `globalesHint`, `volver.*`, `segmentosHint`, `nombre.hint`, `nombre.variablesHint` y `definicion.hint`. Cada una habla de la campaña entera, o de la plantilla del nombre, que no cambia.
+
+Las claves que se agreguen en este corte y que digan «campaña» o «lote» siguen la misma regla.
+
+### 16.5 Pruebas y capturas
+
+- **Creación, con el lote de §15.6:**
+  - el botón dice «Crear campaña», también con 3 cargas;
+  - el resumen dice «Se creará una campaña con 3 cargas», y en modo global, «con 1 carga»;
+  - el `.segmented` se llama «Cargas de la campaña».
+- **Ficha:** «Se creó la campaña 12 con 3 cargas», y con una sola carga, «Se creó la campaña 12 con 1 carga». «Nombre de campaña» sigue igual.
+- **Seguimiento:**
+  - los encabezados de columna «Campaña» y el filtro «Campaña»;
+  - el encabezado del detalle «Carga 41 · … · campaña 13»;
+  - el título del diálogo «Descartar la carga 41» y el aviso «Se descartó la carga 41.».
+- **Códigos:** `campana_descartada` muestra «La carga está descartada…».
+- **Un barrido:** en es.json, ninguna clave `whatsmkt.*` de §16.4 conserva «campaña» donde la tabla dice «carga». En en.json, ninguna clave `whatsmkt.*` dice "batch".
+- **axe** en claro, en la previsualización y en la lista del seguimiento.
+
+**Capturas r3 para `leader_designer`,** en claro a 1280:
+
+- la previsualización con la campaña unida elegida, en es y en: resumen, `.segmented`, hint, «Nombre en WhatsMKT» y botón;
+- la ficha en es;
+- la lista del seguimiento en es;
+- el detalle de una carga en es;
+- el diálogo «Descartar la carga …» en es.
