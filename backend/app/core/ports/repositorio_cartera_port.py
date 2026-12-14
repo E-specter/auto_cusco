@@ -1,4 +1,4 @@
-"""Puerto de consulta de cartera sobre la version vigente de una fecha."""
+"""Puerto de consulta de cartera sobre las versiones vigentes de una fecha (suma de sus partes)."""
 
 from collections.abc import Sequence
 from datetime import date
@@ -20,9 +20,10 @@ class RepositorioCarteraPort(Protocol):
 
     def hay_version_vigente(self, fecha_corte: date) -> bool: ...
 
-    def version_vigente(self, fecha_corte: date) -> int | None:
-        """El id de la carga vigente de la fecha, o None si no tiene. Se busca por indice (es
-        barato) y es la clave de lo que se guarda en memoria de esa version."""
+    def versiones_vigentes(self, fecha_corte: date) -> tuple[int, ...]:
+        """Los ids de las cargas vigentes de la fecha (una por parte, V-11), de menor a mayor; vacio
+        si no tiene. Se busca por indice (es barato) y es la clave de lo que se guarda en memoria
+        de la asignacion de esa fecha."""
         ...
 
     def consultar(

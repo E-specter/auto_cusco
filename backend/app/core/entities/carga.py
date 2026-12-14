@@ -1,6 +1,6 @@
 """Entidades del versionado de sabanas por fecha de corte.
 
-Diseno y reglas V-1 a V-10 en docs/versionado-sabanas.md.
+Diseno y reglas V-1 a V-14 en docs/versionado-sabanas.md.
 """
 
 from dataclasses import dataclass, field
@@ -32,6 +32,10 @@ class EventoAuditoria(StrEnum):
     CARGA_ELIMINADA = "carga_eliminada"
 
 
+# V-12: la parte de una version subida sin indicarla, y el largo maximo de su nombre.
+PARTE_POR_DEFECTO = "Completa"
+LARGO_MAXIMO_PARTE = 40
+
 # Decision C-1: al procesar una nueva version de una fecha que ya tiene vigente,
 # la opcion preseleccionada es mantener la vigente actual.
 REEMPLAZAR_VIGENTE_POR_DEFECTO = False
@@ -56,7 +60,33 @@ class VigenciaNoPermitida(CargaError):
 
 
 class EliminacionNoPermitida(CargaError):
-    """Para eliminar la version vigente hay que elegir otra o confirmarlo (V-8)."""
+    """Para eliminar la version vigente de su parte hay que elegir otra o confirmarlo (V-8)."""
+
+
+@dataclass(frozen=True)
+class PagaresCompartidos:
+    """V-13: cuantos pagares de una version estan en la vigente de otra parte de su fecha."""
+
+    parte: str  # el nombre guardado de esa otra parte
+    pagares: int
+
+
+class PagareEnOtraParte(CargaError):
+    """V-13: la version comparte pagares con la vigente de otra parte de su fecha, asi que no
+    puede quedar vigente. `partes` va de la que mas comparte a la que menos (empate: por nombre)."""
+
+    def __init__(self, fecha_corte: date, partes: list[PagaresCompartidos]) -> None:
+        super().__init__("La version comparte pagares con la vigente de otra parte de la fecha")
+        self.fecha_corte = fecha_corte
+        self.partes = partes
+
+
+@dataclass(frozen=True)
+class ParteCarga:
+    """Una parte con versiones (V-12): su nombre guardado y cuantas versiones tiene."""
+
+    parte: str
+    versiones: int
 
 
 class CodigoErrorCarga(StrEnum):
@@ -66,6 +96,7 @@ class CodigoErrorCarga(StrEnum):
     """
 
     ARCHIVO_IDENTICO = "archivo_identico"  # V-6: la fecha ya tiene este mismo archivo
+    PAGARE_EN_OTRA_PARTE = "pagare_en_otra_parte"  # V-13
 
 
 @dataclass(frozen=True)
@@ -78,6 +109,7 @@ class VersionIdentica:
     creado_en: datetime
     vigente: bool
     estado: EstadoCarga
+    parte: str = PARTE_POR_DEFECTO
 
 
 class ArchivoIdentico(CargaError):
@@ -102,6 +134,9 @@ class NuevaCarga:
     # El mapeo de encabezados confirmado (RF-60): una asignacion por columna; `None` = mapear por
     # nombre y alias, como siempre.
     asignaciones: list[dict[str, Any]] | None = None
+    # V-12: el nombre de la parte (el de la primera version de esa clave) y su forma normalizada.
+    parte: str = PARTE_POR_DEFECTO
+    parte_clave: str = "completa"
 
 
 @dataclass(frozen=True)
@@ -118,6 +153,8 @@ class DatosCarga:
     hoja: str
     opciones_lectura: dict[str, Any] = field(default_factory=dict)
     asignaciones: list[dict[str, Any]] | None = None
+    parte: str = PARTE_POR_DEFECTO
+    parte_clave: str = "completa"
 
 
 @dataclass(frozen=True)
@@ -142,6 +179,9 @@ class CargaDetalle:
     incidencias_advertencia: int = 0
     incidencias_info: int = 0
     motivo_fallo: str | None = None
+    parte: str = PARTE_POR_DEFECTO
+    # V-13: foto del momento en que termino de procesarse; None en toda otra version.
+    bloqueo: tuple[PagaresCompartidos, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -189,7 +229,7 @@ class DiferenciaCabeceras:
 
 @dataclass(frozen=True)
 class ComparacionCabeceras:
-    """La diferencia de una version consultada frente a la vigente `carga_id`."""
+    """La diferencia de una version consultada frente a la vigente `carga_id` de su parte."""
 
     carga_id: int
     fecha_corte: date
@@ -199,7 +239,8 @@ class ComparacionCabeceras:
 
 @dataclass(frozen=True)
 class CabecerasVersion:
-    """Las dos comparaciones de una version: contra la vigente de su dia y de la fecha anterior."""
+    """Las dos comparaciones de una version (V-14): contra la vigente de su parte en su dia y en la
+    ultima fecha anterior en que esa parte tenga una."""
 
     frente_dia: ComparacionCabeceras | None
     frente_anterior: ComparacionCabeceras | None
@@ -228,12 +269,12 @@ class ResultadoProcesamiento:
     vigente: bool
     resumen: ResumenProcesamiento
     motivo_fallo: str | None = None
-    # Version que era vigente para la fecha al terminar de procesar (None si no habia).
+    # Version que era vigente para la parte al terminar de procesar (None si no habia).
     id_vigente_actual: int | None = None
 
     @property
     def requiere_confirmacion(self) -> bool:
-        """V-4: la fecha ya tenia otra vigente, asi que hay que preguntar al usuario."""
+        """V-4: la parte ya tenia otra vigente, asi que hay que preguntar al usuario."""
         return (
             self.estado is EstadoCarga.TERMINADA
             and not self.vigente

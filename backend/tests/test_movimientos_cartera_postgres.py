@@ -41,16 +41,18 @@ D1, D3, D5, D9 = date(2099, 4, 1), date(2099, 4, 3), date(2099, 4, 5), date(2099
 RANGO = (date(2099, 4, 1), date(2099, 4, 30))
 
 
-def _carga(cx, fecha: date, version: int, vigente: bool) -> int:
+def _carga(cx, fecha: date, version: int, vigente: bool, parte: str = "Completa") -> int:
     return cx.execute(
         insert(CARGA)
         .values(
             fecha_corte=fecha,
             version=version,
             vigente=vigente,
+            parte=parte,
+            parte_clave=parte.casefold(),
             estado="terminada",
             nombre_archivo="sintetica.xlsx",
-            huella_archivo=f"{fecha.isoformat()}-{version}".ljust(64, "0"),
+            huella_archivo=f"{fecha.isoformat()}-{version}-{parte}".ljust(64, "0"),
             tamano_bytes=1,
         )
         .returning(CARGA.c.id)

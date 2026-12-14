@@ -45,6 +45,8 @@ export function version(parcial: Partial<VersionFalsa> = {}): VersionFalsa {
     incidencias_advertencia: 31,
     incidencias_info: 12,
     motivo_fallo: null,
+    parte: 'Completa',
+    bloqueo: null,
     ...parcial,
   };
 }

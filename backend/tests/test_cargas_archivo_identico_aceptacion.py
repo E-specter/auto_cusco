@@ -220,7 +220,15 @@ def afirmar_409(respuesta) -> dict:
     assert cuerpo["fecha_corte"] == FECHA.isoformat()
     assert cuerpo["versiones_identicas"]
     for version in cuerpo["versiones_identicas"]:
-        assert set(version) == {"id", "version", "nombre_archivo", "creado_en", "vigente", "estado"}
+        assert set(version) == {
+            "id",
+            "version",
+            "nombre_archivo",
+            "creado_en",
+            "vigente",
+            "estado",
+            "parte",
+        }
         datetime.fromisoformat(version["creado_en"])
     return cuerpo
 

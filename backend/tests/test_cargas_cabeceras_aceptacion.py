@@ -65,6 +65,7 @@ BACKENDS = [
 ]
 # Los campos de una version en GET /cargas/{id} y en GET /cargas, tomados del contrato actual.
 FORMA_VERSION = {
+    "bloqueo",
     "creado_en",
     "estado",
     "fecha_corte",
@@ -78,6 +79,7 @@ FORMA_VERSION = {
     "incidencias_info",
     "motivo_fallo",
     "nombre_archivo",
+    "parte",
     "procesado_en",
     "tamano_bytes",
     "version",

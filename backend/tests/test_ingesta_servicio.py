@@ -1,7 +1,7 @@
 """Pruebas del caso de uso de ingesta con versionado (sin base de datos).
 
 Se usa un repositorio en memoria que imita las garantias de PostgreSQL que el
-caso de uso necesita: transacciones todo-o-nada, una vigente por fecha y solo
+caso de uso necesita: transacciones todo-o-nada, una vigente por parte de cada fecha y solo
 versiones terminadas como vigentes. Solo datos sinteticos.
 """
 
@@ -24,6 +24,8 @@ from app.core.entities.carga import (
     FilaParaGuardar,
     FormatoCarga,
     NuevaCarga,
+    PagaresCompartidos,
+    ParteCarga,
     ResumenProcesamiento,
     VersionIdentica,
     VigenciaNoPermitida,
@@ -72,7 +74,7 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
         return DatosCarga(
             c["id"], c["fecha_corte"], c["version"], c["estado"], c["vigente"],
             c["nombre_archivo"], c["huella_archivo"], c["hoja"],
-            c.get("opciones_lectura", {}), c.get("asignaciones"),
+            c.get("opciones_lectura", {}), c.get("asignaciones"), c["parte"], c["parte_clave"],
         )  # fmt: skip
 
     def bloquear_fecha(self, fecha_corte: date) -> None:
@@ -85,7 +87,13 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
     def versiones_con_huella(self, fecha_corte: date, huella_archivo: str) -> list[VersionIdentica]:
         return [
             VersionIdentica(
-                c["id"], c["version"], c["nombre_archivo"], CREADO_EN, c["vigente"], c["estado"]
+                c["id"],
+                c["version"],
+                c["nombre_archivo"],
+                CREADO_EN,
+                c["vigente"],
+                c["estado"],
+                c["parte"],
             )
             for c in sorted(self.cargas.values(), key=lambda c: c["version"])
             if c["fecha_corte"] == fecha_corte and c["huella_archivo"] == huella_archivo
@@ -151,21 +159,59 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
             "motivo_fallo": motivo_fallo,
         }
 
-    def id_vigente(self, fecha_corte: date) -> int | None:
+    def id_vigente(self, fecha_corte: date, parte_clave: str = "completa") -> int | None:
         return next(
             (
                 c["id"]
                 for c in self.cargas.values()
-                if c["fecha_corte"] == fecha_corte and c["vigente"]
+                if c["fecha_corte"] == fecha_corte
+                and c["parte_clave"] == parte_clave
+                and c["vigente"]
             ),
             None,
         )
 
-    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
+    def id_vigente_anterior(self, fecha_corte: date, parte_clave: str = "completa") -> int | None:
         vigentes = [
-            c for c in self.cargas.values() if c["fecha_corte"] < fecha_corte and c["vigente"]
+            c
+            for c in self.cargas.values()
+            if c["fecha_corte"] < fecha_corte and c["parte_clave"] == parte_clave and c["vigente"]
         ]
         return max(vigentes, key=lambda c: c["fecha_corte"])["id"] if vigentes else None
+
+    def pagares_compartidos(
+        self, carga_id: int, fecha_corte: date, parte_clave: str
+    ) -> list[PagaresCompartidos]:
+        propios = {f.valores["pagare"] for f in self.filas.get(carga_id, [])}
+        cuantos = [
+            PagaresCompartidos(
+                c["parte"],
+                len(propios & {f.valores["pagare"] for f in self.filas.get(c["id"], [])}),
+            )
+            for c in self.cargas.values()
+            if c["fecha_corte"] == fecha_corte and c["vigente"] and c["parte_clave"] != parte_clave
+        ]
+        return sorted((p for p in cuantos if p.pagares), key=lambda p: (-p.pagares, p.parte))
+
+    def guardar_bloqueo(self, carga_id: int, bloqueo: list[PagaresCompartidos] | None) -> None:
+        self.cargas[carga_id]["bloqueo"] = None if bloqueo is None else tuple(bloqueo)
+
+    def parte_guardada(self, parte_clave: str) -> str | None:
+        return next(
+            (
+                c["parte"]
+                for c in sorted(self.cargas.values(), key=lambda c: c["id"])
+                if c["parte_clave"] == parte_clave
+            ),
+            None,
+        )
+
+    def listar_partes(self) -> list[ParteCarga]:
+        claves: dict[str, list[dict[str, Any]]] = {}
+        for c in sorted(self.cargas.values(), key=lambda c: c["id"]):
+            claves.setdefault(c["parte_clave"], []).append(c)
+        ordenadas = sorted(claves.values(), key=lambda cs: cs[-1]["id"], reverse=True)
+        return [ParteCarga(cs[0]["parte"], len(cs)) for cs in ordenadas]
 
     def obtener_formato(self, carga_id: int) -> FormatoCarga | None:
         return self.cargas[carga_id].get("formato")
@@ -174,8 +220,8 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
         carga = self.cargas[carga_id]
         if vigente:
             assert carga["estado"] is EstadoCarga.TERMINADA, "restriccion vigente_terminada"
-            otra = self.id_vigente(carga["fecha_corte"])
-            assert otra in (None, carga_id), "indice unico de vigente por fecha"
+            otra = self.id_vigente(carga["fecha_corte"], carga["parte_clave"])
+            assert otra in (None, carga_id), "indice unico de vigente por fecha y parte"
         carga["vigente"] = vigente
 
     def obtener_detalle(self, carga_id: int):
@@ -200,13 +246,18 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
             incidencias_advertencia=resumen.incidencias_advertencia,
             incidencias_info=resumen.incidencias_info,
             motivo_fallo=c.get("motivo_fallo"),
+            parte=c["parte"],
+            bloqueo=c.get("bloqueo"),
         )
 
-    def listar(self, fecha_corte=None, limite=50, desplazamiento=0) -> list[CargaDetalle]:
+    def listar(
+        self, fecha_corte=None, limite=50, desplazamiento=0, parte_clave=None
+    ) -> list[CargaDetalle]:
         ids = [
             c["id"]
             for c in self.cargas.values()
-            if fecha_corte is None or c["fecha_corte"] == fecha_corte
+            if (fecha_corte is None or c["fecha_corte"] == fecha_corte)
+            and (parte_clave is None or c["parte_clave"] == parte_clave)
         ]
         ids.sort(reverse=True)
         return [self.obtener_detalle(i) for i in ids[desplazamiento : desplazamiento + limite]]

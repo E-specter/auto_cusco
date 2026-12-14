@@ -58,8 +58,8 @@ def _crear_corte(engine, fecha: date, desde: int, hasta: int) -> None:
         carga = cx.execute(
             text(
                 "INSERT INTO carga (fecha_corte, version, vigente, estado, nombre_archivo, "
-                "huella_archivo, tamano_bytes) VALUES (:fecha, 1, true, 'terminada', "
-                "'medicion.xlsx', :huella, 1) RETURNING id"
+                "huella_archivo, tamano_bytes, parte, parte_clave) VALUES (:fecha, 1, true, "
+                "'terminada', 'medicion.xlsx', :huella, 1, 'Completa', 'completa') RETURNING id"
             ),
             {"fecha": fecha, "huella": f"medicion-{fecha.isoformat()}".ljust(64, "0")},
         ).scalar_one()

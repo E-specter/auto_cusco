@@ -44,14 +44,15 @@ class CarteraEnMemoria:
         self.productos = productos
         self.vigente = vigente
         self.carga_id = 1  # la carga vigente: una nueva version vigente tiene otro id
+        self.otras_partes: tuple[int, ...] = ()  # las vigentes de las otras partes de la fecha
         self.distintos_pedidos: list[tuple] = []
         self.listas_pedidas: list[tuple] = []
 
     def hay_version_vigente(self, fecha_corte):
         return self.vigente
 
-    def version_vigente(self, fecha_corte):
-        return self.carga_id if self.vigente else None
+    def versiones_vigentes(self, fecha_corte):
+        return (self.carga_id, *self.otras_partes) if self.vigente else ()
 
     @staticmethod
     def _cumple(producto: dict, filtro: Filtro) -> bool:

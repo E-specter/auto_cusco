@@ -6,7 +6,10 @@ Implementa el flujo de docs/versionado-sabanas.md, seccion 4.4:
 2. `procesar_carga`: lee, normaliza y guarda filas e incidencias en una sola
    transaccion. Si la fecha no tenia vigente, la nueva queda vigente (V-3);
    si ya tenia, la vigente se mantiene y el resultado pide confirmacion (V-4, C-1).
-3. `asignar_vigente`: cambia la version vigente de una fecha (V-7).
+3. `asignar_vigente`: cambia la version vigente de su parte (V-7).
+
+Cada version es de una parte de su fecha (V-11): la vigencia (V-3, V-4, V-7, V-8) va por parte, y
+una version no puede ser vigente si comparte pagares con la vigente de otra parte (V-13).
 
 No depende de infraestructura: solo de los puertos de lectura y persistencia.
 """
@@ -21,6 +24,7 @@ from typing import Any
 
 from app.core.entities.borrador import BorradorNoEncontrado, MapeoConProblemas
 from app.core.entities.carga import (
+    PARTE_POR_DEFECTO,
     ArchivoIdentico,
     CabecerasVersion,
     CargaDetalle,
@@ -35,6 +39,8 @@ from app.core.entities.carga import (
     FilaParaGuardar,
     FormatoCarga,
     NuevaCarga,
+    PagareEnOtraParte,
+    ParteCarga,
     ResultadoProcesamiento,
     ResumenProcesamiento,
     VigenciaNoPermitida,
@@ -51,7 +57,7 @@ from app.core.entities.sabana import (
 )
 from app.core.ports.lector_tabla_port import LectorTablaPort
 from app.core.ports.repositorio_campos_adicionales_port import RepositorioCamposAdicionalesPort
-from app.core.ports.repositorio_cargas_port import RepositorioCargasPort
+from app.core.ports.repositorio_cargas_port import RepositorioCargasPort, SesionCargasPort
 from app.core.services.borradores_carga.servicio import Reloj, ahora_utc, opciones_de_lectura
 from app.core.services.ingesta_sabana.cabeceras import (
     describir_mapeo,
@@ -69,6 +75,7 @@ from app.core.services.ingesta_sabana.mapeo_explicito import (
     mapeo_desde_asignaciones,
 )
 from app.core.services.ingesta_sabana.normalizador import normalizar_fila
+from app.core.services.ingesta_sabana.partes import normalizar_parte
 from app.core.services.ingesta_sabana.reglas import es_vacio
 from app.core.services.mapeador.serializacion import (
     analisis_desde_dict,
@@ -178,6 +185,14 @@ def _cabeceras_guardadas(cabeceras: Sequence[Any]) -> list[str]:
     return ["" if es_vacio(c) else str(c) for c in cabeceras]
 
 
+def _parte_de_alta(sesion: SesionCargasPort, parte: str | None) -> tuple[str, str]:
+    """(nombre, clave) de la parte de una version nueva (V-12): si la clave ya existe, hereda el
+    nombre guardado de su primera version, aunque se haya escrito distinto."""
+    nombre = (PARTE_POR_DEFECTO if parte is None else parte).strip()
+    clave = normalizar_parte(nombre)
+    return sesion.parte_guardada(clave) or nombre, clave
+
+
 class IngestaSabanaService:
     def __init__(
         self,
@@ -207,9 +222,11 @@ class IngestaSabanaService:
         contenido: bytes,
         hoja: str = HOJA_DATOS_POR_DEFECTO,
         confirmar_identico: bool = False,
+        parte: str | None = None,
     ) -> CargaRegistrada:
         """`ArchivoIdentico` (V-6) si la fecha ya tiene este archivo y no se confirmo: no crea nada.
-        La comprobacion va tras bloquear la fecha, para que dos subidas iguales se vean entre si."""
+        La comprobacion va tras bloquear la fecha, para que dos subidas iguales se vean entre si
+        (V-6 es por fecha, sin importar la parte). Sin `parte`, la de la version es «Completa»."""
         huella = _huella(contenido)
         with self._repositorio.transaccion() as sesion:
             sesion.bloquear_fecha(fecha_corte)
@@ -217,6 +234,7 @@ class IngestaSabanaService:
             if identicas and not confirmar_identico:
                 raise ArchivoIdentico(fecha_corte, identicas)
             numeros = [v.version for v in identicas]
+            nombre_parte, clave_parte = _parte_de_alta(sesion, parte)
             carga = sesion.crear_carga(
                 NuevaCarga(
                     fecha_corte=fecha_corte,
@@ -226,6 +244,8 @@ class IngestaSabanaService:
                     tamano_bytes=len(contenido),
                     hoja=hoja,
                     opciones_lectura={"hoja": hoja},
+                    parte=nombre_parte,
+                    parte_clave=clave_parte,
                 )
             )
             sesion.guardar_archivo(carga.id, contenido)
@@ -242,6 +262,7 @@ class IngestaSabanaService:
         fecha_corte: date,
         asignaciones: Sequence[Asignacion],
         confirmar_identico: bool = False,
+        parte: str | None = None,
     ) -> CargaRegistrada:
         """Confirma un borrador del mapeador (RF-60, RF-61): UNA transaccion que lo bloquea, valida
         las asignaciones contra el analisis que se mostro, crea la carga (con las asignaciones ya
@@ -271,6 +292,7 @@ class IngestaSabanaService:
                 raise ArchivoIdentico(fecha_corte, identicas)
             numeros = [v.version for v in identicas]
             hoja = borrador.opciones.get("hoja") or ""
+            nombre_parte, clave_parte = _parte_de_alta(sesion, parte)
             carga = sesion.crear_carga(
                 NuevaCarga(
                     fecha_corte=fecha_corte,
@@ -281,6 +303,8 @@ class IngestaSabanaService:
                     hoja=hoja,
                     opciones_lectura=dict(borrador.opciones),
                     asignaciones=asignaciones_a_dict(resueltas, analisis),
+                    parte=nombre_parte,
+                    parte_clave=clave_parte,
                 )
             )
             sesion.guardar_archivo(carga.id, contenido)
@@ -372,15 +396,23 @@ class IngestaSabanaService:
                         "huella_formato": formato.huella_formato,
                     },
                 )
-                vigente_actual = sesion.id_vigente(carga.fecha_corte)
-                queda_vigente = vigente_actual is None
-                if queda_vigente:
-                    sesion.marcar_vigente(carga.id, True)
-                    sesion.auditar(
-                        carga,
-                        EventoAuditoria.VIGENTE_ASIGNADA,
-                        detalle={"motivo": "primera_version_terminada_de_la_fecha"},
+                vigente_actual = sesion.id_vigente(carga.fecha_corte, carga.parte_clave)
+                queda_vigente = False
+                if vigente_actual is None:
+                    # V-3 por parte, si V-13 lo permite; si no, queda sin vigencia con la foto.
+                    choques = sesion.pagares_compartidos(
+                        carga.id, carga.fecha_corte, carga.parte_clave
                     )
+                    if choques:
+                        sesion.guardar_bloqueo(carga.id, choques)
+                    else:
+                        queda_vigente = True
+                        sesion.marcar_vigente(carga.id, True)
+                        sesion.auditar(
+                            carga,
+                            EventoAuditoria.VIGENTE_ASIGNADA,
+                            detalle={"motivo": "primera_version_terminada_de_la_parte"},
+                        )
         except Exception as exc:
             # Solo el tipo: los mensajes del driver pueden incluir valores de la fila.
             logger.error("Fallo al guardar la carga %s (%s)", carga.id, type(exc).__name__)
@@ -443,9 +475,14 @@ class IngestaSabanaService:
                     f"La carga {carga_id} esta en estado {carga.estado.value}; "
                     "solo una version terminada puede ser vigente"
                 )
-            actual = sesion.id_vigente(carga.fecha_corte)
+            actual = sesion.id_vigente(carga.fecha_corte, carga.parte_clave)
             if actual == carga.id:
                 return carga
+            # V-13, siempre en vivo (nunca desde la foto de `bloqueo_vigencia`): la vigente de la
+            # propia parte, que esta version reemplazaria, no cuenta.
+            choques = sesion.pagares_compartidos(carga.id, carga.fecha_corte, carga.parte_clave)
+            if choques:
+                raise PagareEnOtraParte(carga.fecha_corte, choques)
             if actual is not None:
                 anterior = sesion.obtener_carga(actual)
                 sesion.marcar_vigente(actual, False)
@@ -456,16 +493,29 @@ class IngestaSabanaService:
                         detalle={"reemplazada_por": carga.id},
                     )
             sesion.marcar_vigente(carga.id, True)
+            sesion.guardar_bloqueo(carga.id, None)  # V-7: ya no hay razon que mostrar
             sesion.auditar(carga, EventoAuditoria.VIGENTE_ASIGNADA, detalle={"reemplaza_a": actual})
         return replace(carga, vigente=True)
 
     # ---------- 4. consultar ----------
 
     def listar_versiones(
-        self, fecha_corte: date | None = None, limite: int = 50, desplazamiento: int = 0
+        self,
+        fecha_corte: date | None = None,
+        limite: int = 50,
+        desplazamiento: int = 0,
+        parte: str | None = None,
     ) -> list[CargaDetalle]:
+        """Con `parte`, solo las versiones de esa parte, sin distinguir mayusculas, tildes ni
+        espacios."""
+        clave = None if parte is None else normalizar_parte(parte)
         with self._repositorio.transaccion() as sesion:
-            return sesion.listar(fecha_corte, limite, desplazamiento)
+            return sesion.listar(fecha_corte, limite, desplazamiento, clave)
+
+    def listar_partes(self) -> list[ParteCarga]:
+        """V-12: las partes con versiones, de la usada mas recientemente a la mas antigua."""
+        with self._repositorio.transaccion() as sesion:
+            return sesion.listar_partes()
 
     def obtener(self, carga_id: int) -> CargaDetalle:
         with self._repositorio.transaccion() as sesion:
@@ -475,8 +525,9 @@ class IngestaSabanaService:
             return detalle
 
     def comparar_cabeceras(self, carga_id: int) -> CabecerasVersion:
-        """V-9: que cabeceras cambiaron frente a la vigente del dia y a la de la ultima fecha
-        anterior con vigente. Una version sin cabeceras leidas no tiene con que comparar."""
+        """V-9, V-14: que cabeceras cambiaron frente a la vigente de su parte en el dia y a la de
+        esa parte en la ultima fecha anterior en que la tenga. Una version sin cabeceras leidas no
+        tiene con que comparar."""
         with self._repositorio.transaccion() as sesion:
             carga = sesion.obtener_carga(carga_id)
             if carga is None:
@@ -498,8 +549,8 @@ class IngestaSabanaService:
                 )
 
             return CabecerasVersion(
-                frente(sesion.id_vigente(carga.fecha_corte)),
-                frente(sesion.id_vigente_anterior(carga.fecha_corte)),
+                frente(sesion.id_vigente(carga.fecha_corte, carga.parte_clave)),
+                frente(sesion.id_vigente_anterior(carga.fecha_corte, carga.parte_clave)),
             )
 
     def incidencias(
@@ -519,7 +570,8 @@ class IngestaSabanaService:
     # ---------- 5. eliminar y recuperar ----------
 
     def eliminar_version(self, carga_id: int, dejar_fecha_sin_vigente: bool = False) -> None:
-        """Regla V-8: la version vigente solo se elimina confirmandolo explicitamente."""
+        """Regla V-8: la version vigente de su parte solo se elimina confirmandolo explicitamente;
+        las vigentes de las otras partes no cambian."""
         with self._repositorio.transaccion() as sesion:
             carga = sesion.obtener_carga(carga_id)
             if carga is None:
@@ -530,9 +582,9 @@ class IngestaSabanaService:
                 raise CargaNoEncontrada(carga_id)
             if carga.vigente and not dejar_fecha_sin_vigente:
                 raise EliminacionNoPermitida(
-                    f"La carga {carga_id} es la version vigente del {carga.fecha_corte}; "
-                    "elige otra version vigente antes de eliminarla o confirma que la "
-                    "fecha quede sin version vigente"
+                    f"La carga {carga_id} es la version vigente de la parte {carga.parte!r} del "
+                    f"{carga.fecha_corte}; elige otra version vigente antes de eliminarla o "
+                    "confirma que la parte quede sin version vigente"
                 )
             sesion.auditar(
                 carga,

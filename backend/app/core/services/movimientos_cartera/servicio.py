@@ -1,8 +1,9 @@
 """Caso de uso: que pagares entraron y salieron entre el corte activo y el anterior (RF-03).
 
-Se compara la version vigente de cada fecha. El corte anterior es la ultima fecha anterior que
-tenga version vigente, no el dia calendario anterior. Nada se guarda: cambiar la vigente de
-cualquiera de las dos fechas cambia el resultado siguiente.
+Se compara la asignacion de cada fecha: la union de sus versiones vigentes, una por parte (V-14).
+El corte anterior es la ultima fecha anterior que tenga alguna version vigente, no el dia calendario
+anterior. Nada se guarda: cambiar la vigente de cualquier parte de las dos fechas cambia el
+resultado siguiente.
 """
 
 from datetime import date
@@ -29,8 +30,8 @@ class MovimientosCarteraService:
         anterior = self._repositorio.corte_anterior(fecha_corte)
         if anterior is None:
             return PaginaMovimientos(fecha_corte, None, 0, 0, lista, limite, desplazamiento, ())
-        entraron, salieron = self._repositorio.contar(actual, anterior.carga_id)
-        filas = self._repositorio.listar(lista, actual, anterior.carga_id, limite, desplazamiento)
+        entraron, salieron = self._repositorio.contar(actual, anterior.carga_ids)
+        filas = self._repositorio.listar(lista, actual, anterior.carga_ids, limite, desplazamiento)
         return PaginaMovimientos(
             fecha_corte,
             anterior.fecha_corte,
@@ -53,18 +54,18 @@ class MovimientosCarteraService:
             anterior.fecha_corte,
             tuple(
                 self._repositorio.listar(
-                    ListaMovimientos.ENTRARON, actual, anterior.carga_id, None, 0
+                    ListaMovimientos.ENTRARON, actual, anterior.carga_ids, None, 0
                 )
             ),
             tuple(
                 self._repositorio.listar(
-                    ListaMovimientos.SALIERON, actual, anterior.carga_id, None, 0
+                    ListaMovimientos.SALIERON, actual, anterior.carga_ids, None, 0
                 )
             ),
         )
 
-    def _vigente(self, fecha_corte: date) -> int:
-        vigente = self._repositorio.version_vigente(fecha_corte)
-        if vigente is None:
+    def _vigente(self, fecha_corte: date) -> tuple[int, ...]:
+        vigentes = self._repositorio.versiones_vigentes(fecha_corte)
+        if not vigentes:
             raise SinVersionVigente(fecha_corte)
-        return vigente
+        return vigentes

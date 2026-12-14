@@ -34,6 +34,8 @@ from app.core.entities.carga import (
     FilaParaGuardar,
     FormatoCarga,
     NuevaCarga,
+    PagaresCompartidos,
+    ParteCarga,
     ResumenProcesamiento,
     VersionIdentica,
 )
@@ -42,6 +44,7 @@ from app.core.ports.repositorio_cargas_port import RepositorioCargasPort, Sesion
 
 _CARGA = Carga.__table__
 _ARCHIVO = CargaArchivo.__table__
+_FILA = CargaFila.__table__
 _AUDITORIA = CargaAuditoria.__table__
 _INCIDENCIA = CargaIncidencia.__table__
 
@@ -59,6 +62,8 @@ _COLUMNAS_DATOS = (
     _CARGA.c.hoja,
     _CARGA.c.opciones_lectura,
     _CARGA.c.asignaciones,
+    _CARGA.c.parte,
+    _CARGA.c.parte_clave,
 )
 _COLUMNAS_VALORES = [
     c.name
@@ -93,6 +98,8 @@ def _datos(fila: Row) -> DatosCarga:
         hoja=fila.hoja,
         opciones_lectura=fila.opciones_lectura,
         asignaciones=fila.asignaciones,
+        parte=fila.parte,
+        parte_clave=fila.parte_clave,
     )
 
 
@@ -116,6 +123,12 @@ def _detalle(fila: Row) -> CargaDetalle:
         incidencias_advertencia=fila.incidencias_advertencia,
         incidencias_info=fila.incidencias_info,
         motivo_fallo=fila.motivo_fallo,
+        parte=fila.parte,
+        bloqueo=(
+            None
+            if fila.bloqueo_vigencia is None
+            else tuple(PagaresCompartidos(b["parte"], b["pagares"]) for b in fila.bloqueo_vigencia)
+        ),
     )
 
 
@@ -161,13 +174,20 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
                 _CARGA.c.creado_en,
                 _CARGA.c.vigente,
                 _CARGA.c.estado,
+                _CARGA.c.parte,
             )
             .where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.huella_archivo == huella_archivo)
             .order_by(_CARGA.c.version)
         )
         return [
             VersionIdentica(
-                f.id, f.version, f.nombre_archivo, f.creado_en, f.vigente, EstadoCarga(f.estado)
+                f.id,
+                f.version,
+                f.nombre_archivo,
+                f.creado_en,
+                f.vigente,
+                EstadoCarga(f.estado),
+                f.parte,
             )
             for f in filas
         ]
@@ -184,6 +204,8 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
                 hoja=nueva.hoja,
                 opciones_lectura=nueva.opciones_lectura,
                 asignaciones=nueva.asignaciones,
+                parte=nueva.parte,
+                parte_clave=nueva.parte_clave,
             )
             .returning(*_COLUMNAS_DATOS)
         ).one()
@@ -277,18 +299,78 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
             }
         self._cx.execute(update(_CARGA).where(_CARGA.c.id == carga_id).values(**valores))
 
-    def id_vigente(self, fecha_corte: date) -> int | None:
+    def id_vigente(self, fecha_corte: date, parte_clave: str) -> int | None:
         return self._cx.execute(
-            select(_CARGA.c.id).where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.vigente)
+            select(_CARGA.c.id).where(
+                _CARGA.c.fecha_corte == fecha_corte,
+                _CARGA.c.parte_clave == parte_clave,
+                _CARGA.c.vigente,
+            )
         ).scalar_one_or_none()
 
-    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
+    def id_vigente_anterior(self, fecha_corte: date, parte_clave: str) -> int | None:
         return self._cx.execute(
             select(_CARGA.c.id)
-            .where(_CARGA.c.fecha_corte < fecha_corte, _CARGA.c.vigente)
+            .where(
+                _CARGA.c.fecha_corte < fecha_corte,
+                _CARGA.c.parte_clave == parte_clave,
+                _CARGA.c.vigente,
+            )
             .order_by(_CARGA.c.fecha_corte.desc())
             .limit(1)
         ).scalar_one_or_none()
+
+    def pagares_compartidos(
+        self, carga_id: int, fecha_corte: date, parte_clave: str
+    ) -> list[PagaresCompartidos]:
+        # Se parte de las vigentes de las otras partes (pocas) y se sondea la llave primaria
+        # (carga_id, pagare) de la version: nunca se recorren las demas versiones de cada pagare.
+        ajena = _FILA.alias("ajena")
+        propia = _FILA.alias("propia")
+        cuantos = func.count().label("pagares")
+        filas = self._cx.execute(
+            select(_CARGA.c.parte, cuantos)
+            .select_from(
+                _CARGA.join(ajena, ajena.c.carga_id == _CARGA.c.id).join(
+                    propia,
+                    (propia.c.carga_id == carga_id) & (propia.c.pagare == ajena.c.pagare),
+                )
+            )
+            .where(
+                _CARGA.c.fecha_corte == fecha_corte,
+                _CARGA.c.vigente,
+                _CARGA.c.parte_clave != parte_clave,
+            )
+            .group_by(_CARGA.c.id, _CARGA.c.parte)
+            .order_by(cuantos.desc(), _CARGA.c.parte)
+        )
+        return [PagaresCompartidos(f.parte, f.pagares) for f in filas]
+
+    def guardar_bloqueo(self, carga_id: int, bloqueo: list[PagaresCompartidos] | None) -> None:
+        valor = (
+            None if bloqueo is None else [{"parte": b.parte, "pagares": b.pagares} for b in bloqueo]
+        )
+        self._cx.execute(
+            update(_CARGA).where(_CARGA.c.id == carga_id).values(bloqueo_vigencia=valor)
+        )
+
+    def parte_guardada(self, parte_clave: str) -> str | None:
+        return self._cx.execute(
+            select(_CARGA.c.parte)
+            .where(_CARGA.c.parte_clave == parte_clave)
+            .order_by(_CARGA.c.id)
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def listar_partes(self) -> list[ParteCarga]:
+        # El nombre de cada clave es el de su primera version; se ordena por la de mayor id.
+        filas = self._cx.execute(
+            text(
+                "SELECT (array_agg(parte ORDER BY id))[1] AS parte, count(*) AS versiones "
+                "FROM carga GROUP BY parte_clave ORDER BY max(id) DESC"
+            )
+        )
+        return [ParteCarga(f.parte, f.versiones) for f in filas]
 
     def obtener_formato(self, carga_id: int) -> FormatoCarga | None:
         fila = self._cx.execute(
@@ -336,11 +418,17 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
         return _detalle(fila) if fila else None
 
     def listar(
-        self, fecha_corte: date | None = None, limite: int = 50, desplazamiento: int = 0
+        self,
+        fecha_corte: date | None = None,
+        limite: int = 50,
+        desplazamiento: int = 0,
+        parte_clave: str | None = None,
     ) -> list[CargaDetalle]:
         consulta = select(_CARGA)
         if fecha_corte is not None:
             consulta = consulta.where(_CARGA.c.fecha_corte == fecha_corte)
+        if parte_clave is not None:
+            consulta = consulta.where(_CARGA.c.parte_clave == parte_clave)
         consulta = (
             consulta.order_by(_CARGA.c.fecha_corte.desc(), _CARGA.c.version.desc())
             .limit(limite)

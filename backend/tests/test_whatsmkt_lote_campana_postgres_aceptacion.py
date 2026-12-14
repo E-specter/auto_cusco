@@ -333,7 +333,7 @@ def test_criterio_21_la_migracion_va_y_vuelve_y_la_unida_conserva_su_primer_segm
     )
     campana_id = lote.campanas[0].id
     try:
-        command.downgrade(_configuracion(), "-1")
+        command.downgrade(_configuracion(), REVISION_ANTERIOR)
         assert entorno.fila_de_la_campana(campana_id) == PREVENTIVA
 
         command.upgrade(_configuracion(), "head")

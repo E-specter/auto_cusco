@@ -69,6 +69,7 @@ from tests.test_whatsmkt_contactos import (
 RUTA_PREVIA = "/whatsmkt/campanas/previsualizacion"
 BACKEND = Path(__file__).resolve().parents[1]
 REVISION_ANTERIOR = "a8c3e7f1d052"  # la cabeza antes de T-WM-F13
+REVISION_NUEVA = "c4e8a1d7f362"  # la de T-WM-F13; las que vengan después cuelgan de ella
 
 # Los seis rangos de Cartera en el orden de los rangos (RF-WM-20).
 ORDEN = ("preventiva", "1_a_8", "9_a_30", "31_a_60", "61_a_90", "91_a_120")
@@ -929,20 +930,20 @@ def _configuracion() -> Config:
     return configuracion
 
 
-def test_criterio_21_la_migracion_nueva_cuelga_de_a8c3_y_es_la_unica_cabeza() -> None:
+def test_criterio_21_la_migracion_nueva_cuelga_de_a8c3_y_hay_una_sola_cabeza() -> None:
     directorio = ScriptDirectory.from_config(_configuracion())
 
-    [cabeza] = directorio.get_heads()
-    assert directorio.get_revision(cabeza).down_revision == REVISION_ANTERIOR
+    [_cabeza] = directorio.get_heads()
+    assert directorio.get_revision(REVISION_NUEVA).down_revision == REVISION_ANTERIOR
 
 
 def _sql(subir: bool) -> str:
     configuracion = _configuracion()
     configuracion.output_buffer = io.StringIO()
     if subir:
-        command.upgrade(configuracion, f"{REVISION_ANTERIOR}:head", sql=True)
+        command.upgrade(configuracion, f"{REVISION_ANTERIOR}:{REVISION_NUEVA}", sql=True)
     else:
-        command.downgrade(configuracion, f"head:{REVISION_ANTERIOR}", sql=True)
+        command.downgrade(configuracion, f"{REVISION_NUEVA}:{REVISION_ANTERIOR}", sql=True)
     return configuracion.output_buffer.getvalue().lower()
 
 

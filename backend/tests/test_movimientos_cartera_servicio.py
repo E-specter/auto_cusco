@@ -1,7 +1,7 @@
 """Nucleo de las entradas y salidas de cuentas entre cortes (T-NUC-F3, RF-03), con un doble.
 
-El doble resuelve lo mismo que la base: la vigente de cada fecha y los pagares de cada una. Las
-consultas reales se prueban en `test_movimientos_cartera_postgres.py`.
+El doble resuelve lo mismo que la base: las vigentes de cada fecha (una por parte, T-NUC-F7) y los
+pagares de cada una. Las consultas reales se prueban en `test_movimientos_cartera_postgres.py`.
 """
 
 from datetime import date
@@ -37,12 +37,18 @@ def _fila(pagare: str, atraso: int | None = 1, capital: str | None = "10.50") ->
 
 
 class RepositorioFalso:
-    def __init__(self, cortes: dict[date, dict[str, FilaMovimiento]]) -> None:
-        self.vigentes = {fecha: i for i, fecha in enumerate(cortes, start=1)}
-        self.filas = {self.vigentes[fecha]: filas for fecha, filas in cortes.items()}
+    """`cortes[fecha]`: un dict de pagares (una parte) o una lista de ellos (una por parte)."""
 
-    def version_vigente(self, fecha_corte):
-        return self.vigentes.get(fecha_corte)
+    def __init__(self, cortes: dict[date, dict[str, FilaMovimiento] | list]) -> None:
+        self.vigentes: dict[date, tuple[int, ...]] = {}
+        self.filas: dict[int, dict[str, FilaMovimiento]] = {}
+        for fecha, partes in cortes.items():
+            for parte in partes if isinstance(partes, list) else [partes]:
+                self.filas[len(self.filas) + 1] = parte
+                self.vigentes[fecha] = (*self.vigentes.get(fecha, ()), len(self.filas))
+
+    def versiones_vigentes(self, fecha_corte):
+        return self.vigentes.get(fecha_corte, ())
 
     def corte_anterior(self, fecha_corte):
         anteriores = [f for f in self.vigentes if f < fecha_corte]
@@ -50,8 +56,12 @@ class RepositorioFalso:
             return None
         return CorteAnterior(max(anteriores), self.vigentes[max(anteriores)])
 
+    def _union(self, ids):
+        return {p: f for i in ids for p, f in self.filas[i].items()}
+
     def _sin_par(self, lado, otro):
-        return [f for p, f in sorted(self.filas[lado].items()) if p not in self.filas[otro]]
+        propias, ajenas = self._union(lado), self._union(otro)
+        return [f for p, f in sorted(propias.items()) if p not in ajenas]
 
     def contar(self, actual, anterior):
         return len(self._sin_par(actual, anterior)), len(self._sin_par(anterior, actual))
@@ -164,3 +174,39 @@ def test_los_valores_nulos_viajan_como_nulos() -> None:
     fila = _servicio_de(cortes).movimientos(D2, ListaMovimientos.ENTRARON, 50, 0).filas[0]
 
     assert fila.dias_atraso is None and fila.saldo_capital_pendiente is None
+
+
+# ---------- varias vigentes por fecha: unión contra unión (T-NUC-F7, V-14) ----------
+
+
+def test_un_pagare_que_cambia_de_parte_entre_fechas_no_entra_ni_sale() -> None:
+    cortes = {
+        D1: [{"A": _fila("A"), "B": _fila("B")}, {"C": _fila("C")}],
+        D2: [{"B": _fila("B")}, {"A": _fila("A"), "D": _fila("D")}],  # A pasó a la parte 2
+    }
+
+    pagina = _servicio_de(cortes).movimientos(D2, ListaMovimientos.ENTRARON, 50, 0)
+
+    assert [f.pagare for f in pagina.filas] == ["D"]
+    assert (pagina.entraron, pagina.salieron) == (1, 1)  # sale C; A y B se quedan
+
+
+def test_la_fecha_anterior_es_la_ultima_con_alguna_vigente_aunque_sea_de_otra_parte() -> None:
+    cortes = {D1: [{"A": _fila("A")}], D2: [{"B": _fila("B")}], D3: [{"C": _fila("C")}]}
+
+    pagina = _servicio_de(cortes).movimientos(D3, ListaMovimientos.SALIERON, 50, 0)
+
+    assert pagina.fecha_anterior == D2
+    assert [f.pagare for f in pagina.filas] == ["B"]
+
+
+def test_el_listado_completo_junta_todas_las_partes_de_cada_fecha() -> None:
+    cortes = {
+        D1: [{"A": _fila("A")}, {"B": _fila("B")}],
+        D2: [{"B": _fila("B")}, {"E": _fila("E")}],
+    }
+
+    listado = _servicio_de(cortes).listado_completo(D2)
+
+    assert [f.pagare for f in listado.entraron] == ["E"]
+    assert [f.pagare for f in listado.salieron] == ["A"]

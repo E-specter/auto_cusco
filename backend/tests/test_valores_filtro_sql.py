@@ -183,34 +183,34 @@ def test_segmentar_conserva_su_order_by_y_sin_ordenar_solo_quita_ese() -> None:
     assert sin == con.split(" ORDER BY")[0]
 
 
-def test_la_version_vigente_se_busca_por_fecha_y_vigente_y_hay_version_la_usa() -> None:
+def test_las_versiones_vigentes_se_buscan_por_fecha_y_vigente_y_hay_version_las_usa() -> None:
     motor = _MotorFalso([(7,)])
     repositorio = RepositorioCarteraPostgres(motor, catalogo_con())  # type: ignore[arg-type]
     motor.execute = lambda sentencia: (  # type: ignore[method-assign]
-        motor.sentencias.append(sentencia) or _Escalar(7)
+        motor.sentencias.append(sentencia) or _Escalares([7, 9])
     )
 
-    assert repositorio.version_vigente(FECHA) == 7
+    assert repositorio.versiones_vigentes(FECHA) == (7, 9)  # una por parte
     assert repositorio.hay_version_vigente(FECHA) is True
     texto = sql(motor.sentencias[0])
-    assert (
-        texto
-        == "SELECT carga.id FROM carga WHERE carga.fecha_corte = '2099-08-03' AND carga.vigente"
+    assert texto == (
+        "SELECT carga.id FROM carga WHERE carga.fecha_corte = '2099-08-03' AND carga.vigente "
+        "ORDER BY carga.id"
     )
 
 
-class _Escalar:
-    def __init__(self, valor):
-        self.valor = valor
+class _Escalares:
+    def __init__(self, valores):
+        self.valores = valores
 
-    def scalar_one_or_none(self):
-        return self.valor
+    def scalars(self):
+        return iter(self.valores)
 
 
-def test_sin_version_vigente_la_busqueda_da_none_y_hay_version_da_false() -> None:
+def test_sin_version_vigente_la_busqueda_da_vacio_y_hay_version_da_false() -> None:
     motor = _MotorFalso([])
-    motor.execute = lambda sentencia: _Escalar(None)  # type: ignore[method-assign]
+    motor.execute = lambda sentencia: _Escalares([])  # type: ignore[method-assign]
     repositorio = RepositorioCarteraPostgres(motor, catalogo_con())  # type: ignore[arg-type]
 
-    assert repositorio.version_vigente(FECHA) is None
+    assert repositorio.versiones_vigentes(FECHA) == ()
     assert repositorio.hay_version_vigente(FECHA) is False

@@ -34,7 +34,7 @@
           "cargas"
         ],
         "summary": "Subir Sabana",
-        "description": "Registra una version nueva y lanza su procesamiento en segundo plano (V-1).\n\nSi la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409\narchivo_identico` con esas versiones y no crea nada.",
+        "description": "Registra una version nueva y lanza su procesamiento en segundo plano (V-1).\n\nSi la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409\narchivo_identico` con esas versiones y no crea nada (V-6 es por fecha, de cualquier parte).\nUna `parte` vacia o de mas de 40 caracteres es un `422` y tampoco crea nada.",
         "operationId": "subir_sabana_cargas_post",
         "requestBody": {
           "required": true,
@@ -104,6 +104,7 @@
           "cargas"
         ],
         "summary": "Listar Versiones",
+        "description": "Las versiones de la mas reciente a la mas antigua. Con `fecha_corte`, las de esa fecha: las\nde `vigente: true` son las que forman su asignacion (una por parte, V-11).",
         "operationId": "listar_versiones_cargas_get",
         "parameters": [
           {
@@ -145,6 +146,24 @@
               "default": 0,
               "title": "Desplazamiento"
             }
+          },
+          {
+            "name": "parte",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo las versiones de esa parte, sin distinguir mayusculas ni tildes",
+              "title": "Parte"
+            },
+            "description": "Solo las versiones de esa parte, sin distinguir mayusculas ni tildes"
           }
         ],
         "responses": {
@@ -237,6 +256,32 @@
         }
       }
     },
+    "/cargas/partes": {
+      "get": {
+        "tags": [
+          "cargas"
+        ],
+        "summary": "Listar Partes",
+        "description": "V-12: las partes con versiones, cada una una vez, de la usada mas recientemente a la mas\nantigua. Va antes de `/{carga_id}` para que `partes` no se lea como un id.",
+        "operationId": "listar_partes_cargas_partes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParteCargaRespuesta"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Partes Cargas Partes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cargas/{carga_id}": {
       "get": {
         "tags": [
@@ -310,11 +355,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Confirma que la fecha quede sin version vigente (V-8)",
+              "description": "Confirma que su parte quede sin version vigente (V-8)",
               "default": false,
               "title": "Dejar Fecha Sin Vigente"
             },
-            "description": "Confirma que la fecha quede sin version vigente (V-8)"
+            "description": "Confirma que su parte quede sin version vigente (V-8)"
           }
         ],
         "responses": {
@@ -360,7 +405,7 @@
           "cargas"
         ],
         "summary": "Comparar Cabeceras",
-        "description": "V-9: las cabeceras agregadas, quitadas y renombradas frente a la vigente del dia y a la de\nla ultima fecha anterior con vigente.",
+        "description": "V-9, V-14: las cabeceras agregadas, quitadas y renombradas frente a la vigente de su parte\nen el dia y a la de esa parte en la ultima fecha anterior en que la tenga.",
         "operationId": "comparar_cabeceras_cargas__carga_id__cabeceras_get",
         "parameters": [
           {
@@ -504,7 +549,7 @@
           "cargas"
         ],
         "summary": "Asignar Vigente",
-        "description": "Regla V-7: elige que version se considera para su fecha.",
+        "description": "Regla V-7: elige que version es la vigente de su parte; las de las otras partes no cambian.\n\nCon pagares en la vigente de otra parte de la fecha responde `409 pagare_en_otra_parte`.",
         "operationId": "asignar_vigente_cargas__carga_id__vigente_post",
         "parameters": [
           {
@@ -539,11 +584,19 @@
             }
           },
           "409": {
-            "description": "La operacion choca con el estado actual",
+            "description": "La version no esta terminada (V-5: `detail`) o comparte pagares con la vigente de otra parte de su fecha (V-13: `PagareEnOtraParteRespuesta`, calculado al pedirlo): no cambia ninguna vigente",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetalleError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DetalleError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PagareEnOtraParteRespuesta"
+                    }
+                  ],
+                  "title": "Response 409 Asignar Vigente Cargas  Carga Id  Vigente Post"
                 }
               }
             }
@@ -6991,6 +7044,20 @@
             "title": "Confirmar Identico",
             "description": "Registrar aunque la fecha ya tenga este mismo archivo (V-6)",
             "default": false
+          },
+          "parte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parte",
+            "description": "La parte de la version (V-12): hasta 40 caracteres sin contar los blancos de los extremos; mayusculas, tildes y espacios no distinguen partes. Sin ella, «Completa»"
           }
         },
         "type": "object",
@@ -8098,7 +8165,8 @@
       "CodigoErrorCarga": {
         "type": "string",
         "enum": [
-          "archivo_identico"
+          "archivo_identico",
+          "pagare_en_otra_parte"
         ],
         "title": "CodigoErrorCarga",
         "description": "`codigo` del cuerpo de un 409 de `/cargas` con causa propia.\n\nUn valor por linea: las pruebas espejo del contrato leen esta clase."
@@ -9167,6 +9235,20 @@
             "type": "boolean",
             "title": "Confirmar Identico",
             "default": false
+          },
+          "parte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parte",
+            "description": "La parte de la version (V-12). Sin ella, «Completa»"
           }
         },
         "type": "object",
@@ -13425,6 +13507,59 @@
         ],
         "title": "OrigenDia"
       },
+      "PagareEnOtraParteRespuesta": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoErrorCarga"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "partes": {
+            "items": {
+              "$ref": "#/components/schemas/PagaresCompartidosRespuesta"
+            },
+            "type": "array",
+            "title": "Partes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo",
+          "fecha_corte",
+          "partes"
+        ],
+        "title": "PagareEnOtraParteRespuesta",
+        "description": "409 de elegir una version como vigente (V-13): comparte pagares con la vigente de otra parte\nde su fecha. No cambio ninguna vigente; `partes` va de la que mas comparte a la que menos."
+      },
+      "PagaresCompartidosRespuesta": {
+        "properties": {
+          "parte": {
+            "type": "string",
+            "title": "Parte",
+            "description": "El nombre guardado de la otra parte"
+          },
+          "pagares": {
+            "type": "integer",
+            "title": "Pagares",
+            "description": "Cuantos pagares de la version estan en su vigente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parte",
+          "pagares"
+        ],
+        "title": "PagaresCompartidosRespuesta",
+        "description": "V-13: cuantos pagares de una version estan en la vigente de otra parte de su fecha."
+      },
       "PaginaExclusionesRespuesta": {
         "properties": {
           "total": {
@@ -13633,6 +13768,27 @@
           "opciones_cerradas"
         ],
         "title": "ParametroRespuesta"
+      },
+      "ParteCargaRespuesta": {
+        "properties": {
+          "parte": {
+            "type": "string",
+            "title": "Parte",
+            "description": "El nombre guardado: el de la primera version de esa parte"
+          },
+          "versiones": {
+            "type": "integer",
+            "title": "Versiones",
+            "description": "Cuantas versiones tiene, de cualquier estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parte",
+          "versiones"
+        ],
+        "title": "ParteCargaRespuesta",
+        "description": "Una parte con versiones (V-12)."
       },
       "ParteSeleccion": {
         "type": "string",
@@ -16636,6 +16792,10 @@
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoCarga"
+          },
+          "parte": {
+            "type": "string",
+            "title": "Parte"
           }
         },
         "type": "object",
@@ -16645,7 +16805,8 @@
           "nombre_archivo",
           "creado_en",
           "vigente",
-          "estado"
+          "estado",
+          "parte"
         ],
         "title": "VersionIdenticaRespuesta"
       },
@@ -16758,6 +16919,26 @@
               }
             ],
             "title": "Motivo Fallo"
+          },
+          "parte": {
+            "type": "string",
+            "title": "Parte",
+            "description": "El nombre guardado de la parte de la version (V-12)"
+          },
+          "bloqueo": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PagaresCompartidosRespuesta"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloqueo",
+            "description": "La razon por la que la version no quedo vigente al terminar de procesarse (V-3, V-13): una entrada por cada otra parte con cuya vigente compartia pagares, de la que mas comparte a la que menos. Es una foto de ese momento: no dice si hoy comparte pagares y puede envejecer si la otra parte cambia o elimina su vigente; el 409 de `POST /cargas/{id}/vigente` si se calcula al pedirlo. Nulo en toda otra version y cuando pasa a ser vigente."
           }
         },
         "type": "object",
@@ -16778,7 +16959,9 @@
           "incidencias_error",
           "incidencias_advertencia",
           "incidencias_info",
-          "motivo_fallo"
+          "motivo_fallo",
+          "parte",
+          "bloqueo"
         ],
         "title": "VersionRespuesta"
       },

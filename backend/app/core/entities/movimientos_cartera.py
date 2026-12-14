@@ -27,10 +27,11 @@ class FilaMovimiento:
 
 @dataclass(frozen=True)
 class CorteAnterior:
-    """La ultima fecha anterior a la pedida que tiene version vigente, y esa version."""
+    """La ultima fecha anterior a la pedida que tiene alguna version vigente, y esas versiones (una
+    por parte, V-11)."""
 
     fecha_corte: date
-    carga_id: int
+    carga_ids: tuple[int, ...]
 
 
 @dataclass(frozen=True)
