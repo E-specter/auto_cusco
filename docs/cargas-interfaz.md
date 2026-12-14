@@ -281,7 +281,7 @@ Esta sección manda sobre §3 donde habla de «la vigente de este día» o «la 
   - Con dos o más, no va ninguna. Elegir la parte equivocada puede reemplazar la vigente de otra parte, y un clic de más cuesta menos.
   - Sin elegir, «Subir» marca el error `console.parte.error.falta` en el `fieldset`, como los demás errores del diálogo.
 - **Una parte nueva:**
-  - El nombre es obligatorio: si falta, va el error `console.parte.error.nombre`. Se le quitan los espacios de los extremos. Admite hasta 40 caracteres; si el contrato de F7 fija otro máximo, manda el contrato.
+  - El nombre es obligatorio: si falta, va el error `console.parte.error.nombre`. Se le quitan los espacios de los extremos. Admite hasta 40 caracteres, como fija el contrato de F7: el campo lleva `maxlength="40"`.
   - Si el nombre coincide con una parte existente sin contar mayúsculas, tildes ni espacios, bajo el campo va el `.field__hint` `console.parte.existe`, «Es la parte «{parte}»: la sábana irá en ella.», y se envía tal cual. El backend la reconoce (V-12): la consola no la corrige ni bloquea el envío.
 - **Sin vuelta atrás:** la parte de una versión no se cambia después, así que el hint lo dice y propone el remedio. No hace falta otra confirmación: equivocarse se arregla eliminando la versión y subiéndola de nuevo.
 - **Con un borrador** (las cabeceras que se mapean antes de cargar):
@@ -316,18 +316,28 @@ El diálogo sale cuando una versión termina y **su parte** ya tenía vigente. U
 
 ### 5.4 Un pagaré en dos partes (V-13)
 
-Para el aviso, la API da la otra parte y cuántos pagarés comparte. Hay dos casos.
+Para el aviso, la API da una lista de partes con cuántos pagarés comparte con cada una: `bloqueo: [{parte, pagares}]` en la versión, y `partes: [{parte, pagares}]` en el 409. Puede haber más de una parte. Hay dos casos, y cada uno se cuenta en su tiempo:
+
+- **`bloqueo` es una foto del momento en que la versión terminó de procesarse.** No se actualiza si después la otra parte cambia o elimina su vigente; lo decidió el dueño, para no cruzar unas 46 000 filas en cada listado. Por eso su aviso va en pasado y dice que se puede volver a intentar.
+- **El 409 es el chequeo en vivo,** así que su aviso va en presente.
+
+**El detalle:** las dos claves arman `{detalle}` con una entrada por parte, en orden alfabético como los grupos de §5.2:
+- `console.parte.detalleUna`, «1 pagaré con la vigente de la parte {parte}»;
+- `console.parte.detalleVarios`, «{n} pagarés con la vigente de la parte {parte}»;
+- las entradas se unen con `Intl.ListFormat` del idioma (`type: 'conjunction'`): «12 pagarés con la vigente de la parte Preventiva y 3 pagarés con la vigente de la parte Vencida».
+
+Con una parte o con varias se usa la misma frase.
 
 - **Al terminar de procesar,** si era la primera versión de su parte y V-13 la dejó sin vigencia:
   - el grupo de su parte dice «Sin vigente»;
-  - bajo esa versión, dentro de su fila, va un `.notice--warning` con `console.parte.compartidos`;
-  - «Hacer vigente» sigue en la versión, porque la otra parte puede cambiar. Si se usa y el conflicto sigue, va el segundo caso.
+  - bajo esa versión, dentro de su fila, va un `.notice--warning` con `console.parte.compartidos`, en pasado: «La versión 5 no quedó vigente: al procesarse compartía 12 pagarés con la vigente de la parte Preventiva. …»;
+  - «Hacer vigente» sigue en la versión, porque la otra parte puede haber cambiado, y el aviso lo dice. Si se usa y ya no comparte, pasa. Si sigue compartiendo, va el segundo caso, con los datos de ese momento.
 - **Al elegirla vigente,** con «Hacer vigente» o desde V-4, si la API responde `409 pagare_en_otra_parte`:
   - dentro del diálogo, sobre los botones, va un `.notice--danger` con `role="alert"`, que dice `console.parte.error409`;
   - el botón de confirmar se desactiva, y el de cancelar pasa a `console.parte.cerrar`, «Cerrar»;
   - en V-4, «Mantener» queda elegida;
   - `console.setVigente.error409` sigue para el 409 de una versión no terminada.
-- **El plural** va con `{n}`: «1 pagaré» y «{n} pagarés», en claves `Una` y `Varios`, como el resto de la consola.
+- **El plural** va en el detalle, con `{n}`: `detalleUna` y `detalleVarios`, como el resto de la consola. Las frases `compartidos` y `error409` no llevan plural.
 - **No se listan los pagarés compartidos:** el aviso dice cuántos y con qué parte, como pide RF-77. Si el dueño pide verlos, se agrega una descarga en otro corte.
 
 ### 5.5 Eliminar y cambiar la vigente, por parte
@@ -350,7 +360,7 @@ Los diálogos de eliminar la vigente y de «Hacer vigente» hablan de la parte, 
 - **Cartera:** bajo el selector de fecha, si la fecha elegida tiene dos o más partes vigentes, una línea `.muted` con `cartera.fecha.partes`, «Asignación: {partes}.», con la misma lista de §5.2.
   - Con una sola parte, no va.
   - Hace falta porque la selección se hace sobre la suma, y una parte que no subió cambia todos los conteos. Esta línea deja ver que falta antes de seleccionar.
-  - El dato sale de la API de F7. Si la API de Cartera no lo trae, la línea se agrega cuando lo traiga, y no se arma con otra llamada.
+  - El dato sale de `GET /cargas?fecha_corte=…`: las versiones con `vigente: true` traen su `parte` y su `version`.
 - **Cartera, fecha sin vigente:** `cartera.aviso.sinVigente.cuerpo` pasa a decir «ninguna versión vigente».
 - **MOWA MES, WhatsMKT y la supervisión** no cambian. Trabajan por fecha y heredan la suma.
 
@@ -372,10 +382,10 @@ Nuevos:
 | `console.parte.sinVigente` | Sin vigente | No current version |
 | `console.parte.asignacion` | La asignación del día suma {partes}. | The day's assignment adds up {partes}. |
 | `console.parte.versionDe` | {parte} (versión {version}) | {parte} (version {version}) |
-| `console.parte.compartidosUna` | La versión {version} no quedó vigente: comparte 1 pagaré con la vigente de la parte {otra}. Un pagaré solo puede estar en una parte del día: revisa las dos sábanas. | Version {version} did not become current: it shares 1 promissory note with the current version of the {otra} part. A promissory note can only be in one part of the day: check both sheets. |
-| `console.parte.compartidosVarios` | La versión {version} no quedó vigente: comparte {n} pagarés con la vigente de la parte {otra}. Un pagaré solo puede estar en una parte del día: revisa las dos sábanas. | Version {version} did not become current: it shares {n} promissory notes with the current version of the {otra} part. A promissory note can only be in one part of the day: check both sheets. |
-| `console.parte.error409Una` | No se puede hacer vigente la versión {version}: comparte 1 pagaré con la vigente de la parte {otra} del {fecha}. Un pagaré solo puede estar en una parte del día. | Version {version} cannot become current: it shares 1 promissory note with the current version of the {otra} part of {fecha}. A promissory note can only be in one part of the day. |
-| `console.parte.error409Varios` | No se puede hacer vigente la versión {version}: comparte {n} pagarés con la vigente de la parte {otra} del {fecha}. Un pagaré solo puede estar en una parte del día. | Version {version} cannot become current: it shares {n} promissory notes with the current version of the {otra} part of {fecha}. A promissory note can only be in one part of the day. |
+| `console.parte.compartidos` | La versión {version} no quedó vigente: al procesarse compartía {detalle}. Un pagaré solo puede estar en una parte del día: revisa las sábanas. Si esas partes cambiaron desde entonces, prueba «Hacer vigente»: se vuelve a revisar en ese momento. | Version {version} did not become current: when it was processed it shared {detalle}. A promissory note can only be in one part of the day: check the sheets. If those parts have changed since, try “Make current”: it is checked again at that moment. |
+| `console.parte.error409` | No se puede hacer vigente la versión {version}: en el {fecha} comparte {detalle}. Un pagaré solo puede estar en una parte del día. | Version {version} cannot become current: on {fecha} it shares {detalle}. A promissory note can only be in one part of the day. |
+| `console.parte.detalleUna` | 1 pagaré con la vigente de la parte {parte} | 1 promissory note with the current version of the {parte} part |
+| `console.parte.detalleVarios` | {n} pagarés con la vigente de la parte {parte} | {n} promissory notes with the current version of the {parte} part |
 | `console.parte.cerrar` | Cerrar | Close |
 | `cartera.fecha.partes` | Asignación: {partes}. | Assignment: {partes}. |
 
@@ -415,8 +425,12 @@ Cambian:
 - **V-4:**
   - Una versión nueva de «Vencida», cuando «Vencida» tiene vigente, pregunta con el nombre de la parte.
   - Una versión nueva de una parte sin vigente no pregunta.
-- **V-13, al terminar:** la primera versión de una parte, con pagarés compartidos, queda «Sin vigente» con el aviso y su conteo, en singular y en plural.
-- **V-13, al elegir:** «Hacer vigente» con `409 pagare_en_otra_parte` deja el diálogo abierto, con el aviso en `role="alert"`, confirmar desactivado y «Cerrar». En V-4, «Mantener» queda elegida.
+- **V-13, al terminar:**
+  - La primera versión de una parte, con `bloqueo`, queda «Sin vigente» con el aviso en pasado.
+  - Con una parte en `bloqueo`, en singular y en plural.
+  - Con dos partes, las dos en el detalle, en orden alfabético.
+  - El aviso sale de `bloqueo` aunque la otra parte haya cambiado después.
+- **V-13, al elegir:** «Hacer vigente» con `409 pagare_en_otra_parte` deja el diálogo abierto, con el aviso en presente armado con `partes` del 409, aunque no coincida con `bloqueo`. Además, el aviso va en `role="alert"`, confirmar queda desactivado y aparece «Cerrar». En V-4, «Mantener» queda elegida.
 - **Cabeceras:**
   - Los títulos nombran la parte.
   - La primera versión de una parte nueva muestra solo `sinAnterior`, con el nombre.
