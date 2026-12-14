@@ -69,6 +69,7 @@ from app.core.services.ingesta_sabana.mapeo_explicito import (
     mapeo_desde_asignaciones,
 )
 from app.core.services.ingesta_sabana.normalizador import normalizar_fila
+from app.core.services.ingesta_sabana.reglas import es_vacio
 from app.core.services.mapeador.serializacion import (
     analisis_desde_dict,
     asignaciones_a_dict,
@@ -170,6 +171,11 @@ def _incidencias_de_lectura(tabla: TablaLeida) -> list[Incidencia]:
                 )
             )
     return incidencias
+
+
+def _cabeceras_guardadas(cabeceras: Sequence[Any]) -> list[str]:
+    """Lo que se guarda de la fila de cabeceras: `""` donde `es_vacio` (no el texto \"None\")."""
+    return ["" if es_vacio(c) else str(c) for c in cabeceras]
 
 
 class IngestaSabanaService:
@@ -324,7 +330,7 @@ class IngestaSabanaService:
                     str(exc),
                     formato=FormatoCarga(
                         fila_cabecera=hoja.fila_cabecera,
-                        cabeceras_originales=[str(c) for c in hoja.cabeceras],
+                        cabeceras_originales=_cabeceras_guardadas(hoja.cabeceras),
                         huella_formato=huella_formato(hoja.cabeceras),
                         mapeo={},
                     ),
@@ -332,7 +338,7 @@ class IngestaSabanaService:
                 )
         formato = FormatoCarga(
             fila_cabecera=hoja.fila_cabecera,
-            cabeceras_originales=[str(c) for c in hoja.cabeceras],
+            cabeceras_originales=_cabeceras_guardadas(hoja.cabeceras),
             huella_formato=huella_formato(hoja.cabeceras),
             mapeo=describir_mapeo(mapeo, origenes),
         )
