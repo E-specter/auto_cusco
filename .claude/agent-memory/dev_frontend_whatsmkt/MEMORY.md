@@ -1,0 +1,4 @@
+- [Specs en CRLF/LF mezclados](feedback_ajustar_specs_en_crlf.md) — editar con script Python que conserva el fin de línea; Edit multilínea falla
+- [Specs: esperar montaje e idioma](feedback_specs_esperar_montaje_y_idioma.md) — esperar a que cargue, botones por posición, grep del texto viejo al cambiar claves
+- [Campo del contrato antes de la UI](feedback_verificar_campo_en_contrato_antes_de_la_ui.md) — grep del campo en contrato-api.d.ts; el encargo puede decir que existe y no estar
+- [Hook ts-patterns en specs nuevos](feedback_hook_ts_patterns_en_specs_nuevos.md) — constantes, forEach, sin regex ni parámetros mutados desde el primer borrador

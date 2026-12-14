@@ -1,1 +1,3 @@
 - [Parámetros de los códigos](feedback_parametros_de_codigos.md) — comprobar que el helper llena todos los {placeholders} de un whatsmkt.codigo.*
+- [Encabezado MARCRO y marcador MACRO](feedback_encabezado_marcro_vs_marcador_macro.md) — el encabezado de columna es [$MARCROn$]; el del texto, [$MACROn$]; no mezclarlos
+- [Campos por fila en el contrato](feedback_campos_por_fila_en_el_contrato.md) — lo que la pantalla muestra por fila debe estar en la respuesta y en la tabla

@@ -1,3 +1,19 @@
 - [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
 - [Hook de patrones en specs](feedback_hook_patrones_ts_en_specs.md) — specs e2e nuevos: sin números mágicos, sin for crudos, regex comentadas; si no, el hook bloquea
+- [diff --no-index y fin de línea](feedback_diff_no_index_rc_y_eol.md) — rc=1 es normal con --no-index; revisar la salida y el eol del worktree
 - [Mutación: copia y alturas](feedback_mutacion_copia_y_alturas.md) — resincronizar _mut tras retoques; alto que fija la fila no lo mide .btn; tolerancia de 1 px puede tapar una rotura
+- [Marcador postgres por prueba](feedback_marcador_postgres_por_prueba.md) — en archivos de aceptacion mixtos, @postgres y skipif por decorador, nunca pytestmark de modulo
+- [Turno: soltar solo el propio](feedback_turno_soltar_solo_el_propio.md) — soltar libera el turno de cualquiera con el mismo --quien; soltar solo tras tomar concedido
+- [pytest -I y editable install](feedback_pytest_con_I_y_editable_install.md) — con -I, app sale del repo principal; insertar el backend del worktree y verificar app.__file__
+- [Playwright has= relativo a la fila](feedback_playwright_has_relativo_a_la_fila.md) — un has de fila nunca nace de un locator table; usar getByRole('row', {name}) y mirar el error-context antes de culpar al código
+- [Mutar archivo sin commit](feedback_mutar_archivo_sin_commit_respaldo_fuera.md) — respaldo fuera del worktree, restaurar por copia y nunca git checkout; verificar el hash
+- [Aserto débil por selector genérico](feedback_aserto_debil_selector_generico.md) — getByRole('alert').first() no prueba el error de la pantalla; usar el elemento real y confirmarlo con una mutación
+- [Hook sin while y Grep sin lookbehind](feedback_hook_bucles_while_y_grep_lookaround.md) — el hook TS rechaza while además de for; regex con lookaround por grep -P, no por Grep
+- [Summary no es role=button](feedback_summary_no_es_role_button.md) — el control de un details/summary no tiene rol de botón; apuntar al elemento real
+- [Turno de Playwright: 4 GB y espera](feedback_turno_playwright_4gb_y_espera.md) — playwright pide 4 GB libres; esperar con until tomar; sleep 60 y soltar siempre
+- [Pruebas API antes del nombre de dependencia](feedback_pruebas_api_antes_del_nombre_de_dependencia.md) — fase 1: import perezoso con TODO y sustituto con __getattr__; el éxito va por la cadena real
+- [page.route después de montarApi](feedback_e2e_page_route_tras_montarapi.md) — montarApi atiende primero sus ramas; un manejador de la spec va registrado después
+- [Mutación CRLF y formato de aserciones](feedback_mutacion_crlf_y_formato_de_aserciones.md) — anclas de una línea en worktree CRLF; día con dos cifras (0?8); alineación `end` en LTR
+- [Rojas por línea base HEAD](feedback_rojas_por_linea_base_head.md) — fase 1: el WIP del dev puede hacer pasar las pruebas; confirmar el rojo con copia del HEAD fuera del worktree
+- [Apilable: medir posicion, no clase](feedback_apilable_medir_posicion_no_clase.md) — table--apilable va siempre; medir y, a 1280, y acotar la tabla por su columna
+- [Selector por idioma](feedback_selector_etiqueta_por_idioma.md) — en una pasada en inglés, la etiqueta del control cambia; getByLabel en español da timeout de 30 s
