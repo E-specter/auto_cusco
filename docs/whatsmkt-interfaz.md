@@ -822,8 +822,9 @@ Hay dos numeraciones, y cada pantalla muestra una sola:
 
 ### 14.1 La previsualización
 
-- **La muestra** sigue saliendo de `cabeceras`, que ahora trae solo las macros del archivo. Cada encabezado lleva el nombre del archivo, «[$MACRO3$]», y debajo su etiqueta, «Saldo». Esa etiqueta es lo que une la columna con la macro de la configuración.
-- **El «Mensaje de ejemplo»** («Así lo verá el cliente») no cambia: las macros ya van reemplazadas por sus valores, así que no se ve ningún número.
+- **La muestra** sigue saliendo de `cabeceras`, que ahora trae solo las macros del archivo. Cada encabezado lleva el nombre tal como va en el archivo, «[$MARCRO3$]», con la errata de RF-WM-11 y S-WM-5, y debajo su etiqueta, «Saldo». Esa etiqueta es lo que une la columna con la macro de la configuración. El marcador del mensaje, en cambio, es `[$MACRO3$]`, sin errata.
+- **El «Mensaje de ejemplo»** («Así lo verá el cliente») no cambia: las macros ya van reemplazadas por sus valores, así que no se ve ningún número. Sus valores son los de la primera fila de productos de la muestra, y no queda ningún `[$MACROn$]` sin reemplazar.
+- **El detalle de `macro_vacia`** usa el número de la macro en el archivo de esa campaña, con su etiqueta: «La macro 3 (Saldo) queda vacía…». Es el mismo número de la muestra y de la ficha, también en el detalle del seguimiento.
 - **No se muestra el mensaje renumerado,** con sus marcadores, en la previsualización. Se ve en la ficha, que es donde se copia. Mostrarlo dos veces no ayuda a decidir si se crea la campaña.
 - **El aviso de renumeración** (§14.2) va bajo el título «Muestra», como `.field__hint`, cuando la campaña se renumeró.
 
@@ -866,7 +867,9 @@ Una campaña está **renumerada** cuando su archivo deja fuera al menos una macr
 La API falsa usa una definición de 4 macros: titular, vencimiento, cuota y saldo.
 
 - **Previsualización:**
-  - un mensaje que usa las macros 1, 2 y 4 muestra tres columnas de macro, «[$MACRO1$]», «[$MACRO2$]» y «[$MACRO3$]», con las etiquetas titular, vencimiento y saldo, y el aviso de renumeración;
+  - un mensaje que usa las macros 1, 2 y 4 muestra tres columnas de macro, «[$MARCRO1$]», «[$MARCRO2$]» y «[$MARCRO3$]», con las etiquetas titular, vencimiento y saldo, y el aviso de renumeración;
+  - en esa campaña, «Así lo verá el cliente» lleva los valores de la primera fila de productos y ningún `[$MACROn$]`;
+  - una exclusión `macro_vacia` del saldo dice «La macro 3 (Saldo)…», no «La macro 4»;
   - un mensaje que usa las 4 macros no lleva el aviso;
   - un mensaje sin macros deja solo «Número» en la muestra, con el aviso.
 - **Lote por segmento:** dos campañas con columnas distintas. Al cambiar de campaña en el `.segmented`, cambian las columnas de la muestra y aparece o desaparece el aviso.
