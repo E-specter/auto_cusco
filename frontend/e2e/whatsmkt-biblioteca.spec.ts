@@ -18,7 +18,7 @@ async function abrir(page: Page, api: ApiFalsaWhatsmkt): Promise<void> {
   await montarMensajesWhatsmkt(page, mensajesFalsos());
   await page.goto(RUTA);
   await expect(page.getByRole('heading', { name: 'Configuración de WhatsMKT', level: 1 })).toBeVisible();
-  await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+  await expect(page.locator('[data-contenido]')).toBeVisible();
 }
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Biblioteca de adjuntos' });

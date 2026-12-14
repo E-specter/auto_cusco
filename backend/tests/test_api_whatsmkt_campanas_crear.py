@@ -91,21 +91,46 @@ def test_crear_responde_201_con_cada_campana_su_archivo_y_su_ficha(cliente) -> N
 def test_un_lote_por_segmento_responde_una_campana_por_segmento(cliente) -> None:
     _, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    segmentos = dict.fromkeys(("preventivo", "tramo_2", "mayores_2"), {"texto_guardado_id": 10})
+    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
 
     respuesta = crear(cliente, modo="por_segmento", mensaje=None, mensajes=segmentos)
 
     assert respuesta.status_code == 201
     assert [(c["id"], c["lote_id"], c["segmento"]) for c in respuesta.json()] == [
-        (1, 1, "preventivo"),
-        (2, 1, "tramo_2"),
+        (1, 1, "preventiva"),
+        (2, 1, "1_a_8"),
     ]
+
+
+def test_cada_campana_creada_trae_su_etiqueta_y_los_limites_de_su_rango(cliente) -> None:
+    _, e = cliente
+    e.productos = [producto(1, -3), producto(2, 5)]
+    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+
+    lote = crear(cliente, modo="por_segmento", mensaje=None, mensajes=segmentos).json()
+    global_ = crear(cliente).json()[0]
+
+    assert [(c["segmento_etiqueta"], c["segmento_desde"], c["segmento_hasta"]) for c in lote] == [
+        ("Preventiva", None, 0),
+        ("1 a 8 días", 1, 8),
+    ]
+    assert (global_["segmento_etiqueta"], global_["segmento_desde"]) == (None, None)
+
+
+def test_una_clave_de_antes_en_los_nombres_responde_el_422_de_validacion(cliente) -> None:
+    _, e = cliente
+    e.productos = [producto(1, 5)]
+
+    respuesta = crear(cliente, nombres={"tramo_2": "Vieja"})
+
+    assert respuesta.status_code == 422
+    assert isinstance(respuesta.json()["detail"], list)
 
 
 def test_el_nombre_pedido_y_los_nombres_por_segmento(cliente) -> None:
     _, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    segmentos = dict.fromkeys(("preventivo", "tramo_2", "mayores_2"), {"texto_guardado_id": 10})
+    segmentos = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
 
     global_ = crear(cliente, nombre="  Mi campana  ")
     lote = crear(
@@ -113,12 +138,12 @@ def test_el_nombre_pedido_y_los_nombres_por_segmento(cliente) -> None:
         modo="por_segmento",
         mensaje=None,
         mensajes=segmentos,
-        nombres={"tramo_2": "Dos"},
+        nombres={"1_a_8": "Dos"},
     )
 
     assert global_.json()[0]["nombre"] == "Mi campana"
     assert [c["nombre"] for c in lote.json()] == [
-        "CUZCO_Vencida (Preventivo) whatsapp 2026.11.02",
+        "CUZCO_Vencida (Preventiva) whatsapp 2026.11.02",
         "Dos",
     ]
 

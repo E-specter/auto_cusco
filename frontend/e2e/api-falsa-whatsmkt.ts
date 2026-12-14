@@ -3,7 +3,7 @@
  *
  * Typed against the generated contract, so a fake the backend could never send fails to compile. Every
  * value is invented. It keeps the rules the screen's behaviour depends on (the partial PUT, the time slots,
- * the template variables, the segment table) and a scripted answer (`respuestas`) overrides them to test
+ * the template variables, the six ranges whose messages are chosen) and a scripted answer (`respuestas`) overrides them to test
  * the paths that are hard to reach otherwise.
  */
 import type { Page } from '@playwright/test';
@@ -50,10 +50,6 @@ export function errorWhatsmkt(codigo: CodigoWhatsmkt, parcial: Partial<ErrorWhat
     codigo,
     horarios: null,
     variable: null,
-    segmento: null,
-    fila: null,
-    desde: null,
-    hasta: null,
     peso: null,
     maximo: null,
     tipo: null,
@@ -78,11 +74,7 @@ export function apiWhatsmkt(): ApiFalsaWhatsmkt {
       actualizado_en: '2026-10-14T10:00:00-05:00',
       variables_plantilla: ['fecha_corte', 'segmento'],
     },
-    segmentos: [
-      { clave: 'preventivo', etiqueta: 'Preventivo', desde: null, hasta: 0, orden: 0, texto_guardado_id: null },
-      { clave: 'tramo_2', etiqueta: 'Tramo 2', desde: 1, hasta: 8, orden: 1, texto_guardado_id: null },
-      { clave: 'mayores_2', etiqueta: 'Tramos mayores al 2', desde: 9, hasta: null, orden: 2, texto_guardado_id: null },
-    ],
+    segmentos: RANGOS.map((rango) => ({ ...rango, texto_guardado_id: null })),
     adjuntos: [
       adjuntoSintetico(1, 'imagen_jpeg', 'afiche-octubre.jpg', 240_000),
       adjuntoSintetico(2, 'pdf', 'tarifario.pdf', 1_500_000),
@@ -98,6 +90,19 @@ export function apiWhatsmkt(): ApiFalsaWhatsmkt {
     pedidos: [],
   };
 }
+
+/**
+ * The six ranges of the Financial Segment as `GET /whatsmkt/segmentos` lists them (T-WM-F11): in their order, the label in Spanish and the
+ * limits Cartera's table has (Preventiva has no floor). No message is chosen: each fake gives the ones its screen needs.
+ */
+export const RANGOS: ReadonlyArray<Omit<SegmentoWhatsmkt, 'texto_guardado_id'>> = [
+  { clave: 'preventiva', etiqueta: 'Preventiva', desde: null, hasta: 0 },
+  { clave: '1_a_8', etiqueta: '1 a 8 días', desde: 1, hasta: 8 },
+  { clave: '9_a_30', etiqueta: '9 a 30 días', desde: 9, hasta: 30 },
+  { clave: '31_a_60', etiqueta: '31 a 60 días', desde: 31, hasta: 60 },
+  { clave: '61_a_90', etiqueta: '61 a 90 días', desde: 61, hasta: 90 },
+  { clave: '91_a_120', etiqueta: '91 a 120 días', desde: 91, hasta: 120 },
+];
 
 /** An attachment of the library; the fingerprint is the file name (the fake treats the same name as the same file). */
 export function adjuntoSintetico(id: number, tipo: TipoAdjunto, nombre: string, tamano: number): AdjuntoWhatsmkt {
@@ -128,22 +133,6 @@ function tipoDe(nombre: string): TipoAdjunto | null {
 }
 
 const horarioValido = (inicio: string, fin: string) => inicio < fin;
-
-/** The API's rule for the segment table, in the order it applies it: overlap and holes. */
-function errorDeSegmentos(entrada: SegmentoWhatsmktEntrada[]): ErrorWhatsmkt | null {
-  const ordenados = [...entrada].sort((a, b) => (a.desde ?? -Infinity) - (b.desde ?? -Infinity));
-  for (let i = 1; i < ordenados.length; i++) {
-    const anterior = ordenados[i - 1];
-    const actual = ordenados[i];
-    if (anterior.hasta === null || actual.desde === null || actual.desde <= anterior.hasta) {
-      return errorWhatsmkt('segmentos_superpuestos', { segmento: anterior.clave, fila: actual.clave });
-    }
-    if (actual.desde > anterior.hasta + 1) {
-      return errorWhatsmkt('segmentos_con_hueco', { desde: anterior.hasta + 1, hasta: actual.desde - 1 });
-    }
-  }
-  return null;
-}
 
 /** FastAPI's validation answer: `detail` is a list of objects, not a sentence, and carries no code. */
 const invalido = (campo: string) => ({ detail: [{ loc: ['body', campo], msg: 'Input should be greater than 0', type: 'value_error' }] });
@@ -213,18 +202,17 @@ export async function montarApiWhatsmkt(page: Page, estado: ApiFalsaWhatsmkt): P
       const guion = siguiente(estado.respuestas.guardarSegmentos);
       if (guion) return json(route, guion.estado, guion.cuerpo ?? estado.segmentos);
 
-      const entrada = cuerpo as SegmentoWhatsmktEntrada[];
-      const error = errorDeSegmentos(entrada);
-      if (error) return json(route, 422, error);
-      estado.segmentos = [...entrada]
-        .sort((a, b) => (a.desde ?? -Infinity) - (b.desde ?? -Infinity))
-        // A PUT that leaves the saved text out keeps the one the segment has.
-        .map((segmento, orden) => ({
-          ...segmento,
-          orden,
-          texto_guardado_id:
-            segmento.texto_guardado_id ?? estado.segmentos.find((s) => s.clave === segmento.clave)?.texto_guardado_id ?? null,
-        }));
+      // Only the message is chosen: a key that is not one of the six, a repeated one or an empty list is the validation 422, and nothing changes.
+      const entrada = (Array.isArray(cuerpo) ? cuerpo : []) as SegmentoWhatsmktEntrada[];
+      const claves = entrada.map((e) => e.clave);
+      if (entrada.length === 0 || new Set(claves).size !== claves.length || claves.some((c) => !estado.segmentos.some((s) => s.clave === c))) {
+        return json(route, 422, invalido('clave'));
+      }
+      // A key that leaves `texto_guardado_id` out keeps its message; `null` clears it.
+      estado.segmentos = estado.segmentos.map((segmento) => {
+        const nuevo = entrada.find((e) => e.clave === segmento.clave);
+        return nuevo && 'texto_guardado_id' in nuevo ? { ...segmento, texto_guardado_id: nuevo.texto_guardado_id ?? null } : segmento;
+      });
       return json(route, 200, estado.segmentos);
     }
 

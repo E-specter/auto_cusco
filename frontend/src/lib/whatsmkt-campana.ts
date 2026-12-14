@@ -1,8 +1,7 @@
 /**
  * The rules of the WhatsMKT campaign screen that need no browser (T-WM-F2a1, docs/whatsmkt-interfaz.md §3): what the
  * form holds, the request for the preview it builds, the problems that stop creating (the API's and the ones the form
- * can say on its own), the names the lot would have, and how a definition's columns, a segment's days and an attachment
- * read on screen.
+ * can say on its own), the names the lot would have, and how a definition's columns and an attachment read on screen.
  *
  * The API stays the judge of every rule; the preview is its answer. What is checked here is what the fields can say
  * before asking, and the text of what comes back.
@@ -290,15 +289,6 @@ export function motivoDeCrear(cantidad: number): string {
 }
 
 // ---- How things read ------------------------------------------------------------------------------------------
-
-/** A segment's days overdue as a range: «hasta 0», «1 a 8», «9 o más». */
-export function diasDeSegmento(segmento: Pick<SegmentoWhatsmkt, 'desde' | 'hasta'>): string {
-  const { desde, hasta } = segmento;
-  if (desde !== null && hasta !== null) return t('whatsmkt.campana.diasRango', { desde, hasta });
-  if (hasta !== null) return t('whatsmkt.campana.diasHasta', { n: hasta });
-  if (desde !== null) return t('whatsmkt.campana.diasDesde', { n: desde });
-  return t('whatsmkt.campana.diasTodos');
-}
 
 /** An attachment in a select: «afiche-octubre.jpg · Imagen JPEG · 240 KB». */
 export const etiquetaDeAdjunto = (adjunto: Pick<AdjuntoWhatsmkt, 'nombre' | 'tipo' | 'tamano'>): string =>

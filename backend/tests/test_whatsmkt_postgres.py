@@ -2,7 +2,7 @@
 
 La corre `architec` con `-ConBase` (AUTO_CUSCO_DB_TESTS=1 y la base `_test` migrada, que
 `conftest.py` exige). Cubre lo que los dobles en memoria no ven: la ida y vuelta de la migracion,
-la siembra, el reemplazo atomico de segmentos, el adjunto repetido por huella y las restricciones.
+la siembra, el mensaje atomico de los segmentos, el adjunto repetido por huella y las restricciones.
 La configuracion y los segmentos son unicos, asi que cada prueba guarda su estado antes y lo
 restituye al terminar. Datos sinteticos.
 """
@@ -22,11 +22,11 @@ from sqlalchemy.exc import IntegrityError
 from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.repositorio_whatsmkt_postgres import RepositorioWhatsmktPostgres
 from app.core.entities.whatsmkt import (
-    SEGMENTOS_POR_DEFECTO,
+    CLAVES_SEGMENTOS,
     ConfiguracionWhatsmkt,
     DefinicionDefectoNoExiste,
     Horario,
-    SegmentoWhatsmkt,
+    MensajeDeSegmento,
     TipoAdjunto,
 )
 
@@ -79,9 +79,8 @@ def test_la_migracion_va_y_vuelve_y_siembra_lo_de_s_wm_1() -> None:
         sembrado = RepositorioWhatsmktPostgres(engine)
         configuracion = sembrado.obtener_configuracion()
         assert replace(configuracion, actualizado_en=None) == ConfiguracionWhatsmkt()
-        # Desde B3 cada segmento apunta a su mensaje sembrado: aqui solo se miran los limites.
-        segmentos = [replace(s, texto_guardado_id=None) for s in sembrado.listar_segmentos()]
-        assert segmentos == list(SEGMENTOS_POR_DEFECTO)
+        # Desde T-WM-F11 la tabla guarda solo el mensaje de cada uno de los 6 rangos de Cartera.
+        assert {m.clave for m in sembrado.listar_segmentos()} == CLAVES_SEGMENTOS
     finally:
         command.upgrade(_alembic(), "head")
 
@@ -145,31 +144,33 @@ def test_la_configuracion_es_una_sola_fila() -> None:
 # --- Segmentos ------------------------------------------------------------------------------
 
 
-def test_los_segmentos_se_editan_por_clave_y_se_leen_en_orden(repositorio) -> None:
-    editados = [
-        SegmentoWhatsmkt("preventivo", "Al dia", None, 2, 0),
-        SegmentoWhatsmkt("tramo_2", "Tramo 2", 3, 10, 1),
-        SegmentoWhatsmkt("mayores_2", "Mayores", 11, None, 2),
-    ]
+def _mensajes(repositorio) -> dict[str, int | None]:
+    return {m.clave: m.texto_guardado_id for m in repositorio.listar_segmentos()}
 
-    devueltos = repositorio.reemplazar_segmentos(editados)
 
-    assert devueltos == editados
-    assert repositorio.listar_segmentos() == editados
+def test_el_mensaje_de_un_segmento_se_guarda_por_clave_y_se_lee(repositorio) -> None:
+    antes = _mensajes(repositorio)
+    prestado = next(t for t in antes.values() if t is not None)  # el sembrado por B3 y F11
+
+    devueltos = repositorio.reemplazar_segmentos(
+        [MensajeDeSegmento("31_a_60", prestado), MensajeDeSegmento("1_a_8", None)]
+    )
+
+    esperados = {**antes, "31_a_60": prestado, "1_a_8": None}
+    assert {m.clave: m.texto_guardado_id for m in devueltos} == esperados
+    assert _mensajes(repositorio) == esperados
 
 
 def test_el_reemplazo_de_segmentos_es_atomico(repositorio) -> None:
-    antes = repositorio.listar_segmentos()
-    # El segundo viola `rango_valido` (desde > hasta): el primero, ya actualizado, debe deshacerse.
-    mala = [
-        SegmentoWhatsmkt("preventivo", "Cambiado", None, 5, 0),
-        SegmentoWhatsmkt("tramo_2", "Roto", 9, 1, 1),
-    ]
+    antes = _mensajes(repositorio)
+    quitar = next(c for c, t in antes.items() if t is not None)  # su cambio debe verse y deshacerse
+    # El segundo apunta a un texto que no existe: la FK falla y el primero se deshace.
+    mala = [MensajeDeSegmento(quitar, None), MensajeDeSegmento("preventiva", INEXISTENTE)]
 
     with pytest.raises(IntegrityError):
         repositorio.reemplazar_segmentos(mala)
 
-    assert repositorio.listar_segmentos() == antes
+    assert _mensajes(repositorio) == antes
 
 
 # --- Adjuntos -------------------------------------------------------------------------------

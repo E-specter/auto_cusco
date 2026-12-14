@@ -733,7 +733,7 @@ Las opciones salen de las campañas que hay, como hoy, en este orden:
 
 - **Preventiva** queda con el mensaje de Preventivo, y **1 a 8 días** con el de Tramo 2: el mismo texto guardado, sin copia.
 - **9 a 30 días** queda con el mensaje de Tramos mayores al 2, con su historial de versiones (decisión del dueño, 2026-12-13).
-- **31 a 60, 61 a 90 y 91 a 120 días** empiezan con una copia de ese mensaje, y cada copia se edita por separado. Para que las tres no se llamen igual en la lista de `TextosGuardados`, cada una lleva el nombre del original y su rango entre paréntesis, «{nombre} (31 a 60 días)». Si ese nombre ya existe, se usa la regla de nombres repetidos del motor.
+- **31 a 60, 61 a 90 y 91 a 120 días** empiezan con una copia de ese mensaje, y cada copia se edita por separado. Para que las tres no se llamen igual en la lista de `TextosGuardados`, cada una lleva el nombre del original y su rango entre paréntesis, «{nombre} (31 a 60 días)». El motor no acepta nombres repetidos, así que, si ese nombre ya existe, la migración le agrega « (2)», « (3)» y así hasta dar con uno libre: «{nombre} (31 a 60 días) (2)».
 - **Ningún mensaje queda sin rango** por el cambio.
 - **Ninguna pantalla avisa del cambio.** La configuración muestra los seis rangos, cada uno con su mensaje.
 

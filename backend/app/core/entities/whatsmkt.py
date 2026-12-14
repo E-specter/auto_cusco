@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from enum import StrEnum
 
+from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO
+
 TOPE_MENSAJE_POR_DEFECTO = 4096  # S-WM-7, RF-WM-26
 TOPE_ADJUNTO_POR_DEFECTO = 16_000_000  # S-WM-8, RF-WM-31: bytes de video, audio y PDF
 # DU-WM-6: provisional. Variables admitidas: solo estas dos (RF-WM-33).
@@ -23,8 +25,8 @@ class CodigoWhatsmkt(StrEnum):
     `sin_supervisores`), todos desde B1 para que la
     prueba espejo de i18n no cambie en cada corte. Un codigo por linea, con la forma
     `NOMBRE = "codigo"`: la prueba espejo lee esta clase. Un codigo nuevo se acuerda antes con
-    designer. B1 emite solo `horario_invalido`, `variable_inexistente`, `segmentos_superpuestos`
-    y `segmentos_con_hueco`; los demas los emiten B2 a B6.
+    designer. B1 emite solo `horario_invalido` y `variable_inexistente`; los demas los emiten B2
+    a B6.
     """
 
     SIN_TELEFONO = "sin_telefono"
@@ -46,8 +48,6 @@ class CodigoWhatsmkt(StrEnum):
     ADJUNTO_TIPO = "adjunto_tipo"
     ADJUNTO_PESO = "adjunto_peso"
     ADJUNTO_DANADO = "adjunto_danado"
-    SEGMENTOS_SUPERPUESTOS = "segmentos_superpuestos"
-    SEGMENTOS_CON_HUECO = "segmentos_con_hueco"
     INFORME_SIN_ENCABEZADOS = "informe_sin_encabezados"
     INFORME_SIN_FILAS = "informe_sin_filas"
     INFORME_YA_IMPORTADO = "informe_ya_importado"
@@ -138,24 +138,34 @@ class ConfiguracionWhatsmkt:
 
 @dataclass(frozen=True)
 class SegmentoWhatsmkt:
-    """Un tramo de dias de atraso ajustados (RF-WM-20); `None` es sin piso o sin tope."""
+    """Un rango de dias de atraso ajustados del Segmento Financiero (RF-WM-20); `None` es sin piso
+    o sin tope. El rango sale de la tabla de Cartera: solo el mensaje se guarda."""
 
     clave: str
     etiqueta: str
     desde: int | None
     hasta: int | None
-    orden: int
     # El texto guardado (contexto `whatsmkt.mensaje`) que es el mensaje de este segmento. Es el
     # texto, no la version: la campana congela la version al crearse.
     texto_guardado_id: int | None = None
 
 
-# S-WM-1, el valor sembrado por la migracion. Los segmentos son fijos: se editan su etiqueta y sus
-# limites, pero no se agregan ni se quitan.
-SEGMENTOS_POR_DEFECTO = (
-    SegmentoWhatsmkt("preventivo", "Preventivo", None, 0, 0),
-    SegmentoWhatsmkt("tramo_2", "Tramo 2", 1, 8, 1),
-    SegmentoWhatsmkt("mayores_2", "Tramos mayores al 2", 9, None, 2),
+@dataclass(frozen=True)
+class MensajeDeSegmento:
+    """Lo unico que se guarda de un rango: su mensaje, por clave."""
+
+    clave: str
+    texto_guardado_id: int | None
+
+
+def _etiqueta_en_espanol(desde: int | None, hasta: int | None) -> str:
+    return "Preventiva" if desde is None else f"{desde} a {hasta} días"
+
+
+# Los 6 rangos de Cartera (T-WM-F11), en orden y sin mensaje: salen de la tabla, no se copian.
+SEGMENTOS_POR_DEFECTO = tuple(
+    SegmentoWhatsmkt(r.clave, _etiqueta_en_espanol(r.desde, r.hasta), r.desde, r.hasta)
+    for r in TABLA_RANGOS_POR_DEFECTO
 )
 CLAVES_SEGMENTOS = frozenset(s.clave for s in SEGMENTOS_POR_DEFECTO)
 

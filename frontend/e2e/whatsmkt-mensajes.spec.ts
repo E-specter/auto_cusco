@@ -27,7 +27,7 @@ async function abrir(
   await montarApiWhatsmkt(page, api);
   await montarMensajesWhatsmkt(page, mensajes, api);
   await page.goto(RUTA);
-  await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+  await expect(page.locator('[data-contenido]')).toBeVisible();
   await expect(segmentos(page)).toHaveAttribute('data-montado', 'true');
   await expect(globales(page)).toHaveAttribute('data-montado', 'true');
   // The panel opens the first text and then the segment's own: what is typed before that would be overwritten.
@@ -58,15 +58,15 @@ const pedidosA = (api: ApiFalsaWhatsmkt, metodo: string, ruta: string) =>
 const opciones = (select: ReturnType<typeof selectDe>) => select.locator('option').allTextContents();
 
 test.describe('los dos paneles', () => {
-  test('el panel 1 trae un botón por segmento, y el del segmento elegido abre su mensaje', async ({ page }) => {
+  test('el panel 1 trae un botón por rango, y el del rango elegido abre su mensaje', async ({ page }) => {
     await abrir(page);
 
-    await expect(botonesDeSegmento(page)).toHaveText(['Preventivo', 'Tramo 2', 'Tramos mayores al 2']);
+    await expect(botonesDeSegmento(page)).toHaveText(['Preventiva', '1 a 8 días', '9 a 30 días', '31 a 60 días', '61 a 90 días', '91 a 120 días']);
     await expect(botonesDeSegmento(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(selectDe(segmentos(page))).toHaveValue('101');
     await expect(tramo(page, 0)).toHaveValue('Hola ');
     await expect(tramo(page, 2)).toHaveValue(', tu cuota vence el ');
-    await expect(vinculo(page)).toHaveText('Mensaje de Preventivo: «Preventivo inicial»');
+    await expect(vinculo(page)).toHaveText('Mensaje de Preventiva: «Preventivo inicial»');
 
     await botonesDeSegmento(page).nth(1).click();
 
@@ -76,15 +76,15 @@ test.describe('los dos paneles', () => {
     // The text of the segment is its latest version.
     await expect(tramo(page, 0)).toHaveValue('Hola ');
     await expect(tramo(page, 2)).toHaveValue(', ponte al día. INFO por ');
-    await expect(vinculo(page)).toHaveText('Mensaje de Tramo 2: «Tramo 2 inicial»');
+    await expect(vinculo(page)).toHaveText('Mensaje de 1 a 8 días: «Tramo 2 inicial»');
   });
 
-  test('un segmento sin mensaje lo dice y deja lo que había en pantalla', async ({ page }) => {
+  test('un rango sin mensaje lo dice y deja lo que había en pantalla', async ({ page }) => {
     await abrir(page);
 
     await botonesDeSegmento(page).nth(2).click();
 
-    await expect(vinculo(page)).toHaveText('Tramos mayores al 2 no tiene un mensaje elegido.');
+    await expect(vinculo(page)).toHaveText('9 a 30 días no tiene un mensaje elegido.');
     await expect(selectDe(segmentos(page))).toHaveValue('101');
   });
 
@@ -92,31 +92,28 @@ test.describe('los dos paneles', () => {
     await abrir(page);
 
     expect((await opciones(selectDe(segmentos(page)))).sort()).toEqual(
-      ['Aviso de pago', 'Oferta de octubre', 'Preventivo inicial · Preventivo', 'Tramo 2 inicial · Tramo 2'].sort(),
+      ['Aviso de pago', 'Oferta de octubre', 'Preventivo inicial · Preventiva', 'Tramo 2 inicial · 1 a 8 días'].sort(),
     );
     expect((await opciones(selectDe(globales(page)))).sort()).toEqual(['Aviso de pago', 'Oferta de octubre']);
     await expect(globales(page).getByRole('heading', { name: 'Mensajes globales', level: 2 })).toBeVisible();
     await expect(globales(page)).toContainText('Para las campañas especiales, con un solo mensaje para toda la selección.');
   });
 
-  test('«Usar como mensaje de …» vincula el texto elegido al segmento, solo cambia ese vínculo y el texto deja de ser global', async ({ page }) => {
+  test('«Usar como mensaje de …» vincula el texto elegido al rango, solo cambia ese vínculo y el texto deja de ser global', async ({ page }) => {
     const { api } = await abrir(page);
     await botonesDeSegmento(page).nth(2).click();
-    const usar = page.getByRole('button', { name: 'Usar como mensaje de Tramos mayores al 2' });
+    const usar = page.getByRole('button', { name: 'Usar como mensaje de 9 a 30 días' });
     // The text on screen is the one of Preventivo: it is not this segment's, but it already belongs to another and can be moved.
     await selectDe(segmentos(page)).selectOption({ label: 'Oferta de octubre' });
     await expect(usar).toBeEnabled();
 
     await usar.click();
 
-    await expect(vinculo(page)).toHaveText('«Oferta de octubre» es ahora el mensaje de Tramos mayores al 2.');
-    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos').at(-1)?.cuerpo).toEqual([
-      { clave: 'preventivo', etiqueta: 'Preventivo', desde: null, hasta: 0 },
-      { clave: 'tramo_2', etiqueta: 'Tramo 2', desde: 1, hasta: 8 },
-      { clave: 'mayores_2', etiqueta: 'Tramos mayores al 2', desde: 9, hasta: null, texto_guardado_id: 103 },
-    ]);
+    await expect(vinculo(page)).toHaveText('«Oferta de octubre» es ahora el mensaje de 9 a 30 días.');
+    // Only the link of this range travels: the others keep theirs.
+    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos').at(-1)?.cuerpo).toEqual([{ clave: '9_a_30', texto_guardado_id: 103 }]);
     // Without asking the lists again, the label of the option and the list of the global ones follow.
-    expect(await opciones(selectDe(segmentos(page)))).toContain('Oferta de octubre · Tramos mayores al 2');
+    expect(await opciones(selectDe(segmentos(page)))).toContain('Oferta de octubre · 9 a 30 días');
     expect(await opciones(selectDe(globales(page)))).toEqual(['Aviso de pago']);
     await expect(usar).toBeHidden();
   });
@@ -124,9 +121,9 @@ test.describe('los dos paneles', () => {
   test('con el texto que ya es el mensaje del segmento, «Usar como mensaje de …» no aparece', async ({ page }) => {
     await abrir(page);
 
-    await expect(page.getByRole('button', { name: 'Usar como mensaje de Preventivo' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Usar como mensaje de Preventiva' })).toBeHidden();
     await selectDe(segmentos(page)).selectOption({ label: 'Aviso de pago' });
-    await expect(page.getByRole('button', { name: 'Usar como mensaje de Preventivo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Usar como mensaje de Preventiva' })).toBeVisible();
   });
 
   test('un mensaje que se crea en un panel aparece en el otro, sin recargar la página', async ({ page }) => {
@@ -414,7 +411,7 @@ test.describe('a 360 px', () => {
     await page.setViewportSize({ width: 360, height: 900 });
     await abrir(page);
     const caja = page.locator('[data-segmentos-mensaje]');
-    const ultimo = botonesDeSegmento(page).nth(2);
+    const ultimo = botonesDeSegmento(page).nth(5);
 
     await expect(caja).toHaveCSS('overflow-x', 'auto');
     await expect(ultimo).toHaveCSS('white-space', 'nowrap');
@@ -426,7 +423,7 @@ test.describe('a 360 px', () => {
 
     const cajaYBoton = await page.evaluate(() => {
       const c = document.querySelector('[data-segmentos-mensaje]')!.getBoundingClientRect();
-      const b = document.querySelectorAll('[data-segmentos-mensaje] button')[2].getBoundingClientRect();
+      const b = document.querySelectorAll('[data-segmentos-mensaje] button')[5].getBoundingClientRect();
       return { desdeCaja: c.left, hastaCaja: c.right, desdeBoton: b.left, hastaBoton: b.right };
     });
     expect(cajaYBoton.desdeBoton).toBeGreaterThanOrEqual(cajaYBoton.desdeCaja - 1);
@@ -500,6 +497,6 @@ test.describe('en inglés', () => {
     await page.keyboard.press('Escape');
     await expect(segmentos(page).locator('.wm-vista h3')).toHaveText('This is how the customer will see it');
     await expect(vista(page)).toContainText('(no WhatsApp set up)');
-    await expect(vinculo(page)).toHaveText('Message for Preventivo: “Preventivo inicial”');
+    await expect(vinculo(page)).toHaveText('Message for Preventive: “Preventivo inicial”');
   });
 });

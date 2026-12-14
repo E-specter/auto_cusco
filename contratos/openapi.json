@@ -5277,8 +5277,8 @@
         "tags": [
           "whatsmkt"
         ],
-        "summary": "Editar los 3 segmentos (etiqueta y limites)",
-        "description": "Edita la etiqueta y los limites de los 3 segmentos fijos, en una transaccion (RF-WM-20).\nEl `orden` lo fija la API, de menor a mayor.\n\nOtras claves, una repetida o una que falta responden el 422 de validacion, sin codigo.\nSegmentos que se superponen o dejan huecos responden 422 con su `codigo` y sus parametros, y\nla tabla anterior queda como estaba.",
+        "summary": "Elegir el mensaje de cada rango",
+        "description": "Guarda el mensaje de los rangos que vienen, en una transaccion (RF-WM-20); los demas lo\nconservan. Los rangos y sus etiquetas son los de Cartera y no se editan.\n\nUna clave desconocida, vieja o repetida, una lista vacia o un texto que no existe o es de otro\ncontexto responden el 422 de validacion, sin codigo, y la tabla queda como estaba.",
         "operationId": "reemplazar_segmentos_whatsmkt_segmentos_put",
         "requestBody": {
           "content": {
@@ -5310,11 +5310,11 @@
             }
           },
           "422": {
-            "description": "Una regla del modulo no se cumple; `codigo` dice cual y `detail` el motivo",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWhatsmktRespuesta"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -7030,6 +7030,39 @@
             ],
             "title": "Segmento"
           },
+          "segmento_etiqueta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Etiqueta"
+          },
+          "segmento_desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Desde"
+          },
+          "segmento_hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Hasta"
+          },
           "archivo": {
             "$ref": "#/components/schemas/ArchivoCampanaWhatsmktRespuesta"
           },
@@ -7043,6 +7076,9 @@
           "lote_id",
           "nombre",
           "segmento",
+          "segmento_etiqueta",
+          "segmento_desde",
+          "segmento_hasta",
           "archivo",
           "ficha"
         ],
@@ -7071,7 +7107,32 @@
                 "type": "null"
               }
             ],
-            "title": "Etiqueta Segmento"
+            "title": "Etiqueta Segmento",
+            "description": "En espanol: «Preventiva» o «9 a 30 días»"
+          },
+          "segmento_desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Desde",
+            "description": "null: sin piso (Preventiva) o campana global"
+          },
+          "segmento_hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Hasta",
+            "description": "null en una campana global"
           },
           "cantidad": {
             "type": "integer",
@@ -7141,6 +7202,8 @@
         "required": [
           "segmento",
           "etiqueta_segmento",
+          "segmento_desde",
+          "segmento_hasta",
           "cantidad",
           "productos",
           "supervisores",
@@ -8055,8 +8118,6 @@
           "adjunto_tipo",
           "adjunto_peso",
           "adjunto_danado",
-          "segmentos_superpuestos",
-          "segmentos_con_hueco",
           "informe_sin_encabezados",
           "informe_sin_filas",
           "informe_ya_importado",
@@ -8070,7 +8131,7 @@
           "sin_mensaje"
         ],
         "title": "CodigoWhatsmkt",
-        "description": "Codigos de error del modulo; el frontend los traduce como `whatsmkt.codigo.<codigo>`.\n\nLos de docs/whatsmkt-interfaz.md §7 (con `horario_invalido`, `sin_dias_atraso` y\n`sin_supervisores`), todos desde B1 para que la\nprueba espejo de i18n no cambie en cada corte. Un codigo por linea, con la forma\n`NOMBRE = \"codigo\"`: la prueba espejo lee esta clase. Un codigo nuevo se acuerda antes con\ndesigner. B1 emite solo `horario_invalido`, `variable_inexistente`, `segmentos_superpuestos`\ny `segmentos_con_hueco`; los demas los emiten B2 a B6."
+        "description": "Codigos de error del modulo; el frontend los traduce como `whatsmkt.codigo.<codigo>`.\n\nLos de docs/whatsmkt-interfaz.md §7 (con `horario_invalido`, `sin_dias_atraso` y\n`sin_supervisores`), todos desde B1 para que la\nprueba espejo de i18n no cambie en cada corte. Un codigo por linea, con la forma\n`NOMBRE = \"codigo\"`: la prueba espejo lee esta clase. Un codigo nuevo se acuerda antes con\ndesigner. B1 emite solo `horario_invalido` y `variable_inexistente`; los demas los emiten B2\na B6."
       },
       "ColumnaAnalizadaRespuesta": {
         "properties": {
@@ -9874,6 +9935,29 @@
             ],
             "title": "Segmento Etiqueta"
           },
+          "segmento_desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Desde",
+            "description": "Del rango de Cartera; null en una campana global o de antes de T-WM-F11"
+          },
+          "segmento_hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Hasta"
+          },
           "fecha_envio": {
             "type": "string",
             "format": "date",
@@ -9966,6 +10050,8 @@
           "lote_id",
           "segmento",
           "segmento_etiqueta",
+          "segmento_desde",
+          "segmento_hasta",
           "fecha_envio",
           "horarios",
           "cantidad",
@@ -10439,54 +10525,6 @@
             "title": "Variable",
             "description": "variable_inexistente: la que no existe"
           },
-          "segmento": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Segmento",
-            "description": "segmentos_superpuestos: el segmento con el que se pisa"
-          },
-          "fila": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fila",
-            "description": "segmentos_superpuestos: la fila bajo la que se muestra"
-          },
-          "desde": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Desde",
-            "description": "segmentos_con_hueco: primer dia sin segmento (null: -inf)"
-          },
-          "hasta": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hasta",
-            "description": "segmentos_con_hueco: ultimo dia sin segmento (null: +inf)"
-          },
           "peso": {
             "anyOf": [
               {
@@ -10561,10 +10599,6 @@
           "codigo",
           "horarios",
           "variable",
-          "segmento",
-          "fila",
-          "desde",
-          "hasta",
           "peso",
           "maximo",
           "tipo",
@@ -10716,54 +10750,6 @@
             "title": "Variable",
             "description": "variable_inexistente: la que no existe"
           },
-          "segmento": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Segmento",
-            "description": "segmentos_superpuestos: el segmento con el que se pisa"
-          },
-          "fila": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fila",
-            "description": "segmentos_superpuestos: la fila bajo la que se muestra"
-          },
-          "desde": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Desde",
-            "description": "segmentos_con_hueco: primer dia sin segmento (null: -inf)"
-          },
-          "hasta": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hasta",
-            "description": "segmentos_con_hueco: ultimo dia sin segmento (null: +inf)"
-          },
           "peso": {
             "anyOf": [
               {
@@ -10831,10 +10817,6 @@
           "codigo",
           "horarios",
           "variable",
-          "segmento",
-          "fila",
-          "desde",
-          "hasta",
           "peso",
           "maximo",
           "tipo",
@@ -14870,6 +14852,29 @@
             ],
             "title": "Segmento Etiqueta"
           },
+          "segmento_desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Desde",
+            "description": "Del rango de Cartera; null en una campana global o de antes de T-WM-F11"
+          },
+          "segmento_hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento Hasta"
+          },
           "fecha_envio": {
             "type": "string",
             "format": "date",
@@ -14918,6 +14923,8 @@
           "lote_id",
           "segmento",
           "segmento_etiqueta",
+          "segmento_desde",
+          "segmento_hasta",
           "fecha_envio",
           "horarios",
           "cantidad",
@@ -15256,41 +15263,7 @@
           "clave": {
             "type": "string",
             "title": "Clave",
-            "description": "Una de las 3 fijas: preventivo, tramo_2 o mayores_2"
-          },
-          "etiqueta": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Etiqueta"
-          },
-          "desde": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 100000.0,
-                "minimum": -100000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Desde",
-            "description": "null: sin piso"
-          },
-          "hasta": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 100000.0,
-                "minimum": -100000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hasta",
-            "description": "null: sin tope"
+            "description": "Uno de los 6 rangos: preventiva, 1_a_8, 9_a_30, 31_a_60..."
           },
           "texto_guardado_id": {
             "anyOf": [
@@ -15307,10 +15280,7 @@
         },
         "type": "object",
         "required": [
-          "clave",
-          "etiqueta",
-          "desde",
-          "hasta"
+          "clave"
         ],
         "title": "SegmentoWhatsmktEntrada"
       },
@@ -15322,7 +15292,8 @@
           },
           "etiqueta": {
             "type": "string",
-            "title": "Etiqueta"
+            "title": "Etiqueta",
+            "description": "En espanol: «Preventiva» o «9 a 30 días»"
           },
           "desde": {
             "anyOf": [
@@ -15333,7 +15304,8 @@
                 "type": "null"
               }
             ],
-            "title": "Desde"
+            "title": "Desde",
+            "description": "null: sin piso (Preventiva)"
           },
           "hasta": {
             "anyOf": [
@@ -15345,10 +15317,6 @@
               }
             ],
             "title": "Hasta"
-          },
-          "orden": {
-            "type": "integer",
-            "title": "Orden"
           },
           "texto_guardado_id": {
             "anyOf": [
@@ -15369,7 +15337,6 @@
           "etiqueta",
           "desde",
           "hasta",
-          "orden",
           "texto_guardado_id"
         ],
         "title": "SegmentoWhatsmktRespuesta"

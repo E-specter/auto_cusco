@@ -8,7 +8,7 @@
  */
 
 import { ApiError } from './api';
-import type { ErrorWhatsmkt, SegmentoWhatsmktEntrada } from './api-whatsmkt';
+import type { ErrorWhatsmkt } from './api-whatsmkt';
 import { formatNumber } from './format';
 import { t, traducirPorPrefijo } from './i18n';
 
@@ -89,61 +89,39 @@ export function nombresDeEjemplo(plantilla: string, etiquetas: readonly string[]
   return etiquetas.map((segmento) => nombreDeCampana(plantilla, { fecha_corte: FECHA_DE_EJEMPLO, segmento }));
 }
 
-// ---- Segment table (RF-WM-20) ----------------------------------------------------------------------
+// ---- Segment label (T-WM-F11, §13.1) ----------------------------------------------------------------
 
-/** The API accepts days overdue between -RANGO_DIAS and RANGO_DIAS. */
-export const RANGO_DIAS = 100_000;
-export const LARGO_MAXIMO_ETIQUETA = 80;
-
-/** A row as typed. A bound that is `null` is fixed (the first has no floor, the last no ceiling). */
-export interface FilaSegmentoTexto {
-  clave: string;
-  etiqueta: string;
-  desde: string | null;
-  hasta: string | null;
+/** What a segment says about itself: the API's key, its saved label and its limits (all of them may be missing). */
+export interface DatosDeSegmento {
+  clave: string | null;
+  etiqueta: string | null;
+  desde: number | null;
+  hasta: number | null;
 }
 
-export interface ProblemaDeFila {
-  clave: string;
-  campo: 'etiqueta' | 'desde' | 'hasta';
-  texto: string;
+/**
+ * The name of a segment in the language of the screen: Cartera's text for the six ranges (the limits come from the API, never from the
+ * key), and the label saved with a campaign of before the change (`tramo_2`, no limits) as it was written. No segment gives `''`.
+ */
+export function etiquetaDeSegmento(seg: DatosDeSegmento | null, traducir: typeof t): string {
+  if (!seg?.clave) return '';
+  if (seg.clave === 'preventiva') return traducir('cartera.segmentos.rango.preventiva');
+  if (typeof seg.desde === 'number' && typeof seg.hasta === 'number') return traducir('cartera.segmentos.rango.dias', { desde: seg.desde, hasta: seg.hasta });
+  return seg.etiqueta ?? '';
 }
 
-function entero(texto: string): number | null {
-  const limpio = texto.trim();
-  if (!/^-?\d+$/.test(limpio)) return null;
-  const numero = Number(limpio);
-  return Math.abs(numero) <= RANGO_DIAS ? numero : null;
-}
-
-/** The body for the API from the rows as typed, or the problems found; overlaps and holes are the API's. */
-export function leerSegmentos(filas: readonly FilaSegmentoTexto[]): {
-  entrada: SegmentoWhatsmktEntrada[];
-  problemas: ProblemaDeFila[];
-} {
-  const problemas: ProblemaDeFila[] = [];
-  const entrada = filas.map((fila) => {
-    const etiqueta = fila.etiqueta.trim();
-    if (etiqueta === '' || etiqueta.length > LARGO_MAXIMO_ETIQUETA) {
-      problemas.push({ clave: fila.clave, campo: 'etiqueta', texto: t('whatsmkt.configuracion.segmento.etiquetaVacia') });
-    }
-    const dias = (campo: 'desde' | 'hasta'): number | null => {
-      const texto = fila[campo];
-      if (texto === null) return null;
-      const valor = entero(texto);
-      if (valor === null) {
-        problemas.push({ clave: fila.clave, campo, texto: t('whatsmkt.configuracion.segmento.diasInvalido') });
-      }
-      return valor;
-    };
-    const desde = dias('desde');
-    const hasta = dias('hasta');
-    if (desde !== null && hasta !== null && desde > hasta) {
-      problemas.push({ clave: fila.clave, campo: 'desde', texto: t('whatsmkt.configuracion.segmento.rangoInvalido') });
-    }
-    return { clave: fila.clave, etiqueta, desde, hasta };
-  });
-  return { entrada, problemas };
+/**
+ * The option of a saved text in the panels of messages: its name, then the ranges it is the message of (all of them, in the order of
+ * `segmentos`, joined by a comma). A text that is the message of one range whose label is already its name goes alone.
+ */
+export function etiquetaDeTexto(
+  texto: { id: number; nombre: string },
+  segmentos: ReadonlyArray<DatosDeSegmento & { texto_guardado_id: number | null }>,
+  traducir: typeof t,
+): string {
+  const rangos = segmentos.filter((s) => s.texto_guardado_id === texto.id).map((s) => etiquetaDeSegmento(s, traducir));
+  if (rangos.length === 0 || (rangos.length === 1 && rangos[0] === texto.nombre)) return texto.nombre;
+  return `${texto.nombre} · ${rangos.join(', ')}`;
 }
 
 // ---- Error codes (§7) -------------------------------------------------------------------------------
@@ -166,26 +144,6 @@ export function textoDeCodigo(
   const clave = `whatsmkt.codigo.${error.codigo}`;
   const texto = t(clave, presentes);
   return texto === clave ? error.detail : texto;
-}
-
-/** Where the segment table's error goes and what it says: under a row (overlap) or under the table. */
-export function errorDeSegmentos(
-  error: ErrorWhatsmkt,
-  etiquetas: Readonly<Record<string, string>>,
-): { fila: string | null; texto: string } {
-  const nombre = (clave: string | null): string => (clave === null ? '' : (etiquetas[clave] ?? clave));
-  if (error.codigo === 'segmentos_superpuestos') {
-    // A row that overlaps itself (its «desde» past its «hasta») has nothing to be compared with: the server's reason.
-    if (error.segmento === error.fila) return { fila: error.fila, texto: error.detail };
-    return { fila: error.fila, texto: textoDeCodigo(error, { segmento: nombre(error.segmento) }) };
-  }
-  if (error.codigo === 'segmentos_con_hueco') {
-    return {
-      fila: null,
-      texto: textoDeCodigo(error, { desde: error.desde ?? '−∞', hasta: error.hasta ?? '+∞' }),
-    };
-  }
-  return { fila: null, texto: error.detail };
 }
 
 // ---- Contact WhatsApp (DU-WM-11) --------------------------------------------------------------------

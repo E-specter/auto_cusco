@@ -147,7 +147,7 @@ test.describe('la biblioteca de la configuración', () => {
     await montarMensajesWhatsmkt(page, mensajesFalsos());
     await page.goto(RUTA_CONFIGURACION);
     await expect(page.getByRole('heading', { name: 'Configuración de WhatsMKT', level: 1 })).toBeVisible();
-    await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+    await expect(page.locator('[data-contenido]')).toBeVisible();
   }
 
   test('un archivo que pesa de más (adjunto_peso) de otro tipo dice su peso, el tipo y el máximo', async ({ page }) => {

@@ -60,7 +60,7 @@ for (const tema of ['light', 'dark'] as const) {
           campanaFalsa({
             problemasExtra: [
               { codigo: 'sin_supervisores', detalle: 'Sin supervisores', segmento: null, parametros: {} },
-              { codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: 'tramo_2', parametros: {} },
+              { codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} },
             ],
           }),
         );
@@ -84,8 +84,8 @@ for (const tema of ['light', 'dark'] as const) {
         await page.locator('#wm-definicion').selectOption({ label: 'Contactos WhatsMKT' });
         await page.locator('[data-franja="horario_1"]').check();
         // The fixture's segments own no message: each one that will make a campaign needs its own, or nothing can be created.
-        await page.locator('#wm-mensaje-preventivo').selectOption({ label: 'Preventivo' });
-        await page.locator('#wm-mensaje-tramo_2').selectOption({ label: 'Tramo 2' });
+        await page.locator('#wm-mensaje-preventiva').selectOption({ label: 'Preventivo' });
+        await page.locator('#wm-mensaje-1_a_8').selectOption({ label: 'Tramo 2' });
         // An archived file found again: its status and «Restaurar y usar» are on screen next to the select.
         await page.getByLabel('Texto + archivo').check();
         await page.locator('[data-subir-entrada="adjunto"]').setInputFiles({ name: 'spot-anterior.mp4', mimeType: 'video/mp4', buffer: Buffer.from('sintetico') });
@@ -204,13 +204,13 @@ for (const tema of ['light', 'dark'] as const) {
 
       test('configuración, con todos sus paneles', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
-        await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+        await expect(page.locator('[data-contenido]')).toBeVisible();
         await sinViolaciones(page);
       });
 
       test('configuración, con los archivados abiertos y los errores del WhatsApp y de la subida', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
-        await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+        await expect(page.locator('[data-contenido]')).toBeVisible();
         // The library fold open, with its table of archived attachments.
         await page.locator('[data-biblioteca-archivados] summary').click();
         await expect(page.getByRole('table', { name: 'Adjuntos archivados' })).toBeVisible();
@@ -226,13 +226,9 @@ for (const tema of ['light', 'dark'] as const) {
         await sinViolaciones(page);
       });
 
-      test('configuración, con el error de una fila, el de una franja, el del nombre y el de un tope', async ({ page }) => {
+      test('configuración, con el error de una franja, el del nombre y el de un tope', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
-        await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
-
-        await page.getByLabel('Desde, segmento Tramo 2').fill('0');
-        await page.getByRole('button', { name: 'Guardar segmentos' }).click();
-        await expect(page.locator('[data-error-fila="tramo_2"]')).toBeVisible();
+        await expect(page.locator('[data-contenido]')).toBeVisible();
 
         await page.locator('#wm-h1-fin').fill('08:00');
         await page.locator('#wm-h1-fin').blur();

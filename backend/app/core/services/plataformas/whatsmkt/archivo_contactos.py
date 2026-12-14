@@ -10,7 +10,7 @@ propio del modulo: aqui solo se agrega lo que es de WhatsMKT.
 - Los supervisores van primero (RF-WM-14): `número` es `51` mas el numero del supervisor y las
   macros copian las de la primera fila de productos DEL ARCHIVO (RF-40).
 - En un lote por segmento (RF-WM-23) sale un archivo por segmento con productos, segun los dias de
-  atraso ajustados a la fecha de envio (RF-55) y la tabla de segmentos de B1.
+  atraso ajustados a la fecha de envio (RF-55) y los 6 rangos de Cartera.
 
 Para saber el telefono, el pagare y los dias de cada fila el generador recibe tres columnas
 auxiliares que se quitan de la salida: asi el producto se evalua una sola vez y con las mismas
@@ -216,7 +216,7 @@ def _en_orden(
     """Los archivos en el orden de los segmentos (de menor a mayor); el global es uno solo."""
     if None in por_clave:
         return [None]
-    return [s.clave for s in sorted(segmentos, key=lambda s: s.orden) if s.clave in por_clave]
+    return [s.clave for s in segmentos if s.clave in por_clave]
 
 
 def _exclusion(

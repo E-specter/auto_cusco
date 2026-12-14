@@ -5,7 +5,7 @@ Primer corte (T-WM-B1), configuracion y segmentos:
     GET  /whatsmkt/configuracion   horarios, plantilla del nombre, definicion por defecto, topes
     PUT  /whatsmkt/configuracion   actualizacion parcial (como la de MOWA MES)
     GET  /whatsmkt/segmentos       de menor a mayor
-    PUT  /whatsmkt/segmentos       edita etiqueta y limites de los 3 segmentos fijos
+    PUT  /whatsmkt/segmentos       elige el mensaje de cada uno de los 6 rangos de Cartera
 
 Una regla de negocio rota responde `422` con `{detail, codigo}`, donde `codigo` es de
 `CodigoWhatsmkt` (el frontend lo traduce como `whatsmkt.codigo.<codigo>`). Un campo mal formado
@@ -16,11 +16,11 @@ Los adjuntos (biblioteca de RF-WM-30) van en B5: B1 deja solo el repositorio.
 
 from dataclasses import replace
 from datetime import datetime, time
-from typing import Annotated, Self
+from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.exceptions import RequestValidationError
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.repositorio_definiciones_postgres import (
@@ -40,6 +40,7 @@ from app.core.entities.whatsmkt import (
     DefinicionDefectoNoExiste,
     ErrorWhatsmkt,
     Horario,
+    MensajeDeSegmento,
     SegmentoWhatsmkt,
     TextoDeSegmentoInvalido,
 )
@@ -50,13 +51,7 @@ router = APIRouter(prefix="/whatsmkt", tags=["whatsmkt"])
 _HORA = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 _MAXIMO_DIAS = 100_000
 _MAXIMO_TOPE = 2_000_000_000
-PARAMETROS = ("horarios", "variable", "segmento", "fila", "desde", "hasta") + (
-    "peso",
-    "maximo",
-    "tipo",
-    "ancho",
-    "alto",
-)
+PARAMETROS = ("horarios", "variable", "peso", "maximo", "tipo", "ancho", "alto")
 
 
 def obtener_servicio_whatsmkt() -> ConfiguracionWhatsmktService:
@@ -75,16 +70,6 @@ class ErrorWhatsmktRespuesta(DetalleError):
     codigo: CodigoWhatsmkt
     horarios: list[str] | None = Field(description="horario_invalido: las franjas que fallan")
     variable: str | None = Field(description="variable_inexistente: la que no existe")
-    segmento: str | None = Field(
-        description="segmentos_superpuestos: el segmento con el que se pisa"
-    )
-    fila: str | None = Field(description="segmentos_superpuestos: la fila bajo la que se muestra")
-    desde: int | None = Field(
-        description="segmentos_con_hueco: primer dia sin segmento (null: -inf)"
-    )
-    hasta: int | None = Field(
-        description="segmentos_con_hueco: ultimo dia sin segmento (null: +inf)"
-    )
     peso: int | None = Field(description="adjunto_peso y foto_peso: bytes del archivo")
     maximo: int | None = Field(description="adjunto_peso: bytes que admite ese tipo")
     tipo: str | None = Field(
@@ -254,10 +239,7 @@ def guardar_configuracion(
 
 
 class SegmentoWhatsmktEntrada(BaseModel):
-    clave: str = Field(description="Una de las 3 fijas: preventivo, tramo_2 o mayores_2")
-    etiqueta: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-    desde: int | None = Field(ge=-_MAXIMO_DIAS, le=_MAXIMO_DIAS, description="null: sin piso")
-    hasta: int | None = Field(ge=-_MAXIMO_DIAS, le=_MAXIMO_DIAS, description="null: sin tope")
+    clave: str = Field(description="Uno de los 6 rangos: preventiva, 1_a_8, 9_a_30, 31_a_60...")
     texto_guardado_id: int | None = Field(
         default=None,
         description=(
@@ -267,26 +249,25 @@ class SegmentoWhatsmktEntrada(BaseModel):
         ),
     )
 
-    @model_validator(mode="after")
-    def _rango(self) -> Self:
-        if self.desde is not None and self.hasta is not None and self.desde > self.hasta:
-            raise ValueError("desde no puede ser mayor que hasta")
-        return self
 
-
-def _las_tres_fijas(segmentos: list[SegmentoWhatsmktEntrada]) -> list[SegmentoWhatsmktEntrada]:
-    """Los segmentos son fijos: exactamente los 3 de S-WM-1, cada uno una vez."""
-    if sorted(s.clave for s in segmentos) != sorted(CLAVES_SEGMENTOS):
-        raise ValueError(f"Los segmentos son {', '.join(sorted(CLAVES_SEGMENTOS))}, uno cada uno")
+def _claves_validas(segmentos: list[SegmentoWhatsmktEntrada]) -> list[SegmentoWhatsmktEntrada]:
+    """Al menos uno, cada uno de los 6 rangos de Cartera y ninguno repetido."""
+    claves = [s.clave for s in segmentos]
+    if not claves:
+        raise ValueError("Falta al menos un segmento")
+    if len(set(claves)) != len(claves):
+        raise ValueError("Un segmento no puede repetirse")
+    desconocidas = sorted(set(claves) - CLAVES_SEGMENTOS)
+    if desconocidas:
+        raise ValueError(f"Segmentos desconocidos: {', '.join(desconocidas)}")
     return segmentos
 
 
 class SegmentoWhatsmktRespuesta(ModeloRespuesta):
     clave: str
-    etiqueta: str
-    desde: int | None
+    etiqueta: str = Field(description="En espanol: «Preventiva» o «9 a 30 días»")
+    desde: int | None = Field(description="null: sin piso (Preventiva)")
     hasta: int | None
-    orden: int
     texto_guardado_id: int | None = Field(description="Su mensaje; null si no tiene")
 
 
@@ -297,7 +278,6 @@ def _segmentos(segmentos: list[SegmentoWhatsmkt]) -> list[SegmentoWhatsmktRespue
             etiqueta=s.etiqueta,
             desde=s.desde,
             hasta=s.hasta,
-            orden=s.orden,
             texto_guardado_id=s.texto_guardado_id,
         )
         for s in segmentos
@@ -313,40 +293,30 @@ def listar_segmentos(
 
 @router.put(
     "/segmentos",
-    summary="Editar los 3 segmentos (etiqueta y limites)",
+    summary="Elegir el mensaje de cada rango",
     response_model=list[SegmentoWhatsmktRespuesta],
-    responses=RESPUESTA_422,
 )
 def reemplazar_segmentos(
-    entrada: Annotated[list[SegmentoWhatsmktEntrada], AfterValidator(_las_tres_fijas), Body()],
+    entrada: Annotated[list[SegmentoWhatsmktEntrada], AfterValidator(_claves_validas), Body()],
     servicio: ConfiguracionWhatsmktService = Depends(obtener_servicio_whatsmkt),
 ) -> list[SegmentoWhatsmktRespuesta]:
-    """Edita la etiqueta y los limites de los 3 segmentos fijos, en una transaccion (RF-WM-20).
-    El `orden` lo fija la API, de menor a mayor.
+    """Guarda el mensaje de los rangos que vienen, en una transaccion (RF-WM-20); los demas lo
+    conservan. Los rangos y sus etiquetas son los de Cartera y no se editan.
 
-    Otras claves, una repetida o una que falta responden el 422 de validacion, sin codigo.
-    Segmentos que se superponen o dejan huecos responden 422 con su `codigo` y sus parametros, y
-    la tabla anterior queda como estaba."""
-    actuales = {s.clave: s.texto_guardado_id for s in servicio.listar_segmentos()}
+    Una clave desconocida, vieja o repetida, una lista vacia o un texto que no existe o es de otro
+    contexto responden el 422 de validacion, sin codigo, y la tabla queda como estaba."""
+    elegidos = {s.clave: s for s in entrada if "texto_guardado_id" in s.model_fields_set}
     nuevos = [
-        SegmentoWhatsmkt(
+        MensajeDeSegmento(
             s.clave,
-            s.etiqueta,
-            s.desde,
-            s.hasta,
-            0,
-            s.texto_guardado_id
-            if "texto_guardado_id" in s.model_fields_set
-            else actuales.get(s.clave),
+            elegidos[s.clave].texto_guardado_id if s.clave in elegidos else s.texto_guardado_id,
         )
-        for s in entrada
+        for s in servicio.listar_segmentos()
     ]
     try:
         return _segmentos(servicio.reemplazar_segmentos(nuevos))
-    except ErrorWhatsmkt as exc:
-        raise error_whatsmkt(exc) from exc
     except TextoDeSegmentoInvalido as exc:
-        indice = next(i for i, s in enumerate(entrada) if s.clave == exc.clave)
+        indice = next((i for i, s in enumerate(entrada) if s.clave == exc.clave), 0)
         raise RequestValidationError(
             [
                 {

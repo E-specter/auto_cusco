@@ -45,8 +45,10 @@ class RepositorioWhatsmktFalso:
         return list(self.segmentos)
 
     def reemplazar_segmentos(self, segmentos):
+        # Como el real: cambia el mensaje de los que vienen y devuelve los 6.
         self.escrituras += 1
-        self.segmentos = list(segmentos)
+        nuevos = {s.clave: s for s in segmentos}
+        self.segmentos = [nuevos.get(s.clave, s) for s in self.segmentos]
         return list(self.segmentos)
 
 
@@ -87,10 +89,6 @@ def cliente():
         yield TestClient(app), repositorio
     finally:
         app.dependency_overrides.clear()
-
-
-def _segmento(clave: str, desde: int | None, hasta: int | None) -> dict:
-    return {"clave": clave, "etiqueta": clave.title(), "desde": desde, "hasta": hasta}
 
 
 # --- GET /whatsmkt/configuracion ------------------------------------------------------------
@@ -231,8 +229,7 @@ def test_una_definicion_que_no_existe_responde_404_sin_guardar(cliente) -> None:
     assert repositorio.escrituras == 0
 
 
-PARAMETROS_NULOS = {"horarios": None, "variable": None, "segmento": None, "fila": None}
-PARAMETROS_NULOS |= {"desde": None, "hasta": None, "peso": None, "maximo": None}
+PARAMETROS_NULOS = {"horarios": None, "variable": None, "peso": None, "maximo": None}
 PARAMETROS_NULOS |= {"tipo": None, "ancho": None, "alto": None}
 
 
@@ -311,122 +308,85 @@ def test_una_hora_que_no_es_hh_mm_responde_el_422_de_validacion(cliente, hora: s
 
 # --- GET y PUT /whatsmkt/segmentos ------------------------------------------------------------
 
+LOS_SEIS = [
+    ("preventiva", "Preventiva", None, 0),
+    ("1_a_8", "1 a 8 días", 1, 8),
+    ("9_a_30", "9 a 30 días", 9, 30),
+    ("31_a_60", "31 a 60 días", 31, 60),
+    ("61_a_90", "61 a 90 días", 61, 90),
+    ("91_a_120", "91 a 120 días", 91, 120),
+]
 
-def test_los_segmentos_se_leen_de_menor_a_mayor(cliente) -> None:
+
+def _mensajes(respuesta) -> list[int | None]:
+    return [s["texto_guardado_id"] for s in respuesta.json()]
+
+
+def test_los_segmentos_son_los_seis_rangos_de_cartera_en_orden_y_sin_orden(cliente) -> None:
     client, _ = cliente
 
     respuesta = client.get("/whatsmkt/segmentos")
 
     assert respuesta.status_code == 200
     assert respuesta.json() == [
-        {
-            "clave": "preventivo",
-            "etiqueta": "Preventivo",
-            "desde": None,
-            "hasta": 0,
-            "orden": 0,
-            "texto_guardado_id": None,
-        },
-        {
-            "clave": "tramo_2",
-            "etiqueta": "Tramo 2",
-            "desde": 1,
-            "hasta": 8,
-            "orden": 1,
-            "texto_guardado_id": None,
-        },
-        {
-            "clave": "mayores_2",
-            "etiqueta": "Tramos mayores al 2",
-            "desde": 9,
-            "hasta": None,
-            "orden": 2,
-            "texto_guardado_id": None,
-        },
+        {"clave": c, "etiqueta": e, "desde": d, "hasta": h, "texto_guardado_id": None}
+        for c, e, d, h in LOS_SEIS
     ]
 
 
-def _tres(**cambios: dict) -> list[dict]:
-    base = {
-        "preventivo": _segmento("preventivo", None, 0),
-        "tramo_2": _segmento("tramo_2", 1, 8),
-        "mayores_2": _segmento("mayores_2", 9, None),
-    }
-    return [{**fila, **cambios.get(clave, {})} for clave, fila in base.items()]
-
-
-def test_el_put_edita_etiqueta_y_limites_de_los_3_y_fija_el_orden(cliente) -> None:
+def test_el_put_cambia_solo_el_mensaje_de_los_que_vienen_y_devuelve_los_seis(cliente) -> None:
     client, repositorio = cliente
 
     respuesta = client.put(
-        "/whatsmkt/segmentos",
-        json=list(
-            reversed(
-                _tres(
-                    preventivo={"etiqueta": "  Al dia ", "hasta": 2},
-                    tramo_2={"desde": 3, "hasta": 10},
-                    mayores_2={"desde": 11},
-                )
-            )
-        ),
+        "/whatsmkt/segmentos", json=[{"clave": "31_a_60", "texto_guardado_id": 12}]
     )
 
     assert respuesta.status_code == 200
-    assert [
-        (s["clave"], s["etiqueta"], s["desde"], s["hasta"], s["orden"]) for s in respuesta.json()
-    ] == [
-        ("preventivo", "Al dia", None, 2, 0),
-        ("tramo_2", "Tramo_2", 3, 10, 1),
-        ("mayores_2", "Mayores_2", 11, None, 2),
+    assert _mensajes(respuesta) == [None, None, None, 12, None, None]
+    assert [(s["clave"], s["desde"], s["hasta"]) for s in respuesta.json()] == [
+        (c, d, h) for c, _, d, h in LOS_SEIS
     ]
-    assert [s.clave for s in repositorio.segmentos] == ["preventivo", "tramo_2", "mayores_2"]
+    assert [s.texto_guardado_id for s in repositorio.segmentos] == [
+        None,
+        None,
+        None,
+        12,
+        None,
+        None,
+    ]
     assert client.get("/whatsmkt/segmentos").json() == respuesta.json()
 
 
-@pytest.mark.parametrize(
-    ("tabla", "codigo", "parametros"),
-    [
-        (
-            _tres(tramo_2={"desde": 3}),
-            "segmentos_con_hueco",
-            {"desde": 1, "hasta": 2},
-        ),
-        (
-            _tres(preventivo={"hasta": 5}),
-            "segmentos_superpuestos",
-            {"segmento": "preventivo", "fila": "tramo_2"},
-        ),
-    ],
-)
-def test_una_tabla_rota_responde_422_con_su_codigo_y_deja_la_anterior(
-    cliente, tabla: list[dict], codigo: str, parametros: dict
-) -> None:
-    client, repositorio = cliente
+def test_una_entrada_con_etiqueta_desde_o_hasta_no_cambia_ningun_limite(cliente) -> None:
+    client, _ = cliente
 
-    respuesta = client.put("/whatsmkt/segmentos", json=tabla)
+    respuesta = client.put(
+        "/whatsmkt/segmentos",
+        json=[
+            {"clave": "1_a_8", "etiqueta": "Otra", "desde": 3, "hasta": 10, "texto_guardado_id": 10}
+        ],
+    )
 
-    assert respuesta.status_code == 422
-    cuerpo = respuesta.json()
-    assert cuerpo["codigo"] == codigo
-    assert {k: cuerpo[k] for k in parametros} == parametros
-    assert repositorio.segmentos == list(SEGMENTOS_POR_DEFECTO)
+    assert respuesta.status_code == 200
+    assert [(s["clave"], s["etiqueta"], s["desde"], s["hasta"]) for s in respuesta.json()] == [
+        (c, e, d, h) for c, e, d, h in LOS_SEIS
+    ]
 
 
 @pytest.mark.parametrize(
     "cuerpo",
     [
         [],
-        _tres()[:2],  # falta uno
-        [*_tres(), _segmento("extra", 100, None)],  # sobra uno
-        [*_tres()[:2], _segmento("tramo_2", 9, None)],  # una clave repetida
-        [*_tres()[:2], _segmento("otra", 9, None)],  # una clave que no es de las 3
-        _tres(preventivo={"etiqueta": "  "}),
-        _tres(tramo_2={"desde": 9, "hasta": 1}),
-        [{"clave": "preventivo", "etiqueta": "A", "desde": None}],
-        {"segmentos": _tres()},
+        [{"clave": "tramo_2", "texto_guardado_id": 10}],  # una clave de antes de T-WM-F11
+        [{"clave": "otra", "texto_guardado_id": 10}],
+        [{"clave": "1_a_8", "texto_guardado_id": 10}, {"clave": "1_a_8", "texto_guardado_id": 12}],
+        [{"texto_guardado_id": 10}],
+        {"segmentos": []},
     ],
 )
-def test_un_cuerpo_que_no_es_el_de_los_3_fijos_responde_el_422_generico(cliente, cuerpo) -> None:
+def test_un_cuerpo_que_no_es_valido_responde_el_422_generico_y_no_cambia_nada(
+    cliente, cuerpo
+) -> None:
     client, repositorio = cliente
 
     respuesta = client.put("/whatsmkt/segmentos", json=cuerpo)
@@ -434,13 +394,13 @@ def test_un_cuerpo_que_no_es_el_de_los_3_fijos_responde_el_422_generico(cliente,
     assert respuesta.status_code == 422
     assert isinstance(respuesta.json()["detail"], list)  # validacion de FastAPI, sin codigo
     assert repositorio.segmentos == list(SEGMENTOS_POR_DEFECTO)
+    assert repositorio.escrituras == 0
 
 
-def test_el_contrato_declara_el_422_con_codigo_en_los_dos_put() -> None:
+def test_el_contrato_declara_el_422_con_codigo_en_el_put_de_la_configuracion() -> None:
     esquemas = app.openapi()
-    for ruta in ("/whatsmkt/configuracion", "/whatsmkt/segmentos"):
-        ref = esquemas["paths"][ruta]["put"]["responses"]["422"]["content"]["application/json"]
-        assert ref["schema"]["$ref"].endswith("/ErrorWhatsmktRespuesta")
+    ref = esquemas["paths"]["/whatsmkt/configuracion"]["put"]["responses"]["422"]["content"]
+    assert ref["application/json"]["schema"]["$ref"].endswith("/ErrorWhatsmktRespuesta")
     error = esquemas["components"]["schemas"]["ErrorWhatsmktRespuesta"]
     assert set(error["required"]) == {"detail", "codigo", *PARAMETROS_NULOS}
 
@@ -486,20 +446,21 @@ def test_un_whatsapp_mal_escrito_responde_422_con_su_codigo_sin_guardar(cliente,
 
 def test_el_texto_de_cada_segmento_se_elige_se_conserva_y_se_quita(cliente) -> None:
     client, _ = cliente
-    con_texto = _tres(preventivo={"texto_guardado_id": 10}, tramo_2={"texto_guardado_id": 12})
+    con_texto = [
+        {"clave": "preventiva", "texto_guardado_id": 10},
+        {"clave": "1_a_8", "texto_guardado_id": 12},
+    ]
 
     elegidos = client.put("/whatsmkt/segmentos", json=con_texto)
-    sin_decir = client.put("/whatsmkt/segmentos", json=_tres())  # no trae el campo: se conserva
-    quitado = client.put("/whatsmkt/segmentos", json=_tres(preventivo={"texto_guardado_id": None}))
+    sin_decir = client.put("/whatsmkt/segmentos", json=[{"clave": "preventiva"}])  # se conserva
+    quitado = client.put(
+        "/whatsmkt/segmentos", json=[{"clave": "preventiva", "texto_guardado_id": None}]
+    )
 
-    assert [s["texto_guardado_id"] for s in elegidos.json()] == [10, 12, None]
-    assert [s["texto_guardado_id"] for s in sin_decir.json()] == [10, 12, None]
-    assert [s["texto_guardado_id"] for s in quitado.json()] == [None, 12, None]
-    assert [s["texto_guardado_id"] for s in client.get("/whatsmkt/segmentos").json()] == [
-        None,
-        12,
-        None,
-    ]
+    assert _mensajes(elegidos) == [10, 12, None, None, None, None]
+    assert _mensajes(sin_decir) == [10, 12, None, None, None, None]
+    assert _mensajes(quitado) == [None, 12, None, None, None, None]
+    assert _mensajes(client.get("/whatsmkt/segmentos")) == [None, 12, None, None, None, None]
 
 
 @pytest.mark.parametrize("texto_id", [11, 99])
@@ -509,7 +470,7 @@ def test_un_texto_que_no_existe_o_es_de_otro_contexto_responde_el_422_de_validac
     client, repositorio = cliente
 
     respuesta = client.put(
-        "/whatsmkt/segmentos", json=_tres(tramo_2={"texto_guardado_id": texto_id})
+        "/whatsmkt/segmentos", json=[{"clave": "1_a_8", "texto_guardado_id": texto_id}]
     )
 
     assert respuesta.status_code == 422

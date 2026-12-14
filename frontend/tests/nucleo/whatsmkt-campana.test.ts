@@ -10,7 +10,6 @@ import {
   borradorInicial,
   cantidadDeMacros,
   datosDeFicha,
-  diasDeSegmento,
   entradaDeCreacion,
   entradaDePrevisualizacion,
   etiquetaDeAdjunto,
@@ -49,9 +48,9 @@ const CONFIGURACION: ConfiguracionWhatsmkt = {
 };
 
 const SEGMENTOS: SegmentoWhatsmkt[] = [
-  { clave: 'preventivo', etiqueta: 'Preventivo', desde: null, hasta: 0, orden: 0, texto_guardado_id: 7 },
-  { clave: 'tramo_2', etiqueta: 'Tramo 2', desde: 1, hasta: 8, orden: 1, texto_guardado_id: 8 },
-  { clave: 'mayores_2', etiqueta: 'Tramos mayores al 2', desde: 9, hasta: null, orden: 2, texto_guardado_id: null },
+  { clave: 'preventiva', etiqueta: 'Preventiva', desde: null, hasta: 0, texto_guardado_id: 7 },
+  { clave: '1_a_8', etiqueta: '1 a 8 días', desde: 1, hasta: 8, texto_guardado_id: 8 },
+  { clave: '9_a_30', etiqueta: '9 a 30 días', desde: 9, hasta: 30, texto_guardado_id: null },
 ];
 
 const BASE: SeleccionBase = {
@@ -73,7 +72,7 @@ describe('el formulario al abrir', () => {
     expect(borrador.modo).toBe('por_segmento');
     expect(borrador.definicionId).toBe(11);
     expect(borrador.plantilla).toBe('CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}');
-    expect(borrador.mensajesPorSegmento).toEqual({ preventivo: 7, tramo_2: 8, mayores_2: null });
+    expect(borrador.mensajesPorSegmento).toEqual({ preventiva: 7, '1_a_8': 8, '9_a_30': null });
     expect(borrador.tipoEnvio).toBe('solo_texto');
   });
 
@@ -88,7 +87,7 @@ describe('el pedido de la previsualización', () => {
     const entrada = entradaDePrevisualizacion(BASE, conHorario())!;
 
     expect(entrada.modo).toBe('por_segmento');
-    expect(entrada.mensajes).toEqual({ preventivo: { texto_guardado_id: 7 }, tramo_2: { texto_guardado_id: 8 } });
+    expect(entrada.mensajes).toEqual({ preventiva: { texto_guardado_id: 7 }, '1_a_8': { texto_guardado_id: 8 } });
     expect(entrada.mensaje).toBeUndefined();
     expect(entrada.definicion).toEqual({ id: 11 });
     expect(entrada).toMatchObject({ fecha_corte: '2026-09-13', cantidad: 1000, seleccion_id: 5, filtros: ['saldo > 100'], orden: 'saldo desc' });
@@ -172,7 +171,7 @@ describe('los problemas de la API', () => {
 
   it('un mensaje que falta en una campaña global tiene su propia frase: no hay segmento al que nombrar', () => {
     expect(textoDeProblema(problema('sin_mensaje'))).toBe('Elige el mensaje de la campaña.');
-    expect(textoDeProblema(problema('sin_mensaje', { segmento: 'tramo_2' }))).toBe('No tiene mensaje: elige uno, o configura el del segmento.');
+    expect(textoDeProblema(problema('sin_mensaje', { segmento: '1_a_8' }))).toBe('No tiene mensaje: elige uno, o configura el del segmento.');
   });
 
   it('el texto del código lleva sus parámetros, como macro_inexistente con la macro y cuántas hay', () => {
@@ -193,10 +192,10 @@ describe('los problemas de la API', () => {
   });
 
   it('en el resumen, un problema con segmento lleva delante su nombre; sin segmento, no', () => {
-    const etiquetas = { tramo_2: 'Tramo 2' };
+    const etiquetas = { '1_a_8': '1 a 8 días' };
 
-    expect(textoDeProblemaConSegmento(problema('mensaje_largo', { segmento: 'tramo_2', parametros: { largo: 5000, maximo: 4096 } }), etiquetas)).toBe(
-      'Tramo 2 · El mensaje tiene 5000 caracteres: el máximo es 4096.',
+    expect(textoDeProblemaConSegmento(problema('mensaje_largo', { segmento: '1_a_8', parametros: { largo: 5000, maximo: 4096 } }), etiquetas)).toBe(
+      '1 a 8 días · El mensaje tiene 5000 caracteres: el máximo es 4096.',
     );
     expect(textoDeProblemaConSegmento(problema('sin_mensaje'), etiquetas)).toBe('Elige el mensaje de la campaña.');
   });
@@ -258,15 +257,6 @@ describe('los problemas que el formulario ve solo', () => {
 });
 
 describe('cómo se leen las cosas', () => {
-  it('los días de un segmento: hasta, un rango, o en adelante', () => {
-    expect(diasDeSegmento(SEGMENTOS[0])).toBe('hasta 0');
-    expect(diasDeSegmento(SEGMENTOS[1])).toBe('1 a 8');
-    expect(diasDeSegmento(SEGMENTOS[2])).toBe('9 o más');
-    expect(diasDeSegmento({ desde: null, hasta: null })).toBe('todos');
-    setLanguageForTests('en');
-    expect(diasDeSegmento(SEGMENTOS[1])).toBe('1 to 8');
-  });
-
   it('un adjunto en un select: nombre, tipo y tamaño', () => {
     expect(etiquetaDeAdjunto({ nombre: 'afiche.jpg', tipo: 'imagen_jpeg', tamano: 240_000 })).toBe('afiche.jpg · Imagen JPEG · 240 KB');
   });
@@ -311,20 +301,20 @@ describe('el pedido de crear', () => {
   const mensaje = (id: number, version: number) => ({ texto_guardado_id: id, nombre: `Mensaje ${id}`, version, deshabilitado: false });
   const previaPorSegmento = {
     campanas: [
-      { segmento: 'preventivo', mensaje: mensaje(7, 3) },
-      { segmento: 'tramo_2', mensaje: mensaje(8, 1) },
+      { segmento: 'preventiva', mensaje: mensaje(7, 3) },
+      { segmento: '1_a_8', mensaje: mensaje(8, 1) },
     ],
   } as Parameters<typeof entradaDeCreacion>[1];
   const previaGlobal = { campanas: [{ segmento: null, mensaje: mensaje(9, 2) }] } as Parameters<typeof entradaDeCreacion>[1];
   const pedido = (borrador: BorradorCampana) => entradaDePrevisualizacion(BASE, borrador)!;
 
   it('cada mensaje va con la versión EXACTA que devolvió la previsualización, no con «la vigente», y cada campaña con su nombre', () => {
-    const borrador = conHorario({ modo: 'por_segmento', mensajesPorSegmento: { preventivo: 7, tramo_2: 8, mayores_2: null } });
+    const borrador = conHorario({ modo: 'por_segmento', mensajesPorSegmento: { preventiva: 7, '1_a_8': 8, '9_a_30': null } });
 
-    const creacion = entradaDeCreacion(pedido(borrador), previaPorSegmento, borrador, ['CUZCO (Preventivo)', 'CUZCO (Tramo 2)']);
+    const creacion = entradaDeCreacion(pedido(borrador), previaPorSegmento, borrador, ['CUZCO (Preventiva)', 'CUZCO (1 a 8 días)']);
 
-    expect(creacion.mensajes).toEqual({ preventivo: { texto_guardado_id: 7, version: 3 }, tramo_2: { texto_guardado_id: 8, version: 1 } });
-    expect(creacion.nombres).toEqual({ preventivo: 'CUZCO (Preventivo)', tramo_2: 'CUZCO (Tramo 2)' });
+    expect(creacion.mensajes).toEqual({ preventiva: { texto_guardado_id: 7, version: 3 }, '1_a_8': { texto_guardado_id: 8, version: 1 } });
+    expect(creacion.nombres).toEqual({ preventiva: 'CUZCO (Preventiva)', '1_a_8': 'CUZCO (1 a 8 días)' });
     expect(creacion.nombre).toBeUndefined();
     expect(creacion.mensaje).toBeUndefined();
   });

@@ -12,7 +12,7 @@ import type { ConciliacionCampana, DetalleCampana, InformeCampana, ResumenCampan
 import { formatDate, formatNumber, toApiDate } from './format';
 import { t } from './i18n';
 import { ordenarMeses } from './mowa-mes-seguimiento';
-import { nombreDeFranja, type Franja } from './whatsmkt';
+import { etiquetaDeSegmento, nombreDeFranja, type Franja } from './whatsmkt';
 
 export { busquedaConVista, campanaDeLaUrl, fechaDeDescarte, opcionesDeMeses, vistaDeLaUrl, type VistaCampanas } from './mowa-mes-seguimiento';
 
@@ -60,14 +60,41 @@ export const mesesDeLista = (campanas: readonly ResumenCampana[]): string[] => o
 export const lotesDeLista = (campanas: readonly ResumenCampana[]): number[] =>
   [...new Set(campanas.map((campana) => campana.lote_id))].sort((a, b) => b - a);
 
-/** The segments the campaigns have, in the order they first appear, with «Global» for the ones with none: the options of «Segmento». */
-export function segmentosDeLista(campanas: readonly ResumenCampana[]): Array<{ valor: string; texto: string }> {
-  const vistos = new Map<string, string>();
+type DatosDeCampana = Pick<ResumenCampana, 'segmento' | 'segmento_etiqueta' | 'segmento_desde' | 'segmento_hasta'>;
+
+/** The segment of a campaign as the screen names it (§13.1): a range in the language of the screen, an earlier label as it was saved, `''` for a global one. */
+export const etiquetaDeCampana = (campana: DatosDeCampana): string =>
+  etiquetaDeSegmento(
+    { clave: campana.segmento, etiqueta: campana.segmento_etiqueta, desde: campana.segmento_desde, hasta: campana.segmento_hasta },
+    t,
+  );
+
+/** `rango`: one of the six ranges of the Financial Segment; `anterior`: the label of a campaign made before T-WM-F11. */
+export interface OpcionDeSegmento {
+  valor: string;
+  texto: string;
+  tipo: 'global' | 'rango' | 'anterior';
+}
+
+/**
+ * The options of «Segmento», one per key the campaigns have (§13.2, D4): «Global» first, then the ranges by their upper limit, then the
+ * earlier labels alphabetically. A range is the campaign that brings its `segmento_hasta`.
+ */
+export function segmentosDeLista(campanas: readonly ResumenCampana[]): OpcionDeSegmento[] {
+  const vistos = new Map<string, { opcion: OpcionDeSegmento; hasta: number }>();
   for (const campana of campanas) {
     const valor = campana.segmento ?? SEGMENTO_GLOBAL;
-    if (!vistos.has(valor)) vistos.set(valor, campana.segmento_etiqueta ?? t('whatsmkt.seguimiento.filtro.global'));
+    if (vistos.has(valor)) continue;
+    const tipo = campana.segmento === null ? 'global' : campana.segmento_hasta === null ? 'anterior' : 'rango';
+    const texto = tipo === 'global' ? t('whatsmkt.seguimiento.filtro.global') : etiquetaDeCampana(campana);
+    vistos.set(valor, { opcion: { valor, texto, tipo }, hasta: campana.segmento_hasta ?? 0 });
   }
-  return [...vistos].map(([valor, texto]) => ({ valor, texto }));
+  const de = (tipo: OpcionDeSegmento['tipo']) => [...vistos.values()].filter((v) => v.opcion.tipo === tipo);
+  return [
+    ...de('global'),
+    ...de('rango').sort((a, b) => a.hasta - b.hasta),
+    ...de('anterior').sort((a, b) => a.opcion.texto.localeCompare(b.opcion.texto, 'es')),
+  ].map((v) => v.opcion);
 }
 
 /** The time slots of a campaign as the settings name them: «Horario 1», or «Horario 1 · Horario 2». */
@@ -88,11 +115,12 @@ export function textoDePendientes(cantidad: number): string | null {
 
 // ---- The detail --------------------------------------------------------------------------------------------
 
-/** «Campaña 37 · Preventivo · lote 12», or without the segment for a global one. */
-export function encabezadoDeDetalle(detalle: Pick<DetalleCampana, 'id' | 'segmento_etiqueta' | 'lote'>): string {
-  return detalle.segmento_etiqueta === null
+/** «Campaña 37 · 9 a 30 días · lote 12», or without the segment for a global one. */
+export function encabezadoDeDetalle(detalle: DatosDeCampana & Pick<DetalleCampana, 'id' | 'lote'>): string {
+  const segmento = etiquetaDeCampana(detalle);
+  return segmento === ''
     ? t('whatsmkt.seguimiento.encabezadoGlobal', { id: detalle.id, lote: detalle.lote.id })
-    : t('whatsmkt.seguimiento.encabezado', { id: detalle.id, segmento: detalle.segmento_etiqueta, lote: detalle.lote.id });
+    : t('whatsmkt.seguimiento.encabezado', { id: detalle.id, segmento, lote: detalle.lote.id });
 }
 
 /** «Corte 13 set. 2026 · envío 15 set. 2026 · Horario 1»: the dates the campaign was made with. */

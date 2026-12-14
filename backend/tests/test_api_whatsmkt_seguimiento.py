@@ -36,7 +36,7 @@ from tests.ayudas.informe_whatsmkt_sintetico import (
 from tests.test_api_whatsmkt_campanas_crear import HOLA, RUTA, cuerpo
 from tests.test_whatsmkt_contactos import producto
 
-SEGMENTOS = dict.fromkeys(("preventivo", "tramo_2", "mayores_2"), {"texto_guardado_id": 10})
+SEGMENTOS = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
 POR_SEGMENTO = {"modo": "por_segmento", "mensaje": None, "mensajes": SEGMENTOS}
 # El archivo de la campana 1: dos supervisores y los productos 1 y 2.
 SUPERVISORES = ("51900000901", "51900000902")
@@ -416,7 +416,7 @@ def test_la_conciliacion_de_una_descartada_se_puede_consultar(cliente) -> None:
 def test_cada_campana_concilia_con_su_propio_informe(cliente) -> None:
     client, e = cliente
     e.productos = [producto(1, -3), producto(2, 5)]
-    crear(cliente, **POR_SEGMENTO)  # campanas 1 (preventivo) y 2 (tramo 2)
+    crear(cliente, **POR_SEGMENTO)  # campanas 1 (preventiva) y 2 (tramo 2)
     importar(cliente, campana_id=2, contenido=informe_xlsx(["51900000002"]))
 
     assert client.get(f"{RUTA}/1/conciliacion").json()["pendiente"] is True

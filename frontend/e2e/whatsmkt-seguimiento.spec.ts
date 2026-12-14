@@ -142,7 +142,7 @@ test.describe('abrir una campaña por su enlace', () => {
     await abrir(page, seguimientoFalso(), '?campana=37');
 
     await expect(detalle(page)).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventivo · lote 12');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventiva · lote 12');
     await expect(page).toHaveURL(/campana=37/);
   });
 
@@ -169,7 +169,7 @@ test.describe('el detalle', () => {
     await fila(page, 37).getByRole('button', { name: /^Ver CUZCO/ }).click();
 
     await expect(detalle(page)).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventivo · lote 12');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventiva · lote 12');
     await expect(page.locator('[data-detalle-fechas]')).toContainText('Horario 1');
     await expect(page.locator('[data-detalle-pendiente]')).toContainText('Falta importar el informe de WhatsMKT');
     await expect(page.locator('[data-detalle-cifras] .stat__label')).toHaveText(['Productos cargados', 'Supervisión', 'Total cargados', 'Excluidos']);
@@ -282,8 +282,8 @@ test.describe('los productos fuera de las campañas del lote', () => {
     await page.locator('[data-detalle-fuera-titulo]').click();
 
     const primera = page.locator('[data-detalle-fuera-tabla] tbody tr').first();
-    await expect(primera.locator('.tag')).toHaveText('Sin días de atraso');
-    await expect(primera).toContainText('No tiene días de atraso, así que no cae en ningún segmento. En el modo «Global» sí entraría.');
+    await expect(primera.locator('.tag')).toHaveText('Fuera de los rangos');
+    await expect(primera).toContainText('No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120. En el modo «Global» sí entraría.');
   });
 
   test('no aparece con cero, ni en una campaña global', async ({ page }) => {
@@ -439,12 +439,12 @@ test.describe('a 360 px y en inglés', () => {
     await page.goto(`${RUTA}?campana=37`);
 
     await expect(page.getByRole('heading', { name: 'WhatsMKT tracking', level: 1 })).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaign 37 · Preventivo · batch 12');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaign 37 · Preventive · batch 12');
     await expect(page.locator('[data-pendientes]')).toContainText('2 campaigns with the report pending');
     await expect(page.locator('[data-detalle-fuera-titulo]')).toHaveText('Products outside the campaigns of batch 12 (15)');
   });
 
-  test('en inglés, el motivo y el detalle de «sin días de atraso» salen en inglés', async ({ page }) => {
+  test('en inglés, el motivo y el detalle de «fuera de los rangos» salen en inglés', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' })));
     await montarApiWhatsmkt(page, apiWhatsmkt());
     await montarSeguimientoWhatsmkt(page, seguimientoFalso());
@@ -453,8 +453,8 @@ test.describe('a 360 px y en inglés', () => {
     await page.locator('[data-detalle-fuera-titulo]').click();
 
     const primera = page.locator('[data-detalle-fuera-tabla] tbody tr').first();
-    await expect(primera.locator('.tag')).toHaveText('No days overdue');
-    await expect(primera).toContainText('It has no days overdue, so it falls in no segment. In “Global” mode it would be included.');
+    await expect(primera.locator('.tag')).toHaveText('Outside the ranges');
+    await expect(primera).toContainText('It falls in no Financial Segment range: it has no days overdue, or it is over 120 by the send date. In “Global” mode it would be included.');
     await expect(page.locator('[data-tabla] th').filter({ hasText: 'Send date' })).toHaveCount(1);
   });
 });

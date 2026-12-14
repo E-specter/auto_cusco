@@ -50,6 +50,7 @@ from app.core.services.plataformas.whatsmkt.programacion import (
     FechaNoGestionable,
     ProgramacionWhatsmktService,
 )
+from app.core.services.plataformas.whatsmkt.segmentos import segmentos_con_mensaje
 
 
 @dataclass(frozen=True)
@@ -192,7 +193,7 @@ class PrevisualizacionWhatsmktService:
             )
         cargada = self._definiciones.cargar(peticion.definicion_id, vista.version.numero)
         supervision = self._supervision.obtener()
-        segmentos = self._repositorio.listar_segmentos()
+        segmentos = segmentos_con_mensaje(self._repositorio.listar_segmentos())
         por_segmento = peticion.modo is ModoCampana.POR_SEGMENTO
         seleccion = peticion.seleccion
         if seleccion.fecha_envio is None:

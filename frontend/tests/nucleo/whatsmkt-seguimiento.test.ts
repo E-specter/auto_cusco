@@ -40,6 +40,8 @@ const campana = (id: number, parcial: Partial<ResumenCampana> = {}): ResumenCamp
   lote_id: 12,
   segmento: 'preventivo',
   segmento_etiqueta: 'Preventivo',
+  segmento_desde: null,
+  segmento_hasta: null,
   fecha_envio: '2026-10-15',
   horarios: [horario('horario_1')],
   cantidad: 520,
@@ -86,13 +88,31 @@ describe('las opciones de los filtros', () => {
     expect(lotesDeLista(LISTA)).toEqual([13, 12, 11]);
   });
 
-  it('los segmentos, con «Global» para los que no tienen, en el orden en que aparecen', () => {
+  it('los segmentos de antes, con «Global» primero y luego por orden alfabético', () => {
     expect(segmentosDeLista(LISTA)).toEqual([
-      { valor: SEGMENTO_GLOBAL, texto: 'Global' },
-      { valor: 'tramo_2', texto: 'Tramo 2' },
-      { valor: 'preventivo', texto: 'Preventivo' },
-      { valor: 'mayores_2', texto: 'Tramos mayores al 2' },
+      { valor: SEGMENTO_GLOBAL, texto: 'Global', tipo: 'global' },
+      { valor: 'preventivo', texto: 'Preventivo', tipo: 'anterior' },
+      { valor: 'tramo_2', texto: 'Tramo 2', tipo: 'anterior' },
+      { valor: 'mayores_2', texto: 'Tramos mayores al 2', tipo: 'anterior' },
     ]);
+  });
+
+  it('los rangos van por su tope, antes de los segmentos de antes, con la etiqueta de Cartera en el idioma de la pantalla', () => {
+    const rango = (id: number, segmento: string, desde: number | null, hasta: number) =>
+      campana(id, { segmento, segmento_etiqueta: `${desde} a ${hasta} días`, segmento_desde: desde, segmento_hasta: hasta });
+    const lista = [rango(9, '61_a_90', 61, 90), rango(8, 'preventiva', null, 0), rango(7, '9_a_30', 9, 30), ...LISTA];
+
+    expect(segmentosDeLista(lista).map(({ valor, texto, tipo }) => [valor, texto, tipo])).toEqual([
+      [SEGMENTO_GLOBAL, 'Global', 'global'],
+      ['preventiva', 'Preventiva', 'rango'],
+      ['9_a_30', '9 a 30 días', 'rango'],
+      ['61_a_90', '61 a 90 días', 'rango'],
+      ['preventivo', 'Preventivo', 'anterior'],
+      ['tramo_2', 'Tramo 2', 'anterior'],
+      ['mayores_2', 'Tramos mayores al 2', 'anterior'],
+    ]);
+    setLanguageForTests('en');
+    expect(segmentosDeLista(lista).map((s) => s.texto)).toEqual(['Global', 'Preventive', '9 to 30 days', '61 to 90 days', 'Preventivo', 'Tramo 2', 'Tramos mayores al 2']);
   });
 });
 
@@ -138,6 +158,14 @@ describe('el detalle', () => {
   it('el encabezado dice la campaña, su segmento y su lote; una global no dice segmento', () => {
     expect(encabezadoDeDetalle(detalle())).toBe('Campaña 37 · Preventivo · lote 12');
     expect(encabezadoDeDetalle(detalle({ segmento: null, segmento_etiqueta: null }))).toBe('Campaña 37 · lote 12');
+  });
+
+  it('el encabezado de un rango dice su etiqueta en el idioma de la pantalla; el de una campaña de antes, la que se guardó', () => {
+    const nueva = detalle({ segmento: '9_a_30', segmento_etiqueta: '9 a 30 días', segmento_desde: 9, segmento_hasta: 30 });
+    expect(encabezadoDeDetalle(nueva)).toBe('Campaña 37 · 9 a 30 días · lote 12');
+    setLanguageForTests('en');
+    expect(encabezadoDeDetalle(nueva)).toBe('Campaign 37 · 9 to 30 days · batch 12');
+    expect(encabezadoDeDetalle(detalle({ segmento: 'tramo_2', segmento_etiqueta: 'Tramo 2' }))).toBe('Campaign 37 · Tramo 2 · batch 12');
   });
 
   it('las fechas dicen el corte, el envío y los horarios', () => {

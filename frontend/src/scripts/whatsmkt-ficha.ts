@@ -90,8 +90,10 @@ export function montarFicha(): Ficha {
             boton.addEventListener('click', () => {
               elegida = i;
               pintar();
-              // The buttons were drawn again: the focus goes back to the one that was pressed.
-              campanas.querySelectorAll<HTMLElement>('button')[i]?.focus();
+              // The buttons were drawn again: the focus goes back to the one that was pressed, whole in sight inside its box (§13.4).
+              const elegido = campanas.querySelectorAll<HTMLElement>('button')[i];
+              elegido?.focus({ preventScroll: true });
+              elegido?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             });
             return boton;
           })),

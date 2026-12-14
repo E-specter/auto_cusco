@@ -1,8 +1,7 @@
 /**
  * WhatsMKT configuration (T-WM-F1a), end to end against an intercepted API.
  *
- * The paths covered are the ones where a wrong screen costs a campaign: a segment table that leaves days
- * without a segment, a time slot that ends before it starts, a name template over the 75 characters
+ * The paths covered are the ones where a wrong screen costs a campaign: a time slot that ends before it starts, a name template over the 75 characters
  * WhatsMKT accepts, and a limit saved in the wrong unit (the attachments travel in bytes, the field shows
  * megabytes). The clock is fixed from the first spec, in `montarApiWhatsmkt`.
  */
@@ -23,11 +22,9 @@ async function abrir(page: Page, api: ApiFalsaWhatsmkt): Promise<void> {
   await montarMensajesWhatsmkt(page, mensajesFalsos());
   await page.goto(RUTA);
   await expect(page.getByRole('heading', { name: 'Configuración de WhatsMKT', level: 1 })).toBeVisible();
-  await expect(page.getByLabel('Nombre del segmento Preventivo')).toBeVisible();
+  await expect(page.locator('[data-contenido]')).toBeVisible();
 }
 
-const fila = (page: Page, clave: string) => page.locator(`[data-segmentos-tabla] tr[data-clave="${clave}"]`);
-const errorDeFila = (page: Page, clave: string) => page.locator(`[data-error-fila="${clave}"]`);
 const horaDe = (page: Page, franja: 1 | 2, campo: 'inicio' | 'fin') => page.locator(`#wm-h${franja}-${campo}`);
 const topeDe = (page: Page, campo: 'mensaje' | 'video' | 'audio' | 'pdf') => page.locator(`#wm-tope-${campo}`);
 const plantilla = (page: Page) => page.locator('#wm-plantilla');
@@ -100,124 +97,25 @@ test.describe('carga inicial', () => {
 });
 
 test.describe('segmentos', () => {
-  test('el primero no tiene mínimo y el último no tiene máximo: se leen, no se escriben', async ({ page }) => {
+  test('son los seis rangos de Cartera, con su hint y sin tabla que editar ni «Guardar segmentos»', async ({ page }) => {
     await abrir(page, apiWhatsmkt());
 
-    await expect(fila(page, 'preventivo')).toContainText('sin mínimo');
-    await expect(fila(page, 'mayores_2')).toContainText('sin máximo');
-    await expect(page.getByLabel('Desde, segmento Preventivo')).toHaveCount(0);
-    await expect(page.getByLabel('Hasta, segmento Tramos mayores al 2')).toHaveCount(0);
-    await expect(page.getByLabel('Hasta, segmento Preventivo')).toHaveValue('0');
-    await expect(page.getByLabel('Desde, segmento Tramo 2')).toHaveValue('1');
-  });
-
-  test('el límite fijo ocupa el alto de los campos de su fila y su texto va centrado', async ({ page }) => {
-    await abrir(page, apiWhatsmkt());
-
-    const fijo = (await fila(page, 'preventivo').locator('.wm-segmentos__fijo').boundingBox())!;
-    const campo = (await page.getByLabel('Hasta, segmento Preventivo').boundingBox())!;
-
-    expect(Math.abs(fijo.height - campo.height)).toBeLessThanOrEqual(1);
-    expect(Math.abs(fijo.y - campo.y)).toBeLessThanOrEqual(1);
-    await expect(fila(page, 'preventivo').locator('.wm-segmentos__fijo')).toHaveCSS('align-items', 'center');
-    // It has the box of a field but must not look like one: no border and no fill, or it would read as editable.
-    await expect(fila(page, 'preventivo').locator('.wm-segmentos__fijo')).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-    await expect(fila(page, 'preventivo').locator('.wm-segmentos__fijo')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  });
-
-  test('salir de un campo inválido hacia otro campo dice el problema de su fila, sin guardar', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('1.5');
-    await page.keyboard.press('Tab');
-
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('Escribe un número entero de días.');
-    await expect(page.getByLabel('Desde, segmento Tramo 2')).toHaveAttribute('aria-invalid', 'true');
-    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos')).toHaveLength(0);
-  });
-
-  test('guarda la etiqueta y los límites, y manda los tres segmentos con los límites fijos en null', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await page.getByLabel('Nombre del segmento Tramo 2').fill('Tramo medio');
-    await page.getByLabel('Hasta, segmento Tramo 2').fill('10');
-    await page.getByLabel('Desde, segmento Tramos mayores al 2').fill('11');
-    await guardar(page, 'Guardar segmentos').click();
-
-    await expect(page.locator('[data-segmentos-estado]')).toHaveText('Guardado.');
-    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos').at(-1)?.cuerpo).toEqual([
-      { clave: 'preventivo', etiqueta: 'Preventivo', desde: null, hasta: 0 },
-      { clave: 'tramo_2', etiqueta: 'Tramo medio', desde: 1, hasta: 10 },
-      { clave: 'mayores_2', etiqueta: 'Tramos mayores al 2', desde: 11, hasta: null },
+    await expect(page.locator('[data-segmentos-mensaje] button')).toHaveText([
+      'Preventiva',
+      '1 a 8 días',
+      '9 a 30 días',
+      '31 a 60 días',
+      '61 a 90 días',
+      '91 a 120 días',
     ]);
-    // The table is drawn again from the answer, and the name examples carry the new label.
-    await expect(page.getByLabel('Nombre del segmento Tramo medio')).toHaveValue('Tramo medio');
-    await expect(page.locator('[data-ejemplos]')).toContainText('CUZCO_Vencida (Tramo medio) whatsapp');
+    await expect(page.getByRole('region', { name: 'Segmentos y mensajes' }).locator('.field__hint').first()).toContainText(
+      'Son los rangos del Segmento Financiero',
+    );
+    await expect(page.locator('[data-segmentos-tabla]')).toHaveCount(0);
+    await expect(guardar(page, 'Guardar segmentos')).toHaveCount(0);
   });
 
-  test('segmentos que se superponen: el error va bajo la fila y nombra con quién se pisa', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('0');
-    await guardar(page, 'Guardar segmentos').click();
-
-    await expect(errorDeFila(page, 'tramo_2')).toBeVisible();
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('Los rangos de días se superponen con Preventivo.');
-    await expect(page.getByLabel('Desde, segmento Tramo 2')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByLabel('Desde, segmento Tramo 2')).toBeFocused();
-    await expect(errorDeFila(page, 'preventivo')).toBeHidden();
-    // Nothing was saved: the saved table is the same.
-    expect(api.segmentos.map((s) => s.desde)).toEqual([null, 1, 9]);
-    await expect(page.locator('[data-segmentos-estado]')).toHaveText('');
-  });
-
-  test('segmentos con hueco: el error va bajo la tabla, con los días que quedan sin segmento', async ({ page }) => {
-    await abrir(page, apiWhatsmkt());
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('3');
-    await guardar(page, 'Guardar segmentos').click();
-
-    await expect(page.locator('[data-segmentos-error]')).toHaveText('Quedan días de atraso sin segmento: 1 a 2.');
-    await expect(page.locator('[data-error-fila]:not([hidden])')).toHaveCount(0);
-  });
-
-  test('el error se va al volver a escribir', async ({ page }) => {
-    await abrir(page, apiWhatsmkt());
-    await page.getByLabel('Desde, segmento Tramo 2').fill('3');
-    await guardar(page, 'Guardar segmentos').click();
-    await expect(page.locator('[data-segmentos-error]')).not.toBeEmpty();
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('1');
-
-    await expect(page.locator('[data-segmentos-error]')).toBeEmpty();
-  });
-
-  test('un nombre vacío o un límite que no es un entero se dice en su fila, sin llamar a la API', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await page.getByLabel('Nombre del segmento Tramo 2').fill('   ');
-    await guardar(page, 'Guardar segmentos').click();
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('Escribe el nombre del segmento.');
-    await expect(page.getByLabel('Nombre del segmento Tramo 2')).toBeFocused();
-
-    await page.getByLabel('Nombre del segmento Tramo 2').fill('Tramo 2');
-    await page.getByLabel('Desde, segmento Tramo 2').fill('1.5');
-    await guardar(page, 'Guardar segmentos').click();
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('Escribe un número entero de días.');
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('9');
-    await page.getByLabel('Hasta, segmento Tramo 2').fill('8');
-    await guardar(page, 'Guardar segmentos').click();
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('«Desde» no puede ser mayor que «Hasta».');
-
-    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos')).toHaveLength(0);
-  });
-
-  test('en inglés el error de la superposición se traduce', async ({ page }) => {
+  test('en inglés, los rangos llevan la etiqueta de Cartera en inglés', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' }));
     });
@@ -227,11 +125,14 @@ test.describe('segmentos', () => {
     await page.goto(RUTA);
     await expect(page.getByRole('heading', { name: 'WhatsMKT settings', level: 1 })).toBeVisible();
 
-    await page.getByLabel('From, segment Tramo 2').fill('0');
-    await page.getByRole('button', { name: 'Save segments' }).click();
-
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('The day ranges overlap with Preventivo.');
-    await expect(page.getByRole('columnheader', { name: 'Segment' })).toBeVisible();
+    await expect(page.locator('[data-segmentos-mensaje] button')).toHaveText([
+      'Preventive',
+      '1 to 8 days',
+      '9 to 30 days',
+      '31 to 60 days',
+      '61 to 90 days',
+      '91 to 120 days',
+    ]);
   });
 });
 
@@ -300,20 +201,20 @@ test.describe('horarios de envío', () => {
 });
 
 test.describe('nombre de la campaña', () => {
-  test('muestra un ejemplo por segmento y el contador del nombre más largo', async ({ page }) => {
+  test('muestra un ejemplo por rango y el contador del nombre más largo', async ({ page }) => {
     await abrir(page, apiWhatsmkt());
 
     // One block with its own title; each segment is a term and its name the description (no label cut in the middle at 360 px).
     await expect(page.locator('[data-bloque-ejemplos] .wm-nombre__rotulo')).toHaveText('Nombres resultantes');
     const ejemplos = page.locator('[data-ejemplos] > div');
-    await expect(ejemplos).toHaveCount(3);
-    await expect(ejemplos.nth(0).locator('dt')).toHaveText('Preventivo');
-    await expect(ejemplos.nth(0).locator('dd')).toHaveText('CUZCO_Vencida (Preventivo) whatsapp 2026.10.29');
-    await expect(ejemplos.nth(2).locator('dt')).toHaveText('Tramos mayores al 2');
-    await expect(ejemplos.nth(2).locator('dd')).toHaveText('CUZCO_Vencida (Tramos mayores al 2) whatsapp 2026.10.29');
+    await expect(ejemplos).toHaveCount(6);
+    await expect(ejemplos.nth(0).locator('dt')).toHaveText('Preventiva');
+    await expect(ejemplos.nth(0).locator('dd')).toHaveText('CUZCO_Vencida (Preventiva) whatsapp 2026.10.29');
+    await expect(ejemplos.nth(5).locator('dt')).toHaveText('91 a 120 días');
+    await expect(ejemplos.nth(5).locator('dd')).toHaveText('CUZCO_Vencida (91 a 120 días) whatsapp 2026.10.29');
     await expect(ejemplos.nth(0).locator('dd')).toHaveCSS('overflow-wrap', 'anywhere');
-    // «CUZCO_Vencida (Tramos mayores al 2) whatsapp 2026.10.29» has 55 characters.
-    await expect(page.locator('[data-contador]')).toHaveText('55 / 75');
+    // «CUZCO_Vencida (91 a 120 días) whatsapp 2026.10.29» has 49 characters.
+    await expect(page.locator('[data-contador]')).toHaveText('49 / 75');
   });
 
   test('las fichas de variables no llevan title: su pista está a la vista y enlazada al grupo', async ({ page }) => {
@@ -325,7 +226,7 @@ test.describe('nombre de la campaña', () => {
     await expect(grupo.getByRole('button').nth(1)).not.toHaveAttribute('title', /.*/);
     // The braces are the variables' own, not parameters of the dictionary text.
     await expect(page.locator('#wm-variables-hint')).toHaveText(
-      '{fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el nombre del segmento; queda vacío en una campaña global.',
+      '{fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el rango del Segmento Financiero, como «9 a 30 días», siempre en español; queda vacío en una campaña global.',
     );
     await expect(grupo).toHaveAttribute('aria-describedby', 'wm-variables-hint');
   });
@@ -339,7 +240,7 @@ test.describe('nombre de la campaña', () => {
 
     await expect(plantilla(page)).toHaveValue('Campaña {segmento}{fecha_corte}');
     await expect(plantilla(page)).toBeFocused();
-    await expect(page.locator('[data-ejemplos] dd').first()).toContainText('Campaña Preventivo2026.10.29');
+    await expect(page.locator('[data-ejemplos] dd').first()).toContainText('Campaña Preventiva2026.10.29');
   });
 
   test('una variable que no existe se dice enseguida y no se guarda', async ({ page }) => {
@@ -359,12 +260,12 @@ test.describe('nombre de la campaña', () => {
     const api = apiWhatsmkt();
     await abrir(page, api);
 
-    // 64 fixed characters + «Tramos mayores al 2» (19) = 83.
+    // 64 fixed characters + «91 a 120 días» (13) = 77.
     await plantilla(page).fill(`${'a'.repeat(64)}{segmento}`);
 
-    await expect(page.locator('[data-contador]')).toHaveText('83 / 75');
+    await expect(page.locator('[data-contador]')).toHaveText('77 / 75');
     await expect(page.locator('[data-contador]')).toHaveAttribute('data-excede', 'true');
-    await expect(page.locator('[data-plantilla-error]')).toHaveText('El nombre tiene 83 caracteres: el máximo es 75.');
+    await expect(page.locator('[data-plantilla-error]')).toHaveText('El nombre tiene 77 caracteres: el máximo es 75.');
     await guardar(page, 'Guardar nombre').click();
     expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion')).toHaveLength(0);
   });
@@ -475,18 +376,6 @@ test.describe('salir de un campo inválido directo a Guardar', () => {
     expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion')).toHaveLength(0);
   });
 
-  test('segmentos: un solo clic basta, dice el error en la fila y enfoca el campo', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await page.getByLabel('Desde, segmento Tramo 2').fill('1.5');
-    await guardar(page, 'Guardar segmentos').click();
-
-    await expect(errorDeFila(page, 'tramo_2')).toHaveText('Escribe un número entero de días.');
-    await expect(page.getByLabel('Desde, segmento Tramo 2')).toBeFocused();
-    expect(pedidosA(api, 'PUT', '/whatsmkt/segmentos')).toHaveLength(0);
-  });
-
   test('la fecha de actualización del panel de horarios sale pequeña, no en tamaño de título', async ({ page }) => {
     await abrir(page, apiWhatsmkt());
 
@@ -503,28 +392,25 @@ test.describe('cada panel se guarda por separado', () => {
     await abrir(page, api);
 
     await topeDe(page, 'video').fill('30');
-    await page.getByLabel('Nombre del segmento Tramo 2').fill('Tramo medio');
+    await plantilla(page).fill('Prueba {segmento}');
     await guardar(page, 'Guardar horarios').click();
 
     await expect(page.locator('[data-horarios-error]')).toHaveText('La base no respondió');
     await expect(topeDe(page, 'video')).toHaveValue('30');
-    await expect(page.getByLabel('Nombre del segmento Tramo 2').first()).toHaveValue('Tramo medio');
+    await expect(plantilla(page)).toHaveValue('Prueba {segmento}');
     // And the failed panel kept its own fields, ready to try again.
     await expect(horaDe(page, 1, 'inicio')).toHaveValue('08:00');
   });
 });
 
 test.describe('a 360 px', () => {
-  test('la página no desborda y la tabla de segmentos se apila', async ({ page }) => {
+  test('la página no desborda, y los seis rangos van en una sola fila que se desplaza', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await abrir(page, apiWhatsmkt());
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    // Stacked: each row's cells sit one under the other, so «Desde» is below the name, not beside it.
-    const nombre = (await page.getByLabel('Nombre del segmento Tramo 2').boundingBox())!;
-    const desde = (await page.getByLabel('Desde, segmento Tramo 2').boundingBox())!;
-    expect(desde.y).toBeGreaterThan(nombre.y + nombre.height - 1);
-    // Every field stays inside the viewport.
-    for (const caja of [nombre, desde]) expect(caja.x + caja.width).toBeLessThanOrEqual(360);
+    await expect(page.locator('[data-segmentos-mensaje] button')).toHaveCount(6);
+    const cajas = await page.locator('[data-segmentos-mensaje] button').evaluateAll((botones) => botones.map((b) => Math.round(b.getBoundingClientRect().y)));
+    expect(new Set(cajas).size).toBe(1);
   });
 });

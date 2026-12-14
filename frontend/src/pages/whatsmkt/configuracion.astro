@@ -1,7 +1,7 @@
 ---
 /**
- * WhatsMKT configuration (T-WM-F1a, T-WM-F1b1): what every campaign starts from. The segment table, the
- * contact WhatsApp, the send time slots, the campaign-name template, the default definition, the limits and the
+ * WhatsMKT configuration (T-WM-F1a, T-WM-F1b1): what every campaign starts from. The message of each segment (the six
+ * ranges of Cartera, T-WM-F11), the contact WhatsApp, the send time slots, the campaign-name template, the default definition, the limits and the
  * attachment library, and the messages (the two panels of saved texts, T-WM-F1b2).
  *
  * Every panel saves on its own: they are independent settings, and a failed save in one must not throw
@@ -57,23 +57,13 @@ import '../../styles/whatsmkt.css';
         <div class="panel__head">
           <h2 class="panel__title" id="wm-segmentos-title" data-i18n="whatsmkt.configuracion.segmentos">Segmentos y mensajes</h2>
         </div>
-        <form class="panel__body wm-form" data-form-segmentos novalidate>
+        <div class="panel__body wm-form">
           <p class="field__hint" data-i18n="whatsmkt.configuracion.segmentosHint">
-            Días de atraso ajustados a la fecha de envío. Cada día tiene que caer en un segmento.
+            Son los rangos del Segmento Financiero, los mismos de Cartera, con los días de atraso ajustados a la fecha de envío. No se editan aquí. Un producto sin días de atraso, o con más de 120, no entra en ninguna campaña por segmento.
           </p>
-          <div data-segmentos-tabla></div>
-          <p class="field__error" data-segmentos-error role="alert"></p>
-          <div class="wm-form__foot">
-            <button type="submit" class="btn btn--primary" data-segmentos-guardar>
-              <span class="btn__spinner" aria-hidden="true"></span>
-              <span class="btn__label" data-i18n="whatsmkt.configuracion.guardarSegmentos">Guardar segmentos</span>
-            </button>
-            <p class="mono muted" data-segmentos-estado role="status"></p>
-          </div>
+        </div>
 
-        </form>
-
-        <!-- Outside the form: the saved-texts component carries its own dialogs, which are forms. -->
+        <!-- The saved-texts component carries its own dialogs, which are forms. -->
         <div class="panel__body wm-mensajes-segmento" data-mensajes-segmento>
           <h3 class="wm-subtitulo" data-i18n="whatsmkt.configuracion.mensajesSegmento">Mensaje de cada segmento</h3>
           <div
@@ -224,7 +214,7 @@ import '../../styles/whatsmkt.css';
               class="field__hint"
               id="wm-variables-hint"
               data-i18n="whatsmkt.configuracion.nombre.variablesHint"
-              set:text="{fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el nombre del segmento; queda vacío en una campaña global."
+              set:text="{fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el rango del Segmento Financiero, como «9 a 30 días», siempre en español; queda vacío en una campaña global."
             />
 
             <p class="field__hint" id="wm-plantilla-hint" data-i18n="whatsmkt.configuracion.nombre.hint">
@@ -501,7 +491,6 @@ import '../../styles/whatsmkt.css';
   import { $, ocupado } from '../../lib/dom';
   import {
     guardarConfiguracion,
-    guardarSegmentos,
     listarSegmentos,
     obtenerConfiguracion,
     type ConfiguracionWhatsmkt,
@@ -513,17 +502,13 @@ import '../../styles/whatsmkt.css';
   import { applyTranslations, t } from '../../lib/i18n';
   import { variablesDesconocidas } from '../../lib/mowa-mes';
   import { pintarBotonesDeVariables } from '../../lib/mowa-mes-plantilla';
-  import { celda, celdaDeFila, tabla } from '../../lib/tabla-dom';
-  import {
+    import {
     LARGO_MAXIMO_NOMBRE,
     RANGOS_TOPES,
-    RANGO_DIAS,
-    LARGO_MAXIMO_ETIQUETA,
     errorDeModulo,
-    errorDeSegmentos,
     definicionesDeWhatsmkt,
+    etiquetaDeSegmento,
     horarioValido,
-    leerSegmentos,
     leerTope,
     nombresDeEjemplo,
     textoDeCodigo,
@@ -533,7 +518,6 @@ import '../../styles/whatsmkt.css';
     whatsappAEnviar,
     whatsappValido,
     type CampoTope,
-    type FilaSegmentoTexto,
     type Franja,
   } from '../../lib/whatsmkt';
 
@@ -568,7 +552,7 @@ import '../../styles/whatsmkt.css';
   }
 
   // What each block's form held when it was last saved (or loaded): the way back asks only when one differs.
-  const formularios = ['segmentos', 'whatsapp', 'horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
+  const formularios = ['whatsapp', 'horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
   const guardado = new Map<HTMLFormElement, string>();
   const huella = (formulario: HTMLFormElement): string =>
     Array.from(formulario.elements, (c) => (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio') ? String(c.checked) : ((c as HTMLInputElement).value ?? ''))).join('\u0000');
@@ -617,194 +601,6 @@ import '../../styles/whatsmkt.css';
       revisar();
     });
   }
-
-  // ---- 1. Segments ---------------------------------------------------------------------
-
-  const formSegmentos = $<HTMLFormElement>('[data-form-segmentos]');
-  const botonSegmentos = $<HTMLButtonElement>('[data-segmentos-guardar]');
-  const erroresDeFila = () => document.querySelectorAll<HTMLElement>('[data-error-fila] p');
-  const errorTablaSegmentos = $<HTMLElement>('[data-segmentos-error]');
-
-  function campoDeFila(tipo: 'text' | 'number', campo: 'etiqueta' | 'desde' | 'hasta', valor: string, nombre: string, errorId: string): HTMLInputElement {
-    const entrada = document.createElement('input');
-    entrada.className = 'input';
-    entrada.type = tipo;
-    entrada.value = valor;
-    entrada.dataset.campo = campo;
-    entrada.setAttribute('aria-label', nombre);
-    entrada.setAttribute('aria-describedby', errorId);
-    if (tipo === 'text') {
-      entrada.maxLength = LARGO_MAXIMO_ETIQUETA;
-      entrada.autocomplete = 'off';
-      entrada.required = true;
-    } else {
-      entrada.inputMode = 'numeric';
-      entrada.min = String(-RANGO_DIAS);
-      entrada.max = String(RANGO_DIAS);
-      entrada.step = '1';
-      entrada.required = true;
-    }
-    return entrada;
-  }
-
-  const fijo = (clave: 'sinPiso' | 'sinTope'): HTMLElement => {
-    const nodo = document.createElement('span');
-    // `.input` gives it the box of the fields around it; `.wm-segmentos__fijo` takes away what makes it look editable.
-    nodo.className = 'input wm-segmentos__fijo';
-    nodo.textContent = t(`whatsmkt.configuracion.${clave}`);
-    return nodo;
-  };
-
-  /** The table of the 3 fixed segments. `borrador` keeps what was typed when the table is drawn again (a language switch). */
-  function pintarSegmentos(borrador: readonly FilaSegmentoTexto[] = []): void {
-    const { envoltorio, cuerpo } = tabla(
-      'wm-segmentos',
-      [
-        [t('whatsmkt.configuracion.col.segmento'), false],
-        [t('whatsmkt.configuracion.col.desde'), false],
-        [t('whatsmkt.configuracion.col.hasta'), false],
-      ],
-      { apilable: true },
-    );
-    estado.segmentos.forEach((segmento) => {
-      const previo = borrador.find((fila) => fila.clave === segmento.clave);
-      const errorId = `wm-seg-error-${segmento.clave}`;
-      const nombre = (clave: string) => t(`whatsmkt.configuracion.segmento.${clave}`, { segmento: segmento.etiqueta });
-
-      const fila = document.createElement('tr');
-      fila.dataset.clave = segmento.clave;
-      const etiqueta = celdaDeFila('', '', t('whatsmkt.configuracion.col.segmento'));
-      etiqueta.append(campoDeFila('text', 'etiqueta', previo?.etiqueta ?? segmento.etiqueta, nombre('etiquetaDe'), errorId));
-      const desde = celda('td', '', '', t('whatsmkt.configuracion.col.desde'));
-      desde.append(
-        segmento.desde === null
-          ? fijo('sinPiso')
-          : campoDeFila('number', 'desde', previo?.desde ?? String(segmento.desde), nombre('desdeDe'), errorId),
-      );
-      const hasta = celda('td', '', '', t('whatsmkt.configuracion.col.hasta'));
-      hasta.append(
-        segmento.hasta === null
-          ? fijo('sinTope')
-          : campoDeFila('number', 'hasta', previo?.hasta ?? String(segmento.hasta), nombre('hastaDe'), errorId),
-      );
-      fila.append(etiqueta, desde, hasta);
-      fila.querySelectorAll('input').forEach((control) => alSalir(control, botonSegmentos, () => revisarFila(segmento.clave)));
-
-      // The row's own error, right under it; the row stays out of the way while it is empty.
-      const filaError = document.createElement('tr');
-      filaError.dataset.errorFila = segmento.clave;
-      filaError.hidden = true;
-      const celdaError = document.createElement('td');
-      celdaError.colSpan = 3;
-      const error = document.createElement('p');
-      error.className = 'field__error';
-      error.id = errorId;
-      error.setAttribute('role', 'alert');
-      celdaError.append(error);
-      filaError.append(celdaError);
-
-      cuerpo.append(fila, filaError);
-    });
-    $<HTMLElement>('[data-segmentos-tabla]').replaceChildren(envoltorio);
-  }
-
-  function filaDeSegmento(clave: string): HTMLTableRowElement | null {
-    return document.querySelector<HTMLTableRowElement>(`[data-segmentos-tabla] tr[data-clave="${clave}"]`);
-  }
-
-  function errorDeFila(clave: string, texto: string): void {
-    const celdaError = document.querySelector<HTMLElement>(`[data-error-fila="${clave}"]`);
-    if (!celdaError) return;
-    celdaError.querySelector('p')!.textContent = texto;
-    celdaError.hidden = texto === '';
-  }
-
-  function limpiarErroresDeSegmentos(): void {
-    erroresDeFila().forEach((p) => {
-      p.textContent = '';
-      p.closest<HTMLElement>('[data-error-fila]')!.hidden = true;
-    });
-    errorTablaSegmentos.textContent = '';
-    document.querySelectorAll<HTMLElement>('[data-segmentos-tabla] input').forEach((control) => marcar(control, false));
-  }
-
-  function filasEscritas(): FilaSegmentoTexto[] {
-    return estado.segmentos.map((segmento) => {
-      const fila = filaDeSegmento(segmento.clave)!;
-      const valor = (campo: string) => fila.querySelector<HTMLInputElement>(`[data-campo="${campo}"]`)?.value ?? null;
-      return {
-        clave: segmento.clave,
-        etiqueta: valor('etiqueta') ?? '',
-        desde: valor('desde'),
-        hasta: valor('hasta'),
-      };
-    });
-  }
-
-  /**
-   * Leaving a field of a row says the first thing wrong with the row. It never clears a reason the API gave: typing
-   * does that (`limpiarErroresDeSegmentos`), and a row left as it is keeps its message.
-   */
-  function revisarFila(clave: string): void {
-    const propios = leerSegmentos(filasEscritas()).problemas.filter((problema) => problema.clave === clave);
-    if (propios.length === 0) return;
-    errorDeFila(clave, propios[0].texto);
-    propios.forEach(({ campo }) => marcar(filaDeSegmento(clave)!.querySelector<HTMLElement>(`[data-campo="${campo}"]`)!, true));
-  }
-
-  formSegmentos.addEventListener('input', limpiarErroresDeSegmentos);
-
-  formSegmentos.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    limpiarErroresDeSegmentos();
-
-    const { entrada, problemas } = leerSegmentos(filasEscritas());
-    if (problemas.length > 0) {
-      problemas.forEach(({ clave, campo, texto }) => {
-        // One sentence per row: the first problem found in it.
-        const fila = filaDeSegmento(clave)!;
-        if (document.querySelector(`[data-error-fila="${clave}"] p`)?.textContent === '') errorDeFila(clave, texto);
-        marcar(fila.querySelector<HTMLElement>(`[data-campo="${campo}"]`)!, true);
-      });
-      filaDeSegmento(problemas[0].clave)!.querySelector<HTMLElement>(`[data-campo="${problemas[0].campo}"]`)!.focus();
-      return;
-    }
-
-    await guardar(
-      $<HTMLButtonElement>('[data-segmentos-guardar]'),
-      async () => {
-        estado.segmentos = await guardarSegmentos(entrada);
-        mensajes?.segmentosCambiaron(estado.segmentos);
-        pintarSegmentos();
-        avisarGuardado($<HTMLElement>('[data-segmentos-estado]'));
-        // The name examples carry the labels.
-        revisarPlantilla();
-      },
-      (caido) => {
-        const error = errorDeModulo(caido);
-        if (!error) {
-          errorTablaSegmentos.textContent = mensajeDeError(caido);
-          return;
-        }
-        const etiquetas = Object.fromEntries(entrada.map((segmento) => [segmento.clave, segmento.etiqueta]));
-        const { fila, texto } = errorDeSegmentos(error, etiquetas);
-        if (fila === null) {
-          errorTablaSegmentos.textContent = texto;
-          return;
-        }
-        errorDeFila(fila, texto);
-        // The overlap is about the row's range: «Desde» takes the mark and the focus (the name only when there is none).
-        const filaNodo = filaDeSegmento(fila);
-        const campo =
-          filaNodo?.querySelector<HTMLElement>('[data-campo="desde"]') ??
-          filaNodo?.querySelector<HTMLElement>('[data-campo="etiqueta"]');
-        if (campo) {
-          marcar(campo, true);
-          campo.focus();
-        }
-      },
-    );
-  });
 
   // ---- 3. Time slots -----------------------------------------------------------------------
 
@@ -903,7 +699,8 @@ import '../../styles/whatsmkt.css';
 
   /**
    * The examples, the counter and the notes of the template, from what is typed. The variable list is the API's;
-   * the name each template gives is worked out here with the same two variables (DU-WM-6) and one label per segment.
+   * the name each template gives is worked out here with the same two variables (DU-WM-6) and one label per segment: the name
+   * carries the label in Spanish (it is the name written in WhatsMKT), the line that introduces it the one of the screen's language.
    * Returns whether the template can be saved.
    */
   function revisarPlantilla(): boolean {
@@ -920,14 +717,13 @@ import '../../styles/whatsmkt.css';
       contador.dataset.excede = 'false';
       return false;
     }
-    const etiquetas = estado.segmentos.map((segmento) => segmento.etiqueta);
-    const nombres = nombresDeEjemplo(inputPlantilla.value, etiquetas);
+    const nombres = nombresDeEjemplo(inputPlantilla.value, estado.segmentos.map((segmento) => segmento.etiqueta));
     ejemplos.replaceChildren(
       ...nombres.map((nombre, indice) => {
         // The segment is the term and the name its description, so a name never loses its label in the middle of a word.
         const par = document.createElement('div');
         const segmento = document.createElement('dt');
-        segmento.textContent = etiquetas[indice];
+        segmento.textContent = etiquetaDeSegmento(estado.segmentos[indice], t);
         const valor = document.createElement('dd');
         valor.textContent = nombre;
         par.append(segmento, valor);
@@ -1272,7 +1068,6 @@ import '../../styles/whatsmkt.css';
       estado.segmentos = segmentos;
 
       sinConexion(false);
-      pintarSegmentos();
       pintarHorarios();
       pintarNombre();
       pintarTopes();
@@ -1329,10 +1124,9 @@ import '../../styles/whatsmkt.css';
     }
   });
 
-  // A language switch repaints what the script drew, keeping what was typed in the segment table.
+  // A language switch repaints what the script drew.
   document.addEventListener('languagechange', () => {
     applyTranslations();
-    if (estado.segmentos.length > 0) pintarSegmentos(filasEscritas());
     franjas.forEach((franja) => {
       nodoDeFranja(franja).querySelector('[data-franja-leyenda]')!.textContent = nombreDeFranja(franja);
     });

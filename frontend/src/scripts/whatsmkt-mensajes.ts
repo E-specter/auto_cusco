@@ -3,7 +3,8 @@
  * context `whatsmkt.mensaje`, and the editor each one hands the component.
  *
  * - Panel 1 («Segmentos y mensajes») chooses a segment with a `.segmented` and opens the text that is its message; «Usar como mensaje
- *   de …» links the text that is on screen to it (`PUT /whatsmkt/segmentos`, which keeps what a body leaves out).
+ *   de …» links the text that is on screen to it (`PUT /whatsmkt/segmentos`, which keeps what a body leaves out). The six
+ *   ranges are Cartera's: their names come from `etiquetaDeSegmento`, in the language of the screen (§13.1).
  * - Panel 2 («Mensajes globales») offers the texts that are no segment's message.
  * - The editor is a plain textarea with the macros of the default definition, a counter that counts `[whatsapp]` as the link it
  *   becomes, the emoji and macro errors, and the preview with a sample row. The backend is the judge of what is saved.
@@ -19,6 +20,7 @@ import { listarTextos, type ContenidoTexto, type ProblemaTexto, type ResumenText
 import { guardarSegmentos, type ConfiguracionWhatsmkt, type SegmentoWhatsmkt } from '../lib/api-whatsmkt';
 import { guardadaDesdeRespuesta } from '../lib/constructor-columnas';
 import { t } from '../lib/i18n';
+import { etiquetaDeSegmento, etiquetaDeTexto } from '../lib/whatsmkt';
 import type { Expresion } from '../lib/expresion';
 import { largoDelMensaje, macrosDeLaDefinicion, partesDeLaVista, primerEmoji, textoDeProblemaDelMensaje, type MacroDeDefinicion } from '../lib/whatsmkt-mensaje';
 import { expresionDeMensaje, numeroDeMacro, textoDeMensaje } from '../lib/whatsmkt-mensaje-expresion';
@@ -55,8 +57,6 @@ export interface OpcionesMensajes {
 export interface ControladorMensajes {
   /** The limit, the contact WhatsApp or the default definition changed: the editors read them again. */
   configuracionCambio(configuracion: ConfiguracionWhatsmkt): void;
-  /** The segment table was saved: the labels the panels carry are the new ones. */
-  segmentosCambiaron(segmentos: SegmentoWhatsmkt[]): void;
   /** A message on screen in either panel has changes that are not saved. */
   hayCambios(): boolean;
   /** Opens the message of that segment in panel 1 (a key that is not one is the caller's to rule out). */
@@ -89,7 +89,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
   let controladores: { segmentos: ControladorTextos | null; globales: ControladorTextos | null } = { segmentos: null, globales: null };
 
   const vinculadoASegmento = (id: number): boolean => segmentos.some((s) => s.texto_guardado_id === id);
-  const etiquetaDeSegmento = (clave: string): string => segmentos.find((s) => s.clave === clave)?.etiqueta ?? clave;
+  const nombreDe = (segmento: SegmentoWhatsmkt): string => etiquetaDeSegmento(segmento, t);
 
   // ---- What the editors read: the macros and the sample of the default definition ---------------------------------
 
@@ -410,12 +410,8 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
 
   // ---- The two panels of saved texts -----------------------------------------------------------------------------
 
-  /** «Preventivo · Oferta de octubre» for the text that is a segment's message; the name alone for any other. */
-  const etiquetaDe = (texto: ResumenTexto): string => {
-    const segmento = segmentos.find((s) => s.texto_guardado_id === texto.id);
-    if (!segmento || segmento.etiqueta === texto.nombre) return texto.nombre;
-    return `${texto.nombre} · ${segmento.etiqueta}`;
-  };
+  /** «Oferta de octubre · 9 a 30 días, 91 a 120 días» for the text that is the message of those ranges; the name alone for any other. */
+  const etiquetaDe = (texto: ResumenTexto): string => etiquetaDeTexto(texto, segmentos, t);
 
   const opcionesComunes = { contexto: CONTEXTO_MENSAJE, textoDeProblema: textoDeProblemaDelMensaje };
 
@@ -463,10 +459,10 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
     }
     const propio = textos.find((x) => x.id === segmento.texto_guardado_id);
     textoVinculo.textContent = propio
-      ? t('whatsmkt.configuracion.mensajeDelSegmento', { segmento: segmento.etiqueta, nombreCitado: citado(propio.nombre) })
-      : t('whatsmkt.configuracion.sinMensajeDelSegmento', { segmento: segmento.etiqueta });
+      ? t('whatsmkt.configuracion.mensajeDelSegmento', { segmento: nombreDe(segmento), nombreCitado: citado(propio.nombre) })
+      : t('whatsmkt.configuracion.sinMensajeDelSegmento', { segmento: nombreDe(segmento) });
     const elegido = textoElegido();
-    botonUsar.textContent = t('whatsmkt.configuracion.usarComoMensaje', { segmento: segmento.etiqueta });
+    botonUsar.textContent = t('whatsmkt.configuracion.usarComoMensaje', { segmento: nombreDe(segmento) });
     // Only a saved, enabled text that is not already its message can become it; otherwise the button is not there (the line above says it).
     botonUsar.hidden = !elegido || elegido.id === null || elegido.modo === 'deshabilitado' || elegido.id === segmento.texto_guardado_id;
   }
@@ -477,17 +473,24 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
         const boton = nodo('button', 'segmented__item');
         boton.type = 'button';
         boton.dataset.segmento = segmento.clave;
-        boton.textContent = segmento.etiqueta;
+        boton.textContent = nombreDe(segmento);
         boton.setAttribute('aria-pressed', String(segmento.clave === activo));
-        boton.addEventListener('click', () => void elegirSegmento(segmento.clave));
+        boton.addEventListener('click', () => {
+          void elegirSegmento(segmento.clave);
+          llevarElAbiertoALaVista();
+          // The buttons were drawn again: the focus goes back to the one chosen. Only a person's click or key does it, not `?ir=` (it takes the focus to the title).
+          botones.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        });
         return boton;
       }),
     );
     botones.setAttribute('aria-label', t('whatsmkt.configuracion.segmentoDelMensaje'));
-    // The box scrolls sideways when the names do not fit: the open one is kept in sight (without moving the page).
-    const abierto = botones.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (abierto) botones.scrollLeft = abierto.offsetLeft - (botones.clientWidth - abierto.offsetWidth) / 2;
     pintarVinculo();
+  }
+
+  /** The box scrolls sideways when the six names do not fit: the open one is brought into sight, and only a person's choice does it (§13.4). */
+  function llevarElAbiertoALaVista(): void {
+    botones.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Opens the text that is the segment's message in the component: it is its own `select`, driven as a person would. */
@@ -522,23 +525,15 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       if (!segmento || !elegido || elegido.id === null) return;
       botonUsar.disabled = true;
       try {
-        // The body repeats what is saved and adds only the link of this segment: the others keep theirs (the body leaves out `texto_guardado_id`).
-        const nuevos = await guardarSegmentos(
-          segmentos.map((s) => ({
-            clave: s.clave,
-            etiqueta: s.etiqueta,
-            desde: s.desde,
-            hasta: s.hasta,
-            ...(s.clave === segmento.clave ? { texto_guardado_id: elegido.id } : {}),
-          })),
-        );
+        // Only the link of this segment: the others keep theirs (a body that leaves out `texto_guardado_id` changes nothing).
+        const nuevos = await guardarSegmentos([{ clave: segmento.clave, texto_guardado_id: elegido.id }]);
         segmentos = nuevos;
         opciones.alVincular(nuevos);
         // The label of the options and the list of the global ones follow the link, without asking the lists again.
         controladores.segmentos?.repintar();
         controladores.globales?.repintar();
         await cargarTextos();
-        textoVinculo.textContent = t('whatsmkt.configuracion.mensajeVinculado', { nombreCitado: citado(elegido.nombre ?? ''), segmento: segmento.etiqueta });
+        textoVinculo.textContent = t('whatsmkt.configuracion.mensajeVinculado', { nombreCitado: citado(elegido.nombre ?? ''), segmento: nombreDe(segmento) });
         // The button went away with the link: the focus goes to the list of texts, where the next thing to do is.
         selectDelComponente()?.focus();
       } catch (caido) {
@@ -595,15 +590,11 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       editores.forEach((editor) => void editor.repintar(contextoCambio));
       void cargarDatos();
     },
-    segmentosCambiaron(nuevos) {
-      // The table only edits labels and limits: the links are the ones this module keeps.
-      segmentos = nuevos;
-      pintarSegmentos();
-      controladores.segmentos?.repintar();
-      controladores.globales?.repintar();
-    },
     hayCambios: () => Boolean(controladores.segmentos?.hayCambios() || controladores.globales?.hayCambios()),
-    irASegmento: (clave) => void elegirSegmento(clave),
+    irASegmento: (clave) => {
+      void elegirSegmento(clave);
+      llevarElAbiertoALaVista();
+    },
     destruir() {
       alta.abort();
       controladores.segmentos?.destruir();

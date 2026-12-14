@@ -65,13 +65,13 @@ test.describe('crear el lote', () => {
     await expect(ficha(page)).toBeVisible();
     expect(campana.creaciones).toHaveLength(1);
     expect(campana.creaciones[0].mensajes).toEqual({
-      preventivo: { texto_guardado_id: 101, version: 3 },
-      tramo_2: { texto_guardado_id: 102, version: 1 },
+      preventiva: { texto_guardado_id: 101, version: 3 },
+      '1_a_8': { texto_guardado_id: 102, version: 1 },
     });
     expect(campana.creaciones[0]).toMatchObject({ modo: 'por_segmento', horarios: ['horario_1'], lo_antes_posible: false, tipo_envio: 'solo_texto' });
-    expect(Object.keys(campana.creaciones[0].nombres ?? {})).toEqual(['preventivo', 'tramo_2']);
+    expect(Object.keys(campana.creaciones[0].nombres ?? {})).toEqual(['preventiva', '1_a_8']);
     await expect(ficha(page).locator('.notice--success')).toContainText('Se crearon 2 campañas (lote 12). Ahora súbelas a WhatsMKT con estos datos.');
-    await expect(ficha(page).locator('[data-ficha-campanas] button')).toHaveText(['Preventivo', 'Tramo 2']);
+    await expect(ficha(page).locator('[data-ficha-campanas] button')).toHaveText(['Preventiva', '1 a 8 días']);
   });
 
   test('la ficha trae cada dato del formulario en su orden, y el segmented cambia de campaña', async ({ page }) => {
@@ -144,8 +144,8 @@ test.describe('crear el lote', () => {
 
     await crearLote(page);
 
-    expect(campana.creaciones[0].mensajes?.preventivo).toEqual({ texto_guardado_id: 101, version: 3 });
-    expect(campana.creaciones[0].mensajes?.tramo_2).toEqual({ texto_guardado_id: 102, version: 1 });
+    expect(campana.creaciones[0].mensajes?.preventiva).toEqual({ texto_guardado_id: 101, version: 3 });
+    expect(campana.creaciones[0].mensajes?.['1_a_8']).toEqual({ texto_guardado_id: 102, version: 1 });
     const mensaje = campos(page).nth(6).locator('.wm-ficha__valor');
     await expect(mensaje).toHaveText('Hola [$MACRO1$], Preventivo: tu saldo es [$MACRO2$]. INFO por https://wa.me/+51900000123 (v3)');
     await ficha(page).locator('[data-ficha-campanas] button').nth(1).click();
@@ -247,7 +247,7 @@ test.describe('cuando no se puede crear', () => {
       respuestasCrear: [{ estado: 409, cuerpo: { detail: 'La fecha ya no es gestionable', codigo: 'fecha_no_gestionable', fecha: '2026-10-16', sugerida: '2026-10-17' } }],
     });
     await conSeleccion(page, apiConfigurada(), campana);
-    await page.locator('#wm-mensaje-tramo_2').selectOption({ label: 'Oferta de octubre' });
+    await page.locator('#wm-mensaje-1_a_8').selectOption({ label: 'Oferta de octubre' });
 
     await crearLote(page);
 
@@ -259,7 +259,7 @@ test.describe('cuando no se puede crear', () => {
 
     await expect(page.locator('#wm-fecha')).toHaveValue('2026-10-17');
     await expect(aviso).toBeHidden();
-    await expect(page.locator('#wm-mensaje-tramo_2')).toHaveValue('103');
+    await expect(page.locator('#wm-mensaje-1_a_8')).toHaveValue('103');
     await expect(crear(page)).toBeEnabled();
   });
 

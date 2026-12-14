@@ -263,33 +263,6 @@
   display: none;
 }
 
-/* ---- Segment table ----------------------------------------------------------
-   Inputs fill their cell; a fixed bound («sin mínimo», «sin máximo») is plain text. The row's error sits in a
-   row of its own right under it, and the whole row is hidden while it has nothing to say. */
-
-.wm-segmentos .input {
-  min-inline-size: 6rem;
-}
-
-/* A fixed bound has the box of the fields around it (it wears `.input`, without its border, fill or hover), so its
-   cell is as tall as theirs and the text sits centred in it. */
-.wm-segmentos .wm-segmentos__fijo {
-  display: flex;
-  align-items: center;
-  border-color: transparent;
-  background-color: transparent;
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-
-.wm-segmentos tr[data-error-fila][hidden] {
-  display: none;
-}
-
-.wm-segmentos tr[data-error-fila] > td {
-  padding-block-start: 0;
-}
-
 /* ---- Time slots and limits --------------------------------------------------- */
 
 .wm-franjas,
@@ -487,8 +460,11 @@
   padding-inline: 0;
 }
 
-/* The segment buttons are as wide as their names, never past the screen; on a phone the box scrolls sideways and a name is never split. */
-.wm-mensajes-segmento .segmented {
+/* The segment buttons are as wide as their names, never past the screen; on a phone the box scrolls sideways and a name is never split.
+   With the six ranges of Cartera (T-WM-F11) it is also what the lot's campaigns do, in the preview and in the cards. */
+.wm-mensajes-segmento .segmented,
+[data-campanas],
+[data-ficha-campanas] {
   position: relative;
   align-self: flex-start;
   max-inline-size: 100%;
@@ -496,7 +472,9 @@
   overflow-y: hidden;
 }
 
-.wm-mensajes-segmento .segmented__item {
+.wm-mensajes-segmento .segmented__item,
+[data-campanas] .segmented__item,
+[data-ficha-campanas] .segmented__item {
   flex: none;
   white-space: nowrap;
 }

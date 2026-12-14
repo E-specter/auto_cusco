@@ -97,6 +97,7 @@ from app.core.services.plataformas.whatsmkt.programacion import (
     FechaNoGestionable,
     ProgramacionWhatsmktService,
 )
+from app.core.services.plataformas.whatsmkt.segmentos import limites_de
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
 
 router = APIRouter(prefix="/whatsmkt/campanas", tags=["whatsmkt"])
@@ -176,11 +177,11 @@ class PrevisualizacionCampanasWhatsmktEntrada(BaseModel):
 
     @field_validator("mensajes")
     @classmethod
-    def _claves_de_segmento(cls, mensajes):
-        desconocidas = sorted(set(mensajes or {}) - CLAVES_SEGMENTOS)
+    def _claves_de_segmento(cls, por_clave):
+        desconocidas = sorted(set(por_clave or {}) - CLAVES_SEGMENTOS)
         if desconocidas:
             raise ValueError(f"Segmentos desconocidos: {', '.join(desconocidas)}")
-        return mensajes
+        return por_clave
 
     def a_peticion_previa(self, catalogo: CatalogoCartera) -> PeticionPrevia:
         return PeticionPrevia(
@@ -230,7 +231,9 @@ class MensajeCampanaWhatsmktRespuesta(ModeloRespuesta):
 
 class CampanaPrevistaWhatsmktRespuesta(ModeloRespuesta):
     segmento: str | None = Field(description="La clave del segmento; null en una campana global")
-    etiqueta_segmento: str | None
+    etiqueta_segmento: str | None = Field(description="En espanol: «Preventiva» o «9 a 30 días»")
+    segmento_desde: int | None = Field(description="null: sin piso (Preventiva) o campana global")
+    segmento_hasta: int | None = Field(description="null en una campana global")
     cantidad: int = Field(description="Filas del archivo, supervisores incluidos (S-WM-4)")
     productos: int
     supervisores: int
@@ -302,6 +305,8 @@ def _campana(c: CampanaPrevista) -> CampanaPrevistaWhatsmktRespuesta:
     return CampanaPrevistaWhatsmktRespuesta(
         segmento=None if c.segmento is None else c.segmento.clave,
         etiqueta_segmento=None if c.segmento is None else c.segmento.etiqueta,
+        segmento_desde=None if c.segmento is None else c.segmento.desde,
+        segmento_hasta=None if c.segmento is None else c.segmento.hasta,
         cantidad=archivo.cantidad,
         productos=archivo.productos,
         supervisores=archivo.supervisores,
@@ -441,6 +446,11 @@ class CreacionCampanasWhatsmktEntrada(PrevisualizacionCampanasWhatsmktEntrada):
         description="El nombre de cada campana por clave de segmento; sin el, sale de la plantilla",
     )
 
+    @field_validator("nombres")
+    @classmethod
+    def _claves_de_los_nombres(cls, nombres):
+        return cls._claves_de_segmento(nombres)
+
     @model_validator(mode="after")
     def _los_campos_del_tipo(self) -> Self:
         if self.tipo_envio is TipoEnvio.ARCHIVO and self.adjunto_id is None:
@@ -514,6 +524,9 @@ class CampanaCreadaWhatsmktRespuesta(ModeloRespuesta):
     lote_id: int
     nombre: str
     segmento: str | None
+    segmento_etiqueta: str | None
+    segmento_desde: int | None
+    segmento_hasta: int | None
     archivo: ArchivoCampanaWhatsmktRespuesta
     ficha: FichaWhatsmktRespuesta
 
@@ -565,11 +578,15 @@ def _respuesta_de_ficha(f: FichaCampana) -> FichaWhatsmktRespuesta:
 
 
 def _campana_creada(c: CampanaWhatsmkt) -> CampanaCreadaWhatsmktRespuesta:
+    desde, hasta = limites_de(c.segmento)
     return CampanaCreadaWhatsmktRespuesta(
         id=c.id,
         lote_id=c.lote_id,
         nombre=c.nombre,
         segmento=c.segmento,
+        segmento_etiqueta=c.segmento_etiqueta,
+        segmento_desde=desde,
+        segmento_hasta=hasta,
         archivo=ArchivoCampanaWhatsmktRespuesta(
             nombre=c.archivo_nombre, tamano=c.archivo_tamano, filas=c.cantidad
         ),
@@ -732,6 +749,10 @@ class ResumenCampanaWhatsmktRespuesta(ModeloRespuesta):
     lote_id: int
     segmento: str | None = Field(description="La clave del segmento; nula en el modo global")
     segmento_etiqueta: str | None
+    segmento_desde: int | None = Field(
+        description="Del rango de Cartera; null en una campana global o de antes de T-WM-F11"
+    )
+    segmento_hasta: int | None
     fecha_envio: date
     horarios: list[HorarioCampanaWhatsmktRespuesta]
     cantidad: int = Field(description="Filas del archivo, supervisores incluidos")
@@ -796,12 +817,15 @@ def obtener_servicio_consulta_whatsmkt() -> ConsultaCampanasWhatsmktService:
 
 
 def _resumen(c: CampanaWhatsmkt) -> dict[str, Any]:
+    desde, hasta = limites_de(c.segmento)
     return {
         "id": c.id,
         "nombre": c.nombre,
         "lote_id": c.lote_id,
         "segmento": c.segmento,
         "segmento_etiqueta": c.segmento_etiqueta,
+        "segmento_desde": desde,
+        "segmento_hasta": hasta,
         "fecha_envio": c.fecha_envio,
         "horarios": _horarios(c.horarios),
         "cantidad": c.cantidad,
