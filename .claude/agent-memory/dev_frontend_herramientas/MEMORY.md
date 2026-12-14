@@ -1,0 +1,3 @@
+- [e2e: idioma EN y nombres por rol](feedback_e2e_idioma_en_nombres_por_rol.md) — tras cambiar a inglés los nombres accesibles cambian; usar data-* o clases
+- [API falsa: manejadores antes del 404](feedback_manejadores_de_api_falsa_van_antes_del_404.md) — un valor por defecto va después del bucle de manejadores
+- [CRLF en la copia de trabajo](feedback_crlf_en_copia_de_trabajo.md) — es.json, en.json, .astro y .css van en CRLF; editar conservándolo y confirmarlo con `file`

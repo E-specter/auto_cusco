@@ -1,0 +1,3 @@
+- [pytest en worktree](feedback_pytest_worktree_sys_path.md) — `-I` importa app del repo principal: insertar el worktree en sys.path y verificar app.__file__
+- [Campos de prueba del catalogo](feedback_campos_de_prueba_del_catalogo.md) — plantillas [@campo] de prueba solo con campos del catalogo; .py del worktree en CRLF
+- [Textos distintos por segmento](feedback_textos_distintos_por_segmento.md) — desde F13 el mismo texto une segmentos: usar textos_por_segmento en pruebas de lote por segmento
