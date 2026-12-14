@@ -14,9 +14,11 @@ import '../styles/selector.css';
 interface Props {
   modo?: 'completo' | 'compacto';
   id?: string;
+  /** Under the date, the line of the parts that add up the assignment (only Cartera asks for it). */
+  partes?: boolean;
 }
 
-const { modo = 'completo', id = 'selector' } = Astro.props;
+const { modo = 'completo', id = 'selector', partes = false } = Astro.props;
 ---
 
 <section class="panel selector" id={id} data-selector data-modo={modo} aria-labelledby={`${id}-title`}>
@@ -33,6 +35,7 @@ const { modo = 'completo', id = 'selector' } = Astro.props;
       <label class="field__label" for={`${id}-guardada`} data-i18n="selector.guardada">Selección guardada</label>
       <select class="input" id={`${id}-guardada`} data-selector-guardada></select>
     </div>
+    {partes && <p class="muted selector__partes" data-selector-partes hidden></p>}
     <p class="selector__estado mono" data-selector-estado aria-live="polite"></p>
   </div>
 

@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { ARCHIVO_SINTETICO, apiVacia, montarApi, version } from './api-falsa';
 import { adicionalFalso, apiAdicionales, manejarAdicionales, type ApiFalsaAdicionales } from './api-falsa-adicionales';
-import { conCargaMapeada } from './api-falsa-carga-mapeada';
+import { conCargaMapeada, elegirParte } from './api-falsa-carga-mapeada';
 import { analisisSintetico, columna } from './api-falsa-mapeador';
 
 test.use({ reducedMotion: 'reduce' });
@@ -324,6 +324,7 @@ test.describe('crear un campo desde la carga', () => {
     await expect(abrirDialogo(page)).toHaveText('Campos adicionales (3)');
     await page.getByRole('button', { name: 'Subir sábana' }).click();
     await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
+    await elegirParte(page);
     await page.getByRole('button', { name: 'Continuar' }).click();
     await page.getByRole('button', { name: 'Crear un campo adicional' }).click();
     await page.getByRole('radio', { name: 'Número' }).check();

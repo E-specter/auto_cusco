@@ -23,6 +23,12 @@
   }
 }
 
+.selector__partes {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 .selector__estado {
   grid-column: 1 / -1;
   font-size: var(--text-xs);

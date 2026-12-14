@@ -510,7 +510,7 @@ test.describe('18: los textos (es y en) y la accesibilidad', () => {
     es: {
       'console.movimientos.titulo': 'Entradas y salidas',
       'console.movimientos.frente':
-        'Corte del {fecha} frente al del {anterior}, los dos en su versión vigente.',
+        'Corte del {fecha} frente al del {anterior}, los dos con la suma de sus partes vigentes.',
       'console.movimientos.ver': 'Lista que se muestra',
       'console.movimientos.entraron': 'Entraron ({n})',
       'console.movimientos.salieron': 'Salieron ({n})',
@@ -528,7 +528,7 @@ test.describe('18: los textos (es y en) y la accesibilidad', () => {
     },
     en: {
       'console.movimientos.titulo': 'Accounts in and out',
-      'console.movimientos.frente': '{fecha} cut-off compared with {anterior}, both in their current version.',
+      'console.movimientos.frente': '{fecha} cut-off compared with {anterior}, both with the sum of their current parts.',
       'console.movimientos.ver': 'List shown',
       'console.movimientos.entraron': 'Came in ({n})',
       'console.movimientos.salieron': 'Left ({n})',

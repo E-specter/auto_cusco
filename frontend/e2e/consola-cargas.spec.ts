@@ -75,6 +75,21 @@ test.describe('camino feliz: subir una sábana y leer el resumen', () => {
     await expect(page.locator('[data-progress]')).toBeHidden();
   });
 
+  test('sin partes en la base, «Otra parte» va elegida con «Completa» en el campo, editable', async ({ page }) => {
+    const api = apiVacia();
+    conCargaMapeada(api);
+    await montarApi(page, api);
+    await page.goto('/cargas');
+
+    await page.getByRole('button', { name: 'Subir sábana' }).click();
+
+    await expect(page.getByRole('radio', { name: 'Otra parte' })).toBeChecked();
+    const nombre = page.getByLabel('Nombre de la parte');
+    await expect(nombre).toHaveValue('Completa');
+    await nombre.fill('Vencida');
+    await expect(nombre).toHaveValue('Vencida');
+  });
+
   test('a 360 px cada incidencia es una ficha con la etiqueta de cada campo y sin desborde', async ({ page }) => {
     const api = apiVacia();
     api.versiones = [version({ id: 7 })];
@@ -230,7 +245,7 @@ test.describe('V-8: eliminar la versión vigente', () => {
 
     const dialogo = page.locator('dialog[data-dialog="delete"]');
     await expect(dialogo).toBeVisible();
-    await expect(dialogo.getByText('Esta es la versión vigente del 10 set. 2026.')).toBeVisible();
+    await expect(dialogo.getByText('Esta es la versión vigente de la parte Completa del 10 set. 2026.')).toBeVisible();
     await expect(dialogo.locator('[data-delete-confirm]')).not.toBeChecked();
 
     await dialogo.getByRole('button', { name: 'Eliminar definitivamente' }).click();
@@ -404,7 +419,7 @@ test.describe('V-9: las cabeceras que cambiaron', () => {
 
     const aviso = dialogoV4(page).locator('[data-vigente-format]');
     await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText('El formato de esta versión es distinto al de la vigente actual.');
+    await expect(aviso).toContainText('El formato de esta versión es distinto al de la vigente de su parte.');
     await expect(aviso).toContainText('Las mismas cabeceras, en otro orden.');
     await expect(aviso.locator('.cabeceras__etiqueta')).toHaveCount(0);
   });

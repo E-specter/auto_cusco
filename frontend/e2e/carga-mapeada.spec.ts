@@ -10,6 +10,7 @@ import {
   ANALISIS_TODO_COINCIDE,
   codigoDeRechazo,
   conCargaMapeada,
+  elegirParte,
   type ApiFalsaCargaMapeada,
 } from './api-falsa-carga-mapeada';
 import { analisisSintetico, columna, type Analisis } from './api-falsa-mapeador';
@@ -59,6 +60,7 @@ async function abrir(page: Page, analisis: Analisis = ANALISIS_TODO_COINCIDE, pa
 
 async function alPaso2(page: Page, archivo: typeof ARCHIVO_SINTETICO | typeof CSV_SINTETICO = ARCHIVO_SINTETICO) {
   await page.locator('#upload-file').setInputFiles(archivo);
+  await elegirParte(page);
   await continuar(page).click();
   await expect(pasoActual(page)).toHaveAttribute('data-paso-marca', '2');
 }
@@ -100,6 +102,7 @@ test.describe('los dos pasos', () => {
       {
         borrador_id: 7,
         fecha_corte: '2026-09-10',
+        parte: 'Completa',
         asignaciones: [
           { indice: 0, campo: 'pagare', origen: 'coincide' },
           { indice: 1, campo: 'titular', origen: 'coincide' },
@@ -246,6 +249,7 @@ test.describe('lo que el lector rechaza, por su código', () => {
       await abrir(page, ANALISIS_TODO_COINCIDE, { erroresBorrador: [rechazo] });
 
       await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
+      await elegirParte(page);
       await continuar(page).click();
 
       await expect(dialogo(page).locator('[data-error-for="archivo"]')).toHaveText(texto);
@@ -261,6 +265,7 @@ test.describe('lo que el lector rechaza, por su código', () => {
     void api;
 
     await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
+    await elegirParte(page);
     await continuar(page).click();
 
     await expect(dialogo(page).locator('[data-upload-error]')).toHaveText('No se pudo contactar con la API. Comprueba que el backend esté en marcha.');

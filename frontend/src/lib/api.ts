@@ -21,6 +21,8 @@ export type EstadoCarga = Esquemas['EstadoCarga'];
 export type Severidad = Esquemas['Severidad'];
 export type Version = Esquemas['VersionRespuesta'];
 export type CargaCreada = Esquemas['CargaCreadaRespuesta'];
+export type ParteCarga = Esquemas['ParteCargaRespuesta'];
+export type PagaresCompartidos = Esquemas['PagaresCompartidosRespuesta'];
 export type CabecerasVersion = Esquemas['CabecerasVersionRespuesta'];
 export type ComparacionCabeceras = Esquemas['ComparacionCabecerasRespuesta'];
 export type Incidencia = Esquemas['IncidenciaRespuesta'];
@@ -158,6 +160,11 @@ export function listarVersiones(params: {
   query.set('limite', String(params.limite ?? 200));
   query.set('desplazamiento', String(params.desplazamiento ?? 0));
   return request<Version[]>(`/cargas?${query}`);
+}
+
+/** The parts that have versions, each once, from the one used most recently to the oldest (V-12). */
+export function listarPartes(): Promise<ParteCarga[]> {
+  return request<ParteCarga[]>('/cargas/partes');
 }
 
 export function obtenerVersion(id: number): Promise<Version> {
