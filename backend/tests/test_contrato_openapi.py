@@ -94,17 +94,19 @@ def test_los_errores_declarados_traen_detail_obligatorio() -> None:
     # ejemplo para agregar un `codigo`, ver mowa-mes.md §15), siempre que
     # conserve `detail` como string obligatorio: el cliente compartido
     # (frontend/src/lib/api.ts) lo usa para el mensaje. Sin excepciones por
-    # nombre de endpoint (docs/contrato-api.md, seccion 3).
+    # nombre de endpoint (docs/contrato-api.md, seccion 3). Un 4xx con dos cuerpos posibles (un
+    # `anyOf`, como el 409 de elegir la vigente: T-NUC-F7) exige `detail` en cada uno.
     sin_detail = []
     for nombre, codigo, respuesta in _respuestas():
         if not codigo.startswith("4") or codigo == "422":
             continue
-        propiedades, requeridos = _resolver_propiedades(
-            respuesta["content"]["application/json"]["schema"]
-        )
-        detail = propiedades.get("detail")
-        if detail is None or detail.get("type") != "string" or "detail" not in requeridos:
-            sin_detail.append(nombre)
+        esquema = respuesta["content"]["application/json"]["schema"]
+        for cuerpo in esquema.get("anyOf", [esquema]):
+            propiedades, requeridos = _resolver_propiedades(cuerpo)
+            detail = propiedades.get("detail")
+            if detail is None or detail.get("type") != "string" or "detail" not in requeridos:
+                sin_detail.append(nombre)
+                break
 
     assert sin_detail == [], f"Errores sin 'detail' obligatorio de tipo string: {sin_detail}"
 

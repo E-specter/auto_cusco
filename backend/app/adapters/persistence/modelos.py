@@ -74,6 +74,13 @@ class Carga(Base):
     fecha_corte: Mapped[date] = mapped_column(Date)
     version: Mapped[int] = mapped_column(Integer)
     vigente: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # Parte de la fecha (V-11, V-12): el nombre como se escribio la primera vez y su forma
+    # normalizada. Cada parte tiene como maximo una vigente.
+    parte: Mapped[str] = mapped_column(Text)
+    parte_clave: Mapped[str] = mapped_column(Text)
+    # V-13: con que partes comparte pagares una version que, al terminar de procesarse, habria
+    # quedado vigente sola: `[{parte, pagares}]`. Es una foto; NULL en toda otra version.
+    bloqueo_vigencia: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
     estado: Mapped[str] = mapped_column(String(20), server_default=EstadoCarga.EN_COLA.value)
     nombre_archivo: Mapped[str] = mapped_column(Text)
     huella_archivo: Mapped[str] = mapped_column(String(64))  # SHA-256 hex (V-6)
@@ -107,10 +114,11 @@ class Carga(Base):
         CheckConstraint(
             f"NOT vigente OR estado = '{EstadoCarga.TERMINADA.value}'", name="vigente_terminada"
         ),
-        # V-3/V-4: como maximo una version vigente por fecha de corte.
+        # V-3/V-4/V-11: como maximo una version vigente por parte de cada fecha de corte.
         Index(
             "uq_carga_vigente_por_fecha",
             "fecha_corte",
+            "parte_clave",
             unique=True,
             postgresql_where="vigente",
         ),

@@ -13,6 +13,8 @@ from app.core.entities.carga import (
     FilaParaGuardar,
     FormatoCarga,
     NuevaCarga,
+    PagaresCompartidos,
+    ParteCarga,
     ResumenProcesamiento,
     VersionIdentica,
 )
@@ -48,9 +50,23 @@ class SesionCargasPort(SesionMapeadorPort, Protocol):
     def obtener_detalle(self, carga_id: int) -> CargaDetalle | None: ...
 
     def listar(
-        self, fecha_corte: date | None = None, limite: int = 50, desplazamiento: int = 0
+        self,
+        fecha_corte: date | None = None,
+        limite: int = 50,
+        desplazamiento: int = 0,
+        parte_clave: str | None = None,
     ) -> list[CargaDetalle]:
-        """Versiones ordenadas de la mas reciente a la mas antigua."""
+        """Versiones ordenadas de la mas reciente a la mas antigua; con `parte_clave`, solo las de
+        esa parte."""
+        ...
+
+    def parte_guardada(self, parte_clave: str) -> str | None:
+        """El nombre de la primera version existente (de cualquier fecha) con esa clave de parte,
+        o None si no hay ninguna (V-12)."""
+        ...
+
+    def listar_partes(self) -> list[ParteCarga]:
+        """Cada parte con versiones, una vez, de la de la version de mayor id a la de menor id."""
         ...
 
     def tomar_para_procesar(self, carga_id: int) -> DatosCarga | None:
@@ -84,10 +100,24 @@ class SesionCargasPort(SesionMapeadorPort, Protocol):
         motivo_fallo: str | None = None,
     ) -> None: ...
 
-    def id_vigente(self, fecha_corte: date) -> int | None: ...
+    def id_vigente(self, fecha_corte: date, parte_clave: str) -> int | None:
+        """La vigente de esa parte en esa fecha (V-11), o None."""
+        ...
 
-    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
-        """La vigente de la mayor fecha de corte anterior a `fecha_corte` que tenga una."""
+    def id_vigente_anterior(self, fecha_corte: date, parte_clave: str) -> int | None:
+        """La vigente de esa parte en la mayor fecha anterior a `fecha_corte` en que la tenga."""
+        ...
+
+    def pagares_compartidos(
+        self, carga_id: int, fecha_corte: date, parte_clave: str
+    ) -> list[PagaresCompartidos]:
+        """V-13: una entrada por cada OTRA parte de la fecha cuya vigente comparte pagares con la
+        version, de la que mas comparte a la que menos (empate: por nombre). Solo cuentan las
+        vigentes; la vigente de la propia parte no. Va tras `bloquear_fecha`."""
+        ...
+
+    def guardar_bloqueo(self, carga_id: int, bloqueo: list[PagaresCompartidos] | None) -> None:
+        """Guarda la foto de V-13 de la version; None la borra."""
         ...
 
     def obtener_formato(self, carga_id: int) -> FormatoCarga | None:

@@ -31,7 +31,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar Versiones */
+        /**
+         * Listar Versiones
+         * @description Las versiones de la mas reciente a la mas antigua. Con `fecha_corte`, las de esa fecha: las
+         *     de `vigente: true` son las que forman su asignacion (una por parte, V-11).
+         */
         get: operations["listar_versiones_cargas_get"];
         put?: never;
         /**
@@ -39,7 +43,8 @@ export interface paths {
          * @description Registra una version nueva y lanza su procesamiento en segundo plano (V-1).
          *
          *     Si la fecha ya tiene este mismo archivo y no viene `confirmar_identico`, responde `409
-         *     archivo_identico` con esas versiones y no crea nada.
+         *     archivo_identico` con esas versiones y no crea nada (V-6 es por fecha, de cualquier parte).
+         *     Una `parte` vacia o de mas de 40 caracteres es un `422` y tampoco crea nada.
          */
         post: operations["subir_sabana_cargas_post"];
         delete?: never;
@@ -75,6 +80,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cargas/partes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Partes
+         * @description V-12: las partes con versiones, cada una una vez, de la usada mas recientemente a la mas
+         *     antigua. Va antes de `/{carga_id}` para que `partes` no se lea como un id.
+         */
+        get: operations["listar_partes_cargas_partes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cargas/{carga_id}": {
         parameters: {
             query?: never;
@@ -102,8 +128,8 @@ export interface paths {
         };
         /**
          * Comparar Cabeceras
-         * @description V-9: las cabeceras agregadas, quitadas y renombradas frente a la vigente del dia y a la de
-         *     la ultima fecha anterior con vigente.
+         * @description V-9, V-14: las cabeceras agregadas, quitadas y renombradas frente a la vigente de su parte
+         *     en el dia y a la de esa parte en la ultima fecha anterior en que la tenga.
          */
         get: operations["comparar_cabeceras_cargas__carga_id__cabeceras_get"];
         put?: never;
@@ -142,7 +168,9 @@ export interface paths {
         put?: never;
         /**
          * Asignar Vigente
-         * @description Regla V-7: elige que version se considera para su fecha.
+         * @description Regla V-7: elige que version es la vigente de su parte; las de las otras partes no cambian.
+         *
+         *     Con pagares en la vigente de otra parte de la fecha responde `409 pagare_en_otra_parte`.
          */
         post: operations["asignar_vigente_cargas__carga_id__vigente_post"];
         delete?: never;
@@ -2037,6 +2065,11 @@ export interface components {
              * @default false
              */
             confirmar_identico: boolean;
+            /**
+             * Parte
+             * @description La parte de la version (V-12): hasta 40 caracteres sin contar los blancos de los extremos; mayusculas, tildes y espacios no distinguen partes. Sin ella, «Completa»
+             */
+            parte?: string | null;
         };
         /** CabeceraRenombradaRespuesta */
         CabeceraRenombradaRespuesta: {
@@ -2484,7 +2517,7 @@ export interface components {
          *     Un valor por linea: las pruebas espejo del contrato leen esta clase.
          * @enum {string}
          */
-        CodigoErrorCarga: "archivo_identico";
+        CodigoErrorCarga: "archivo_identico" | "pagare_en_otra_parte";
         /**
          * CodigoErrorMapeador
          * @description Por que el mapeador rechaza una peticion (`400`, `404` o `413`): el `codigo` del cuerpo de
@@ -2888,6 +2921,11 @@ export interface components {
              * @default false
              */
             confirmar_identico: boolean;
+            /**
+             * Parte
+             * @description La parte de la version (V-12). Sin ella, «Completa»
+             */
+            parte?: string | null;
         };
         /** ConsumoLimiteRespuesta */
         ConsumoLimiteRespuesta: {
@@ -4628,6 +4666,39 @@ export interface components {
          * @enum {string}
          */
         OrigenDia: "ley" | "agregado";
+        /**
+         * PagareEnOtraParteRespuesta
+         * @description 409 de elegir una version como vigente (V-13): comparte pagares con la vigente de otra parte
+         *     de su fecha. No cambio ninguna vigente; `partes` va de la que mas comparte a la que menos.
+         */
+        PagareEnOtraParteRespuesta: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoErrorCarga"];
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Partes */
+            partes: components["schemas"]["PagaresCompartidosRespuesta"][];
+        };
+        /**
+         * PagaresCompartidosRespuesta
+         * @description V-13: cuantos pagares de una version estan en la vigente de otra parte de su fecha.
+         */
+        PagaresCompartidosRespuesta: {
+            /**
+             * Parte
+             * @description El nombre guardado de la otra parte
+             */
+            parte: string;
+            /**
+             * Pagares
+             * @description Cuantos pagares de la version estan en su vigente
+             */
+            pagares: number;
+        };
         /** PaginaExclusionesRespuesta */
         PaginaExclusionesRespuesta: {
             /** Total */
@@ -4696,6 +4767,22 @@ export interface components {
             opciones: components["schemas"]["OpcionRespuesta"][];
             /** Opciones Cerradas */
             opciones_cerradas: boolean;
+        };
+        /**
+         * ParteCargaRespuesta
+         * @description Una parte con versiones (V-12).
+         */
+        ParteCargaRespuesta: {
+            /**
+             * Parte
+             * @description El nombre guardado: el de la primera version de esa parte
+             */
+            parte: string;
+            /**
+             * Versiones
+             * @description Cuantas versiones tiene, de cualquier estado
+             */
+            versiones: number;
         };
         /**
          * ParteSeleccion
@@ -5882,6 +5969,8 @@ export interface components {
             /** Vigente */
             vigente: boolean;
             estado: components["schemas"]["EstadoCarga"];
+            /** Parte */
+            parte: string;
         };
         /** VersionRespuesta */
         VersionRespuesta: {
@@ -5933,6 +6022,16 @@ export interface components {
             incidencias_info: number;
             /** Motivo Fallo */
             motivo_fallo: string | null;
+            /**
+             * Parte
+             * @description El nombre guardado de la parte de la version (V-12)
+             */
+            parte: string;
+            /**
+             * Bloqueo
+             * @description La razon por la que la version no quedo vigente al terminar de procesarse (V-3, V-13): una entrada por cada otra parte con cuya vigente compartia pagares, de la que mas comparte a la que menos. Es una foto de ese momento: no dice si hoy comparte pagares y puede envejecer si la otra parte cambia o elimina su vigente; el 409 de `POST /cargas/{id}/vigente` si se calcula al pedirlo. Nulo en toda otra version y cuando pasa a ser vigente.
+             */
+            bloqueo: components["schemas"]["PagaresCompartidosRespuesta"][] | null;
         };
         /**
          * VersionSpeechRespuesta
@@ -6093,6 +6192,8 @@ export interface operations {
                 fecha_corte?: string | null;
                 limite?: number;
                 desplazamiento?: number;
+                /** @description Solo las versiones de esa parte, sin distinguir mayusculas ni tildes */
+                parte?: string | null;
             };
             header?: never;
             path?: never;
@@ -6231,6 +6332,26 @@ export interface operations {
             };
         };
     };
+    listar_partes_cargas_partes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParteCargaRespuesta"][];
+                };
+            };
+        };
+    };
     obtener_version_cargas__carga_id__get: {
         parameters: {
             query?: never;
@@ -6274,7 +6395,7 @@ export interface operations {
     eliminar_version_cargas__carga_id__delete: {
         parameters: {
             query?: {
-                /** @description Confirma que la fecha quede sin version vigente (V-8) */
+                /** @description Confirma que su parte quede sin version vigente (V-8) */
                 dejar_fecha_sin_vigente?: boolean;
             };
             header?: never;
@@ -6434,13 +6555,13 @@ export interface operations {
                     "application/json": components["schemas"]["DetalleError"];
                 };
             };
-            /** @description La operacion choca con el estado actual */
+            /** @description La version no esta terminada (V-5: `detail`) o comparte pagares con la vigente de otra parte de su fecha (V-13: `PagareEnOtraParteRespuesta`, calculado al pedirlo): no cambia ninguna vigente */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalleError"];
+                    "application/json": components["schemas"]["DetalleError"] | components["schemas"]["PagareEnOtraParteRespuesta"];
                 };
             };
             /** @description Validation Error */

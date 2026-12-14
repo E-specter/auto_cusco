@@ -61,6 +61,7 @@ export function versionIdentica(parcial: Partial<Esquemas['VersionIdenticaRespue
     creado_en: '2026-09-10T13:00:00Z',
     vigente: false,
     estado: 'terminada',
+    parte: 'Completa',
     ...parcial,
   };
 }

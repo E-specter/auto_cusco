@@ -18,6 +18,9 @@ from app.core.entities.carga import (
     DatosCarga,
     EliminacionNoPermitida,
     EstadoCarga,
+    PagareEnOtraParte,
+    PagaresCompartidos,
+    ParteCarga,
     ResultadoProcesamiento,
     ResumenProcesamiento,
     VersionIdentica,
@@ -47,6 +50,7 @@ def _detalle(carga_id: int = 1, **cambios) -> CargaDetalle:
         "incidencias_error": 1,
         "incidencias_advertencia": 0,
         "incidencias_info": 2,
+        "parte": "Completa",
     }
     return CargaDetalle(**(valores | cambios))
 
@@ -59,6 +63,8 @@ class ServicioFalso:
         self.listados: list[tuple] = []
         self.eliminadas: list[tuple[int, bool]] = []
         self.vigentes: list[int] = []
+        self.partes_pedidas: list[str | None] = []
+        self.partes_de_alta: list[str | None] = []
 
     def _quizas_fallar(self, operacion: str) -> None:
         error = self.comportamiento.get(operacion)
@@ -66,8 +72,15 @@ class ServicioFalso:
             raise error
 
     def registrar_carga(
-        self, fecha_corte, nombre_archivo, contenido, hoja="VENCIDA", confirmar_identico=False
+        self,
+        fecha_corte,
+        nombre_archivo,
+        contenido,
+        hoja="VENCIDA",
+        confirmar_identico=False,
+        parte=None,
     ):
+        self.partes_de_alta.append(parte)
         identicas = self.comportamiento.get("identicas", [])
         if identicas and not confirmar_identico:
             raise ArchivoIdentico(fecha_corte, identicas)
@@ -93,9 +106,13 @@ class ServicioFalso:
             resumen=ResumenProcesamiento(filas_total=2, filas_ingestadas=2),
         )
 
-    def listar_versiones(self, fecha_corte=None, limite=50, desplazamiento=0):
+    def listar_versiones(self, fecha_corte=None, limite=50, desplazamiento=0, parte=None):
         self.listados.append((fecha_corte, limite, desplazamiento))
+        self.partes_pedidas.append(parte)
         return [_detalle(1), _detalle(2, version=2, vigente=False)]
+
+    def listar_partes(self):
+        return [ParteCarga("Vencida", 3), ParteCarga("Completa", 14)]
 
     def obtener(self, carga_id: int):
         self._quizas_fallar("obtener")
@@ -162,6 +179,7 @@ def _identica(version: int, **cambios) -> VersionIdentica:
         "creado_en": datetime(2026, 9, 10, 13, 0, tzinfo=UTC),
         "vigente": False,
         "estado": EstadoCarga.TERMINADA,
+        "parte": "Completa",
     }
     return VersionIdentica(**(valores | cambios))
 
@@ -201,6 +219,7 @@ def test_subir_un_archivo_ya_cargado_para_esa_fecha_es_409_con_las_versiones() -
                 "creado_en": "2026-09-10T13:00:00Z",
                 "vigente": True,
                 "estado": "terminada",
+                "parte": "Completa",
             },
             {
                 "id": 12,
@@ -209,6 +228,7 @@ def test_subir_un_archivo_ya_cargado_para_esa_fecha_es_409_con_las_versiones() -
                 "creado_en": "2026-09-10T13:00:00Z",
                 "vigente": False,
                 "estado": "fallida",
+                "parte": "Completa",
             },
         ],
     }
@@ -364,3 +384,116 @@ def test_eliminar_la_vigente_sin_confirmar_devuelve_conflicto() -> None:
 
     assert respuesta.status_code == 409
     assert "vigente" in respuesta.json()["detail"]
+
+
+# ---------- partes de una asignacion (T-NUC-F7, V-11 a V-13) ----------
+
+
+def _subir(servicio: ServicioFalso, **formulario):
+    return _subir_identico(servicio, **formulario)
+
+
+def test_subir_sin_parte_la_deja_al_servicio_con_el_valor_por_defecto() -> None:
+    servicio = ServicioFalso()
+
+    respuesta = _subir(servicio)
+
+    assert respuesta.status_code == 202
+    assert servicio.partes_de_alta == [None]
+
+
+def test_subir_con_parte_la_entrega_sin_blancos_en_los_extremos() -> None:
+    servicio = ServicioFalso()
+
+    respuesta = _subir(servicio, parte="  Vencida ")
+
+    assert respuesta.status_code == 202
+    assert servicio.partes_de_alta == ["Vencida"]
+
+
+@pytest.mark.parametrize("parte", ["", "   ", "\t", "x" * 41, " " + "x" * 41 + " ", "\u0301"])
+def test_una_parte_vacia_o_de_mas_de_40_caracteres_es_422_y_no_crea_nada(parte: str) -> None:
+    servicio = ServicioFalso()
+
+    respuesta = _subir(servicio, parte=parte)
+
+    assert respuesta.status_code == 422
+    assert servicio.registros == [] and servicio.procesadas == []
+
+
+def test_una_parte_de_exactamente_40_caracteres_es_valida() -> None:
+    servicio = ServicioFalso()
+
+    respuesta = _subir(servicio, parte=" " + "x" * 40 + " ")
+
+    assert respuesta.status_code == 202
+    assert servicio.partes_de_alta == ["x" * 40]
+
+
+def test_la_version_trae_su_parte_y_su_bloqueo(cliente) -> None:
+    client, _ = cliente
+
+    cuerpo = client.get("/cargas/1").json()
+
+    assert (cuerpo["parte"], cuerpo["bloqueo"]) == ("Completa", None)
+
+
+def test_el_bloqueo_sale_con_la_parte_y_los_pagares_compartidos() -> None:
+    bloqueo = (PagaresCompartidos("Vencida", 12), PagaresCompartidos("Preventiva", 3))
+    client = _con_servicio(_ServicioConBloqueo(bloqueo))
+    try:
+        cuerpo = client.get("/cargas/1").json()
+    finally:
+        app.dependency_overrides.clear()
+
+    assert cuerpo["bloqueo"] == [
+        {"parte": "Vencida", "pagares": 12},
+        {"parte": "Preventiva", "pagares": 3},
+    ]
+
+
+class _ServicioConBloqueo(ServicioFalso):
+    def __init__(self, bloqueo) -> None:
+        super().__init__()
+        self.bloqueo = bloqueo
+
+    def obtener(self, carga_id: int):
+        return _detalle(carga_id, vigente=False, bloqueo=self.bloqueo)
+
+
+def test_listar_filtra_por_parte(cliente) -> None:
+    client, servicio = cliente
+
+    respuesta = client.get("/cargas", params={"parte": "véncida"})
+
+    assert respuesta.status_code == 200
+    assert servicio.partes_pedidas == ["véncida"]
+
+
+def test_listar_partes_va_antes_que_el_id_y_trae_nombre_y_versiones(cliente) -> None:
+    client, _ = cliente
+
+    respuesta = client.get("/cargas/partes")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == [
+        {"parte": "Vencida", "versiones": 3},
+        {"parte": "Completa", "versiones": 14},
+    ]
+
+
+def test_asignar_vigente_con_pagares_en_otra_parte_es_409_con_codigo_y_partes() -> None:
+    error = PagareEnOtraParte(FECHA, [PagaresCompartidos("Vencida", 12)])
+    client = _con_servicio(ServicioFalso(asignar_vigente=error))
+    try:
+        respuesta = client.post("/cargas/3/vigente")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {
+        "detail": "La version comparte pagares con la vigente de otra parte de la fecha",
+        "codigo": "pagare_en_otra_parte",
+        "fecha_corte": "2026-09-10",
+        "partes": [{"parte": "Vencida", "pagares": 12}],
+    }

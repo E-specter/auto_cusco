@@ -41,11 +41,12 @@ def test_tipos_de_columna_compatibles_con_los_valores_normalizados() -> None:
         assert isinstance(tipo_columna, esperado[tipo_python]), (nombre, tipo_columna)
 
 
-def test_una_sola_version_vigente_por_fecha() -> None:
+def test_una_sola_version_vigente_por_fecha_y_parte() -> None:
     indice = next(i for i in Carga.__table__.indexes if i.name == "uq_carga_vigente_por_fecha")
     ddl = str(CreateIndex(indice).compile(dialect=postgresql.dialect()))
 
     assert indice.unique
+    assert [c.name for c in indice.columns] == ["fecha_corte", "parte_clave"]
     assert "WHERE vigente" in ddl
 
 

@@ -50,7 +50,14 @@ def _nombre(azar: random.Random) -> str:
     return f"{letras(7)}/{letras(6)},{letras(5)} {letras(4)}"
 
 
-def generar_xlsx(destino: Path, filas: int, semilla: int, fecha_corte: date = FECHA_CORTE) -> None:
+def generar_xlsx(
+    destino: Path,
+    filas: int,
+    semilla: int,
+    fecha_corte: date = FECHA_CORTE,
+    pagare_inicial: int = 1,
+) -> None:
+    """`pagare_inicial` desplaza los pagares (sabanas de partes distintas, sin pagares comunes)."""
     azar = random.Random(semilla)
     libro = openpyxl.Workbook()
     hoja = libro.active
@@ -58,7 +65,7 @@ def generar_xlsx(destino: Path, filas: int, semilla: int, fecha_corte: date = FE
     hoja.append([*CABECERAS_10_09, "Columna Nueva Del Origen"])
     for i in range(1, filas + 1):
         # La 7.a fila de datos (fila 8 de la hoja) repite el pagare de la anterior.
-        pagare = f"{6 if i == 7 else i:018d}"
+        pagare = f"{pagare_inicial - 1 + (6 if i == 7 else i):018d}"
         documento = (
             _ruc(azar)
             if i % 500 == 0

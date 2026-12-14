@@ -135,6 +135,17 @@ def test_volver_a_la_version_anterior_reutiliza_lo_que_ya_se_calculo() -> None:
     assert len(cartera.distintos_pedidos) == 2  # la version 1 no se repite
 
 
+def test_cambiar_la_vigente_de_una_sola_parte_vuelve_a_listar() -> None:
+    servicio, cartera = servicio_con()
+    cartera.otras_partes = (10,)  # la fecha tiene dos partes vigentes
+    servicio.valores(FECHA, "region")
+
+    cartera.otras_partes = (11,)  # la otra parte cambia de vigente; la primera sigue igual
+    servicio.valores(FECHA, "region")
+
+    assert len(cartera.distintos_pedidos) == 2 and len(cartera.listas_pedidas) == 2
+
+
 def test_el_umbral_es_parte_de_la_clave() -> None:
     cache = CacheValoresFiltro()
     cartera = CarteraEnMemoria([producto(i, region=f"R{i}") for i in range(1, 8)])
@@ -272,6 +283,6 @@ def test_un_adicional_archivado_o_renombrado_despues_de_guardar_la_lista_no_romp
 
     assert lista(antes) == lista(despues) == [("SUR", 2)]
     assert len(cartera.listas_pedidas) == 1  # la lista siguio sirviendo desde la memoria
-    guardado = cache.lista((1, "ad_zona", (), 5))
+    guardado = cache.lista(((1,), "ad_zona", (), 5))
     assert guardado == (ValorDeFiltro("SUR", 2),)  # solo valor y cantidad: ni nombre ni etiqueta
     assert not any("Zona" in repr(x) for x in guardado)

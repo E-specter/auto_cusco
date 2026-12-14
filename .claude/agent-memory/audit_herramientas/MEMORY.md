@@ -21,3 +21,9 @@
 - [Junctions desde PowerShell](feedback_junction_desde_powershell.md) — mklink desde Git Bash falla; New-Item -ItemType Junction y rmdir sin /s para quitarlas
 - [Premisa con el lector real](feedback_premisa_con_lector_real.md) — en cortes de ingesta, la prueba roja con un doble y una guardia con el lector real (calamine y csv entregan "")
 - [Mutación con valores no texto](feedback_mutacion_valores_no_texto.md) — un entero y un texto con espacios para atrapar str() y strip(); copia sin frontend/ da fallos falsos de i18n
+- [Enum en su componente y campo vacio](feedback_enum_en_su_componente_y_campo_vacio.md) — un codigo compartido se busca en su componente del contrato; multipart parte="" llega como cadena vacia
+- [Pruebas en el worktree del corte](feedback_escribir_pruebas_en_el_worktree.md) — escribir bajo la ruta _wt_ del corte, nunca en el repo principal; el hook lo rechaza
+- [Barreras en cascada](feedback_barreras_en_cascada_cada_una_su_caso.md) — mutar cada barrera por separado; una entrada de marcas combinantes pasa min_length; correr antes de dar una mutación por equivalente
+- [Contrato: maxLength, no descripción](feedback_contrato_maxlength_no_descripcion.md) — un límite del contrato se prueba en el esquema; un «40» en la descripción pasa con cualquier texto
+- [Lógica del servicio sin base](feedback_logica_de_servicio_en_memoria_no_solo_pg.md) — la regla de vigencia y bloqueo se prueba en memoria; @postgres queda para el SQL
+- [Versión correlativa por fecha](feedback_version_correlativa_por_fecha.md) — el número de versión es por fecha, no por parte; tomar el `version` que devuelve cada subida, nunca un número fijo

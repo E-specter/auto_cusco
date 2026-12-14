@@ -2,8 +2,9 @@
 
 Por que es seguro guardar en memoria: las filas de una carga NO cambian despues de procesarla (una
 carga nueva es otra fila de `carga` con otro id, que no se reutiliza) y la decision y la lista de un
-campo salen solo de esas filas. Por eso la clave lleva el id de la carga VIGENTE: si la fecha pasa a
-otra version vigente, la clave cambia y se vuelve a calcular, sin invalidar nada a mano. (Si algun
+campo salen solo de esas filas. Por eso la clave lleva los ids de las cargas VIGENTES de la fecha
+(una por parte, V-11): si cualquier parte pasa a otra version vigente, la clave cambia y se vuelve
+a calcular, sin invalidar nada a mano. (Si algun
 dia una carga se reprocesara en su sitio, habria que sumar su version a la clave.)
 
 Por que se guarda la decision y tambien la lista:
@@ -60,8 +61,8 @@ class _Lru:
 class CacheValoresFiltro:
     """La decision del umbral y las listas de valores, cada una en su memoria acotada.
 
-    - decision: `(id de la carga vigente, campo, umbral)` -> si el campo ofrece lista (bool);
-    - lista: `(id de la carga vigente, campo, filtros de arriba, umbral)` -> los valores ya
+    - decision: `(ids de las cargas vigentes, campo, umbral)` -> si el campo ofrece lista (bool);
+    - lista: `(ids de las cargas vigentes, campo, filtros de arriba, umbral)` -> los valores ya
       ordenados.
     """
 

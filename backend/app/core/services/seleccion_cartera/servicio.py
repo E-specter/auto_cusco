@@ -1,7 +1,7 @@
 """Caso de uso: consultar la cartera de una fecha de corte.
 
 Valida la consulta contra el catalogo de campos y la delega al repositorio.
-La cartera siempre sale de la version vigente de esa fecha (RF-04).
+La cartera siempre sale de las versiones vigentes de esa fecha, sumadas (RF-04, V-14).
 """
 
 from collections.abc import Sequence
@@ -148,19 +148,19 @@ class ConsultaCarteraService:
             )
         for filtro in filtros:
             self._catalogo.validar_filtro(filtro)
-        carga_id = self._repositorio.version_vigente(fecha_corte)
-        if carga_id is None:
+        cargas = self._repositorio.versiones_vigentes(fecha_corte)
+        if not cargas:
             raise SinVersionVigente(fecha_corte)
         umbral = self._umbral_valores
         cache = self._cache_valores
 
-        # 1. La decision, una vez por (carga vigente, campo, umbral). Va PRIMERO y por separado,
+        # 1. La decision, una vez por (cargas vigentes, campo, umbral). Va PRIMERO y por separado,
         # aunque no haya filtros: `DISTINCT ... LIMIT umbral + 1` corta pronto en un campo de alta
         # cardinalidad (un documento), y una agrupacion no: tendria que agrupar todos los productos
         # de la fecha y traer decenas de miles de grupos solo para descubrir que no se ofrece.
         # Por la misma razon no hay atajo «la lista ya supera el umbral»: la lista se pide despues
         # de saber que el campo cabe, y lo filtrado esta siempre dentro de la fecha entera.
-        clave_decision = (carga_id, campo, umbral)
+        clave_decision = (cargas, campo, umbral)
         ofrece_lista = cache.decision(clave_decision)
         if ofrece_lista is None:
             ofrece_lista = (
@@ -170,9 +170,9 @@ class ConsultaCarteraService:
         if not ofrece_lista:
             return ValoresCartera(campo=campo, umbral=umbral, ofrece_lista=False, valores=())
 
-        # 2. La lista contextual: una agrupacion por (carga, campo, filtros de arriba). Se ordena
+        # 2. La lista contextual: una agrupacion por (cargas, campo, filtros de arriba). Se ordena
         # aqui (son <= umbral grupos): el vacio al final no lo da un ORDER BY sencillo.
-        clave_lista = (carga_id, campo, tuple(filtros), umbral)
+        clave_lista = (cargas, campo, tuple(filtros), umbral)
         ordenados = cache.lista(clave_lista)
         if ordenados is None:
             encontrados = self._repositorio.valores_de(fecha_corte, campo, tuple(filtros))

@@ -173,9 +173,13 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
   - `parte_clave`: el nombre normalizado (sin tildes, en minúsculas y con los espacios colapsados).
 
   Las dos son `NOT NULL`. La migración deja en «Completa» todas las versiones existentes.
+- **`carga.bloqueo_vigencia`** (JSONB, puede ir vacía; T-NUC-F7): `[{parte, pagares}]`.
+  - Dice con qué partes compartía pagarés una versión que V-13 dejó sin vigencia al terminar de procesarse.
+  - Es una foto de ese momento, para no cruzar las filas en cada listado. Si después cambia la vigente de la otra parte, no se actualiza.
+  - Se vacía cuando la versión pasa a ser vigente. El `409` de V-4 y V-7 se calcula siempre en vivo.
 - **El índice único parcial** `(fecha_corte) WHERE vigente` (`uq_carga_vigente_por_fecha`) pasa a `(fecha_corte, parte_clave) WHERE vigente`: una vigente por parte.
 - **El chequeo de V-13** cruza los pagarés de la versión con los de las vigentes de las otras partes de la fecha. Usa el índice `(pagare, carga_id)` y corre dentro del bloqueo consultivo por fecha que ya serializa la vigencia, así que dos cambios simultáneos no se saltan el chequeo.
-- **La vuelta atrás de la migración** solo es posible si ninguna fecha tiene dos vigentes.
+- **La vuelta atrás de la migración** solo es posible si ninguna fecha tiene dos vigentes, y quita las tres columnas.
 
 **API** (la forma exacta la fija el corte):
 
@@ -187,6 +191,13 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 | `POST /cargas/{id}/vigente` | Reemplaza solo la vigente de su parte; con pagarés compartidos, `409 pagare_en_otra_parte` |
 | `GET /cargas/{id}/cabeceras` | Compara dentro de la parte (V-14) |
 | Lo que hoy devuelve el id de «la vigente de la fecha» (Cartera, selección, entradas y salidas) | Pasa a trabajar con las vigentes de la fecha |
+
+Forma fijada en T-NUC-F7 (ver `contratos/openapi.json`):
+- `GET /cargas` acepta `?parte=`;
+- cada versión trae `parte` y `bloqueo`;
+- `GET /cargas/partes` devuelve `[{parte, versiones}]`;
+- el `409 pagare_en_otra_parte` trae `fecha_corte` y `partes: [{parte, pagares}]`;
+- la asignación de una fecha, para Cartera, son las versiones con `vigente: true` de `GET /cargas?fecha_corte=…`.
 
 **Código que asume una sola vigente por fecha** (grep del 2026-12-14):
 - `version_vigente` y `hay_version_vigente` (repositorio de cartera, selección y su caché);

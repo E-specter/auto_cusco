@@ -1,6 +1,6 @@
 """Consulta de cartera sobre PostgreSQL: filtros, orden, metricas y segmentacion.
 
-Todo se resuelve contra la version vigente de la fecha pedida, uniendo
+Todo se resuelve contra las versiones vigentes de la fecha pedida (la suma de sus partes), uniendo
 `carga_fila` con `carga`. Los filtros llegan validados por el caso de uso y se
 traducen a expresiones de SQLAlchemy, nunca a SQL armado con texto.
 
@@ -227,13 +227,17 @@ class RepositorioCarteraPostgres(RepositorioCarteraPort):
         ]
 
     def hay_version_vigente(self, fecha_corte: date) -> bool:
-        return self.version_vigente(fecha_corte) is not None
+        return bool(self.versiones_vigentes(fecha_corte))
 
-    def version_vigente(self, fecha_corte: date) -> int | None:
+    def versiones_vigentes(self, fecha_corte: date) -> tuple[int, ...]:
         with self._engine.connect() as cx:
-            return cx.execute(
-                select(_CARGA.c.id).where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.vigente)
-            ).scalar_one_or_none()
+            return tuple(
+                cx.execute(
+                    select(_CARGA.c.id)
+                    .where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.vigente)
+                    .order_by(_CARGA.c.id)
+                ).scalars()
+            )
 
     def consultar(
         self,
