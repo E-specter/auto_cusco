@@ -30,6 +30,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 - **La fase B** (variables de la cartera con funciones en el mensaje de WhatsMKT) la lleva el módulo whatsmkt. Puede pedirle a herramientas un gancho en el editor para insertar piezas.
 - **Núcleo, T-NUC-F2 (2026-12-11):** el aviso de archivo repetido (V-6) sale antes de registrar: `409 archivo_identico` en `POST /cargas` y `/cargas/desde-borrador`, reintento con `confirmar_identico`, y el diálogo «Este archivo ya está registrado» en `/cargas`. Ver [cortes/T-NUC-F2.md](cortes/T-NUC-F2.md).
 - **Núcleo, T-NUC-F3 (2026-12-12):** el panel «Entradas y salidas» de `/cargas` compara la vigente de la fecha activa con la de la última fecha anterior que tenga una: `GET /cartera/movimientos` (conteos y lista paginada) y `GET /cartera/movimientos/archivo` (xlsx o csv con las dos listas). Ver [cortes/T-NUC-F3.md](cortes/T-NUC-F3.md).
+- **Núcleo, T-NUC-F4 (2026-12-14):** el resumen de la versión y el diálogo de formato distinto (V-4) muestran las cabeceras agregadas, quitadas y renombradas (V-9) frente a la vigente del mismo día y la de la última fecha anterior que tenga una, o «en otro orden» si solo cambió el orden: `GET /cargas/{carga_id}/cabeceras`, sin migración. Ver [cortes/T-NUC-F4.md](cortes/T-NUC-F4.md).
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

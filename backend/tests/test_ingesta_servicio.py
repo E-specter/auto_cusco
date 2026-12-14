@@ -46,6 +46,7 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
     def __init__(self) -> None:
         self._iniciar_mapeador()
         self.cargas: dict[int, dict[str, Any]] = {}
+        self.ultimo_id = 0  # como la identidad de PostgreSQL: un id borrado no se reutiliza
         self.archivos: dict[int, bytes] = {}
         self.filas: dict[int, list[FilaParaGuardar]] = {}
         self.incidencias: dict[int, list[Incidencia]] = {}
@@ -91,7 +92,8 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
         ]
 
     def crear_carga(self, nueva: NuevaCarga) -> DatosCarga:
-        carga_id = len(self.cargas) + 1
+        self.ultimo_id += 1
+        carga_id = self.ultimo_id
         self.cargas[carga_id] = {
             "id": carga_id,
             "estado": EstadoCarga.EN_COLA,
@@ -158,6 +160,15 @@ class RepositorioEnMemoria(SesionMapeadorEnMemoria):
             ),
             None,
         )
+
+    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
+        vigentes = [
+            c for c in self.cargas.values() if c["fecha_corte"] < fecha_corte and c["vigente"]
+        ]
+        return max(vigentes, key=lambda c: c["fecha_corte"])["id"] if vigentes else None
+
+    def obtener_formato(self, carga_id: int) -> FormatoCarga | None:
+        return self.cargas[carga_id].get("formato")
 
     def marcar_vigente(self, carga_id: int, vigente: bool) -> None:
         carga = self.cargas[carga_id]

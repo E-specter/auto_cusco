@@ -86,6 +86,14 @@ class SesionCargasPort(SesionMapeadorPort, Protocol):
 
     def id_vigente(self, fecha_corte: date) -> int | None: ...
 
+    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
+        """La vigente de la mayor fecha de corte anterior a `fecha_corte` que tenga una."""
+        ...
+
+    def obtener_formato(self, carga_id: int) -> FormatoCarga | None:
+        """Las cabeceras y el mapeo guardados (V-9). None si la version aun no los tiene."""
+        ...
+
     def marcar_vigente(self, carga_id: int, vigente: bool) -> None: ...
 
     def eliminar_carga(self, carga_id: int) -> None:

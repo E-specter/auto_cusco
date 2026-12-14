@@ -5,10 +5,26 @@
  * uploading and reading the result, and the two confirmations that stand
  * between a click and a change nobody asked for (V-4 and V-8).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { ARCHIVO_SINTETICO, apiVacia, montarApi, version } from './api-falsa';
+import {
+  DOS_COMPARACIONES,
+  FECHA_CABECERAS,
+  ID_NUEVA,
+  ID_VIGENTE,
+  SOLO_ORDEN,
+  TRES_GRUPOS,
+  apiConSubidaDeCabeceras,
+  apiConTresVersiones,
+  comparacionFalsa,
+  manejadorDeCabeceras,
+  subirHastaLaPregunta,
+} from './api-falsa-cabeceras';
 import { archivoIdentico, confirmarCarga, conCargaMapeada, versionIdentica } from './api-falsa-carga-mapeada';
+
+const ID_FALLIDA = 9;
+const ID_SIN_HUELLA = 10;
 
 test.describe('camino feliz: subir una sábana y leer el resumen', () => {
   test('sugiere la fecha, sigue el procesamiento y muestra las cifras', async ({ page }) => {
@@ -370,5 +386,126 @@ test.describe('API inalcanzable', () => {
 
     await expect(page.locator('[data-date-node]')).toHaveCount(1);
     await expect(page.locator('[data-health]')).toHaveAttribute('data-state', 'ok');
+  });
+});
+
+test.describe('V-9: las cabeceras que cambiaron', () => {
+  const dialogoV4 = (page: Page) => page.locator('dialog[data-dialog="vigente"]');
+  const resumen = (page: Page) => page.getByRole('region', { name: 'Resumen de la versión', exact: true });
+  const elegirVersion = (page: Page, numero: number) =>
+    page
+      .locator('li.version', { hasText: `Versión ${numero}` })
+      .getByRole('button', { name: 'Ver esta versión', exact: true })
+      .click();
+
+  test('si solo cambió el orden, el aviso de formato lo dice debajo y no lista grupos', async ({ page }) => {
+    const { api, vigente, nueva } = apiConSubidaDeCabeceras({ [ID_NUEVA]: SOLO_ORDEN });
+    await subirHastaLaPregunta(page, api, vigente, nueva);
+
+    const aviso = dialogoV4(page).locator('[data-vigente-format]');
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toContainText('El formato de esta versión es distinto al de la vigente actual.');
+    await expect(aviso).toContainText('Las mismas cabeceras, en otro orden.');
+    await expect(aviso.locator('.cabeceras__etiqueta')).toHaveCount(0);
+  });
+
+  test('con las mismas huellas el aviso no sale, aunque haya detalle que mostrar', async ({ page }) => {
+    const { api, vigente, nueva } = apiConSubidaDeCabeceras({ [ID_NUEVA]: TRES_GRUPOS }, [], true);
+    await subirHastaLaPregunta(page, api, vigente, nueva);
+
+    await expect(dialogoV4(page)).toBeVisible();
+    await expect(dialogoV4(page).locator('[data-vigente-format]')).toBeHidden();
+    await expect(dialogoV4(page).locator('.cabeceras__etiqueta')).toBeHidden();
+  });
+
+  test('en el resumen, si solo cambió el orden dice «en otro orden» y no «Las mismas cabeceras.» para esa comparación', async ({
+    page,
+  }) => {
+    const api = apiConTresVersiones({ [ID_NUEVA]: SOLO_ORDEN });
+    await montarApi(page, api);
+
+    await page.goto('/cargas');
+    await elegirVersion(page, 2);
+
+    await expect(resumen(page).getByText('Las mismas cabeceras, en otro orden.', { exact: true })).toHaveCount(1);
+    // La otra comparación (la fecha anterior) no cambió nada: es la única «Las mismas cabeceras.».
+    await expect(resumen(page).getByText('Las mismas cabeceras.', { exact: true })).toHaveCount(1);
+  });
+
+  test('pide las cabeceras una vez por versión mostrada, no en cada repintado', async ({ page }) => {
+    const pedidas: number[] = [];
+    const api = apiConTresVersiones({ [ID_NUEVA]: DOS_COMPARACIONES }, pedidas);
+    await montarApi(page, api);
+
+    await page.goto('/cargas');
+    await expect(resumen(page).getByRole('heading', { level: 3, name: 'Cabeceras', exact: true })).toBeVisible();
+    expect(pedidas).toEqual([ID_VIGENTE]);
+
+    // Cambiar de idioma repinta el resumen con la misma respuesta (en inglés la región cambia de nombre).
+    const resumenEn = page.locator('[data-summary]');
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await expect(resumenEn.getByRole('heading', { level: 3, name: 'Headers', exact: true })).toBeVisible();
+    expect(pedidas).toEqual([ID_VIGENTE]);
+
+    // La lista va de la versión más nueva a la más vieja: la 2 es la primera, la 1 la segunda.
+    const elegir = (posicion: number) => page.locator('.version__pick').nth(posicion).click();
+    await elegir(0);
+    await expect(resumenEn.getByText('Added (1)', { exact: true })).toBeVisible();
+    await elegir(1);
+    await expect(resumenEn.getByRole('heading', { level: 3, name: 'Headers', exact: true })).toBeVisible();
+    expect(pedidas).toEqual([ID_VIGENTE, ID_NUEVA]);
+  });
+
+  test('si la API no responde las cabeceras, el bloque lo dice y el resto del resumen queda en pie', async ({ page }) => {
+    const api = apiConTresVersiones({});
+    api.manejadores = [
+      async (route, ruta) => {
+        if (!ruta.endsWith('/cabeceras')) return false;
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"fallo de prueba"}' });
+        return true;
+      },
+    ];
+    await montarApi(page, api);
+
+    await page.goto('/cargas');
+
+    await expect(resumen(page).getByText('Filas guardadas', { exact: true })).toBeVisible();
+    // El bloque sigue, con su título y la línea que dice que no se pudo: sin él nada diría si el formato cambió.
+    await expect(resumen(page).getByRole('heading', { level: 3, name: 'Cabeceras', exact: true })).toBeVisible();
+    await expect(
+      resumen(page).getByText('No se pudieron cargar las cabeceras de esta versión.', { exact: true }),
+    ).toBeVisible();
+  });
+  test('una versión fallida con huella de formato muestra el bloque tras el motivo; sin huella, no', async ({ page }) => {
+    const fallida = version({
+      id: ID_FALLIDA,
+      version: 2,
+      vigente: false,
+      estado: 'fallida',
+      motivo_fallo: 'Falta la columna Pagare',
+      huella_formato: 'cccc3333',
+    });
+    const sinHuella = version({ id: ID_SIN_HUELLA, version: 3, vigente: false, estado: 'fallida', motivo_fallo: 'Archivo ilegible', huella_formato: null });
+    const api = apiVacia();
+    api.versiones = [version({ id: ID_VIGENTE, version: 1, vigente: true }), fallida, sinHuella];
+    api.manejadores = [
+      manejadorDeCabeceras({
+        [ID_FALLIDA]: { frente_dia: comparacionFalsa(ID_VIGENTE, FECHA_CABECERAS, { quitadas: ['Pagare'] }), frente_anterior: null },
+      }),
+    ];
+    await montarApi(page, api);
+
+    await page.goto('/cargas');
+    // De la más nueva a la más vieja: la 3 (sin huella), la 2 (con huella) y la 1.
+    await page.locator('.version__pick').nth(1).click();
+
+    const bloque = page.locator('[data-summary] [data-cabeceras]');
+    await expect(page.locator('[data-summary]')).toContainText('Falta la columna Pagare');
+    await expect(bloque.getByRole('heading', { level: 3, name: 'Cabeceras', exact: true })).toBeVisible();
+    await expect(bloque.getByText('Quitadas (1)', { exact: true })).toBeVisible();
+
+    await page.locator('.version__pick').nth(0).click();
+    await expect(page.locator('[data-summary]')).toContainText('Archivo ilegible');
+    await expect(page.locator('[data-summary] [data-cabeceras]')).toHaveCount(0);
   });
 });

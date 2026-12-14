@@ -25,6 +25,17 @@ import {
   versionIdentica,
   type ApiFalsaCargaMapeada,
 } from './api-falsa-carga-mapeada';
+import {
+  DOS_COMPARACIONES,
+  ID_NUEVA,
+  SOLO_ORDEN,
+  TRES_GRUPOS,
+  apiConSubidaDeCabeceras,
+  apiConTresVersiones,
+  comparacionFalsa,
+  manejadorDeCabeceras,
+  subirHastaLaPregunta,
+} from './api-falsa-cabeceras';
 import { analisisSintetico, columna } from './api-falsa-mapeador';
 import {
   apiMowaMes,
@@ -1027,3 +1038,74 @@ test('supervisores y calendario a 360 px: caben sin desplazar la página de lado
     await sinViolaciones(page);
   }
 });
+
+// ---- The headers that changed (V-9, T-NUC-F4): the V-4 notice with its detail and the summary's block ---
+
+for (const tema of ['light', 'dark'] as const) {
+  for (const ancho of [1280, 360] as const) {
+    test.describe(`cabeceras que cambiaron, tema ${tema === 'light' ? 'claro' : 'oscuro'} a ${ancho} px`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.addInitScript((elegido) => {
+          localStorage.setItem('app:appearance', JSON.stringify({ theme: elegido, language: 'es' }));
+        }, tema);
+        await page.setViewportSize({ width: ancho, height: ancho === 360 ? 800 : 900 });
+      });
+
+      test('el diálogo V-4 con el detalle bajo el aviso de formato', async ({ page }) => {
+        const { api, vigente, nueva } = apiConSubidaDeCabeceras({ [ID_NUEVA]: TRES_GRUPOS });
+        await subirHastaLaPregunta(page, api, vigente, nueva);
+        await expect(page.locator('dialog[data-dialog="vigente"] [data-vigente-format]')).toContainText('Renombradas (1)');
+        await sinViolaciones(page);
+      });
+
+      test('el diálogo V-4 cuando solo cambió el orden', async ({ page }) => {
+        const { api, vigente, nueva } = apiConSubidaDeCabeceras({ [ID_NUEVA]: SOLO_ORDEN });
+        await subirHastaLaPregunta(page, api, vigente, nueva);
+        await expect(page.locator('dialog[data-dialog="vigente"] [data-vigente-format]')).toContainText('en otro orden');
+        await sinViolaciones(page);
+      });
+
+      test('el resumen con las dos comparaciones, una sin cambios', async ({ page }) => {
+        await montarApi(page, apiConTresVersiones({ [ID_NUEVA]: DOS_COMPARACIONES }));
+        await page.goto('/cargas');
+        await page.locator('li.version', { hasText: 'Versión 2' }).getByRole('button', { name: 'Ver esta versión', exact: true }).click();
+        await expect(page.getByRole('heading', { level: 3, name: 'Cabeceras', exact: true })).toBeVisible();
+        await sinViolaciones(page);
+      });
+
+      test('el resumen cuando no se pudieron cargar las cabeceras', async ({ page }) => {
+        const api = apiConTresVersiones({});
+        api.manejadores = [
+          async (route, ruta) => {
+            if (!ruta.endsWith('/cabeceras')) return false;
+            await route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"fallo de prueba"}' });
+            return true;
+          },
+        ];
+        await montarApi(page, api);
+        await page.goto('/cargas');
+        await expect(page.getByText('No se pudieron cargar las cabeceras de esta versión.', { exact: true })).toBeVisible();
+        await sinViolaciones(page);
+      });
+
+      test('el resumen de una versión fallida con huella: el motivo y el bloque de cabeceras', async ({ page }) => {
+        const api = apiConTresVersiones({});
+        api.versiones = [
+          version({ id: 9, version: 2, vigente: false, estado: 'fallida', motivo_fallo: 'Falta la columna Pagare', huella_formato: 'cccc3333' }),
+          version({ id: 7, version: 1, vigente: true }),
+        ];
+        api.manejadores = [
+          manejadorDeCabeceras({
+            9: { frente_dia: comparacionFalsa(7, '2026-09-10', { quitadas: ['Pagare'] }), frente_anterior: null },
+          }),
+        ];
+        await montarApi(page, api);
+        await page.goto('/cargas');
+        await page.locator('.version__pick').nth(0).click();
+        await expect(page.locator('[data-summary]')).toContainText('Falta la columna Pagare');
+        await expect(page.getByRole('heading', { level: 3, name: 'Cabeceras', exact: true })).toBeVisible();
+        await sinViolaciones(page);
+      });
+    });
+  }
+}

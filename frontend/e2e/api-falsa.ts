@@ -424,6 +424,15 @@ export async function montarApi(page: Page, estado: ApiFalsa): Promise<void> {
       if (await manejar(route, ruta, metodo, url)) return;
     }
 
+    // The headers that changed (V-9): by default there is nothing to compare with. A spec that needs a
+    // comparison adds a handler to `manejadores`, which answers first.
+    const cabeceras = ruta.match(/^\/cargas\/(\d+)\/cabeceras$/);
+    if (cabeceras && metodo === 'GET') {
+      return estado.versiones.some((v) => v.id === Number(cabeceras[1]))
+        ? json(route, 200, { frente_dia: null, frente_anterior: null })
+        : json(route, 404, { detail: `No existe la carga ${cabeceras[1]}` });
+    }
+
     return json(route, 404, { detail: `sin ruta falsa para ${metodo} ${ruta}` });
   });
 }

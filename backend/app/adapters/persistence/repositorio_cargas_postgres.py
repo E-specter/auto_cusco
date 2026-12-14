@@ -282,6 +282,32 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
             select(_CARGA.c.id).where(_CARGA.c.fecha_corte == fecha_corte, _CARGA.c.vigente)
         ).scalar_one_or_none()
 
+    def id_vigente_anterior(self, fecha_corte: date) -> int | None:
+        return self._cx.execute(
+            select(_CARGA.c.id)
+            .where(_CARGA.c.fecha_corte < fecha_corte, _CARGA.c.vigente)
+            .order_by(_CARGA.c.fecha_corte.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def obtener_formato(self, carga_id: int) -> FormatoCarga | None:
+        fila = self._cx.execute(
+            select(
+                _CARGA.c.fila_cabecera,
+                _CARGA.c.cabeceras_originales,
+                _CARGA.c.huella_formato,
+                _CARGA.c.mapeo,
+            ).where(_CARGA.c.id == carga_id)
+        ).one_or_none()
+        if fila is None or fila.huella_formato is None:
+            return None
+        return FormatoCarga(
+            fila_cabecera=fila.fila_cabecera or 1,
+            cabeceras_originales=fila.cabeceras_originales or [],
+            huella_formato=fila.huella_formato,
+            mapeo=fila.mapeo or {},
+        )
+
     def marcar_vigente(self, carga_id: int, vigente: bool) -> None:
         self._cx.execute(update(_CARGA).where(_CARGA.c.id == carga_id).values(vigente=vigente))
 

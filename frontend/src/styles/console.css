@@ -335,6 +335,60 @@
   color: var(--color-warning-text);
 }
 
+/* ---- Headers that changed (V-9): the summary block and the V-4 notice ---- */
+
+.cabeceras {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--color-border-hairline) solid var(--color-border-subtle);
+  font-size: var(--text-sm);
+}
+
+.cabeceras p,
+.cabeceras ul,
+.cabeceras__aviso p {
+  margin: 0;
+}
+
+.cabeceras__titulo {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.cabeceras__frente,
+.cabeceras__grupos,
+.cabeceras__grupo,
+.cabeceras__aviso {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.cabeceras__frente-titulo,
+.cabeceras__etiqueta {
+  font-weight: 600;
+}
+
+/* The names are mono already; the secondary face also gives the « · » between them, and its spaces, the mono width. */
+p.cabeceras__lista {
+  font-family: var(--font-secondary);
+}
+
+.cabeceras__renombradas {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+/* A name with no spaces must still break, so it never pushes the panel past 360 px. */
+.cabeceras__nombre {
+  overflow-wrap: anywhere;
+}
+
 /* ---- Issues -------------------------------------------------------------- */
 
 .incidencias__controls {
