@@ -69,20 +69,22 @@ El versionado agrega ~2 GB por año con ese nivel de correcciones, y eliminar ve
 
 - **Fecha de corte:** el día que representa la sábana. La elige el usuario al subir; el sistema la sugiere desde el nombre del archivo.
 - **Versión:** cada archivo subido. Tiene número correlativo por fecha (v1, v2, …).
-- **Versión vigente:** la versión que se considera para esa fecha. **Como máximo una por fecha.**
+- **Parte:** una de las sábanas que forman la asignación de una fecha, con nombre (por ejemplo, «Preventiva» o «Vencida»). Una fecha puede tener una o varias (V-11, desde el 2026-12-14).
+- **Versión vigente:** la versión que se considera para su parte. **Como máximo una por parte de cada fecha**; la asignación de la fecha es la suma de las vigentes de sus partes. Hasta el 2026-12-14 era como máximo una por fecha.
 - **Estado de procesamiento:** en cola, procesando, terminada o fallida (la ingesta corre en segundo plano).
 
 ### 4.2 Reglas
 
 - **V-1 — Toda carga crea una versión nueva.** Nunca se sobrescribe una versión existente.
 - **V-2 — Fechas pasadas permitidas.** Se puede cargar o corregir cualquier fecha, anterior o posterior a la última.
-- **V-3 — Primera versión de una fecha:** queda vigente automáticamente al terminar de procesarse sin errores bloqueantes.
-- **V-4 — Fecha que ya tiene vigente:** al terminar el procesamiento, el sistema **pregunta si la nueva versión pasa a ser la vigente**. Para decidir muestra: filas, incidencias por severidad, y si el formato cambió respecto a la vigente actual, con las cabeceras que cambiaron (V-9). No se cuentan los productos que difieren (decisión del usuario, 2026-12-11). Opción preseleccionada: **mantener la vigente actual** (nada cambia sin confirmación). Ver punto a confirmar C-1.
+- **V-3 — Primera versión de una fecha** (desde el 2026-12-14, de una parte, V-11): queda vigente automáticamente al terminar de procesarse sin errores bloqueantes.
+- **V-4 — Fecha que ya tiene vigente** (desde el 2026-12-14, parte que ya tiene vigente, V-11): al terminar el procesamiento, el sistema **pregunta si la nueva versión pasa a ser la vigente**. Para decidir muestra: filas, incidencias por severidad, y si el formato cambió respecto a la vigente actual, con las cabeceras que cambiaron (V-9). No se cuentan los productos que difieren (decisión del usuario, 2026-12-11). Opción preseleccionada: **mantener la vigente actual** (nada cambia sin confirmación). Ver punto a confirmar C-1.
 - **V-5 — Versiones fallidas o en proceso nunca son vigentes.** Una versión fallida (p. ej. falta la columna `Pagare`) queda registrada con su motivo y puede eliminarse.
 - **V-6 — Archivo repetido.** Si el archivo es idéntico (misma huella SHA-256) a una versión existente de la misma fecha, se avisa antes de procesarlo y el usuario decide si continuar.
 - **V-7 — Cambiar la vigente en cualquier momento** desde la lista de versiones de la fecha. Todo lo derivado (cartera, presencia, historial, métricas) se calcula sobre versiones vigentes, así que refleja el cambio de inmediato.
 - **V-8 — Eliminar versiones.** Una versión no vigente se elimina por completo: filas, incidencias y archivo original. Para eliminar la vigente hay que elegir otra antes, o confirmar explícitamente que la fecha queda sin versión vigente. Se conserva un **registro de auditoría mínimo** (fecha de corte, número de versión, nombre y huella del archivo, cantidad de filas, fechas de carga y de eliminación), sin ningún dato de la sábana.
 - **V-9 — Trazabilidad de formato.** Cada versión guarda sus cabeceras originales, el mapeo aplicado, las incidencias de cabecera y una **huella de formato** (calculada sobre las cabeceras normalizadas). El sistema marca "formato distinto" cuando cambia respecto a la versión vigente del día anterior o a otra versión del mismo día, con el detalle de cabeceras agregadas, quitadas o renombradas.
+- **V-11 a V-14 — Partes de una asignación:** ver §4.6.
 - **V-10 — Pagaré repetido dentro de un archivo** (confirmado 2026-09-11). Se guarda la primera aparición. Cada repetición posterior se registra como incidencia de error `pagare_repetido`, con su número de fila, y no se guarda.
 
 ### 4.3 Modelo de datos (diseño A)
@@ -97,7 +99,7 @@ El versionado agrega ~2 GB por año con ese nivel de correcciones, y eliminar ve
 
 Restricciones e índices clave (implementados en `backend/app/adapters/persistence/modelos.py`, migración inicial en `backend/migrations/versions/`):
 
-- Índice único parcial `(fecha_corte) WHERE vigente`: impide dos vigentes el mismo día.
+- Índice único parcial `(fecha_corte) WHERE vigente`: impide dos vigentes el mismo día. Con las partes (§4.6) pasa a `(fecha_corte, parte_clave) WHERE vigente`.
 - Restricción `NOT vigente OR estado = 'terminada'`: una versión en cola, en proceso o fallida nunca es vigente (V-5).
 - Único `(fecha_corte, version)` y `version >= 1`.
 - `carga_fila`: clave primaria `(carga_id, pagare)`, que además impide pagarés repetidos dentro de una misma versión, e índice `(pagare, carga_id)` para historial y comparación entre días. `numero_fila` se guarda como columna para ubicar cada producto en el archivo original.
@@ -137,6 +139,69 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 - **Recuperación de interrupciones:** al arrancar la aplicación, las versiones que quedaron en `procesando` vuelven a la cola. Es seguro porque el guardado es una sola transacción y una versión interrumpida no dejó filas a medias. Después, en segundo plano y sin hacer esperar al arranque, se procesan todas las que están en cola (las devueltas y las que ya estaban), de a una, de la más vieja a la más nueva (por `id`). Una que falla queda en su estado de error y las demás siguen; una que ya no está en cola (la tomó una subida o se eliminó) se salta. Asume un solo proceso de la aplicación; con varios haría falta un sistema de colas.
 - **Frontend:** las pantallas que consumen estos endpoints están en `frontend/src/pages/` (bienvenida y consola de cargas). La consola sondea `GET /cargas/{id}` mientras la versión se procesa, y en la pregunta de V-4 deja preseleccionado *mantener la vigente actual* (decisión C-1). Ver `docs/modules.md` §10.
 
+### 4.6 Partes de una asignación (decisiones del usuario, 2026-12-14)
+
+**Necesidad.** La asignación de un día puede llegar en varias sábanas que se suman. Por ejemplo, un archivo trae solo cuentas preventivas y otro solo vencidas: los dos están bien y forman la misma asignación, y las gestiones se hacen sobre el conjunto. Hasta ahora cada fecha tenía como máximo una vigente, así que la segunda reemplazaba a la primera.
+
+**Reglas:**
+
+- **V-11 — Partes.** Cada versión pertenece a una parte de su fecha (por ejemplo, «Preventiva» o «Vencida»). Cada parte tiene como máximo una vigente, y la **asignación** de la fecha es la suma de las vigentes de sus partes (RF-75).
+  - V-3, V-4, V-7 y V-8 se aplican dentro de la parte:
+    - la primera versión de una parte queda vigente sola, si V-13 lo permite;
+    - otra versión de una parte que ya tiene vigente pregunta si la reemplaza;
+    - cambiar o eliminar la vigente de una parte no toca las otras.
+  - El número de versión sigue siendo correlativo por fecha (v1, v2, …), sin importar la parte.
+- **V-12 — Nombre de la parte** (RF-76).
+  - Se elige al subir, de la lista de partes ya usadas, o se escribe una nueva, que queda en la lista. La lista sale de las versiones existentes, de la usada más recientemente a la más antigua.
+  - Mayúsculas, tildes y espacios no distinguen partes; se conserva como se escribió la primera vez.
+  - La parte de una versión no cambia: si se eligió mal, se elimina la versión y se vuelve a subir.
+  - Las versiones cargadas antes del 2026-12-14 quedan en la parte «Completa».
+- **V-13 — Pagaré en dos partes** (RF-77).
+  - Una versión no puede quedar vigente si comparte pagarés con la vigente de otra parte de la misma fecha.
+  - Si quedaría vigente sola (V-3), queda terminada y sin vigencia, con el aviso.
+  - Si el usuario la elige (V-4, V-7), la API responde `409 pagare_en_otra_parte`.
+  - El aviso dice cuántos pagarés comparte y con qué parte. Solo cuentan las vigentes de las otras partes.
+- **V-14 — Lo derivado va sobre la asignación.**
+  - Cartera, selección, cargas, presencia, historial y métricas se calculan sobre la suma de las vigentes de la fecha.
+  - Entradas y salidas (RF-03) comparan la asignación de la fecha con la de la última fecha anterior que tenga alguna vigente.
+  - La comparación de cabeceras (V-9) es por parte: frente a la vigente de la misma parte del mismo día, y frente a la de la misma parte en la última fecha anterior que tenga una. Si la parte no tiene con qué comparar, no se compara.
+
+**Modelo de datos:**
+
+- **`carga`** suma dos columnas:
+  - `parte`: el nombre como se escribió la primera vez;
+  - `parte_clave`: el nombre normalizado (sin tildes, en minúsculas y con los espacios colapsados).
+
+  Las dos son `NOT NULL`. La migración deja en «Completa» todas las versiones existentes.
+- **El índice único parcial** `(fecha_corte) WHERE vigente` (`uq_carga_vigente_por_fecha`) pasa a `(fecha_corte, parte_clave) WHERE vigente`: una vigente por parte.
+- **El chequeo de V-13** cruza los pagarés de la versión con los de las vigentes de las otras partes de la fecha. Usa el índice `(pagare, carga_id)` y corre dentro del bloqueo consultivo por fecha que ya serializa la vigencia, así que dos cambios simultáneos no se saltan el chequeo.
+- **La vuelta atrás de la migración** solo es posible si ninguna fecha tiene dos vigentes.
+
+**API** (la forma exacta la fija el corte):
+
+| Endpoint | Cambio |
+|---|---|
+| `POST /cargas` y `POST /cargas/desde-borrador` | Reciben `parte`. Sin ella, «Completa», para que la consola actual siga funcionando hasta que tenga el selector |
+| `GET /cargas` y `GET /cargas/{id}` | Cada versión trae su `parte`. Una versión terminada que V-13 dejó sin vigencia lo dice, con la parte y la cantidad de pagarés |
+| `GET /cargas/partes` | Nuevo: la lista de V-12 |
+| `POST /cargas/{id}/vigente` | Reemplaza solo la vigente de su parte; con pagarés compartidos, `409 pagare_en_otra_parte` |
+| `GET /cargas/{id}/cabeceras` | Compara dentro de la parte (V-14) |
+| Lo que hoy devuelve el id de «la vigente de la fecha» (Cartera, selección, entradas y salidas) | Pasa a trabajar con las vigentes de la fecha |
+
+**Código que asume una sola vigente por fecha** (grep del 2026-12-14):
+- `version_vigente` y `hay_version_vigente` (repositorio de cartera, selección y su caché);
+- `version_vigente` y `corte_anterior` (entradas y salidas);
+- `id_vigente` e `id_vigente_anterior` (ingesta y comparación de cabeceras);
+- `marcar_vigente` (repositorio de cargas).
+
+Las campañas de WhatsMKT y MOWA MES y la supervisión van por `fecha_corte`, así que heredan la suma; el corte lo verifica.
+
+**Cortes:**
+1. **T-NUC-F7, backend:** modelo, migración, V-11 a V-14 y contrato.
+2. **T-NUC-F8, consola de Cargas:** la parte al subir, versiones agrupadas por parte, V-4 por parte, el aviso de V-13 y las cabeceras por parte. Necesita la regla de interfaz de leader_designer (T-NUC-S3).
+
+La migración sobre `auto_cusco` se aplica con respaldo previo y el OK del dueño.
+
 ## 5. Costos y riesgos
 
 - **Desarrollo:** moderado. Además de la ingesta básica, suma la gestión de versiones (lista por fecha, cambio de vigente, eliminación y aviso de formato con sus cabeceras) y la pregunta al terminar de procesar. No requiere procesos de recálculo.
@@ -148,4 +213,7 @@ Restricciones e índices clave (implementados en `backend/app/adapters/persisten
 
 - **C-1 — Opción preseleccionada en la pregunta de V-4:** **mantener la vigente actual.** Nada cambia sin confirmación explícita del usuario.
 - **C-2 — Retención de versiones no vigentes:** **se conservan hasta que el usuario las elimine.** El sistema no sugiere ni hace borrados automáticos.
+- **C-4 — Varias vigentes por fecha (2026-12-14):** **partes con nombre**, cada una con sus versiones y su vigente; la asignación es la suma (V-11).
+- **C-5 — Pagaré en dos partes (2026-12-14):** **se bloquea** la vigencia, para no gestionar dos veces la misma cuenta (V-13).
+- **C-6 — Nombres de las partes (2026-12-14):** **lista que crece al usar**; las fechas ya cargadas quedan como «Completa» (V-12).
 - **C-3 — Quién hizo cada acción:** **por ahora no se registra.** La aplicación no tiene usuarios ni inicio de sesión; la auditoría guarda qué pasó y cuándo. Cuando exista autenticación se agregará el usuario a `carga_auditoria`.

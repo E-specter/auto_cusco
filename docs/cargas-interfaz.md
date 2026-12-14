@@ -262,3 +262,177 @@ Decisión del dueño del 2026-12-12: si `Dias Atraso Hoy` no coincide con la fec
 ### 4.4 Capturas para leader_designer
 
 «Incidencias» filtrado por «Advertencia», con una fila `dias_atraso_no_cuadra` a la vista, claro × 1280 × es y en, y claro × 360 × es. Datos sintéticos.
+
+## 5. Las partes de la asignación (T-NUC-S3, V-11 a V-14)
+
+Decisión del dueño del 2026-12-14: la asignación de un día puede llegar en varias sábanas que se suman, cada una de una **parte** con nombre, por ejemplo «Preventiva» y «Vencida». Cada parte tiene sus versiones y su vigente, y la asignación de la fecha es la suma de las vigentes (`docs/versionado-sabanas.md` §4.6, RF-75 a RF-77). La consola la implementa en T-NUC-F8.
+
+Esta sección manda sobre §3 donde habla de «la vigente de este día» o «la vigente del {fecha}»: desde F8, son las de la misma parte.
+
+### 5.1 Elegir la parte al subir
+
+- **Dónde:** en el diálogo «Subir una sábana», después de «Fecha de corte», un `fieldset` con la leyenda `console.parte.titulo`, «Parte de la asignación». Lleva:
+  - un radio por cada parte ya usada, en el orden de `GET /cargas/partes`: de la usada más recientemente a la más antigua;
+  - un último radio, `console.parte.nueva`, «Otra parte», que muestra debajo un campo de texto con la etiqueta `console.parte.nombre`, «Nombre de la parte»;
+  - un `.field__hint` bajo la leyenda, `console.parte.hint`.
+- **Por qué radios y no un desplegable con texto libre:** las partes son pocas, y verlas todas a la vez evita elegir la equivocada. Un `input` con `datalist` deja escribir un nombre parecido sin ver la lista, y en cada navegador se ve distinto. Si algún día pasan de 6 partes, se revisa.
+- **Preselección:**
+  - Si solo existe una parte, va elegida. Hoy existe solo «Completa», así que quien nunca usa partes no nota el cambio.
+  - Con dos o más, no va ninguna. Elegir la parte equivocada puede reemplazar la vigente de otra parte, y un clic de más cuesta menos.
+  - Sin elegir, «Subir» marca el error `console.parte.error.falta` en el `fieldset`, como los demás errores del diálogo.
+- **Una parte nueva:**
+  - El nombre es obligatorio: si falta, va el error `console.parte.error.nombre`. Se le quitan los espacios de los extremos. Admite hasta 40 caracteres; si el contrato de F7 fija otro máximo, manda el contrato.
+  - Si el nombre coincide con una parte existente sin contar mayúsculas, tildes ni espacios, bajo el campo va el `.field__hint` `console.parte.existe`, «Es la parte «{parte}»: la sábana irá en ella.», y se envía tal cual. El backend la reconoce (V-12): la consola no la corrige ni bloquea el envío.
+- **Sin vuelta atrás:** la parte de una versión no se cambia después, así que el hint lo dice y propone el remedio. No hace falta otra confirmación: equivocarse se arregla eliminando la versión y subiéndola de nuevo.
+- **Con un borrador** (las cabeceras que se mapean antes de cargar):
+  - La parte elegida al subir viaja con el borrador. El paso de mapeo la muestra como una línea `.muted`, `console.parte.del`, «Parte: {parte}», sobre «Confirmar y cargar», y la envía en `POST /cargas/desde-borrador`.
+  - Si el borrador se abre sin parte, por ejemplo uno anterior a F8, el paso de mapeo muestra el mismo `fieldset` de arriba en lugar de la línea, con la misma preselección y los mismos errores.
+
+### 5.2 Las versiones de una fecha, por parte
+
+- **El panel «Versiones del {fecha}» agrupa las versiones por parte.**
+  - Cada grupo lleva un subtítulo (`h3`) con el nombre de la parte, tal como se escribió la primera vez.
+  - A su derecha va el estado de la parte:
+    - `console.parte.conVigente`, «Vigente: versión {version}», en `.muted`;
+    - o `console.parte.sinVigente`, «Sin vigente», en `--color-warning-text`.
+  - Debajo van sus versiones, como hoy, de la más nueva a la más vieja, con «Hacer vigente» y «Eliminar» por versión.
+- **El orden de los grupos** es alfabético, con la intercalación del idioma. Así, en una fecha dada, el orden no cambia según la última parte usada.
+- **El subtítulo va siempre,** también con una sola parte. Una fecha con solo «Preventiva» no debe leerse como la asignación completa.
+- **La asignación del día:** bajo el título del panel, una línea `.muted`, `console.parte.asignacion`. Dice «La asignación del día suma {partes}.», donde `{partes}` es la lista «Preventiva (versión 3) y Vencida (versión 4)», armada con `Intl.ListFormat` del idioma (`type: 'conjunction'`).
+  - Solo cuentan las partes con vigente.
+  - Con una sola parte vigente, la línea no va: el estado del grupo ya lo dice.
+  - Si ninguna parte tiene vigente, sigue `console.day.noVigente`, que no cambia.
+- **El listón de fechas no cambia.** El punto «Con vigente» quiere decir que la fecha tiene asignación, o sea, al menos una parte vigente. Que una parte esté sin vigente se ve en su grupo, al abrir la fecha. No se agrega un tercer estado al listón, porque no hay una lista de partes esperadas con qué medir si falta una.
+- **A 360,** el estado pasa bajo el subtítulo del grupo, en su propia línea.
+
+### 5.3 La pregunta de V-4, por parte
+
+El diálogo sale cuando una versión termina y **su parte** ya tenía vigente. Una versión de otra parte no pregunta nada: si V-13 lo permite, queda vigente sola.
+
+- **El título nombra la parte:** `console.vigente.title`, «¿Qué versión de la parte {parte} se considera para el {fecha}?». Va siempre, también con «Completa»: un título que a veces nombra la parte y a veces no sería más confuso.
+- **La intro dice que las otras partes no cambian:** `console.vigente.intro`.
+- **El aviso de formato distinto** compara con la vigente de la parte: `console.vigente.formatChanged`. Su detalle sigue §3.2.
+- **Si el usuario elige «Pasar a la versión {version}» y la API responde `409 pagare_en_otra_parte`,** el diálogo no se cierra. Va el aviso de §5.4 y la opción vuelve a «Mantener».
+
+### 5.4 Un pagaré en dos partes (V-13)
+
+Para el aviso, la API da la otra parte y cuántos pagarés comparte. Hay dos casos.
+
+- **Al terminar de procesar,** si era la primera versión de su parte y V-13 la dejó sin vigencia:
+  - el grupo de su parte dice «Sin vigente»;
+  - bajo esa versión, dentro de su fila, va un `.notice--warning` con `console.parte.compartidos`;
+  - «Hacer vigente» sigue en la versión, porque la otra parte puede cambiar. Si se usa y el conflicto sigue, va el segundo caso.
+- **Al elegirla vigente,** con «Hacer vigente» o desde V-4, si la API responde `409 pagare_en_otra_parte`:
+  - dentro del diálogo, sobre los botones, va un `.notice--danger` con `role="alert"`, que dice `console.parte.error409`;
+  - el botón de confirmar se desactiva, y el de cancelar pasa a `console.parte.cerrar`, «Cerrar»;
+  - en V-4, «Mantener» queda elegida;
+  - `console.setVigente.error409` sigue para el 409 de una versión no terminada.
+- **El plural** va con `{n}`: «1 pagaré» y «{n} pagarés», en claves `Una` y `Varios`, como el resto de la consola.
+- **No se listan los pagarés compartidos:** el aviso dice cuántos y con qué parte, como pide RF-77. Si el dueño pide verlos, se agrega una descarga en otro corte.
+
+### 5.5 Eliminar y cambiar la vigente, por parte
+
+Los diálogos de eliminar la vigente y de «Hacer vigente» hablan de la parte, porque solo tocan esa parte (V-11). Usan `console.delete.vigenteWarning`, `vigenteChoice`, `vigenteChoiceNote`, `vigenteAlternative` y `console.setVigente.body` (§5.8).
+
+### 5.6 Las cabeceras, por parte (V-14)
+
+- **El bloque «Cabeceras» del resumen** compara dentro de la parte, y los títulos lo dicen:
+  - `console.cabeceras.frenteDia`, «Frente a la vigente de la parte {parte} de este día (versión {version})»;
+  - `console.cabeceras.frenteAnterior`, «Frente a la vigente de la parte {parte} del {fecha} (versión {version})».
+- **«Frente a … de este día»** aparece si la versión no es la vigente de su parte y su parte tiene una, como en §3.2.
+- **Si la parte no tiene vigente en ninguna fecha anterior,** va `console.cabeceras.sinAnterior`, «La parte {parte} no tiene una vigente en una fecha anterior para comparar.».
+  - La primera versión de una parte nueva no tiene con qué comparar en ningún lado: el bloque muestra solo esa línea.
+  - No se compara con otra parte.
+
+### 5.7 Las otras pantallas
+
+- **Entradas y salidas** compara asignaciones (V-14). `console.movimientos.frente` deja de decir «en su versión vigente»: «Corte del {fecha} frente al del {anterior}, los dos con la suma de sus partes vigentes.».
+- **Cartera:** bajo el selector de fecha, si la fecha elegida tiene dos o más partes vigentes, una línea `.muted` con `cartera.fecha.partes`, «Asignación: {partes}.», con la misma lista de §5.2.
+  - Con una sola parte, no va.
+  - Hace falta porque la selección se hace sobre la suma, y una parte que no subió cambia todos los conteos. Esta línea deja ver que falta antes de seleccionar.
+  - El dato sale de la API de F7. Si la API de Cartera no lo trae, la línea se agrega cuando lo traiga, y no se arma con otra llamada.
+- **Cartera, fecha sin vigente:** `cartera.aviso.sinVigente.cuerpo` pasa a decir «ninguna versión vigente».
+- **MOWA MES, WhatsMKT y la supervisión** no cambian. Trabajan por fecha y heredan la suma.
+
+### 5.8 Textos (es / en)
+
+Nuevos:
+
+| Clave | es | en |
+|---|---|---|
+| `console.parte.titulo` | Parte de la asignación | Part of the assignment |
+| `console.parte.hint` | Si el día llega en varias sábanas, cada una va en su parte. La parte no se cambia después: si te equivocas, elimina la versión y vuelve a subirla. | If the day arrives in several sheets, each one goes in its part. The part cannot be changed later: if you get it wrong, delete the version and upload it again. |
+| `console.parte.nueva` | Otra parte | Another part |
+| `console.parte.nombre` | Nombre de la parte | Part name |
+| `console.parte.existe` | Es la parte «{parte}»: la sábana irá en ella. | This is the “{parte}” part: the sheet will go in it. |
+| `console.parte.error.falta` | Elige la parte de esta sábana. | Choose this sheet's part. |
+| `console.parte.error.nombre` | Escribe el nombre de la parte nueva. | Type the name of the new part. |
+| `console.parte.del` | Parte: {parte} | Part: {parte} |
+| `console.parte.conVigente` | Vigente: versión {version} | Current: version {version} |
+| `console.parte.sinVigente` | Sin vigente | No current version |
+| `console.parte.asignacion` | La asignación del día suma {partes}. | The day's assignment adds up {partes}. |
+| `console.parte.versionDe` | {parte} (versión {version}) | {parte} (version {version}) |
+| `console.parte.compartidosUna` | La versión {version} no quedó vigente: comparte 1 pagaré con la vigente de la parte {otra}. Un pagaré solo puede estar en una parte del día: revisa las dos sábanas. | Version {version} did not become current: it shares 1 promissory note with the current version of the {otra} part. A promissory note can only be in one part of the day: check both sheets. |
+| `console.parte.compartidosVarios` | La versión {version} no quedó vigente: comparte {n} pagarés con la vigente de la parte {otra}. Un pagaré solo puede estar en una parte del día: revisa las dos sábanas. | Version {version} did not become current: it shares {n} promissory notes with the current version of the {otra} part. A promissory note can only be in one part of the day: check both sheets. |
+| `console.parte.error409Una` | No se puede hacer vigente la versión {version}: comparte 1 pagaré con la vigente de la parte {otra} del {fecha}. Un pagaré solo puede estar en una parte del día. | Version {version} cannot become current: it shares 1 promissory note with the current version of the {otra} part of {fecha}. A promissory note can only be in one part of the day. |
+| `console.parte.error409Varios` | No se puede hacer vigente la versión {version}: comparte {n} pagarés con la vigente de la parte {otra} del {fecha}. Un pagaré solo puede estar en una parte del día. | Version {version} cannot become current: it shares {n} promissory notes with the current version of the {otra} part of {fecha}. A promissory note can only be in one part of the day. |
+| `console.parte.cerrar` | Cerrar | Close |
+| `cartera.fecha.partes` | Asignación: {partes}. | Assignment: {partes}. |
+
+Cambian:
+
+| Clave | es | en |
+|---|---|---|
+| `console.vigente.title` | ¿Qué versión de la parte {parte} se considera para el {fecha}? | Which version of the {parte} part counts for {fecha}? |
+| `console.vigente.intro` | La versión {nueva} terminó de procesarse y la parte {parte} de esta fecha ya tenía una versión vigente. Elige cuál se considera de aquí en adelante; las otras partes no cambian. | Version {nueva} finished processing and the {parte} part of this date already had a current version. Choose which one counts from here on; the other parts do not change. |
+| `console.vigente.formatChanged` | El formato de esta versión es distinto al de la vigente de su parte. | This version's format differs from the current one of its part. |
+| `console.setVigente.body` | La versión {version} pasará a ser la vigente de la parte {parte} del {fecha}; las otras partes no cambian. Todo lo que se calcula sobre la cartera —historial, presencia y métricas— pasará a leerse con ella. | Version {version} becomes the current version of the {parte} part of {fecha}; the other parts do not change. Everything calculated over the portfolio — history, presence and metrics — will be read with it. |
+| `console.delete.vigenteWarning` | Esta es la versión vigente de la parte {parte} del {fecha}. | This is the current version of the {parte} part of {fecha}. |
+| `console.delete.vigenteChoice` | Confirmo que la parte {parte} del {fecha} quede sin versión vigente | I confirm that the {parte} part of {fecha} is left with no current version |
+| `console.delete.vigenteChoiceNote` | Mientras la parte no tenga vigente, sus productos no se consideran en la cartera ni en las métricas. | While the part has no current version, its products count for neither the portfolio nor the metrics. |
+| `console.delete.vigenteAlternative` | También puedes hacer vigente otra versión de esta parte antes de eliminar. | You can also make another version of this part current before deleting. |
+| `console.cabeceras.frenteDia` | Frente a la vigente de la parte {parte} de este día (versión {version}) | Compared with this day's current version of the {parte} part (version {version}) |
+| `console.cabeceras.frenteAnterior` | Frente a la vigente de la parte {parte} del {fecha} (versión {version}) | Compared with the current version of the {parte} part of {fecha} (version {version}) |
+| `console.cabeceras.sinAnterior` | La parte {parte} no tiene una vigente en una fecha anterior para comparar. | The {parte} part has no current version on an earlier date to compare with. |
+| `console.movimientos.frente` | Corte del {fecha} frente al del {anterior}, los dos con la suma de sus partes vigentes. | {fecha} cut-off compared with {anterior}, both with the sum of their current parts. |
+| `cartera.aviso.sinVigente.cuerpo` | Esa fecha no tiene ninguna versión vigente, así que no hay productos que leer. No es una selección vacía: hace falta elegir o subir su sábana. | That date has no current version in any part, so there are no products to read. This is not an empty selection: its sheet needs to be chosen or uploaded. |
+
+`console.upload.intro`, `console.day.noVigente` y el resto de §3.4 no cambian. `{parte}` va tal como se escribió la primera vez, sin comillas, porque en el subtítulo del grupo ya se ve igual.
+
+### 5.9 Pruebas mínimas
+
+- **Subir:**
+  - Con una sola parte en la lista, va elegida.
+  - Con dos, ninguna. «Subir» sin elegir marca `error.falta` y lleva el foco al primer radio.
+  - «Otra parte» sin nombre marca `error.nombre`.
+  - « preventiva » con «Preventiva» en la lista muestra `parte.existe`.
+  - La lista sigue el orden de la API.
+- **Borrador:** la parte elegida al subir aparece en el paso de mapeo y llega en `desde-borrador`. Un borrador sin parte muestra el `fieldset`.
+- **Versiones:**
+  - Una fecha con «Preventiva» (vigente v3) y «Vencida» (vigente v4) muestra dos grupos en orden alfabético, cada uno con su estado, y la línea de asignación.
+  - Con una parte sin vigente, su grupo dice «Sin vigente» y la línea solo cuenta la otra.
+  - Una fecha con solo «Completa» muestra un grupo y no la línea.
+- **V-4:**
+  - Una versión nueva de «Vencida», cuando «Vencida» tiene vigente, pregunta con el nombre de la parte.
+  - Una versión nueva de una parte sin vigente no pregunta.
+- **V-13, al terminar:** la primera versión de una parte, con pagarés compartidos, queda «Sin vigente» con el aviso y su conteo, en singular y en plural.
+- **V-13, al elegir:** «Hacer vigente» con `409 pagare_en_otra_parte` deja el diálogo abierto, con el aviso en `role="alert"`, confirmar desactivado y «Cerrar». En V-4, «Mantener» queda elegida.
+- **Cabeceras:**
+  - Los títulos nombran la parte.
+  - La primera versión de una parte nueva muestra solo `sinAnterior`, con el nombre.
+  - No compara con otra parte.
+- **Cartera:** con dos partes vigentes, la línea `cartera.fecha.partes`; con una, nada.
+- **es y en** por clave, y los espejos `test_i18n_*` del backend.
+- **axe** en claro, oscuro y 360: el diálogo de subir con «Otra parte» abierta, el panel de versiones con dos grupos y el aviso de V-13, y el diálogo con el 409.
+
+### 5.10 Capturas para leader_designer
+
+Con partes sintéticas, «Preventiva» y «Vencida», todas en claro:
+
+- el diálogo «Subir una sábana» con dos partes y ninguna elegida, después de «Subir» con el error, a 1280 en es;
+- el mismo diálogo con «Otra parte» y `parte.existe`, a 1280 en es;
+- el panel de versiones con dos grupos, uno «Sin vigente» con el aviso de V-13, a 1280 en es y en, y a 360 en es;
+- el diálogo V-4 de una parte, a 1280 en es;
+- el diálogo «Hacer vigente» con el 409, a 1280 en es;
+- el resumen con «Cabeceras» por parte, a 1280 en es;
+- Cartera con la línea de asignación, a 1280 en es.
