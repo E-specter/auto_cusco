@@ -17,3 +17,5 @@
 - [Rojas por línea base HEAD](feedback_rojas_por_linea_base_head.md) — fase 1: el WIP del dev puede hacer pasar las pruebas; confirmar el rojo con copia del HEAD fuera del worktree
 - [Apilable: medir posicion, no clase](feedback_apilable_medir_posicion_no_clase.md) — table--apilable va siempre; medir y, a 1280, y acotar la tabla por su columna
 - [Selector por idioma](feedback_selector_etiqueta_por_idioma.md) — en una pasada en inglés, la etiqueta del control cambia; getByLabel en español da timeout de 30 s
+- [Ausencia y espera de la red](feedback_ausencia_espera_la_respuesta.md) — toHaveCount(0) sobre un bloque que sale tras un GET pasa vacío; esperar la respuesta antes de afirmar
+- [Junctions desde PowerShell](feedback_junction_desde_powershell.md) — mklink desde Git Bash falla; New-Item -ItemType Junction y rmdir sin /s para quitarlas
