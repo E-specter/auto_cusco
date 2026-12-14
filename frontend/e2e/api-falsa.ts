@@ -175,6 +175,49 @@ export function resumenSintetico(url: URL, disponibles = 3200): Resumen {
   };
 }
 
+const SEVERIDADES_DE_INCIDENCIA = ['error', 'advertencia', 'info'] as const;
+
+/**
+ * The issues of a version, coherent with its summary (T-NUC-P1): as many of each severity as it counts, errors first.
+ * A page of them is built on demand, so a version that counts thousands costs nothing.
+ */
+export function incidenciasDeVersion(
+  version: VersionFalsa,
+  severidad: string | null,
+  limite: number,
+  desplazamiento: number,
+): { total: number; incidencias: Incidencia[] } {
+  const cuentas = {
+    error: version.incidencias_error,
+    advertencia: version.incidencias_advertencia,
+    info: version.incidencias_info,
+  };
+  const codigos = { error: 'pagare_repetido', advertencia: 'columna_faltante', info: 'telefono_vacio' };
+  const orden = SEVERIDADES_DE_INCIDENCIA.filter((s) => !severidad || s === severidad);
+  const total = orden.reduce((suma, s) => suma + cuentas[s], 0);
+  const incidencias: Incidencia[] = [];
+  for (let i = desplazamiento; i < Math.min(total, desplazamiento + limite); i++) {
+    // The severity this position falls in, and its place inside it.
+    let resto = i;
+    let s = orden[0];
+    for (const candidata of orden) {
+      s = candidata;
+      if (resto < cuentas[candidata]) break;
+      resto -= cuentas[candidata];
+    }
+    incidencias.push({
+      fila: resto + 2,
+      columna: 'pagare',
+      codigo: codigos[s],
+      severidad: s,
+      detalle: `Incidencia sintetica ${resto + 1} de ${s}`,
+      valor_original: String(100 + resto).padStart(18, '0'),
+      parametros: null,
+    });
+  }
+  return { total, incidencias };
+}
+
 /** The range key the backend gives a product (T-NUC-F1's `CASE`), from its days overdue. */
 export function segmentoCalculado(dias: number | null): string {
   if (dias === null) return 'sin_dato';
@@ -381,6 +424,12 @@ export async function montarApi(page: Page, estado: ApiFalsa): Promise<void> {
       const severidad = url.searchParams.get('severidad');
       const limite = Number(url.searchParams.get('limite') ?? 50);
       const desplazamiento = Number(url.searchParams.get('desplazamiento') ?? 0);
+      // A test that brings its own list gets it; otherwise the issues come from the counts of the version asked for.
+      const propia = estado.incidencias.length > 0;
+      const delSumario = estado.versiones.find((v) => v.id === Number(incidencias[1]));
+      if (!propia && delSumario) {
+        return json(route, 200, incidenciasDeVersion(delSumario, severidad, limite, desplazamiento));
+      }
       const filtradas = severidad
         ? estado.incidencias.filter((i) => i.severidad === severidad)
         : estado.incidencias;
@@ -412,18 +461,30 @@ export async function montarApi(page: Page, estado: ApiFalsa): Promise<void> {
     const vigente = ruta.match(/^\/cargas\/(\d+)\/vigente$/);
     if (vigente && metodo === 'POST') {
       const id = Number(vigente[1]);
+      const elegida = estado.versiones.find((x) => x.id === id);
       estado.versiones = estado.versiones.map((v) => ({
         ...v,
-        vigente: v.fecha_corte === estado.versiones.find((x) => x.id === id)?.fecha_corte
-          ? v.id === id
-          : v.vigente,
+        vigente: v.fecha_corte === elegida?.fecha_corte && v.parte === elegida?.parte ? v.id === id : v.vigente,
       }));
-      const elegida = estado.versiones.find((v) => v.id === id);
-      return elegida ? json(route, 200, elegida) : json(route, 404, { detail: 'no existe' });
+      const cambiada = estado.versiones.find((v) => v.id === id);
+      return cambiada ? json(route, 200, cambiada) : json(route, 404, { detail: 'no existe' });
     }
 
     for (const manejar of estado.manejadores ?? []) {
       if (await manejar(route, ruta, metodo, url)) return;
+    }
+
+    // The parts with versions (V-12), from the one used most recently to the oldest: the default is what the versions say.
+    if (ruta === '/cargas/partes' && metodo === 'GET') {
+      const porParte = new Map<string, { versiones: number; reciente: string }>();
+      estado.versiones.forEach((v) => {
+        const previa = porParte.get(v.parte);
+        porParte.set(v.parte, { versiones: (previa?.versiones ?? 0) + 1, reciente: previa && previa.reciente > v.creado_en ? previa.reciente : v.creado_en });
+      });
+      const partes = [...porParte]
+        .sort(([, a], [, b]) => (a.reciente < b.reciente ? 1 : a.reciente > b.reciente ? -1 : 0))
+        .map(([parte, { versiones }]) => ({ parte, versiones }));
+      return json(route, 200, partes);
     }
 
     // The headers that changed (V-9): by default there is nothing to compare with. A spec that needs a

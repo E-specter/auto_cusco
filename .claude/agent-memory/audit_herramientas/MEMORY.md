@@ -12,7 +12,8 @@
 - [Summary no es role=button](feedback_summary_no_es_role_button.md) — el control de un details/summary no tiene rol de botón; apuntar al elemento real
 - [Turno de Playwright: 4 GB y espera](feedback_turno_playwright_4gb_y_espera.md) — playwright pide 4 GB libres; esperar con until tomar; sleep 60 y soltar siempre
 - [Pruebas API antes del nombre de dependencia](feedback_pruebas_api_antes_del_nombre_de_dependencia.md) — fase 1: import perezoso con TODO y sustituto con __getattr__; el éxito va por la cadena real
-- [page.route después de montarApi](feedback_e2e_page_route_tras_montarapi.md) — montarApi atiende primero sus ramas; un manejador de la spec va registrado después
+- [page.route después de montarApi](feedback_e2e_page_route_tras_montarapi.md) — montarApi atiende primero sus ramas; un manejador de la spec va registrado después; route.fallback() para lo ajeno
+- [Plantilla con fecha formateada](feedback_plantilla_con_fecha_formateada.md) — un texto con {fecha} se busca por lo que va antes y después; el formato de fecha cambia por idioma
 - [Mutación CRLF y formato de aserciones](feedback_mutacion_crlf_y_formato_de_aserciones.md) — anclas de una línea en worktree CRLF; día con dos cifras (0?8); alineación `end` en LTR
 - [Rojas por línea base HEAD](feedback_rojas_por_linea_base_head.md) — fase 1: el WIP del dev puede hacer pasar las pruebas; confirmar el rojo con copia del HEAD fuera del worktree
 - [Apilable: medir posicion, no clase](feedback_apilable_medir_posicion_no_clase.md) — table--apilable va siempre; medir y, a 1280, y acotar la tabla por su columna
@@ -27,3 +28,4 @@
 - [Contrato: maxLength, no descripción](feedback_contrato_maxlength_no_descripcion.md) — un límite del contrato se prueba en el esquema; un «40» en la descripción pasa con cualquier texto
 - [Lógica del servicio sin base](feedback_logica_de_servicio_en_memoria_no_solo_pg.md) — la regla de vigencia y bloqueo se prueba en memoria; @postgres queda para el SQL
 - [Versión correlativa por fecha](feedback_version_correlativa_por_fecha.md) — el número de versión es por fecha, no por parte; tomar el `version` que devuelve cada subida, nunca un número fijo
+- [Esperas y etiquetas con nota en diálogos](feedback_esperas_y_etiquetas_con_nota_en_dialogos.md) — evaluateAll no espera; label con nota no casa con exact; aviso de página resuelve el de un diálogo cerrado

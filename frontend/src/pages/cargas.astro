@@ -287,6 +287,30 @@ import '../styles/console.css';
             <p class="field__error" id="upload-date-error" data-error-for="fecha" role="alert"></p>
           </div>
 
+          <!-- T-NUC-F8: the part of the assignment this sheet goes in. The radios are drawn from `GET /cargas/partes`. -->
+          <fieldset class="field upload__parte" data-parte-campo aria-describedby="upload-parte-hint upload-parte-error">
+            <legend class="field__label" data-i18n="console.parte.titulo">Parte de la asignación</legend>
+            <p class="field__hint" id="upload-parte-hint" data-i18n="console.parte.hint">
+              Si el día llega en varias sábanas, cada una va en su parte. La parte no se cambia después: si te equivocas, elimina la versión y vuelve a subirla.
+            </p>
+            <p class="field__error" id="upload-parte-error" data-error-for="parte" role="alert"></p>
+            <div class="choices upload__parte-opciones" data-parte-opciones></div>
+            <div class="field" data-parte-nueva hidden>
+              <label class="field__label" for="upload-parte-nombre" data-i18n="console.parte.nombre">Nombre de la parte</label>
+              <input
+                class="input"
+                id="upload-parte-nombre"
+                name="parte_nombre"
+                type="text"
+                maxlength="40"
+                autocomplete="off"
+                aria-describedby="upload-parte-existe upload-parte-nombre-error"
+              />
+              <p class="field__hint" id="upload-parte-existe" data-parte-existe hidden></p>
+              <p class="field__error" id="upload-parte-nombre-error" data-error-for="parte-nombre" role="alert"></p>
+            </div>
+          </fieldset>
+
           <p class="field__error upload__error" data-upload-error role="alert"></p>
         </div>
 
@@ -333,6 +357,8 @@ import '../styles/console.css';
           </div>
 
           <MapeadorEncabezados id="mapeador" />
+
+          <p class="muted" data-mapeo-parte></p>
 
           <p class="field__error upload__error" data-confirmar-error role="alert"></p>
         </div>
@@ -388,7 +414,7 @@ import '../styles/console.css';
         <p class="muted dialog__intro" data-vigente-intro></p>
 
         <fieldset class="choices">
-          <legend class="visually-hidden" data-i18n="console.vigente.title">Versión vigente</legend>
+          <legend class="visually-hidden" data-vigente-legend></legend>
 
           <label class="choice">
             <input type="radio" name="vigente" value="keep" checked />
@@ -417,11 +443,14 @@ import '../styles/console.css';
           <Icon name="triangle-alert" size={20} />
           <div class="cabeceras__aviso">
             <p data-i18n="console.vigente.formatChanged">
-              El formato de esta versión es distinto al de la vigente actual.
+              El formato de esta versión es distinto al de la vigente de su parte.
             </p>
             <div data-vigente-format-detalle></div>
           </div>
         </div>
+
+        <!-- V-13: the API refused to make this version current; empty, it takes no room (the CSS hides it). -->
+        <p class="notice notice--danger dialog__conflicto" role="alert" data-conflicto></p>
       </div>
 
       <div class="dialog__foot">
@@ -444,6 +473,7 @@ import '../styles/console.css';
       </div>
       <div class="dialog__body">
         <p data-set-vigente-body></p>
+        <p class="notice notice--danger dialog__conflicto" role="alert" data-conflicto></p>
       </div>
       <div class="dialog__foot">
         <button type="button" class="btn" data-close data-i18n="common.cancel">Cancelar</button>
@@ -482,14 +512,14 @@ import '../styles/console.css';
             <span class="choice__body">
               <span class="choice__title" data-delete-choice></span>
               <span class="choice__note" data-i18n="console.delete.vigenteChoiceNote">
-                Mientras la fecha no tenga vigente, ese día no se considera en la
+                Mientras la parte no tenga vigente, sus productos no se consideran en la
                 cartera ni en las métricas.
               </span>
             </span>
           </label>
 
           <p class="field__hint" data-i18n="console.delete.vigenteAlternative">
-            También puedes hacer vigente otra versión de esta fecha antes de eliminar.
+            También puedes hacer vigente otra versión de esta parte antes de eliminar.
           </p>
         </div>
 
@@ -530,15 +560,26 @@ import '../styles/console.css';
     asignarVigente,
     eliminarVersion,
     listarIncidencias,
+    listarPartes,
     listarVersiones,
     mensajeDeError,
     obtenerCabeceras,
     obtenerVersion,
     type CabecerasVersion,
     type Incidencia,
+    type PagaresCompartidos,
+    type ParteCarga,
     type Severidad,
     type Version,
   } from '../lib/api';
+  import {
+    agruparPorParte,
+    asignacionDelDia,
+    detalleDePagares,
+    pagareEnOtraParteDelError,
+    parteExistente,
+    type GrupoDeParte,
+  } from '../lib/partes';
   import { appendBreakable, ocupado } from '../lib/dom';
   import { pintarComparacion, pintarDetalle } from '../lib/cabeceras';
   import { pintarPaginador } from '../lib/paginacion';
@@ -659,6 +700,29 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     if (!submit) return;
     submit.dataset.loading = String(loading);
     submit.disabled = loading;
+  }
+
+  /**
+   * V-13 refused to make a version current: the dialog stays open with the reason (`[data-conflicto]`, an alert),
+   * «confirm» goes off and the cancel button becomes «Cerrar». `null` puts the dialog back as a new question finds it.
+   */
+  function conflicto409(form: HTMLFormElement, texto: string | null): void {
+    const cancelar = form.querySelector<HTMLButtonElement>('button[data-close]')!;
+    cancelar.dataset.clave ??= cancelar.dataset.i18n;
+    cancelar.dataset.i18n = texto === null ? cancelar.dataset.clave : 'console.parte.cerrar';
+    cancelar.textContent = t(cancelar.dataset.i18n!);
+    form.querySelector<HTMLElement>('[data-conflicto]')!.textContent = texto ?? '';
+    form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = texto !== null;
+    if (texto !== null) cancelar.focus();
+  }
+
+  /** The sentence of the refusal, with the parts the API counted just now (not the version's `bloqueo`). */
+  function textoDeConflicto(version: Version, choque: { fecha_corte: string; partes: PagaresCompartidos[] }): string {
+    return t('console.parte.error409', {
+      version: version.version,
+      fecha: formatDate(choque.fecha_corte),
+      detalle: detalleDePagares(choque.partes),
+    });
   }
 
   // ---- Derived reads ------------------------------------------------------
@@ -783,14 +847,45 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       host.append(warning);
     }
 
+    const asignacion = asignacionDelDia(delDia);
+    if (asignacion) {
+      const linea = document.createElement('p');
+      linea.className = 'muted day__asignacion';
+      linea.textContent = t('console.parte.asignacion', { partes: asignacion });
+      host.append(linea);
+    }
+
+    agruparPorParte(delDia).forEach((grupo, indice) => host.append(renderGrupo(grupo, indice)));
+  }
+
+  /** One part of the date: its name, whether it has a current version, and its versions, newest first. */
+  function renderGrupo(grupo: GrupoDeParte, indice: number): HTMLElement {
+    const section = document.createElement('section');
+    section.className = 'parte';
+    section.dataset.parte = grupo.parte;
+    section.setAttribute('aria-labelledby', `parte-titulo-${indice}`);
+
+    const titulo = document.createElement('h3');
+    titulo.className = 'parte__titulo';
+    titulo.id = `parte-titulo-${indice}`;
+    titulo.textContent = grupo.parte;
+
+    const estado = document.createElement('p');
+    estado.className = grupo.vigente ? 'parte__estado muted' : 'parte__estado parte__estado--sin';
+    estado.textContent = grupo.vigente
+      ? t('console.parte.conVigente', { version: grupo.vigente.version })
+      : t('console.parte.sinVigente');
+
+    const head = document.createElement('div');
+    head.className = 'parte__head';
+    head.append(titulo, estado);
+
     const list = document.createElement('ul');
     list.className = 'versions';
+    grupo.versiones.forEach((version) => list.append(renderVersionRow(version)));
 
-    delDia.forEach((version) => {
-      list.append(renderVersionRow(version));
-    });
-
-    host.append(list);
+    section.append(head, list);
+    return section;
   }
 
   function renderVersionRow(version: Version): HTMLLIElement {
@@ -870,6 +965,17 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     actions.append(remove);
 
     item.append(pick, actions);
+
+    // V-13: a photo of the moment it finished; it is shown as it comes, even if the other parts changed since.
+    if (version.bloqueo?.length) {
+      const aviso = document.createElement('p');
+      aviso.className = 'notice notice--warning version__aviso';
+      aviso.textContent = t('console.parte.compartidos', {
+        version: version.version,
+        detalle: detalleDePagares(version.bloqueo),
+      });
+      item.append(aviso);
+    }
     return item;
   }
 
@@ -1003,11 +1109,12 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     const { frente_dia: dia, frente_anterior: anterior } = datos;
     if (dia) {
       bloque.append(
-        pintarComparacion(dia, t('console.cabeceras.frenteDia', { version: dia.version })),
+        pintarComparacion(dia, t('console.cabeceras.frenteDia', { parte: version.parte, version: dia.version })),
       );
     }
     if (anterior) {
       const titulo = t('console.cabeceras.frenteAnterior', {
+        parte: version.parte,
         fecha: formatDate(anterior.fecha_corte),
         version: anterior.version,
       });
@@ -1015,7 +1122,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     } else {
       const sin = document.createElement('p');
       sin.className = 'muted';
-      sin.textContent = t('console.cabeceras.sinAnterior');
+      sin.textContent = t('console.cabeceras.sinAnterior', { parte: version.parte });
       bloque.append(sin);
     }
   }
@@ -1546,8 +1653,46 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     adoptFile(dropped[0]);
   });
 
+  // The parts the dialog offers, as `GET /cargas/partes` gave them when it was opened.
+  let partesDisponibles: ParteCarga[] = [];
+  const parteNombre = $<HTMLInputElement>('#upload-parte-nombre')!;
+
+  const parteElegida = (): HTMLInputElement | null => uploadForm.querySelector<HTMLInputElement>('input[name="parte"]:checked');
+
+  /** Radios in the API's order, then «Otra parte». With a single part, it is already chosen: with several, none is. */
+  function pintarPartes(): void {
+    const radio = (valor: string, texto: string, marcada: boolean): HTMLLabelElement => {
+      const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'parte', value: valor, checked: marcada });
+      const titulo = Object.assign(document.createElement('span'), { className: 'choice__title', textContent: texto });
+      const cuerpo = Object.assign(document.createElement('span'), { className: 'choice__body' });
+      cuerpo.append(titulo);
+      const etiqueta = Object.assign(document.createElement('label'), { className: 'choice' });
+      etiqueta.append(input, cuerpo);
+      return etiqueta;
+    };
+    $<HTMLElement>('[data-parte-opciones]')!.replaceChildren(
+      ...partesDisponibles.map(({ parte }) => radio(parte, parte, partesDisponibles.length === 1)),
+      // Without parts (a new base), «Otra parte» goes chosen with the name the migration gives the first sheet.
+      radio('', t('console.parte.nueva'), partesDisponibles.length === 0),
+    );
+    if (partesDisponibles.length === 0) parteNombre.value = 'Completa';
+    pintarNombreDeParte();
+  }
+
+  /** The name field only exists under «Otra parte»; a name that is a part already says so, and still goes as typed. */
+  function pintarNombreDeParte(): void {
+    const otra = parteElegida()?.value === '';
+    $<HTMLElement>('[data-parte-nueva]')!.hidden = !otra;
+    const existente = otra ? parteExistente(parteNombre.value, partesDisponibles.map((p) => p.parte)) : null;
+    const aviso = $<HTMLElement>('[data-parte-existe]')!;
+    aviso.hidden = existente === null;
+    aviso.textContent = existente === null ? '' : t('console.parte.existe', { parte: existente });
+  }
+
+  uploadForm.addEventListener('input', pintarNombreDeParte);
+
   document.querySelectorAll<HTMLButtonElement>('[data-open-upload]').forEach((trigger) => {
-  trigger.addEventListener('click', () => {
+  trigger.addEventListener('click', async () => {
     uploadForm.reset();
     irAPaso(1);
     const name = $<HTMLElement>('[data-file-name]')!;
@@ -1558,6 +1703,9 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     hint.textContent = t('console.upload.date.plain');
     clearFieldErrors();
     dateInput.value = state.fechaActiva ?? '';
+    // The parts last, so the radios are in the dialog when it opens; without them, only «Otra parte» is offered.
+    partesDisponibles = await listarPartes().catch(() => []);
+    pintarPartes();
     dialogs.upload.showModal();
   });
   });
@@ -1587,6 +1735,15 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     (field === 'archivo' ? fileInput : dateInput).focus();
   }
 
+  /** The part is missing (on the radios) or the name of a new one is (on its field): the error goes where it is fixed. */
+  function failParte(falta: 'eleccion' | 'nombre', key: string): void {
+    const nombre = falta === 'nombre';
+    $<HTMLElement>(`[data-error-for="${nombre ? 'parte-nombre' : 'parte'}"]`)!.textContent = t(key);
+    // `aria-invalid` does not apply to a group: it goes on the name field only.
+    if (nombre) parteNombre.setAttribute('aria-invalid', 'true');
+    (nombre ? parteNombre : uploadForm.querySelector<HTMLInputElement>('input[name="parte"]')!).focus();
+  }
+
   function clearFieldErrors(): void {
     document.querySelectorAll<HTMLElement>('[data-error-for]').forEach((slot) => {
       slot.textContent = '';
@@ -1595,6 +1752,8 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       control.removeAttribute('aria-invalid');
       control.removeAttribute('aria-describedby');
     });
+    // The part's controls name their hint and their error in the markup: only the mark goes.
+    parteNombre.removeAttribute('aria-invalid');
     $<HTMLElement>('[data-upload-error]')!.textContent = '';
   }
 
@@ -1616,6 +1775,16 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       failField('fecha', 'console.upload.error.date');
       return;
     }
+    const elegida = parteElegida();
+    if (!elegida) {
+      failParte('eleccion', 'console.parte.error.falta');
+      return;
+    }
+    const parte = elegida.value || parteNombre.value.trim();
+    if (!parte) {
+      failParte('nombre', 'console.parte.error.nombre');
+      return;
+    }
 
     setLoading(uploadForm, true);
     try {
@@ -1623,7 +1792,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
         crearBorrador(file),
         mapeo.catalogo ? Promise.resolve(mapeo.catalogo) : obtenerCatalogoMapeador(),
       ]);
-      entrarAlPaso2(file, dateInput.value, analisis, catalogo);
+      entrarAlPaso2(file, dateInput.value, parte, analisis, catalogo);
     } catch (caught) {
       if (caught instanceof NetworkError) {
         error.textContent = t('console.upload.error.network');
@@ -1646,6 +1815,8 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     controlador: null as ControladorMapeador | null,
     archivo: null as File | null,
     fecha: '',
+    /** The part chosen in step 1: it travels with the draft and goes in the confirmation. */
+    parte: '',
     estado: null as EstadoMapeo | null,
     confirmando: false,
     /** What the analyst chose for the reading, and only that: the rest is detected again each time. */
@@ -1717,9 +1888,11 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     if (aplican.codificacion) pintarOpcion('codificacion', mapeo.catalogo!.codificaciones, analisis.codificacion);
   }
 
-  function entrarAlPaso2(archivo: File, fecha: string, analisis: AnalisisBorrador, catalogo: CatalogoMapeador): void {
+  function entrarAlPaso2(archivo: File, fecha: string, parte: string, analisis: AnalisisBorrador, catalogo: CatalogoMapeador): void {
     mapeo.archivo = archivo;
     mapeo.fecha = fecha;
+    mapeo.parte = parte;
+    $<HTMLElement>('[data-mapeo-parte]')!.textContent = t('console.parte.del', { parte });
     mapeo.analisis = analisis;
     mapeo.catalogo = catalogo;
     mapeo.elegidas = {};
@@ -1919,6 +2092,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       const creada = await confirmarCarga({
         borrador_id: analisis.borrador_id,
         fecha_corte: mapeo.fecha,
+        parte: mapeo.parte,
         asignaciones: estado.asignaciones,
         confirmar_identico: confirmarIdentico,
       });
@@ -2014,10 +2188,10 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       await refresh();
       void renderIncidencias();
 
-      // V-3 already made it current if the date had none. Anything else that
-      // finished means the date had a current version, so V-4 applies.
+      // V-3 already made it current if its part had none (V-13 may have refused it: then the row says why).
+      // Anything else that finished means its part had a current version, so V-4 applies.
       if (version.estado === 'terminada' && !version.vigente) {
-        const actual = versionesDe(version.fecha_corte).find((v) => v.vigente);
+        const actual = versionesDe(version.fecha_corte).find((v) => v.vigente && v.parte === version.parte);
         if (actual) void openVigenteQuestion(actual, version);
       }
     };
@@ -2040,12 +2214,14 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
 
   async function openVigenteQuestion(actual: Version, nueva: Version): Promise<void> {
     vigenteCandidate = nueva;
+    conflicto409(vigenteForm, null);
 
-    $<HTMLElement>('[data-vigente-title]')!.textContent = t('console.vigente.title', {
-      fecha: formatDate(nueva.fecha_corte),
-    });
+    const titulo = t('console.vigente.title', { parte: nueva.parte, fecha: formatDate(nueva.fecha_corte) });
+    $<HTMLElement>('[data-vigente-title]')!.textContent = titulo;
+    $<HTMLElement>('[data-vigente-legend]')!.textContent = titulo;
     $<HTMLElement>('[data-vigente-intro]')!.textContent = t('console.vigente.intro', {
       nueva: nueva.version,
+      parte: nueva.parte,
     });
     $<HTMLElement>('[data-vigente-keep]')!.textContent = t('console.vigente.keep', {
       version: actual.version,
@@ -2085,17 +2261,29 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       return;
     }
 
+    const candidata = vigenteCandidate;
+    let conflicto: string | null = null;
     setLoading(vigenteForm, true);
     try {
-      await asignarVigente(vigenteCandidate.id);
+      await asignarVigente(candidata.id);
       dialogs.vigente.close();
       await refresh();
       void renderIncidencias();
     } catch (error) {
-      dialogs.vigente.close();
-      showError(error);
+      const choque = pagareEnOtraParteDelError(error);
+      if (choque) {
+        conflicto = textoDeConflicto(candidata, choque);
+      } else {
+        dialogs.vigente.close();
+        showError(error);
+      }
     } finally {
       setLoading(vigenteForm, false);
+    }
+    // V-13: the dialog stays, with «Mantener» chosen, the reason on it and nothing left to confirm.
+    if (conflicto) {
+      vigenteForm.querySelector<HTMLInputElement>('input[value="keep"]')!.checked = true;
+      conflicto409(vigenteForm, conflicto);
     }
   });
 
@@ -2106,8 +2294,10 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
 
   function openSetVigente(version: Version): void {
     setVigenteTarget = version;
+    conflicto409(setVigenteForm, null);
     $<HTMLElement>('[data-set-vigente-body]')!.textContent = t('console.setVigente.body', {
       version: version.version,
+      parte: version.parte,
       fecha: formatDate(version.fecha_corte),
     });
     dialogs.setVigente.showModal();
@@ -2115,25 +2305,33 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
 
   setVigenteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!setVigenteTarget) return;
+    const objetivo = setVigenteTarget;
+    if (!objetivo) return;
 
+    let conflicto: string | null = null;
     setLoading(setVigenteForm, true);
     try {
-      await asignarVigente(setVigenteTarget.id);
+      await asignarVigente(objetivo.id);
       dialogs.setVigente.close();
       await refresh();
       void renderIncidencias();
     } catch (error) {
-      dialogs.setVigente.close();
-      if (error instanceof ApiError && error.status === 409) {
-        $<HTMLElement>('[data-error-body]')!.textContent = t('console.setVigente.error409');
-        dialogs.error.showModal();
+      const choque = pagareEnOtraParteDelError(error);
+      if (choque) {
+        conflicto = textoDeConflicto(objetivo, choque);
       } else {
-        showError(error);
+        dialogs.setVigente.close();
+        if (error instanceof ApiError && error.status === 409) {
+          $<HTMLElement>('[data-error-body]')!.textContent = t('console.setVigente.error409');
+          dialogs.error.showModal();
+        } else {
+          showError(error);
+        }
       }
     } finally {
       setLoading(setVigenteForm, false);
     }
+    if (conflicto) conflicto409(setVigenteForm, conflicto);
   });
 
   // ---- V-8: delete --------------------------------------------------------
@@ -2154,15 +2352,9 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     const block = $<HTMLElement>('[data-delete-vigente]')!;
     block.hidden = !version.vigente;
     if (version.vigente) {
-      const fecha = formatDate(version.fecha_corte);
-      $<HTMLElement>('[data-delete-warning]')!.textContent = t(
-        'console.delete.vigenteWarning',
-        { fecha },
-      );
-      $<HTMLElement>('[data-delete-choice]')!.textContent = t(
-        'console.delete.vigenteChoice',
-        { fecha },
-      );
+      const textos = { parte: version.parte, fecha: formatDate(version.fecha_corte) };
+      $<HTMLElement>('[data-delete-warning]')!.textContent = t('console.delete.vigenteWarning', textos);
+      $<HTMLElement>('[data-delete-choice]')!.textContent = t('console.delete.vigenteChoice', textos);
     }
 
     dialogs.delete.showModal();

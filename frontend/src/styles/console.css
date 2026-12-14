@@ -305,6 +305,55 @@
   flex-wrap: wrap;
 }
 
+/* V-13: why the version did not become current; it takes the whole row under the version. */
+.version__aviso {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* ---- The parts of a date (T-NUC-F8) ---------------------------------------- */
+
+.day__asignacion {
+  margin: var(--space-4) var(--space-4) 0;
+}
+
+.parte + .parte {
+  border-block-start: var(--color-border-hairline) solid var(--color-border);
+}
+
+.parte__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.parte__titulo {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.parte__estado {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.parte__estado--sin {
+  color: var(--color-warning-text);
+}
+
+/* At 360 the state goes under the name, on its own line. */
+@media (max-width: 47.99rem) {
+  .parte__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* ---- Summary ------------------------------------------------------------- */
 
 .summary__stats {
@@ -524,8 +573,19 @@ p.cabeceras__lista {
 }
 
 .upload__file,
-.upload__error {
+.upload__error,
+.upload__parte {
   grid-column: 1 / -1;
+}
+
+.upload__parte {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.upload__parte .choices {
+  margin-block-start: 0;
 }
 
 /* The upload in two steps (T-MAP-F2): the second one holds the header mapper, so the dialog widens. */
@@ -679,6 +739,15 @@ p.cabeceras__lista {
 
 .choice--check {
   margin-block-start: var(--space-3);
+}
+
+/* V-13 in a dialog: empty, it takes no room; the alert is already in the page when it fills. */
+.dialog__conflicto {
+  margin-block-start: var(--space-4);
+}
+
+.dialog__conflicto:empty {
+  display: none;
 }
 
 .delete__vigente {

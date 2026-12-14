@@ -1,3 +1,6 @@
 - [e2e: idioma EN y nombres por rol](feedback_e2e_idioma_en_nombres_por_rol.md) — tras cambiar a inglés los nombres accesibles cambian; usar data-* o clases
 - [API falsa: manejadores antes del 404](feedback_manejadores_de_api_falsa_van_antes_del_404.md) — un valor por defecto va después del bucle de manejadores
 - [CRLF en la copia de trabajo](feedback_crlf_en_copia_de_trabajo.md) — es.json, en.json, .astro y .css van en CRLF; editar conservándolo y confirmarlo con `file`
+- [No cortar una corrida de Playwright](feedback_no_cortar_corrida_playwright.md) — TaskStop mata el preview: los fallos de 0 ms no son del cambio; soltar el turno a mano
+- [Import de JSON en specs](feedback_import_json_en_specs_playwright.md) — `import x from '*.json'` sin atributo en e2e/ hace que no corra ninguna prueba
+- [Specs con textos y subidas en vacío](feedback_specs_con_textos_y_subidas_en_vacio.md) — buscar en e2e/ los textos cambiados y los helpers de subida antes de correr

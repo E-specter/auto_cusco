@@ -29,6 +29,7 @@ import {
   type Version,
 } from '../lib/api';
 import { openWhenFree } from '../lib/dialogs';
+import { asignacionDelDia } from '../lib/partes';
 import { ocupado } from '../lib/dom';
 import { formatDate } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -136,6 +137,7 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     campos,
     selecciones,
     fechas,
+    versiones,
     fechaCorte: ((fechas.find((f) => f.vigente) ?? fechas[0])?.fecha ?? null) as string | null,
     borrador: seleccionVacia() as SeleccionBorrador,
     /** The draft as last loaded or saved; any difference is an unsaved change. */
@@ -150,6 +152,8 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     fecha: q<HTMLSelectElement>('[data-selector-fecha]')!,
     guardada: q<HTMLSelectElement>('[data-selector-guardada]')!,
     estado: q<HTMLElement>('[data-selector-estado]')!,
+    /** Only a screen that asks for it (Cartera) has the line of the parts. */
+    partes: q<HTMLElement>('[data-selector-partes]'),
     problemas: q<HTMLElement>('[data-selector-problemas]')!,
     problemasLista: q<HTMLElement>('[data-selector-problemas-lista]')!,
     archivados: q<HTMLElement>('[data-selector-archivados]')!,
@@ -377,6 +381,14 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     });
   }
 
+  /** The parts that add up the chosen date, when there are two or more of them (T-NUC-F8). */
+  function pintarPartes(): void {
+    if (!el.partes) return;
+    const lista = asignacionDelDia(s.versiones.filter((version) => version.fecha_corte === s.fechaCorte));
+    el.partes.hidden = lista === null;
+    el.partes.textContent = lista === null ? '' : t('cartera.fecha.partes', { partes: lista });
+  }
+
   function renderGuardadas(): void {
     el.guardada.replaceChildren();
     const nueva = document.createElement('option');
@@ -409,6 +421,7 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
 
   el.fecha.addEventListener('change', () => {
     s.fechaCorte = el.fecha.value || null;
+    pintarPartes();
     emitir();
     // Every list belongs to a date.
     valores_.sincronizar();
@@ -803,6 +816,7 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
 
   function renderTodo(): void {
     renderFechas();
+    pintarPartes();
     renderGuardadas();
     renderFiltros();
     renderOrden();

@@ -22,6 +22,7 @@ import {
   archivoIdentico,
   codigoDeRechazo,
   conCargaMapeada,
+  elegirParte,
   versionIdentica,
   type ApiFalsaCargaMapeada,
 } from './api-falsa-carga-mapeada';
@@ -852,6 +853,7 @@ async function abrirCargaEnDosPasos(page: Page, parcial: Partial<ApiFalsaCargaMa
 
 async function alSegundoPaso(page: Page) {
   await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
+  await elegirParte(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('button', { name: 'Confirmar y cargar' })).toBeVisible();
 }
@@ -883,6 +885,7 @@ for (const tema of ['light', 'dark'] as const) {
     test('paso 1: el rechazo de un archivo bajo el campo', async ({ page }) => {
       await abrirCargaEnDosPasos(page, { erroresBorrador: [codigoDeRechazo(400, 'archivo_vacio')] });
       await page.locator('#upload-file').setInputFiles(ARCHIVO_SINTETICO);
+      await elegirParte(page);
       await page.getByRole('button', { name: 'Continuar' }).click();
       await expect(page.getByText('El archivo está vacío.')).toBeVisible();
       await sinViolaciones(page);

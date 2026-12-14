@@ -149,8 +149,19 @@ export function conCargaMapeada(api: ApiFalsa, parcial: Partial<ApiFalsaCargaMap
   return estado;
 }
 
+/**
+ * The part of the sheet, as a person does it: nothing to do when one is already chosen (a single part comes chosen); with
+ * none chosen, «Otra parte» and its name.
+ */
+export async function elegirParte(page: Page, nombre = 'Completa'): Promise<void> {
+  if ((await page.locator('input[name="parte"]:checked').count()) > 0) return;
+  await page.getByRole('radio', { name: 'Otra parte' }).check();
+  await page.getByLabel('Nombre de la parte').fill(nombre);
+}
+
 /** Step 1 to step 2 to the load: what «Registrar versión» was before the header mapper. */
 export async function confirmarCarga(page: Page): Promise<void> {
+  await elegirParte(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   const confirmar = page.getByRole('button', { name: 'Confirmar y cargar' });
   await expect(confirmar).toBeEnabled();

@@ -490,11 +490,11 @@ test.describe('Resumen de la versión: el bloque «Cabeceras»', () => {
 
     await expect(bloqueCabeceras(page)).toBeVisible();
     await expect(
-      resumen(page).getByText(`Frente a la vigente del ${FECHA_ANTERIOR_TEXTO} (versión 1)`, {
+      resumen(page).getByText(`Frente a la vigente de la parte Completa del ${FECHA_ANTERIOR_TEXTO} (versión 1)`, {
         exact: true,
       }),
     ).toBeVisible();
-    await expect(resumen(page).getByText('Frente a la vigente de este día', { exact: false })).toHaveCount(0);
+    await expect(resumen(page).getByText('Frente a la vigente de la parte Completa de este día', { exact: false })).toHaveCount(0);
   });
 
   test('15: una versión que no es la vigente muestra las dos comparaciones, en orden, y una sin cambios', async ({
@@ -513,8 +513,8 @@ test.describe('Resumen de la versión: el bloque «Cabeceras»', () => {
     await elegirVersion(page, VERSION_DOS);
 
     const titulos = [
-      'Frente a la vigente de este día (versión 1)',
-      `Frente a la vigente del ${FECHA_ANTERIOR_TEXTO} (versión 1)`,
+      'Frente a la vigente de la parte Completa de este día (versión 1)',
+      `Frente a la vigente de la parte Completa del ${FECHA_ANTERIOR_TEXTO} (versión 1)`,
     ];
     await expect(resumen(page).getByText(titulos[0], { exact: true })).toBeVisible();
     await expect(resumen(page).getByText(titulos[1], { exact: true })).toBeVisible();
@@ -547,7 +547,7 @@ test.describe('Resumen de la versión: el bloque «Cabeceras»', () => {
 
     await expect(bloqueCabeceras(page)).toBeVisible();
     await expect(
-      resumen(page).getByText('No hay una fecha anterior con versión vigente para comparar.', {
+      resumen(page).getByText('La parte Completa no tiene una vigente en una fecha anterior para comparar.', {
         exact: true,
       }),
     ).toBeVisible();
@@ -633,7 +633,7 @@ test.describe('Resumen de la versión: el bloque «Cabeceras»', () => {
     await elegirVersion(page, VERSION_DOS);
 
     const bloqueDelDia = resumen(page).locator('.cabeceras__frente', {
-      hasText: 'Frente a la vigente de este día (versión 1)',
+      hasText: 'Frente a la vigente de la parte Completa de este día (versión 1)',
     });
     const linea = bloqueDelDia.getByText(SOLO_ORDEN_ES, { exact: true });
     await expect(linea).toBeVisible();
@@ -677,8 +677,8 @@ test.describe('Textos del detalle (es y en)', () => {
   const TEXTOS: Record<'es' | 'en', Record<string, string>> = {
     es: {
       'console.cabeceras.titulo': 'Cabeceras',
-      'console.cabeceras.frenteDia': 'Frente a la vigente de este día (versión {version})',
-      'console.cabeceras.frenteAnterior': 'Frente a la vigente del {fecha} (versión {version})',
+      'console.cabeceras.frenteDia': 'Frente a la vigente de la parte {parte} de este día (versión {version})',
+      'console.cabeceras.frenteAnterior': 'Frente a la vigente de la parte {parte} del {fecha} (versión {version})',
       'console.cabeceras.iguales': 'Las mismas cabeceras.',
       'console.cabeceras.soloOrden': 'Las mismas cabeceras, en otro orden.',
       'console.cabeceras.error': 'No se pudieron cargar las cabeceras de esta versión.',
@@ -686,13 +686,13 @@ test.describe('Textos del detalle (es y en)', () => {
       'console.cabeceras.quitadas': 'Quitadas ({n})',
       'console.cabeceras.renombradas': 'Renombradas ({n})',
       'console.cabeceras.renombrada': '{antes} pasó a {ahora}',
-      'console.cabeceras.sinAnterior': 'No hay una fecha anterior con versión vigente para comparar.',
-      'console.vigente.formatChanged': 'El formato de esta versión es distinto al de la vigente actual.',
+      'console.cabeceras.sinAnterior': 'La parte {parte} no tiene una vigente en una fecha anterior para comparar.',
+      'console.vigente.formatChanged': 'El formato de esta versión es distinto al de la vigente de su parte.',
     },
     en: {
       'console.cabeceras.titulo': 'Headers',
-      'console.cabeceras.frenteDia': "Compared with this day's current version (version {version})",
-      'console.cabeceras.frenteAnterior': 'Compared with the current version of {fecha} (version {version})',
+      'console.cabeceras.frenteDia': "Compared with this day's current version of the {parte} part (version {version})",
+      'console.cabeceras.frenteAnterior': 'Compared with the current version of the {parte} part of {fecha} (version {version})',
       'console.cabeceras.iguales': 'Same headers.',
       'console.cabeceras.soloOrden': 'Same headers, in a different order.',
       'console.cabeceras.error': 'The headers of this version could not be loaded.',
@@ -700,8 +700,8 @@ test.describe('Textos del detalle (es y en)', () => {
       'console.cabeceras.quitadas': 'Removed ({n})',
       'console.cabeceras.renombradas': 'Renamed ({n})',
       'console.cabeceras.renombrada': '{antes} became {ahora}',
-      'console.cabeceras.sinAnterior': 'There is no earlier date with a current version to compare with.',
-      'console.vigente.formatChanged': "This version's format differs from the current one.",
+      'console.cabeceras.sinAnterior': 'The {parte} part has no current version on an earlier date to compare with.',
+      'console.vigente.formatChanged': "This version's format differs from the current one of its part.",
     },
   };
 
