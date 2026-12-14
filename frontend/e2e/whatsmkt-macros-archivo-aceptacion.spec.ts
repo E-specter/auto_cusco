@@ -17,8 +17,8 @@ const RUTA = '/whatsmkt/campana';
 const RUTA_SEGUIMIENTO = '/whatsmkt/seguimiento';
 const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.';
 const AVISO_EN = 'This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings.';
-const CINCO = 'WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa';
-const CINCO_EN = 'WhatsMKT states up to 5 variables per message; this campaign uses';
+const CINCO = 'WhatsMKT publica hasta 5 variables por mensaje; esta carga usa';
+const CINCO_EN = 'WhatsMKT states up to 5 variables per message; this load uses';
 const ENLACE = 'https://wa.me/+51900000123';
 // Un marcador sin reemplazar: acepta "[$MACRO3$]" y "[$MARCRO3$]" (la errata del encabezado); rechaza "[$MARCRO" y "[whatsapp]".
 // Probar: https://regex101.com/?regex=%5C%5B%5C%24MA(R)%3FCRO%5Cd%2B%5C%24%5C%5D&flags=g&testString=%5B%24MACRO3%24%5D%20%5B%24MARCRO3%24%5D%20%5B%24MARCRO%20%5Bwhatsapp%5D
@@ -199,7 +199,7 @@ test.describe('mas de 5 macros (§14.3)', () => {
     await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS } });
 
     await expect(aviso(page, CINCO)).toBeVisible();
-    await expect(aviso(page, CINCO)).toContainText(`esta campaña usa ${SEIS_MACROS.length}.`);
+    await expect(aviso(page, CINCO)).toContainText(`esta carga usa ${SEIS_MACROS.length}.`);
     expect(await avisoBajoLaMuestra(page, CINCO)).toBe(true);
     await page.locator('[data-franja="horario_1"]').check();
     await expect(page.locator('[data-crear]')).toBeEnabled();
@@ -324,7 +324,7 @@ test.describe('en ingles', () => {
     await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS } }, { idioma: 'en' });
 
     await expect(aviso(page, AVISO_EN)).toBeVisible();
-    await expect(aviso(page, CINCO_EN)).toContainText(`this campaign uses ${SEIS_MACROS.length}.`);
+    await expect(aviso(page, CINCO_EN)).toContainText(`this load uses ${SEIS_MACROS.length}.`);
     await expect(aviso(page, AVISO)).toBeHidden();
   });
 });

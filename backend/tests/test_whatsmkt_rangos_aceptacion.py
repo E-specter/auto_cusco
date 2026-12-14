@@ -32,7 +32,13 @@ from app.core.entities.whatsmkt import (
     ModoCampana,
     TipoEnvio,
 )
-from app.core.entities.whatsmkt_campana import CampanaNueva, FilaNueva, HorarioElegido, LoteNuevo
+from app.core.entities.whatsmkt_campana import (
+    CampanaNueva,
+    FilaNueva,
+    HorarioElegido,
+    LoteNuevo,
+    SegmentoDeCampana,
+)
 from app.core.services.generacion_cargas.servicio import GeneracionCargasService
 from app.core.services.plataformas.whatsmkt.administracion import ConfiguracionWhatsmktService
 from app.core.services.plataformas.whatsmkt.archivo_contactos import (
@@ -53,10 +59,13 @@ from tests.ayudas.calendario_falso import calendario_de_prueba
 from tests.ayudas.campanas_whatsmkt_falsas import Entorno
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
+    MENSAJES_POR_SEGMENTO,
     DefinicionesGuardadasFalsas,
     SupervisionFalsa,
     TextosFalsos,
+    pedidos_por_segmento,
     servicio_de_previa,
+    textos_por_segmento,
 )
 from tests.test_whatsmkt_contactos import CORTE, RepositorioCartera, definicion, producto
 
@@ -304,10 +313,11 @@ def _previa(productos, modo=GLOBAL, *, fecha_envio=CORTE):
         None,
         modo,
         mensaje=MENSAJE,
-        mensajes_por_segmento={clave: MENSAJE for clave in CLAVES},
+        mensajes_por_segmento=pedidos_por_segmento(),
     )
     textos = TextosFalsos()
     textos.agregar(10, "Hola")  # sin macros ni [whatsapp]: ningun problema del mensaje
+    textos_por_segmento(textos, "Hola")  # un texto por rango: no se unen (T-WM-F13)
     servicio = servicio_de_previa(productos, definicion(), textos=textos)
     return servicio.previsualizar(peticion)
 
@@ -360,7 +370,7 @@ def test_un_rango_sin_productos_no_genera_campana() -> None:
 def lote():
     e = Entorno([])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
-    e.textos.agregar(11, "Otro [$MACRO1$]", nombre="Otro")
+    textos_por_segmento(e.textos, HOLA, nombre="Cobranza")  # un texto por rango
     e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
@@ -397,15 +407,10 @@ def cuerpo_lote(**cambios) -> dict:
         "definicion": {"id": DEFINICION_ID},
         "modo": "por_segmento",
         "mensaje": None,
-        "mensajes": {c: {"texto_guardado_id": 10} for c in CLAVES},
+        "mensajes": MENSAJES_POR_SEGMENTO,
         "horarios": ["horario_1"],
     }
     return {**base, **cambios}
-
-
-def _alternados() -> dict:
-    """Tres rangos con el texto 10 y tres con el 11: cada campana debe llevar el suyo."""
-    return {c: {"texto_guardado_id": 10 if i < 3 else 11} for i, c in enumerate(CLAVES)}
 
 
 ETIQUETAS = [
@@ -442,7 +447,7 @@ def test_crear_el_lote_de_seis_responde_seis_campanas_con_su_mensaje_y_su_nombre
     client, e = lote
     e.productos = PRODUCTOS_EN_LOS_SEIS
 
-    respuesta = client.post(RUTA_CAMPANAS, json=cuerpo_lote(mensajes=_alternados()))
+    respuesta = client.post(RUTA_CAMPANAS, json=cuerpo_lote())
 
     assert respuesta.status_code == 201
     campanas = respuesta.json()
@@ -458,7 +463,8 @@ def test_crear_el_lote_de_seis_responde_seis_campanas_con_su_mensaje_y_su_nombre
         (91, 120),
     ]
     mensajes = [c["ficha"]["mensaje"] for c in campanas]
-    assert mensajes == [HOLA.replace("[whatsapp]", ENLACE)] * 3 + ["Otro [$MACRO1$]"] * 3
+    # Cada rango con su texto (el de `textos_por_segmento`): seis campanas, seis mensajes.
+    assert mensajes == [HOLA.replace("[whatsapp]", ENLACE) + " " * i for i in range(6)]
 
 
 def test_un_rango_sin_productos_no_crea_campana_en_la_creacion(lote) -> None:
@@ -502,8 +508,7 @@ def _campana_de_antes(e: Entorno, clave: str, etiqueta: str) -> CampanaNueva:
     """Una campana como la dejaba WhatsMKT antes de T-WM-F11, escrita directo en el repositorio."""
     return CampanaNueva(
         nombre="CUZCO_Vencida (Tramo 2) whatsapp 2026.10.29",
-        segmento=clave,
-        segmento_etiqueta=etiqueta,
+        segmentos=(SegmentoDeCampana(clave, etiqueta),),
         definicion_id=DEFINICION_ID,
         definicion_nombre="Definicion",
         definicion_version=1,

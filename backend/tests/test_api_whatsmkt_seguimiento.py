@@ -33,10 +33,11 @@ from tests.ayudas.informe_whatsmkt_sintetico import (
     TIPO_INFORMADO,
     informe_xlsx,
 )
+from tests.ayudas.previa_whatsmkt_falsos import MENSAJES_POR_SEGMENTO, textos_por_segmento
 from tests.test_api_whatsmkt_campanas_crear import HOLA, RUTA, cuerpo
 from tests.test_whatsmkt_contactos import producto
 
-SEGMENTOS = dict.fromkeys(("preventiva", "1_a_8", "9_a_30"), {"texto_guardado_id": 10})
+SEGMENTOS = MENSAJES_POR_SEGMENTO
 POR_SEGMENTO = {"modo": "por_segmento", "mensaje": None, "mensajes": SEGMENTOS}
 # El archivo de la campana 1: dos supervisores y los productos 1 y 2.
 SUPERVISORES = ("51900000901", "51900000902")
@@ -47,6 +48,7 @@ PRODUCTOS = ("51900000001", "51900000002")
 def cliente():
     e = Entorno([producto(1, 0), producto(2, 0)])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
+    textos_por_segmento(e.textos, HOLA, "Cobranza")
     e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas

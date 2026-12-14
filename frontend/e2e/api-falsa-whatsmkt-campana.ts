@@ -35,6 +35,8 @@ export interface CampanaFalsa {
   exclusiones: number;
   /** The label of each range as the preview names it, in Spanish (a long one makes a long campaign name). */
   etiquetas: Record<string, string>;
+  /** Groups of saved texts that say exactly the same: the segments whose messages are in one group come out as one campaign (RF-WM-54). Nothing is joined by default. */
+  mismoTexto: number[][];
   /** The ranges the selection has products in, in the order of the ranges: the others make no campaign. By default the first two; all six make a lot of six. */
   conProductos: string[];
   /** Scripted answers to the preview, taken in order (the last repeats); empty means the fake builds it. */
@@ -92,6 +94,7 @@ export function campanaFalsa(parcial: Partial<CampanaFalsa> = {}): CampanaFalsa 
     fuera: { total: 3, listadas: 3 },
     exclusiones: 12,
     etiquetas: ETIQUETAS,
+    mismoTexto: [],
     conProductos: ['preventiva', '1_a_8'],
     respuestasPrevia: [],
     previas: [],
@@ -113,13 +116,18 @@ const ETIQUETAS: Record<string, string> = Object.fromEntries(RANGOS.map((rango) 
 /** How many rows each range of the fake has when the selection reaches it (the first two are the ones of the default lot). */
 const FILAS_POR_RANGO = [520, 480, 205, 150, 90, 60];
 
-const exclusion = (fila: number, codigo: ExclusionCampana['codigo'], detalle: string): ExclusionCampana => ({
+/** The gap between the first row of a campaign and the next one's, so the products of two campaigns never share a pagaré. */
+const FILAS_ENTRE_CAMPANAS = 100;
+
+const exclusion = (fila: number, codigo: ExclusionCampana['codigo'], detalle: string, segmento: string | null = null): ExclusionCampana & { segmento: string | null } => ({
   codigo,
   fila,
   pagare: `00000000000${String(1000 + fila)}`,
   detalle,
   macro: null,
   etiqueta: null,
+  // The segment of the product (§15.2): the API sends it so a campaign with several can say it in a column.
+  segmento,
 });
 
 /** The rows of the sample: the two of supervision, then the products; the example takes the first product (the third). */
@@ -143,6 +151,10 @@ function ejemploDe(mensaje: CampanaPrevista['mensaje'], estado: CampanaFalsa): s
   return renumerado.replace('[whatsapp]', ENLACE_FALSO).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => celdas[Number(n) - 1]);
 }
 
+/** The `{segmento}` of a name, as the backend writes it: Spanish, «31 a 60, 61 a 90 y 91 a 120 días» (a copy of `nombreDeSegmentos`: `e2e/` cannot load `src/lib`, which reads the JSON texts). */
+const nombreDeSegmentos = (segmentos: Array<{ etiqueta: string }>): string =>
+  new Intl.ListFormat('es', { type: 'conjunction' }).format(segmentos.map((s, i) => (i < segmentos.length - 1 ? s.etiqueta.replace(/\s+días$/, '') : s.etiqueta)));
+
 /** The label of each macro of a definition of `n`: the two-macro one keeps its old labels (the second has none). */
 const etiquetasDe = (n: number): Array<string | null> =>
   n === 2 ? ['Nombres del titular', null] : Array.from({ length: n }, (_, i) => ['Nombres del titular', 'Vencimiento', 'Cuota', 'Saldo'][i] ?? `Variable ${i + 1}`);
@@ -150,22 +162,33 @@ const etiquetasDe = (n: number): Array<string | null> =>
 /** The row values of a macro: the two-macro definition keeps its old amount; the others have a name, a date, then amounts. */
 const valorDe = (n: number, macro: number, fila: string[]): string => (n === 2 ? fila[macro === 1 ? 0 : 1] : macro === 1 ? fila[0] : macro === 2 ? '2026-10-20' : macro === 3 ? '150.00' : '1500.50');
 
-function campanaPrevista(clave: string | null, cantidad: number, estado: CampanaFalsa, mensaje: CampanaPrevista['mensaje']): CampanaPrevista {
+/**
+ * One campaign of the preview. `claves` are the segments it holds, in the order of the ranges (several when their messages say the same); the
+ * supervisors go in the first campaign of the lot only, so the others have `supervisores` 0 and their file has no supervision rows (§15.2).
+ */
+function campanaPrevista(claves: Array<string | null>, cantidad: number, supervisores: number, estado: CampanaFalsa, mensaje: CampanaPrevista['mensaje'], n = 0): CampanaPrevista {
+  // Each campaign has its own products: its rows start where the one before leaves a hundred apart, so no pagaré repeats across campaigns.
   const exclusiones = Array.from({ length: estado.exclusiones }, (_, i) =>
-    exclusion(i + 1, i % 2 === 0 ? 'sin_telefono' : 'telefono_invalido', i % 2 === 0 ? 'No tiene teléfono' : 'El teléfono no es válido'),
+    exclusion(n * FILAS_ENTRE_CAMPANAS + i + 1, i % 2 === 0 ? 'sin_telefono' : 'telefono_invalido', i % 2 === 0 ? 'No tiene teléfono' : 'El teléfono no es válido', claves[i % claves.length]),
   );
   const usadas = (mensaje && estado.usadas[mensaje.texto_guardado_id]) || [1, 2];
   const etiquetas = etiquetasDe(estado.definicion);
-  const filas = FILAS_MUESTRA;
+  const filas = FILAS_MUESTRA.filter((f) => supervisores > 0 || !f.supervision);
+  const primero = claves[0];
+  const rango = RANGOS.find((r) => r.clave === primero);
   return {
     macros_renumeradas: usadas.length < estado.definicion,
-    segmento: clave,
-    etiqueta_segmento: clave === null ? null : estado.etiquetas[clave],
-    segmento_desde: RANGOS.find((r) => r.clave === clave)?.desde ?? null,
-    segmento_hasta: RANGOS.find((r) => r.clave === clave)?.hasta ?? null,
+    segmento: primero,
+    etiqueta_segmento: primero === null ? null : estado.etiquetas[primero],
+    segmento_desde: rango?.desde ?? null,
+    segmento_hasta: rango?.hasta ?? null,
+    segmentos: claves.flatMap((clave) => {
+      const r = RANGOS.find((x) => x.clave === clave);
+      return clave === null || !r ? [] : [{ clave, etiqueta: estado.etiquetas[clave], desde: r.desde, hasta: r.hasta }];
+    }),
     cantidad,
-    productos: cantidad - 2,
-    supervisores: 2,
+    productos: cantidad - supervisores,
+    supervisores,
     // The file has the number and only the macros the message uses, numbered from 1 (the label is the one of the definition).
     cabeceras: [{ nombre: 'número', etiqueta: 'Número con prefijo' }, ...usadas.map((n, i) => ({ nombre: `[$MARCRO${i + 1}$]`, etiqueta: etiquetas[n - 1] }))],
     total_exclusiones: exclusiones.length,
@@ -186,12 +209,29 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
   };
   const claves = entrada.modo === 'global' ? [null] : RANGOS.map((r) => r.clave).filter((clave) => estado.conProductos.includes(clave));
   const problemas: ProblemaCampana[] = [];
-  const campanas = claves.map((clave, i) => {
-    const mensaje = mensajeDe(clave === null ? entrada.mensaje : entrada.mensajes?.[clave]);
-    if (mensaje === null) problemas.push({ codigo: 'sin_mensaje', detalle: 'La campaña no tiene mensaje', segmento: clave, parametros: {} });
-    else if (mensaje.deshabilitado) problemas.push({ codigo: 'mensaje_deshabilitado', detalle: 'El mensaje está deshabilitado', segmento: clave, parametros: {} });
-    return campanaPrevista(clave, clave === null ? 1000 : FILAS_POR_RANGO[i], estado, mensaje);
+  const mensajes = claves.map((clave) => mensajeDe(clave === null ? entrada.mensaje : entrada.mensajes?.[clave]));
+  mensajes.forEach((mensaje, i) => {
+    if (mensaje === null) problemas.push({ codigo: 'sin_mensaje', detalle: 'La campaña no tiene mensaje', segmento: claves[i], parametros: {} });
+    else if (mensaje.deshabilitado) problemas.push({ codigo: 'mensaje_deshabilitado', detalle: 'El mensaje está deshabilitado', segmento: claves[i], parametros: {} });
   });
+  // The segments whose messages say the same (a group of `mismoTexto`) are one campaign, with the message of the first; the rest keep their own.
+  const mismo = (mensaje: CampanaPrevista['mensaje']) => (mensaje === null ? null : (estado.mismoTexto.find((g) => g.includes(mensaje.texto_guardado_id))?.[0] ?? null));
+  const grupos: number[][] = [];
+  claves.forEach((clave, i) => {
+    const grupo = clave === null || mismo(mensajes[i]) === null ? undefined : grupos.find((g) => mismo(mensajes[g[0]]) === mismo(mensajes[i]));
+    if (grupo) grupo.push(i);
+    else grupos.push([i]);
+  });
+  const campanas = grupos.map((grupo, n) =>
+    campanaPrevista(
+      grupo.map((i) => claves[i]),
+      claves[0] === null ? 1000 : grupo.reduce((suma, i) => suma + FILAS_POR_RANGO[i], 0),
+      n === 0 ? 2 : 0,
+      estado,
+      mensajes[grupo[0]],
+      n,
+    ),
+  );
   if (entrada.fecha_envio && estado.fechasNoGestionables.includes(entrada.fecha_envio)) {
     problemas.push({
       codigo: 'fecha_no_gestionable',
@@ -209,7 +249,7 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
     total_exclusiones: campanas.reduce((suma, c) => suma + c.total_exclusiones, 0) + fuera.total,
     total_exclusiones_sin_campana: fuera.total,
     exclusiones_sin_campana: Array.from({ length: fuera.listadas }, (_, i) =>
-      exclusion(100 + i, 'sin_dias_atraso', 'No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120.'),
+      exclusion(900 + i, 'sin_dias_atraso', 'No cae en ningún rango del Segmento Financiero: no tiene días de atraso, o a la fecha de envío pasa de 120.'),
     ),
   };
 }
@@ -230,7 +270,7 @@ function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCre
     const nombre =
       campana.segmento === null
         ? (entrada.nombre ?? 'CUZCO_Vencida whatsapp')
-        : (entrada.nombres?.[campana.segmento] ?? `CUZCO_Vencida (${campana.etiqueta_segmento}) whatsapp`);
+        : (entrada.nombres?.[campana.segmento] ?? `CUZCO_Vencida (${nombreDeSegmentos(campana.segmentos)}) whatsapp`);
     const franja = (h: string) => (h === 'horario_1' ? { inicio: '08:00', fin: '14:00' } : { inicio: '14:00', fin: '20:00' });
     return {
       id: 37 + i,
@@ -240,6 +280,7 @@ function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCre
       segmento_etiqueta: campana.etiqueta_segmento,
       segmento_desde: campana.segmento_desde,
       segmento_hasta: campana.segmento_hasta,
+      segmentos: campana.segmentos,
       archivo: { nombre: `${nombre}.xlsx`, tamano: 18_000, filas: campana.cantidad },
       ficha: {
         nombre,

@@ -51,7 +51,7 @@ test.describe('carga inicial', () => {
       'Mensajes globales',
       'WhatsApp de contacto',
       'Horarios de envío',
-      'Nombre de la campaña',
+      'Nombre en WhatsMKT',
       'Definición por defecto',
       'Topes',
       'Biblioteca de adjuntos',

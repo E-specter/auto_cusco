@@ -9,6 +9,7 @@ import type { Page, Route } from '@playwright/test';
 
 import type { DetalleCampana, EstadoInforme, ExclusionCampana, ListaCampanas, PaginaExclusiones, ResumenCampana } from '../src/lib/api-whatsmkt';
 import { RANGOS } from './api-falsa-whatsmkt';
+import { textoDeMensaje } from './api-falsa-whatsmkt-campana';
 import { json, siguiente } from './apoyo';
 
 /** What the API answers instead of its normal answer: a status with its body, or the connection lost. */
@@ -25,6 +26,8 @@ export interface CampanaGuardada {
   mensaje: string;
   /** Its file left out a macro of the definition (the message is then written with the numbers of the file). */
   renumerada: boolean;
+  /** How many supervision rows its file has: the first campaign of a batch has them, the others none (§15.4). */
+  supervisores: number;
   /** The report imported and its reconciliation, as `GET .../conciliacion` gives them; `null` while the campaign has none. */
   informe: EstadoInforme | null;
 }
@@ -47,6 +50,7 @@ export interface SeguimientoFalso {
   pedidosDeLista: Array<Record<string, string>>;
 }
 
+const ENLACE_FALSO = 'https://wa.me/+51900000123';
 const horario1 = { nombre: 'horario_1', inicio: '08:00', fin: '14:00' };
 
 /**
@@ -85,25 +89,32 @@ export function rango(clave: string): Pick<ResumenCampana, 'segmento' | 'segment
 }
 
 export function campanaGuardada(id: number, parcial: Partial<ResumenCampana> = {}, resto: Partial<Omit<CampanaGuardada, 'resumen'>> = {}): CampanaGuardada {
+  const resumen: ResumenCampana = {
+    id,
+    nombre: `CUZCO_Vencida (Preventivo) whatsapp ${id}`,
+    lote_id: 12,
+    segmento: 'preventivo',
+    segmento_etiqueta: 'Preventivo',
+    segmento_desde: null,
+    segmento_hasta: null,
+    fecha_envio: '2026-10-15',
+    horarios: [horario1],
+    cantidad: 520,
+    creada_en: '2026-10-14T10:00:00-05:00',
+    descartada_en: null,
+    con_informe: false,
+    segmentos: [],
+    ...parcial,
+  };
+  // A campaign that does not say its segments has the one its key, label and limits name (a global one has none).
+  if (parcial.segmentos === undefined && resumen.segmento !== null) {
+    resumen.segmentos = [{ clave: resumen.segmento, etiqueta: resumen.segmento_etiqueta ?? '', desde: resumen.segmento_desde, hasta: resumen.segmento_hasta }];
+  }
   return {
-    resumen: {
-      id,
-      nombre: `CUZCO_Vencida (Preventivo) whatsapp ${id}`,
-      lote_id: 12,
-      segmento: 'preventivo',
-      segmento_etiqueta: 'Preventivo',
-      segmento_desde: null,
-      segmento_hasta: null,
-      fecha_envio: '2026-10-15',
-      horarios: [horario1],
-      cantidad: 520,
-      creada_en: '2026-10-14T10:00:00-05:00',
-      descartada_en: null,
-      con_informe: false,
-      ...parcial,
-    },
+    resumen,
     modo: 'por_segmento',
     exclusiones: 12,
+    supervisores: 2,
     fotoId: null,
     adjuntoId: null,
     renumerada: false,
@@ -133,6 +144,32 @@ export function seguimientoFalso(): SeguimientoFalso {
   };
 }
 
+/**
+ * The lot of T-WM-F13 (§15.6), added to the list as lot 13: 41 is «Preventiva y 31 a 60 días» (it has the supervisors), 42 is 1 a 8 días alone and
+ * 43 is «61 a 90 y 91 a 120 días» (no supervisors in either of the last two).
+ */
+export function conLoteUnido(estado: SeguimientoFalso): SeguimientoFalso {
+  const nombre = (etiqueta: string) => `CUZCO_Vencida (${etiqueta}) whatsapp 2026.10.16`;
+  const segmento = (clave: string) => {
+    const { etiqueta, desde, hasta } = RANGOS.find((r) => r.clave === clave)!;
+    return { clave, etiqueta, desde, hasta };
+  };
+  // The message each campaign froze is the one the preview and the card show: the text of its first segment (§15.4), with the macros as they are.
+  const campana = (id: number, claves: string[], etiqueta: string, cantidad: number, supervisores: number, textoNombre: string) =>
+    campanaGuardada(
+      id,
+      { lote_id: 13, fecha_envio: '2026-10-16', nombre: nombre(etiqueta), cantidad, ...rango(claves[0]), segmentos: claves.map(segmento) },
+      { supervisores, mensaje: textoDeMensaje({ nombre: textoNombre, version_vigente: 1 }).replace('[whatsapp]', ENLACE_FALSO) },
+    );
+  estado.campanas.unshift(
+    campana(43, ['61_a_90', '91_a_120'], '61 a 90 y 91 a 120 días', 240, 0, 'Oferta de octubre'),
+    campana(42, ['1_a_8'], '1 a 8 días', 480, 0, 'Tramo 2'),
+    campana(41, ['preventiva', '31_a_60'], 'Preventiva y 31 a 60 días', 725, 2, 'Preventivo'),
+  );
+  estado.fueraPorLote[13] = 3;
+  return estado;
+}
+
 /** `cantidad` more active campaigns of a lot of their own, to have a list that does not fit one page. */
 export function conMuchasCampanas(estado: SeguimientoFalso, cantidad: number): SeguimientoFalso {
   for (let i = 0; i < cantidad; i += 1) {
@@ -145,8 +182,9 @@ export function conMuchasCampanas(estado: SeguimientoFalso, cantidad: number): S
  * The exclusions a campaign has of its own: phone problems, and two empty macros, one with its column's label and one without (the third of the
  * page and the fourth). The sentence is the server's: the screen writes its own by the code, and falls back on this one only for a code with no key.
  */
-const exclusion = (fila: number, i: number, renumerada = false): ExclusionCampana => {
-  const base = { fila, pagare: `00000000000${String(1000 + fila)}` };
+const exclusion = (fila: number, i: number, renumerada = false, segmentos: ResumenCampana['segmentos'] = []): ExclusionCampana & { segmento: string | null } => {
+  // The segment of the product (§15.2): the API sends it so a campaign that holds several can say it in a column.
+  const base = { fila, pagare: `00000000000${String(1000 + fila)}`, segmento: segmentos.length === 0 ? null : segmentos[i % segmentos.length].clave };
   // The number is the one in the campaign's file. The definition has titular, vencimiento, cuota and saldo: a renumbered file (macros 1, 2 and 4 of
   // it) has the saldo as its macro 3; an old one is the two-macro file, whose second macro has no label.
   if (i === 4) return renumerada
@@ -169,11 +207,11 @@ const sinDiasDeAtraso = (fila: number, i: number): ExclusionCampana => ({
   detalle: 'No tiene días de atraso',
 });
 
-const pagina = (total: number, desde = 1, fuera = false, renumerada = false): PaginaExclusiones => ({
+const pagina = (total: number, desde = 1, fuera = false, renumerada = false, segmentos: ResumenCampana['segmentos'] = []): PaginaExclusiones => ({
   total,
   limite: 1000,
   desplazamiento: 0,
-  exclusiones: Array.from({ length: total }, (_, i) => (fuera ? sinDiasDeAtraso(desde + i, i) : exclusion(desde + i, i, renumerada))),
+  exclusiones: Array.from({ length: total }, (_, i) => (fuera ? sinDiasDeAtraso(desde + i, i) : exclusion(desde + i, i, renumerada, segmentos))),
 });
 
 function lista(estado: SeguimientoFalso, descartadas: boolean): ListaCampanas {
@@ -196,8 +234,8 @@ function detalle(estado: SeguimientoFalso, campana: CampanaGuardada): DetalleCam
     ...r,
     lote: { id: r.lote_id, modo: campana.modo },
     fecha_corte: '2026-09-13',
-    productos: r.cantidad - 2,
-    supervisores: 2,
+    productos: r.cantidad - campana.supervisores,
+    supervisores: campana.supervisores,
     definicion_nombre: 'Contactos WhatsMKT',
     definicion_version: 3,
     texto_version: 1,
@@ -217,7 +255,8 @@ function detalle(estado: SeguimientoFalso, campana: CampanaGuardada): DetalleCam
       mensaje: campana.mensaje,
       avisos: [],
     },
-    exclusiones: pagina(campana.exclusiones, 1, false, campana.renumerada),
+    // Each campaign has its own products: its rows start at its id times a thousand.
+    exclusiones: pagina(campana.exclusiones, r.id * 1000, false, campana.renumerada, r.segmentos),
     exclusiones_fuera_del_lote: pagina(campana.modo === 'global' ? 0 : (estado.fueraPorLote[r.lote_id] ?? 0), 2000, true),
   };
 }

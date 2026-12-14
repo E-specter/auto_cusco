@@ -34,6 +34,7 @@ from app.core.entities.whatsmkt_campana import (
     LoteNuevo,
     PaginaCampanas,
     PaginaExclusiones,
+    SegmentoDeCampana,
 )
 from app.core.entities.whatsmkt_informe import (
     FilaCargadaWhatsmkt,
@@ -77,8 +78,7 @@ def _valores_campana(lote_id: int, c: CampanaNueva) -> dict[str, Any]:
     return {
         "lote_id": lote_id,
         "nombre": c.nombre,
-        "segmento": c.segmento,
-        "segmento_etiqueta": c.segmento_etiqueta,
+        "segmentos": [{"clave": s.clave, "etiqueta": s.etiqueta} for s in c.segmentos],
         "definicion_id": c.definicion_id,
         "definicion_nombre": c.definicion_nombre,
         "definicion_version": c.definicion_version,
@@ -117,6 +117,7 @@ def _valores_exclusion(
             "detalle": e.detalle,
             "macro": e.macro,
             "etiqueta": e.etiqueta,
+            "segmento": e.segmento,
         }
         for e in exclusiones
     ]
@@ -127,8 +128,7 @@ def _campana(fila: Row) -> CampanaWhatsmkt:
         id=fila.id,
         lote_id=fila.lote_id,
         nombre=fila.nombre,
-        segmento=fila.segmento,
-        segmento_etiqueta=fila.segmento_etiqueta,
+        segmentos=tuple(SegmentoDeCampana(s["clave"], s["etiqueta"]) for s in fila.segmentos),
         definicion_id=fila.definicion_id,
         definicion_nombre=fila.definicion_nombre,
         definicion_version=fila.definicion_version,
@@ -345,6 +345,7 @@ class RepositorioCampanasWhatsmktPostgres(RepositorioCampanasWhatsmktPort):
                     detalle=f.detalle,
                     macro=f.macro,
                     etiqueta=f.etiqueta,
+                    segmento=f.segmento,
                 )
                 for f in filas
             ),

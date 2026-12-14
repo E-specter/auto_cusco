@@ -95,7 +95,7 @@ test.describe('la previsualización', () => {
     await conSeleccion(page, conCuatro({ definicion: 7, usadas: { 101: [1, 2, 3, 4, 5, 6], 102: [1, 2, 3], 103: [] } }));
 
     await expect(cabeceras(page)).toHaveCount(7);
-    await expect(cinco(page)).toHaveText('WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa 6.');
+    await expect(cinco(page)).toHaveText('WhatsMKT publica hasta 5 variables por mensaje; esta carga usa 6.');
     await expect(page.locator('[data-cinco-macros]')).toHaveCount(0);
 
     await page.locator('[data-campanas] button').nth(1).click();

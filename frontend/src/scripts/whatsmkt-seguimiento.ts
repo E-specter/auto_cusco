@@ -39,6 +39,7 @@ import {
   campanaDeLaUrl,
   cifrasDeDetalle,
   encabezadoDeDetalle,
+  supervisoresSoloEnLaPrimera,
   etiquetaDeCampana,
   estadoDeFila,
   fechaDeDescarte,
@@ -258,7 +259,7 @@ function pintarLista(): void {
       vacio(
         sinNada
           ? estado.vista === 'descartadas'
-            ? t('mowaMes.seguimiento.descartadas.vacio')
+            ? t('whatsmkt.seguimiento.descartadas.vacio')
             : t('whatsmkt.seguimiento.sinCampanas')
           : t('whatsmkt.seguimiento.vacia'),
       ),
@@ -375,6 +376,7 @@ function pintarDetalle(): void {
   if (!detalle) return;
   $<HTMLElement>('[data-detalle-titulo]').textContent = encabezadoDeDetalle(detalle);
   $<HTMLElement>('[data-detalle-fechas]').textContent = fechasDeDetalle(detalle);
+  $<HTMLElement>('[data-detalle-solo-primera]').hidden = !supervisoresSoloEnLaPrimera(detalle);
   $<HTMLElement>('[data-detalle-pendiente]').hidden = !pendienteDeInforme(detalle);
   const descartada = detalle.descartada_en !== null;
   $<HTMLElement>('[data-detalle-descartada]').hidden = !descartada;
@@ -581,7 +583,7 @@ function pintarExclusiones(): void {
   const filas = detalle.exclusiones.exclusiones;
   const pagina = paginar(filas, estado.paginaExclusiones, FILAS_POR_PAGINA);
   estado.paginaExclusiones = pagina.pagina;
-  $<HTMLElement>('[data-detalle-exclusiones]').replaceChildren(filas.length === 0 ? vacio(t('whatsmkt.previa.sinExclusiones')) : tablaDeExclusiones(pagina.filas));
+  $<HTMLElement>('[data-detalle-exclusiones]').replaceChildren(filas.length === 0 ? vacio(t('whatsmkt.previa.sinExclusiones')) : tablaDeExclusiones(pagina.filas, detalle.segmentos));
   pintarPaginador(pagerExclusiones, pagina.hayPaginador ? pagina : null);
   const truncadas = $<HTMLElement>('[data-detalle-exclusiones-truncadas]');
   const recortada = detalle.exclusiones.total > filas.length;

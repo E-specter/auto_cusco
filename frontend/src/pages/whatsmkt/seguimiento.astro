@@ -11,13 +11,13 @@ import '../../styles/whatsmkt.css';
 
 <Shell
   title="Seguimiento de WhatsMKT — auto_cusco"
-  description="Las campañas de WhatsMKT creadas, el informe de cada una y su conciliación."
+  description="Las cargas de cada campaña de WhatsMKT, el informe de cada una y su conciliación."
 >
   <div class="page">
     <header class="page__head">
       <p class="eyebrow" data-i18n="whatsmkt.eyebrow">Canales · WhatsMKT</p>
       <h1 class="page__title" data-i18n="whatsmkt.seguimiento.titulo">Seguimiento de WhatsMKT</h1>
-      <p class="page__intro" data-i18n="whatsmkt.seguimiento.intro">Las campañas creadas y el informe de cada una.</p>
+      <p class="page__intro" data-i18n="whatsmkt.seguimiento.intro">Las cargas de cada campaña y el informe de cada una.</p>
     </header>
 
     <section class="standIn" data-offline hidden aria-labelledby="wm-seg-offline-title">
@@ -35,7 +35,7 @@ import '../../styles/whatsmkt.css';
       <!-- ---- The list: active or discarded, with its filters (RF-WM-40 to RF-WM-42) ------------------------------ -->
       <section class="panel" aria-labelledby="wm-seg-lista-title">
         <div class="panel__head">
-          <h2 class="panel__title" id="wm-seg-lista-title" data-i18n="whatsmkt.seguimiento.lista">Campañas</h2>
+          <h2 class="panel__title" id="wm-seg-lista-title" data-i18n="whatsmkt.seguimiento.lista">Cargas</h2>
         </div>
         <div class="panel__body wm-form">
           <div class="segmented" role="group" data-i18n-attr="aria-label:mowaMes.seguimiento.vista.etiqueta" aria-label="Mostrar" data-vistas>
@@ -49,7 +49,7 @@ import '../../styles/whatsmkt.css';
               <select class="input" id="wm-seg-mes" data-filtro="mes"></select>
             </div>
             <div class="field">
-              <label class="field__label" for="wm-seg-lote" data-i18n="whatsmkt.seguimiento.filtro.lote">Lote</label>
+              <label class="field__label" for="wm-seg-lote" data-i18n="whatsmkt.seguimiento.filtro.lote">Campaña</label>
               <select class="input" id="wm-seg-lote" data-filtro="lote"></select>
             </div>
             <div class="field">
@@ -64,7 +64,7 @@ import '../../styles/whatsmkt.css';
           </p>
 
           <div data-tabla></div>
-          <div class="pager" data-pager role="group" data-i18n-attr="aria-label:whatsmkt.seguimiento.tabla" aria-label="Campañas de WhatsMKT" hidden>
+          <div class="pager" data-pager role="group" data-i18n-attr="aria-label:whatsmkt.seguimiento.tabla" aria-label="Cargas de WhatsMKT" hidden>
             <button type="button" class="btn btn--sm" data-page-prev>
               <Icon name="chevron-left" size={16} />
               <span data-i18n="console.incidencias.prev">Anteriores</span>
@@ -102,7 +102,7 @@ import '../../styles/whatsmkt.css';
             <Icon name="hourglass" size={20} />
             <div class="wm-aviso">
               <span data-i18n="whatsmkt.seguimiento.pendiente.aviso">
-                Falta importar el informe de WhatsMKT. Cuando la campaña se haya enviado, descárgalo de WhatsMKT e impórtalo aquí.
+                Falta importar el informe de WhatsMKT. Cuando la carga se haya enviado, descárgalo de WhatsMKT e impórtalo aquí.
               </span>
               <button type="button" class="btn btn--sm" data-ir-informe>
                 <Icon name="upload" size={16} />
@@ -116,6 +116,7 @@ import '../../styles/whatsmkt.css';
           </p>
 
           <dl class="wm-cifras" data-detalle-cifras></dl>
+          <p class="field__hint" data-detalle-solo-primera data-i18n="whatsmkt.supervision.soloPrimera" hidden>Sin supervisores: en una campaña van solo en la primera carga, para que cada supervisor reciba un solo mensaje.</p>
 
           <h3 class="wm-subtitulo" data-i18n="whatsmkt.seguimiento.archivos">Archivos</h3>
           <ul class="wm-ficha__archivos" data-detalle-archivos></ul>
@@ -128,7 +129,7 @@ import '../../styles/whatsmkt.css';
           <!-- ---- The WhatsMKT report (RF-WM-37, RF-WM-38) and its reconciliation (RF-WM-39 to RF-WM-41) ---------------- -->
           <h3 class="wm-subtitulo" data-informe-titulo data-i18n="whatsmkt.informe.titulo">Informe de WhatsMKT</h3>
           <p class="field__hint" data-informe-descartada hidden data-i18n="whatsmkt.informe.descartada">
-            Esta campaña está descartada: restáurala para importar su informe.
+            Esta carga está descartada: restáurala para importar su informe.
           </p>
           <form class="wm-form" data-form-informe novalidate>
             <div class="field">
@@ -200,10 +201,10 @@ import '../../styles/whatsmkt.css';
           <details class="wm-fuera" data-detalle-fuera hidden>
             <summary data-detalle-fuera-titulo></summary>
             <p class="field__hint" data-i18n="whatsmkt.previa.fuera.hint">
-              No entran en ninguna campaña del lote: no tienen días de atraso, o su segmento se quedó sin productos.
+              No entran en ninguna carga: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos.
             </p>
             <div data-detalle-fuera-tabla></div>
-            <div class="pager" data-pager-fuera role="group" data-i18n-attr="aria-label:whatsmkt.seguimiento.fueraLote" aria-label="Productos fuera de las campañas del lote" hidden>
+            <div class="pager" data-pager-fuera role="group" data-i18n-attr="aria-label:whatsmkt.seguimiento.fueraLote" aria-label="Productos fuera de la campaña" hidden>
               <button type="button" class="btn btn--sm" data-page-prev>
                 <Icon name="chevron-left" size={16} />
                 <span data-i18n="console.incidencias.prev">Anteriores</span>

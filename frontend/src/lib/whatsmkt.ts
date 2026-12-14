@@ -10,7 +10,7 @@
 import { ApiError } from './api';
 import type { ErrorWhatsmkt } from './api-whatsmkt';
 import { formatNumber } from './format';
-import { t, traducirPorPrefijo } from './i18n';
+import { getLanguage, t, traducirPorPrefijo } from './i18n';
 
 // ---- Limits (RF-WM-26, RF-WM-31) ---------------------------------------------------------------
 
@@ -109,6 +109,41 @@ export function etiquetaDeSegmento(seg: DatosDeSegmento | null, traducir: typeof
   if (typeof seg.desde === 'number' && typeof seg.hasta === 'number') return traducir('cartera.segmentos.rango.dias', { desde: seg.desde, hasta: seg.hasta });
   return seg.etiqueta ?? '';
 }
+
+/** The names of the segments of a campaign as a list of the language («a, b y c», "a, b, and c"): `Intl` writes the «y» and the comma. */
+const enumerar = (partes: string[], idioma: string): string => new Intl.ListFormat(idioma, { type: 'conjunction' }).format(partes);
+
+/** A range without «días», for the ones that come before the last of a list: «31 a 60». Preventiva and a label of before keep what they say. */
+function etiquetaCortaDeSegmento(seg: DatosDeSegmento, traducir: typeof t): string {
+  if (seg.clave !== 'preventiva' && typeof seg.desde === 'number' && typeof seg.hasta === 'number') {
+    return traducir('whatsmkt.segmentos.rangoCorto', { desde: seg.desde, hasta: seg.hasta });
+  }
+  return etiquetaDeSegmento(seg, traducir);
+}
+
+/**
+ * The segments of one campaign as the screen names them (§15.1): the labels of §13.1 in the order of the ranges, «días» only after the
+ * last one («Preventiva y 31 a 60 días», "31 to 60, 61 to 90, and 91 to 120 days"). Never summarised: three ranges in a row are three.
+ */
+export function etiquetaDeSegmentos(segmentos: readonly DatosDeSegmento[], traducir: typeof t): string {
+  const ultimo = segmentos.length - 1;
+  return enumerar(
+    segmentos.map((s, i) => (i < ultimo ? etiquetaCortaDeSegmento(s, traducir) : etiquetaDeSegmento(s, traducir))),
+    getLanguage(),
+  );
+}
+
+/**
+ * The `{segmento}` of a campaign name: the same list, but always in Spanish like the API's, from the labels it saved («31 a 60 días»).
+ *
+ * shortcut: the short form drops a trailing «días» from the saved label instead of reading the limits; upgrade if a label can end so
+ * and not be a range.
+ */
+export const nombreDeSegmentos = (segmentos: ReadonlyArray<Pick<DatosDeSegmento, 'etiqueta'>>): string =>
+  enumerar(
+    segmentos.map((s, i) => (i < segmentos.length - 1 ? (s.etiqueta ?? '').replace(/\s+días$/, '') : (s.etiqueta ?? ''))),
+    'es',
+  );
 
 /**
  * The option of a saved text in the panels of messages: its name, then the ranges it is the message of (all of them, in the order of

@@ -33,10 +33,10 @@ test.describe('la lista', () => {
     await expect(page.locator('[data-vista="activas"]')).toHaveText('Activas (4)');
     await expect(page.locator('[data-vista="descartadas"]')).toHaveText('Descartadas (1)');
     await expect(page.locator('[data-vista="activas"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-pendientes]')).toContainText('2 campañas pendientes del informe');
+    await expect(page.locator('[data-pendientes]')).toContainText('2 cargas pendientes del informe');
     // The latest first, a lot together.
     expect(await ids(page)).toEqual([38, 37, 36, 35]);
-    await expect(page.locator('[data-tabla] th').filter({ hasText: /^(#|Creada|Nombre|Lote|Segmento|Envío|Filas|Estado|Acciones)$/ })).toHaveCount(9);
+    await expect(page.locator('[data-tabla] th').filter({ hasText: /^(#|Creada|Nombre|Campaña|Segmento|Envío|Filas|Estado|Acciones)$/ })).toHaveCount(9);
   });
 
   test('pide la lista una sola vez por vista, con lo más que da la API', async ({ page }) => {
@@ -79,13 +79,13 @@ test.describe('la lista', () => {
     await page.locator('#wm-seg-mes').selectOption('2026-11');
     await page.locator('#wm-seg-lote').selectOption('12');
 
-    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay campañas con estos filtros.');
+    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay cargas con estos filtros.');
   });
 
   test('tocar el lote de una fila filtra por él', async ({ page }) => {
     await abrir(page);
 
-    await fila(page, 37).getByRole('button', { name: 'Ver solo el lote 12' }).click();
+    await fila(page, 37).getByRole('button', { name: 'Ver solo la campaña 12' }).click();
 
     expect(await ids(page)).toEqual([38, 37]);
     await expect(page.locator('#wm-seg-lote')).toHaveValue('12');
@@ -142,7 +142,7 @@ test.describe('abrir una campaña por su enlace', () => {
     await abrir(page, seguimientoFalso(), '?campana=37');
 
     await expect(detalle(page)).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventiva · lote 12');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Carga 37 · Preventiva · campaña 12');
     await expect(page).toHaveURL(/campana=37/);
   });
 
@@ -169,7 +169,7 @@ test.describe('el detalle', () => {
     await fila(page, 37).getByRole('button', { name: /^Ver CUZCO/ }).click();
 
     await expect(detalle(page)).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 37 · Preventiva · lote 12');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Carga 37 · Preventiva · campaña 12');
     await expect(page.locator('[data-detalle-fechas]')).toContainText('Horario 1');
     await expect(page.locator('[data-detalle-pendiente]')).toContainText('Falta importar el informe de WhatsMKT');
     await expect(page.locator('[data-detalle-cifras] .stat__label')).toHaveText(['Productos cargados', 'Supervisión', 'Total cargados', 'Excluidos']);
@@ -181,7 +181,7 @@ test.describe('el detalle', () => {
 
     await fila(page, 36).getByRole('button', { name: /^Ver CUZCO/ }).click();
 
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaña 36 · lote 11');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Carga 36 · campaña 11');
     await expect(page.locator('[data-detalle-pendiente]')).toBeHidden();
   });
 
@@ -262,7 +262,7 @@ test.describe('los productos fuera de las campañas del lote', () => {
       const fuera = page.locator('[data-detalle-fuera]');
       await expect(fuera).toBeVisible();
       await expect(fuera).not.toHaveAttribute('open', '');
-      await expect(page.locator('[data-detalle-fuera-titulo]')).toHaveText('Productos fuera de las campañas del lote 12 (15)');
+      await expect(page.locator('[data-detalle-fuera-titulo]')).toHaveText('Productos fuera de la campaña 12 (15)');
     }
   });
 
@@ -271,7 +271,7 @@ test.describe('los productos fuera de las campañas del lote', () => {
     await page.locator('[data-detalle-fuera-titulo]').click();
 
     await expect(page.locator('[data-detalle-fuera]')).toHaveAttribute('open', '');
-    await expect(page.locator('[data-detalle-fuera] .field__hint').first()).toContainText('No entran en ninguna campaña del lote');
+    await expect(page.locator('[data-detalle-fuera] .field__hint').first()).toContainText('No entran en ninguna carga');
     await expect(page.locator('[data-detalle-fuera-tabla] tbody tr')).toHaveCount(10);
     await page.locator('[data-pager-fuera] [data-page-next]').click();
     await expect(page.locator('[data-detalle-fuera-tabla] tbody tr')).toHaveCount(5);
@@ -295,7 +295,7 @@ test.describe('los productos fuera de las campañas del lote', () => {
 
     await page.locator('[data-vista="descartadas"]').click();
     await fila(page, 30).getByRole('button', { name: /^Ver CUZCO/ }).click();
-    await expect(page.locator('[data-detalle-titulo]')).toContainText('Campaña 30');
+    await expect(page.locator('[data-detalle-titulo]')).toContainText('Carga 30');
     await expect(page.locator('[data-detalle-fuera]')).toBeHidden();
   });
 
@@ -306,7 +306,7 @@ test.describe('los productos fuera de las campañas del lote', () => {
 
     await fila(page, 38).getByRole('button', { name: /^Ver CUZCO/ }).click();
 
-    await expect(page.locator('[data-detalle-titulo]')).toContainText('Campaña 38');
+    await expect(page.locator('[data-detalle-titulo]')).toContainText('Carga 38');
     await expect(page.locator('[data-detalle-fuera]')).not.toHaveAttribute('open', '');
   });
 });
@@ -320,7 +320,7 @@ test.describe('descartar, restaurar y eliminar', () => {
     await fila(page, 37).getByRole('button', { name: /^Descartar/ }).click();
 
     await expect(dialogo(page)).toBeVisible();
-    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Descartar la campaña 37');
+    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Descartar la carga 37');
     await expect(dialogo(page).locator('[data-confirmar-cuerpo]')).toContainText('No se borra nada: se puede restaurar.');
     expect(estado.acciones).toEqual([]);
 
@@ -328,11 +328,11 @@ test.describe('descartar, restaurar y eliminar', () => {
 
     await expect(dialogo(page)).toBeHidden();
     expect(estado.acciones).toEqual(['DESCARTAR 37']);
-    await expect(estadoLista(page)).toHaveText('Se descartó la campaña 37.');
+    await expect(estadoLista(page)).toHaveText('Se descartó la carga 37.');
     await expect(page.locator('[data-vista="activas"]')).toHaveText('Activas (3)');
     await expect(page.locator('[data-vista="descartadas"]')).toHaveText('Descartadas (2)');
     expect(await ids(page)).toEqual([38, 36, 35]);
-    await expect(page.locator('[data-pendientes]')).toContainText('1 campaña pendiente del informe');
+    await expect(page.locator('[data-pendientes]')).toContainText('1 carga pendiente del informe');
   });
 
   test('cancelar no cambia nada', async ({ page }) => {
@@ -362,10 +362,10 @@ test.describe('descartar, restaurar y eliminar', () => {
     const estado = await abrir(page, seguimientoFalso(), '?vista=descartadas');
 
     await fila(page, 30).getByRole('button', { name: /^Restaurar/ }).click();
-    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Restaurar la campaña 30');
+    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Restaurar la carga 30');
     await dialogo(page).getByRole('button', { name: 'Restaurar', exact: true }).click();
 
-    await expect(estadoLista(page)).toHaveText('Se restauró la campaña 30.');
+    await expect(estadoLista(page)).toHaveText('Se restauró la carga 30.');
     expect(estado.acciones).toEqual(['RESTAURAR 30']);
     await expect(page.locator('[data-vista="activas"]')).toHaveText('Activas (5)');
     await expect(page.locator('[data-vista="descartadas"]')).toHaveText('Descartadas (0)');
@@ -376,8 +376,8 @@ test.describe('descartar, restaurar y eliminar', () => {
 
     await fila(page, 30).getByRole('button', { name: /^Eliminar definitivamente/ }).click();
 
-    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Eliminar definitivamente la campaña 30');
-    await expect(dialogo(page).locator('[data-confirmar-cuerpo]')).toContainText('La biblioteca de adjuntos y los mensajes no cambian. No se puede deshacer.');
+    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Eliminar definitivamente la carga 30');
+    await expect(dialogo(page).locator('[data-confirmar-cuerpo]')).toContainText('Las demás cargas de la campaña, la biblioteca de adjuntos y los mensajes no cambian. No se puede deshacer.');
     const aceptar = dialogo(page).getByRole('button', { name: 'Eliminar definitivamente' });
     await expect(aceptar).toBeDisabled();
     await dialogo(page).getByLabel('Entiendo que no se puede deshacer').check();
@@ -385,10 +385,10 @@ test.describe('descartar, restaurar y eliminar', () => {
 
     await aceptar.click();
 
-    await expect(estadoLista(page)).toHaveText('Se eliminó la campaña 30.');
+    await expect(estadoLista(page)).toHaveText('Se eliminó la carga 30.');
     expect(estado.acciones).toEqual(['ELIMINAR 30']);
     await expect(page.locator('[data-vista="descartadas"]')).toHaveText('Descartadas (0)');
-    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay campañas descartadas.');
+    await expect(page.locator('[data-tabla] .empty')).toHaveText('No hay cargas descartadas.');
   });
 
   test('si la campaña seguía activa, el 409 se dice en el diálogo y nada se borra', async ({ page }) => {
@@ -403,7 +403,7 @@ test.describe('descartar, restaurar y eliminar', () => {
 
     await dialogo(page).getByRole('button', { name: 'Eliminar definitivamente' }).click();
 
-    await expect(dialogo(page).locator('[data-confirmar-error]')).toHaveText('Solo se puede eliminar una campaña descartada. Descártala primero.');
+    await expect(dialogo(page).locator('[data-confirmar-error]')).toHaveText('Solo se puede eliminar una carga descartada. Descártala primero.');
     await expect(dialogo(page)).toBeVisible();
     expect(await ids(page)).toEqual([30]);
   });
@@ -439,9 +439,9 @@ test.describe('a 360 px y en inglés', () => {
     await page.goto(`${RUTA}?campana=37`);
 
     await expect(page.getByRole('heading', { name: 'WhatsMKT tracking', level: 1 })).toBeVisible();
-    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Campaign 37 · Preventive · batch 12');
-    await expect(page.locator('[data-pendientes]')).toContainText('2 campaigns with the report pending');
-    await expect(page.locator('[data-detalle-fuera-titulo]')).toHaveText('Products outside the campaigns of batch 12 (15)');
+    await expect(page.locator('[data-detalle-titulo]')).toHaveText('Load 37 · Preventive · campaign 12');
+    await expect(page.locator('[data-pendientes]')).toContainText('2 loads with the report pending');
+    await expect(page.locator('[data-detalle-fuera-titulo]')).toHaveText('Products outside campaign 12 (15)');
   });
 
   test('en inglés, el motivo y el detalle de «fuera de los rangos» salen en inglés', async ({ page }) => {

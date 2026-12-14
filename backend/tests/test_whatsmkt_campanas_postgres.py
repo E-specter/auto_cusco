@@ -43,6 +43,7 @@ from app.core.entities.whatsmkt_campana import (
     FilaNueva,
     HorarioElegido,
     LoteNuevo,
+    SegmentoDeCampana,
 )
 
 pytestmark = [
@@ -114,8 +115,7 @@ class Entorno:
     def campana(self, **cambios) -> CampanaNueva:
         base = {
             "nombre": PREFIJO + "uno",
-            "segmento": None,
-            "segmento_etiqueta": None,
+            "segmentos": (),
             "definicion_id": self.definicion_id,
             "definicion_nombre": PREFIJO + "definicion",
             "definicion_version": 1,
@@ -256,14 +256,61 @@ def test_las_filas_conservan_su_orden_los_supervisores_sin_pagare_y_las_macros_n
 
 def test_una_campana_por_segmento_en_el_mismo_lote(entorno) -> None:
     uno = entorno.campana(
-        nombre=PREFIJO + "preventivo", segmento="preventivo", segmento_etiqueta="Preventivo"
+        nombre=PREFIJO + "preventivo", segmentos=(SegmentoDeCampana("preventivo", "Preventivo"),)
     )
-    dos = entorno.campana(nombre=PREFIJO + "tramo", segmento="tramo_2", segmento_etiqueta="Tramo 2")
+    dos = entorno.campana(
+        nombre=PREFIJO + "tramo", segmentos=(SegmentoDeCampana("tramo_2", "Tramo 2"),)
+    )
 
     lote = entorno.crear(uno, dos)
 
     assert {c.lote_id for c in lote.campanas} == {lote.lote_id}
     assert [c.segmento for c in lote.campanas] == ["preventivo", "tramo_2"]
+
+
+def test_una_campana_unida_guarda_todos_sus_segmentos_en_orden_y_una_global_ninguno(
+    entorno,
+) -> None:
+    segmentos = (
+        SegmentoDeCampana("preventiva", "Preventiva"),
+        SegmentoDeCampana("31_a_60", "31 a 60 días"),
+    )
+    unida = entorno.campana(nombre=PREFIJO + "unida", segmentos=segmentos)
+    global_ = entorno.campana(nombre=PREFIJO + "global")
+
+    lote = entorno.crear(unida, global_)
+
+    leidas = [entorno.repo.obtener(c.id) for c in lote.campanas]
+    assert [c.segmentos for c in leidas] == [segmentos, ()]
+    assert [c.segmento for c in leidas] == ["preventiva", None]
+
+
+def test_cada_exclusion_guarda_su_segmento_tambien_las_de_fuera_del_lote(entorno) -> None:
+    segmentos = (
+        SegmentoDeCampana("preventiva", "Preventiva"),
+        SegmentoDeCampana("31_a_60", "31 a 60 días"),
+    )
+    unida = entorno.campana(
+        nombre=PREFIJO + "unida",
+        segmentos=segmentos,
+        exclusiones=(
+            ExclusionContacto(
+                1, f"{1:018d}", CodigoWhatsmkt.SIN_TELEFONO, "x", segmento="preventiva"
+            ),
+            ExclusionContacto(2, f"{2:018d}", CodigoWhatsmkt.SIN_TELEFONO, "x", segmento="31_a_60"),
+            ExclusionContacto(3, f"{3:018d}", CodigoWhatsmkt.SIN_TELEFONO, "x"),
+        ),
+    )
+    fuera = [
+        ExclusionContacto(9, f"{9:018d}", CodigoWhatsmkt.SIN_DIAS_ATRASO, "x", segmento="61_a_90")
+    ]
+
+    lote = entorno.crear(unida, sin_campana=fuera)
+
+    de_la_campana = entorno.repo.listar_exclusiones(lote.lote_id, lote.campanas[0].id, 10, 0)
+    assert [e.segmento for e in de_la_campana.exclusiones] == ["preventiva", "31_a_60", None]
+    de_fuera = entorno.repo.listar_exclusiones(lote.lote_id, None, 10, 0)
+    assert [e.segmento for e in de_fuera.exclusiones] == ["61_a_90"]
 
 
 # --- Entero o nada ----------------------------------------------------------------------------

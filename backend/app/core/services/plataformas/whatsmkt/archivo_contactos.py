@@ -14,16 +14,19 @@ propio del modulo: aqui solo se agrega lo que es de WhatsMKT.
   todas las macros. El encabezado por defecto de una macro (`[$MARCRO{n}$]`) se renumera con su
   posicion en el archivo; uno editado se conserva.
 - Los supervisores van primero (RF-WM-14): `número` es `51` mas el numero del supervisor y las
-  macros copian las de la primera fila de productos DEL ARCHIVO (RF-40).
-- En un lote por segmento (RF-WM-23) sale un archivo por segmento con productos, segun los dias de
-  atraso ajustados a la fecha de envio (RF-55) y los 6 rangos de Cartera.
+  macros copian las de la primera fila de productos DEL ARCHIVO (RF-40). En un lote por segmento
+  los lleva SOLO el primer archivo (T-WM-F13).
+- En un lote por segmento (RF-WM-23) sale un archivo por grupo de segmentos con productos, segun
+  los dias de atraso ajustados a la fecha de envio (RF-55) y los 6 rangos de Cartera. Los
+  segmentos con el mismo texto no nulo van juntos, sean rangos seguidos o no (RF-WM-54); los
+  archivos van en el orden del primer rango de cada uno.
 
 Para saber el telefono, el pagare y los dias de cada fila el generador recibe tres columnas
 auxiliares que se quitan de la salida: asi el producto se evalua una sola vez y con las mismas
 reglas que cualquier carga.
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -80,11 +83,12 @@ class SinSegmento:
 class ArchivoContactos:
     """Un archivo listo para escribir: los supervisores primero y luego los productos.
 
-    `segmento` es la clave del segmento (None en una campana global). `cantidad` son las filas del
-    archivo, supervisores incluidos: es la que WhatsMKT pide declarar (S-WM-4).
+    `segmentos` son las claves de sus segmentos con productos, en el orden de los rangos (vacia en
+    una campana global). `cantidad` son las filas del archivo, supervisores incluidos: es la que
+    WhatsMKT pide declarar (S-WM-4).
     """
 
-    segmento: str | None
+    segmentos: tuple[str, ...]
     tabla: Tabla
     productos: int
     supervisores: int
@@ -96,6 +100,11 @@ class ArchivoContactos:
     # El pagare de cada producto, en el orden de las filas de productos (las que vienen despues
     # de los supervisores): lo que concilia el informe (RF-WM-39).
     pagares: tuple[str | None, ...] = ()
+
+    @property
+    def segmento(self) -> str | None:
+        """El primer segmento: la clave de la campana (None si es global)."""
+        return self.segmentos[0] if self.segmentos else None
 
     @property
     def cantidad(self) -> int:
@@ -133,6 +142,8 @@ def _dias(texto: Any) -> int | None:
 # La clave del segmento (None: la global) a las macros que usa el mensaje de su campana, o None si
 # la campana no tiene mensaje.
 MacrosDelMensaje = Callable[[str | None], Sequence[int] | None]
+# La clave del segmento al texto de su mensaje, o None si no tiene: los que lo comparten se unen.
+TextoDelMensaje = Callable[[str], str | None]
 
 
 def _encabezados(campos: Sequence[CampoSalida], macros: Sequence[int]) -> list[str]:
@@ -165,8 +176,10 @@ class ArchivoContactosService:
         procedencias: Sequence[str],
         por_segmento: bool = False,
         macros_de: MacrosDelMensaje | None = None,
+        texto_de: TextoDelMensaje | None = None,
     ) -> ResultadoContactos:
-        """Los archivos de la campana: uno (global) o uno por segmento con productos."""
+        """Los archivos de la campana: uno (global) o uno por grupo de segmentos con el mismo texto
+        (sin `texto_de`, uno por segmento con productos)."""
         if not definicion.campos:
             raise ValueError("La definicion no tiene columnas")
         generado = self._generacion.generar(
@@ -193,8 +206,9 @@ class ArchivoContactosService:
 
         exclusiones: list[ExclusionContacto] = []
         sin_segmento: list[SinSegmento] = []
-        por_clave: dict[str | None, list[dict[str, Any]]] = {}
-        pagares: dict[str | None, list[str | None]] = {}
+        por_grupo: dict[Any, list[dict[str, Any]]] = {}
+        pagares: dict[Any, list[str | None]] = {}
+        claves: dict[Any, set[str | None]] = {}
         for posicion, fila in enumerate(generado.tabla.filas, 1):
             pagare = None if vacia(fila[_PAGARE]) else str(fila[_PAGARE])
             segmento = segmento_de(_dias(fila[_DIAS]), segmentos) if por_segmento else None
@@ -210,20 +224,24 @@ class ArchivoContactosService:
             if exclusion is not None:
                 exclusiones.append(replace(exclusion, segmento=clave))
                 continue
-            por_clave.setdefault(clave, []).append(fila)
-            pagares.setdefault(clave, []).append(pagare)
+            grupo = _grupo(clave, texto_de)
+            por_grupo.setdefault(grupo, []).append(fila)
+            pagares.setdefault(grupo, []).append(pagare)
+            claves.setdefault(grupo, set()).add(clave)
+        # Las claves de cada archivo en el orden de los rangos; el global es (None,).
+        ordenadas = _en_orden(claves, segmentos)
         return ResultadoContactos(
             archivos=tuple(
                 self._archivo(
-                    clave,
-                    por_clave[clave],
-                    pagares[clave],
+                    ordenada,
+                    por_grupo[grupo],
+                    pagares[grupo],
                     definicion,
-                    macros_del_archivo(clave),
-                    supervisores,
+                    macros_del_archivo(ordenada[0]),
+                    supervisores if n == 0 else (),
                     procedencias,
                 )
-                for clave in _en_orden(por_clave, segmentos)
+                for n, (grupo, ordenada) in enumerate(ordenadas.items())
             ),
             exclusiones=tuple(exclusiones),
             sin_segmento=tuple(sin_segmento),
@@ -236,7 +254,7 @@ class ArchivoContactosService:
 
     @staticmethod
     def _archivo(
-        clave: str | None,
+        claves: tuple[str | None, ...],
         filas: list[dict[str, Any]],
         pagares: list[str | None],
         definicion: DefinicionCarga,
@@ -258,7 +276,7 @@ class ArchivoContactosService:
             {**primera, columna_numero: f"{PREFIJO_PAIS}{s.numero}"} for s in ordenados
         ]
         return ArchivoContactos(
-            segmento=clave,
+            segmentos=tuple(c for c in claves if c is not None),
             tabla=Tabla(
                 nombre=definicion.nombre,
                 cabeceras=tuple(cabeceras),
@@ -278,13 +296,25 @@ class ArchivoContactosService:
         )
 
 
+def _grupo(clave: str | None, texto_de: TextoDelMensaje | None) -> Any:
+    """La unidad de un archivo: el texto del mensaje del segmento si lo tiene (los iguales se unen);
+    si no, el segmento solo. Una tupla para que un texto nunca choque con una clave."""
+    texto = None if clave is None or texto_de is None else texto_de(clave)
+    return clave if texto is None else (texto,)
+
+
 def _en_orden(
-    por_clave: Mapping[str | None, Any], segmentos: Sequence[SegmentoWhatsmkt]
-) -> Iterable[str | None]:
-    """Los archivos en el orden de los segmentos (de menor a mayor); el global es uno solo."""
-    if None in por_clave:
-        return [None]
-    return [s.clave for s in segmentos if s.clave in por_clave]
+    claves: Mapping[Any, set[str | None]], segmentos: Sequence[SegmentoWhatsmkt]
+) -> dict[Any, tuple[str | None, ...]]:
+    """Cada grupo con sus claves en el orden de los rangos, y los grupos en el de su primer rango
+    (de menor a mayor). El global es uno solo, con la clave None."""
+    orden = [s.clave for s in segmentos]
+    por_rango = {
+        g: tuple(sorted(c, key=lambda c: orden.index(c) if c else 0)) for g, c in claves.items()
+    }
+    return dict(
+        sorted(por_rango.items(), key=lambda par: orden.index(par[1][0]) if par[1][0] else 0)
+    )
 
 
 def _sin_telefono(fila: int, pagare: str | None, telefono: Any) -> ExclusionContacto | None:

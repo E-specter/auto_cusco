@@ -70,7 +70,7 @@ test.describe('crear el lote', () => {
     });
     expect(campana.creaciones[0]).toMatchObject({ modo: 'por_segmento', horarios: ['horario_1'], lo_antes_posible: false, tipo_envio: 'solo_texto' });
     expect(Object.keys(campana.creaciones[0].nombres ?? {})).toEqual(['preventiva', '1_a_8']);
-    await expect(ficha(page).locator('.notice--success')).toContainText('Se crearon 2 campañas (lote 12). Ahora súbelas a WhatsMKT con estos datos.');
+    await expect(ficha(page).locator('.notice--success')).toContainText('Se creó la campaña 12 con 2 cargas. Sube cada carga a WhatsMKT como su propia campaña, con estos datos.');
     await expect(ficha(page).locator('[data-ficha-campanas] button')).toHaveText(['Preventiva', '1 a 8 días']);
   });
 
@@ -112,7 +112,7 @@ test.describe('crear el lote', () => {
     expect(campana.creaciones[0].mensaje).toEqual({ texto_guardado_id: 103, version: 2 });
     expect(campana.creaciones[0].mensajes).toBeUndefined();
     expect(typeof campana.creaciones[0].nombre).toBe('string');
-    await expect(ficha(page).locator('.notice--success')).toContainText('Se creó la campaña 37.');
+    await expect(ficha(page).locator('.notice--success')).toContainText('Se creó la campaña 12 con 1 carga.');
     await expect(ficha(page).locator('[data-ficha-campanas]')).toBeHidden();
   });
 

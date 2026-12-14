@@ -4,7 +4,12 @@ from datetime import date
 
 import pytest
 
-from app.core.entities.whatsmkt import PLANTILLA_NOMBRE_POR_DEFECTO, CodigoWhatsmkt, ErrorWhatsmkt
+from app.core.entities.whatsmkt import (
+    PLANTILLA_NOMBRE_POR_DEFECTO,
+    SEGMENTOS_POR_DEFECTO,
+    CodigoWhatsmkt,
+    ErrorWhatsmkt,
+)
 from app.core.services.plataformas.whatsmkt import nombres
 
 CORTE = date(2026, 11, 2)
@@ -67,3 +72,34 @@ def test_el_archivo_nunca_queda_sin_nombre_ni_con_espacios_o_puntos_al_final() -
     assert nombres.nombre_del_archivo("   ") == "campana.xlsx"
     assert nombres.nombre_del_archivo("...") == "campana.xlsx"
     assert nombres.nombre_del_archivo("nombre. ") == "nombre.xlsx"
+
+
+# --- La etiqueta de una campana con varios segmentos (T-WM-F13, D9) ---------------------------
+
+_POR_CLAVE = {s.clave: s for s in SEGMENTOS_POR_DEFECTO}
+
+
+@pytest.mark.parametrize(
+    ("claves", "esperada"),
+    [
+        (["preventiva"], "Preventiva"),
+        (["31_a_60"], "31 a 60 días"),
+        (["preventiva", "31_a_60"], "Preventiva y 31 a 60 días"),
+        (["31_a_60", "61_a_90", "91_a_120"], "31 a 60, 61 a 90 y 91 a 120 días"),
+        (["preventiva", "1_a_8", "9_a_30"], "Preventiva, 1 a 8 y 9 a 30 días"),
+        (["1_a_8", "9_a_30"], "1 a 8 y 9 a 30 días"),  # rangos seguidos: no se resumen
+        (["9_a_30", "91_a_120"], "9 a 30 y 91 a 120 días"),
+    ],
+)
+def test_la_etiqueta_de_varios_segmentos_lleva_dias_una_sola_vez_al_final(claves, esperada) -> None:
+    segmentos = [_POR_CLAVE[c] for c in claves]
+
+    assert nombres.etiqueta_de_segmentos(segmentos) == esperada
+
+
+def test_el_nombre_de_una_campana_unida_lleva_la_etiqueta_de_todos_sus_segmentos() -> None:
+    etiqueta = nombres.etiqueta_de_segmentos([_POR_CLAVE["preventiva"], _POR_CLAVE["31_a_60"]])
+
+    nombre = nombres.nombre_de_campana(PLANTILLA_NOMBRE_POR_DEFECTO, CORTE, etiqueta, varias=True)
+
+    assert nombre == "CUZCO_Vencida (Preventiva y 31 a 60 días) whatsapp 2026.11.02"

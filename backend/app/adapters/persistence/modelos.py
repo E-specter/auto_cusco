@@ -877,9 +877,9 @@ class WhatsmktCampana(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     lote_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("whatsmkt_lote.id"))
     nombre: Mapped[str] = mapped_column(Text)
-    # La clave y la etiqueta del segmento al crearse (nulas en una campana global).
-    segmento: Mapped[str | None] = mapped_column(String(40))
-    segmento_etiqueta: Mapped[str | None] = mapped_column(Text)
+    # Los segmentos al crearse, `{clave, etiqueta}` en el orden de los rangos: varios si tienen el
+    # mismo texto (RF-WM-54); vacia en una campana global.
+    segmentos: Mapped[list[dict[str, str]]] = mapped_column(JSONB(none_as_null=True))
     # La definicion de columnas: su id (nulo si la borran), su nombre y la version exacta.
     definicion_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("definicion_carga.id", ondelete="SET NULL")
@@ -932,6 +932,7 @@ class WhatsmktCampana(Base):
             name="horarios_con_al_menos_uno",
         ),
         CheckConstraint("jsonb_typeof(supervisores) = 'array'", name="supervisores_es_una_lista"),
+        CheckConstraint("jsonb_typeof(segmentos) = 'array'", name="segmentos_es_una_lista"),
         CheckConstraint(
             "cantidad = productos + jsonb_array_length(supervisores)", name="cantidad_es_la_suma"
         ),
@@ -1006,6 +1007,8 @@ class WhatsmktExclusion(Base):
     detalle: Mapped[str] = mapped_column(Text)
     macro: Mapped[int | None] = mapped_column(Integer)
     etiqueta: Mapped[str | None] = mapped_column(Text)
+    # La clave del segmento del producto; nula en un lote global y en las de antes de T-WM-F13.
+    segmento: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         Index(None, "lote_id"),

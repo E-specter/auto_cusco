@@ -62,7 +62,7 @@ test.describe('importar el informe', () => {
     // The figures gain the sent and the not sent; the list is read again: one campaign less is pending.
     await expect(page.locator('[data-detalle-cifras] .stat').filter({ has: page.getByText('Enviados', { exact: true }) })).toContainText('99');
     await expect(page.locator('[data-detalle-cifras] .stat').filter({ has: page.getByText('No enviados', { exact: true }) })).toContainText('2');
-    await expect(page.locator('[data-pendientes]')).toContainText('1 campaña pendiente del informe');
+    await expect(page.locator('[data-pendientes]')).toContainText('1 carga pendiente del informe');
     await expect(page.locator('tr[data-campana="37"] .tag')).toHaveCount(0);
   });
 
@@ -81,7 +81,7 @@ test.describe('importar el informe', () => {
     await abrir(page, seguimientoFalso(), '?campana=30');
 
     await expect(page.locator('[data-form-informe]')).toBeHidden();
-    await expect(page.locator('[data-informe-descartada]')).toHaveText('Esta campaña está descartada: restáurala para importar su informe.');
+    await expect(page.locator('[data-informe-descartada]')).toHaveText('Esta carga está descartada: restáurala para importar su informe.');
   });
 });
 
@@ -93,7 +93,7 @@ test.describe('reemplazar un informe que ya estaba', () => {
     await importar(page).click();
 
     await expect(dialogo(page)).toBeVisible();
-    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Esta campaña ya tiene un informe');
+    await expect(dialogo(page).locator('[data-confirmar-titulo]')).toHaveText('Esta carga ya tiene un informe');
     await expect(dialogo(page).locator('[data-confirmar-cuerpo]')).toHaveText('Si lo reemplazas, la conciliación se recalcula con el archivo nuevo.');
     await expect(dialogo(page).getByRole('button', { name: 'No reemplazar' })).toBeVisible();
     expect(estado.importaciones).toHaveLength(1);
@@ -145,7 +145,7 @@ test.describe('lo que rechaza la API, por su código', () => {
     [
       'una campaña descartada entretanto (409)',
       { estado: 409, cuerpo: { detail: 'La campaña está descartada', codigo: 'campana_descartada' } },
-      'La campaña está descartada. Restáurala primero.',
+      'La carga está descartada. Restáurala primero.',
     ],
     ['un archivo demasiado grande (413), con la frase del servidor', { estado: 413, cuerpo: { detail: 'El archivo supera los 32 MB' } }, 'El archivo supera los 32 MB'],
   ] as const) {
@@ -212,7 +212,7 @@ test.describe('la conciliación', () => {
 
     await page.locator('tr[data-campana="35"]').getByRole('button', { name: /^Ver CUZCO/ }).click();
 
-    await expect(page.locator('[data-detalle-titulo]')).toContainText('Campaña 35');
+    await expect(page.locator('[data-detalle-titulo]')).toContainText('Carga 35');
     await expect(page.locator('[data-conciliacion-sin]')).toBeHidden();
   });
 
@@ -241,7 +241,7 @@ test.describe('la conciliación', () => {
 
     await page.locator('tr[data-campana="35"]').getByRole('button', { name: /^Ver CUZCO/ }).click();
 
-    await expect(page.locator('[data-detalle-titulo]')).toContainText('Campaña 35');
+    await expect(page.locator('[data-detalle-titulo]')).toContainText('Carga 35');
     await expect(page.locator('[data-conciliacion-total]')).toBeHidden();
     // What the report did not say stands as a dash; the date falls back on the day it was imported.
     await expect(page.locator('[data-conciliacion-linea]')).toHaveText(/^Informe del 30 oct\.? 2026 · total informado — · 101 filas$/);
