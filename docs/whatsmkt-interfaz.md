@@ -520,6 +520,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.seguimiento.restaurada` | Se restauró la campaña {id}. | Campaign {id} was restored. |
 | `whatsmkt.seguimiento.eliminada` | Se eliminó la campaña {id}. | Campaign {id} was deleted. |
 | `whatsmkt.seguimiento.yaDescartada` | Esta campaña ya estaba descartada: alguien la descartó mientras tanto. Se actualizó la lista. | This campaign was already discarded: someone discarded it in the meantime. The list was refreshed. |
+| `whatsmkt.seguimiento.descartadas.vacio` (nueva; hoy se reusa `mowaMes.seguimiento.descartadas.vacio`, que no cambia) | No hay cargas descartadas. | There are no discarded loads. |
 | `whatsmkt.seguimiento.pendientes` | {n} campañas pendientes del informe | {n} campaigns with the report pending |
 | `whatsmkt.seguimiento.pendientesUna` | 1 campaña pendiente del informe | 1 campaign with the report pending |
 | `whatsmkt.estado.pendienteInforme` | Pendiente del informe | Report pending |
@@ -1069,7 +1070,7 @@ Los que cambian:
 | `whatsmkt.mensaje.modo.segmentoHint` | Un mensaje por segmento: la campaña lleva una carga por cada segmento con productos, y los segmentos con el mismo mensaje van en una sola carga. | One message per segment: the campaign has a load for each segment with products, and segments with the same message go in a single load. |
 | `whatsmkt.mensaje.modo.globalHint` | Un solo mensaje para toda la selección: la campaña lleva una sola carga. | A single message for the whole selection: the campaign has a single load. |
 | `whatsmkt.mensaje.sinProductos` | Sin productos en esta selección: no genera carga. | No products in this selection: it creates no load. |
-| `whatsmkt.seccion.nombre` | Nombre en WhatsMKT | Name in WhatsMKT |
+| `whatsmkt.seccion.nombre` (titula también el panel de la plantilla en Configuración) | Nombre en WhatsMKT | Name in WhatsMKT |
 | `whatsmkt.nombre.resultante` | Nombre de la carga {segmento}: | Load name {segmento}: |
 | `whatsmkt.subir.creadas` | Se creó la campaña {lote} con {n} cargas. Sube cada carga a WhatsMKT como su propia campaña, con estos datos. | Campaign {lote} was created with {n} loads. Upload each load to WhatsMKT as its own campaign, with this data. |
 | `whatsmkt.subir.creada` | Se creó la campaña {lote} con 1 carga. Súbela a WhatsMKT con estos datos. | Campaign {lote} was created with 1 load. Upload it to WhatsMKT with this data. |
