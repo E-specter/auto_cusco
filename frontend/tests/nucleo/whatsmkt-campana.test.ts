@@ -382,6 +382,7 @@ describe('la ficha de una campaña creada', () => {
     tipo_envio: 'archivo',
     adjunto_id: 4,
     etiqueta_vcard: null,
+    macros_renumeradas: false,
     mensaje: 'Hola [$MACRO1$]\nINFO por https://wa.me/+51900000123',
     avisos: [],
   } as Parameters<typeof datosDeFicha>[0];
@@ -402,6 +403,14 @@ describe('la ficha de una campaña creada', () => {
     ]);
     expect(datos.map((d) => d.multilinea)).toEqual([false, false, false, false, false, false, true]);
     expect(datos[0].etiqueta).toBe('Nombre de campaña');
+  });
+
+  it('el mensaje lleva el aviso de renumeración solo cuando la campaña se renumeró', () => {
+    const mensaje = (f: typeof ficha) => datosDeFicha(f, []).find((d) => d.clave === 'mensaje')!;
+
+    expect(mensaje({ ...ficha, macros_renumeradas: true }).aviso).toBe('Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.');
+    expect(mensaje(ficha).aviso).toBeUndefined();
+    expect(datosDeFicha({ ...ficha, macros_renumeradas: true }, []).filter((d) => d.aviso)).toHaveLength(1);
   });
 
   it('dos horarios van juntos y lo antes posible dice Sí', () => {

@@ -26,6 +26,9 @@ class FichaCampana:
     # El mensaje para copiar en WhatsMKT: [whatsapp] ya es el enlace; las `[$MACROn$]` quedan
     # tal cual, porque WhatsMKT las reemplaza (RF-WM-17).
     mensaje: str
+    # El archivo de la campana deja fuera alguna macro de la definicion y el mensaje va renumerado
+    # (RF-WM-53): sus numeros pueden no coincidir con los de la configuracion.
+    macros_renumeradas: bool = False
     # `sin_whatsapp`: el mensaje usa [whatsapp] y la campana no tiene numero; queda el marcador.
     avisos: tuple[CodigoWhatsmkt, ...] = ()
 
@@ -47,6 +50,7 @@ def ficha_de(campana: CampanaWhatsmkt) -> FichaCampana:
         adjunto_id=campana.adjunto_id,
         etiqueta_vcard=campana.etiqueta_vcard,
         mensaje=mensaje.vista(campana.mensaje_texto, [], campana.whatsapp_contacto),
+        macros_renumeradas=campana.macros_renumeradas,
         avisos=(CodigoWhatsmkt.SIN_WHATSAPP,)
         if usa_whatsapp and not campana.whatsapp_contacto
         else (),

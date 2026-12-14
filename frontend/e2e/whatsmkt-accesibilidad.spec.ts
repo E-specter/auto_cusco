@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { apiWhatsmkt, errorWhatsmkt, montarApiWhatsmkt } from './api-falsa-whatsmkt';
 import { mensajeFalso, mensajesFalsos, montarMensajesWhatsmkt } from './api-falsa-whatsmkt-mensajes';
-import { campanaFalsa, montarCampanaWhatsmkt } from './api-falsa-whatsmkt-campana';
+import { campanaFalsa, montarCampanaWhatsmkt, texto } from './api-falsa-whatsmkt-campana';
 import { informeFalso, montarSeguimientoWhatsmkt, seguimientoFalso } from './api-falsa-whatsmkt-seguimiento';
 import { montarSeleccion } from './apoyo-seleccion';
 
@@ -100,6 +100,33 @@ for (const tema of ['light', 'dark'] as const) {
       });
 
       // Back from Columnas de carga (T-WM-F2b): the announcement of the definition chosen, the notice of one that is gone, the error of one that is not WhatsMKT's.
+      // T-WM-F12: a campaign whose file was renumbered, in the preview and on its card.
+      test('campaña, con la previsualización de un archivo renumerado y la ficha con su aviso', async ({ page }) => {
+        await montarCampanaWhatsmkt(
+          page,
+          campanaFalsa({ definicion: 4, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 4], 102: [1, 2, 3, 4, 5, 6] } }),
+        );
+        await montarSeleccion(page);
+        await page.goto('/whatsmkt/campana');
+        await page.getByLabel('Selección guardada').selectOption({ label: 'Preventiva top 1000' });
+        await page.locator('#wm-definicion').selectOption({ label: 'Contactos WhatsMKT' });
+        await page.locator('[data-franja="horario_1"]').check();
+        await page.locator('#wm-mensaje-preventiva').selectOption({ label: 'Preventivo' });
+        await page.locator('#wm-mensaje-1_a_8').selectOption({ label: 'Tramo 2' });
+        await expect(page.locator('[data-campana]')).toBeVisible();
+        await expect(page.locator('[data-previa]')).toHaveAttribute('data-calculando', 'false');
+        await expect(page.locator('[data-macros-renumeradas]')).toBeVisible();
+        await sinViolaciones(page);
+        await page.locator('[data-campanas] button').nth(1).click();
+        await expect(page.locator('[data-cinco-macros-previa]')).toBeVisible();
+        await sinViolaciones(page);
+        await expect(page.locator('[data-crear]')).toBeEnabled();
+        await page.locator('[data-crear]').click();
+        await expect(page.locator('#wm-sec-ficha')).toBeVisible();
+        await expect(page.locator('#wm-sec-ficha [data-ficha-datos] .field__hint')).toBeVisible();
+        await sinViolaciones(page);
+      });
+
       test('campaña, de vuelta de Columnas con la definición elegida y su anuncio', async ({ page }) => {
         await montarCampanaWhatsmkt(page, campanaFalsa());
         await montarSeleccion(page);

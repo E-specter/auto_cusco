@@ -235,6 +235,7 @@ def test_el_detalle_trae_la_ficha_completa_su_lote_y_su_archivo(cliente) -> None
         "adjunto_id": None,
         "etiqueta_vcard": None,
         "mensaje": "Hola [$MACRO1$], tu pagare es [$MACRO2$]. INFO por https://wa.me/+51900000123",
+        "macros_renumeradas": False,
         "avisos": [],
     }
 
@@ -489,3 +490,21 @@ def test_el_contrato_declara_la_lista_y_el_detalle() -> None:
     }
     assert "avisos" in schemas["FichaWhatsmktRespuesta"]["required"]
     assert "descartada_en" in schemas["ResumenCampanaWhatsmktRespuesta"]["required"]
+
+
+def test_la_ficha_al_crear_y_en_el_detalle_traen_el_mensaje_renumerado(cliente) -> None:
+    client, e = cliente
+    e.textos.agregar(12, "Pagare [$MACRO2$] y [$MACRO2$]", nombre="Solo pagare")
+
+    [creada] = crear(cliente, mensaje={"texto_guardado_id": 12})
+    detalle = client.get(f"{RUTA}/{creada['id']}").json()
+
+    for ficha in (creada["ficha"], detalle["ficha"]):
+        assert ficha["mensaje"] == "Pagare [$MACRO1$] y [$MACRO1$]"
+        assert ficha["macros_renumeradas"] is True
+
+
+def test_una_campana_cuyo_mensaje_usa_todas_las_macros_no_esta_renumerada(cliente) -> None:
+    [creada] = crear(cliente)
+
+    assert creada["ficha"]["macros_renumeradas"] is False

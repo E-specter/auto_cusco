@@ -354,6 +354,8 @@ export interface DatoDeFicha {
   etiqueta: string;
   valor: string;
   multilinea: boolean;
+  /** A note under the value (the message of a campaign whose file was renumbered, §14.2). */
+  aviso?: string;
 }
 
 /** `2026-10-29` as the form of WhatsMKT writes it: `29/10/2026`. */
@@ -391,6 +393,6 @@ export function datosDeFicha(ficha: FichaCampana, adjuntos: ReadonlyArray<Pick<A
     dato('pais', ficha.pais),
     dato('cantidad', String(ficha.cantidad)),
     dato('tipo', tipo),
-    dato('mensaje', ficha.mensaje, true),
+    { ...dato('mensaje', ficha.mensaje, true), ...(ficha.macros_renumeradas ? { aviso: t('whatsmkt.macros.renumeradas') } : {}) },
   ];
 }

@@ -164,7 +164,7 @@ function previa(entrada: { modo: string }, estado: RangosFalsos) {
       supervisores: SUPERVISORES,
       cabeceras: [
         { nombre: 'número', etiqueta: 'Número con prefijo' },
-        { nombre: '[$MACRO1$]', etiqueta: 'Nombres del titular' },
+        { nombre: '[$MARCRO1$]', etiqueta: 'Nombres del titular' },
       ],
       total_exclusiones: CERO,
       exclusiones: [],

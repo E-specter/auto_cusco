@@ -303,3 +303,27 @@ def test_el_tope_se_lee_en_cada_validacion() -> None:
     assert validar({"texto": "a" * 20}) != ()
     tope[0] = 20
     assert validar({"texto": "a" * 20}) == ()
+
+
+# --- Renumerar (RF-WM-53) ---------------------------------------------------------------------
+
+
+def test_renumerar_cambia_cada_macro_al_numero_de_su_columna_en_el_archivo() -> None:
+    texto = "Hola [$MACRO1$], vence [$MACRO2$] y debes [$MACRO4$]. [$MACRO4$] hoy"
+
+    assert mensaje.renumerar(texto, [1, 2, 4]) == (
+        "Hola [$MACRO1$], vence [$MACRO2$] y debes [$MACRO3$]. [$MACRO3$] hoy"
+    )
+
+
+def test_renumerar_no_encadena_los_cambios() -> None:
+    # 2 pasa a 1 y 3 pasa a 2: una sola pasada, el 2 que sale del 3 no vuelve a cambiar.
+    assert mensaje.renumerar("[$MACRO2$] [$MACRO3$]", [2, 3]) == "[$MACRO1$] [$MACRO2$]"
+
+
+def test_renumerar_deja_tal_cual_lo_que_no_esta_en_el_archivo_y_el_resto_del_texto() -> None:
+    texto = "Ñandú [$MACRO9$] [$MACRO1$] INFO [whatsapp] [$MARCRO1$]"
+
+    assert mensaje.renumerar(texto, [1]) == texto
+    assert mensaje.renumerar(texto, []) == texto
+    assert mensaje.renumerar(texto, [3, 1]) == texto.replace("[$MACRO1$]", "[$MACRO2$]")

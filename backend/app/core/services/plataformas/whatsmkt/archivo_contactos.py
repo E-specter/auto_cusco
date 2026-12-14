@@ -5,8 +5,14 @@ propio del modulo: aqui solo se agrega lo que es de WhatsMKT.
 
 - Una fila por producto (RF-WM-13): un telefono con dos productos sale dos veces.
 - Exclusiones, con UN solo codigo por producto y en este orden (RF-WM-15): `sin_telefono`,
-  `telefono_invalido` (RF-02) y `macro_vacia` (una macro que queda vacia en una columna sin valor
-  por defecto; con valor por defecto el generador ya lo uso).
+  `telefono_invalido` (RF-02), `sin_dias_atraso` (lo decide la campana, en el modo por segmento) y
+  `macro_vacia` (una macro USADA por el mensaje que queda vacia en una columna sin valor por
+  defecto; con valor por defecto el generador ya lo uso).
+- El archivo lleva `número` y solo las macros que usa el mensaje de su campana, en el orden de la
+  definicion y numeradas desde 1 (RF-WM-53). El mensaje lo da quien llama con `macros_de`, y solo
+  se pide para una campana cuando un producto llega a ella. Sin mensaje (None), el archivo lleva
+  todas las macros. El encabezado por defecto de una macro (`[$MARCRO{n}$]`) se renumera con su
+  posicion en el archivo; uno editado se conserva.
 - Los supervisores van primero (RF-WM-14): `número` es `51` mas el numero del supervisor y las
   macros copian las de la primera fila de productos DEL ARCHIVO (RF-40).
 - En un lote por segmento (RF-WM-23) sale un archivo por segmento con productos, segun los dias de
@@ -17,7 +23,7 @@ auxiliares que se quitan de la salida: asi el producto se evalua una sola vez y 
 reglas que cualquier carga.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -36,7 +42,7 @@ from app.core.services.generacion_cargas.servicio import (
     GeneracionCargasService,
 )
 from app.core.services.gestiones_digitales import supervision
-from app.core.services.plataformas.whatsmkt.plataforma import PREFIJO_PAIS
+from app.core.services.plataformas.whatsmkt.plataforma import ENCABEZADO_MACRO, PREFIJO_PAIS
 from app.core.services.plataformas.whatsmkt.segmentos import segmento_de
 
 # Columnas auxiliares: no salen en el archivo. Nombres que ninguna definicion usaria.
@@ -83,6 +89,10 @@ class ArchivoContactos:
     productos: int
     supervisores: int
     columnas_texto: frozenset[str]
+    # Los numeros, en la definicion, de las macros que lleva el archivo (en su orden), y si deja
+    # fuera alguna de la definicion: la campana esta renumerada (RF-WM-53).
+    macros: tuple[int, ...] = ()
+    renumeradas: bool = False
     # El pagare de cada producto, en el orden de las filas de productos (las que vienen despues
     # de los supervisores): lo que concilia el informe (RF-WM-39).
     pagares: tuple[str | None, ...] = ()
@@ -120,6 +130,28 @@ def _dias(texto: Any) -> int | None:
         return None
 
 
+# La clave del segmento (None: la global) a las macros que usa el mensaje de su campana, o None si
+# la campana no tiene mensaje.
+MacrosDelMensaje = Callable[[str | None], Sequence[int] | None]
+
+
+def _encabezados(campos: Sequence[CampoSalida], macros: Sequence[int]) -> list[str]:
+    """Los encabezados del archivo (RF-WM-53): el por defecto de una macro pasa a su posicion en
+    el archivo; si chocara con otro encabezado, se conserva el original (nunca hay dos iguales)."""
+    originales = [c.nombre for c in campos]
+    finales = [
+        ENCABEZADO_MACRO.format(n=posicion) if nombre == ENCABEZADO_MACRO.format(n=n) else nombre
+        for posicion, (n, nombre) in enumerate(zip(macros, originales[1:], strict=True), 1)
+    ]
+    finales = [originales[0], *finales]
+    while repetidos := [
+        i for i, f in enumerate(finales) if finales.count(f) > 1 and f != originales[i]
+    ]:
+        for i in repetidos:
+            finales[i] = originales[i]
+    return finales
+
+
 class ArchivoContactosService:
     def __init__(self, generacion: GeneracionCargasService) -> None:
         self._generacion = generacion
@@ -132,6 +164,7 @@ class ArchivoContactosService:
         supervisores: Sequence[Supervisor],
         procedencias: Sequence[str],
         por_segmento: bool = False,
+        macros_de: MacrosDelMensaje | None = None,
     ) -> ResultadoContactos:
         """Los archivos de la campana: uno (global) o uno por segmento con productos."""
         if not definicion.campos:
@@ -144,7 +177,20 @@ class ArchivoContactosService:
             seleccion.cantidad,
             seleccion.fecha_envio,
         )
-        cabeceras = tuple(c.nombre for c in definicion.campos)
+        total = len(definicion.campos) - 1
+        columnas: dict[str | None, tuple[int, ...]] = {}
+
+        def macros_del_archivo(clave: str | None) -> tuple[int, ...]:
+            if clave not in columnas:
+                usadas = None if macros_de is None else macros_de(clave)
+                # Sin mensaje, todas. Una macro que no existe no tiene columna (RF-WM-25).
+                columnas[clave] = tuple(
+                    range(1, total + 1)
+                    if usadas is None
+                    else sorted({n for n in usadas if 1 <= n <= total})
+                )
+            return columnas[clave]
+
         exclusiones: list[ExclusionContacto] = []
         sin_segmento: list[SinSegmento] = []
         por_clave: dict[str | None, list[dict[str, Any]]] = {}
@@ -153,19 +199,29 @@ class ArchivoContactosService:
             pagare = None if vacia(fila[_PAGARE]) else str(fila[_PAGARE])
             segmento = segmento_de(_dias(fila[_DIAS]), segmentos) if por_segmento else None
             clave = None if segmento is None else segmento.clave
-            exclusion = _exclusion(posicion, pagare, fila, definicion)
+            exclusion = _sin_telefono(posicion, pagare, fila[_TELEFONO])
+            if exclusion is None and por_segmento and segmento is None:
+                sin_segmento.append(SinSegmento(posicion, pagare))
+                continue
+            if exclusion is None:
+                exclusion = _macro_vacia(
+                    posicion, pagare, fila, definicion, macros_del_archivo(clave)
+                )
             if exclusion is not None:
                 exclusiones.append(replace(exclusion, segmento=clave))
                 continue
-            if por_segmento and segmento is None:
-                sin_segmento.append(SinSegmento(posicion, pagare))
-                continue
-            por_clave.setdefault(clave, []).append({c: fila[c] for c in cabeceras})
+            por_clave.setdefault(clave, []).append(fila)
             pagares.setdefault(clave, []).append(pagare)
         return ResultadoContactos(
             archivos=tuple(
                 self._archivo(
-                    clave, por_clave[clave], pagares[clave], definicion, supervisores, procedencias
+                    clave,
+                    por_clave[clave],
+                    pagares[clave],
+                    definicion,
+                    macros_del_archivo(clave),
+                    supervisores,
+                    procedencias,
                 )
                 for clave in _en_orden(por_clave, segmentos)
             ),
@@ -181,13 +237,20 @@ class ArchivoContactosService:
     @staticmethod
     def _archivo(
         clave: str | None,
-        productos: list[dict[str, Any]],
+        filas: list[dict[str, Any]],
         pagares: list[str | None],
         definicion: DefinicionCarga,
+        macros: tuple[int, ...],
         supervisores: Sequence[Supervisor],
         procedencias: Sequence[str],
     ) -> ArchivoContactos:
-        columna_numero = definicion.campos[0].nombre
+        campos = tuple(definicion.campos[n] for n in (0, *macros))
+        cabeceras = _encabezados(campos, macros)
+        columna_numero = cabeceras[0]
+        productos = [
+            {nueva: fila[c.nombre] for nueva, c in zip(cabeceras, campos, strict=True)}
+            for fila in filas
+        ]
         primera = productos[0]
         # RF-37: las procedencias dan el orden; el DNI no real de RF-39 no existe en WhatsMKT.
         ordenados = [s for s, _ in supervision.documentos_asignados(supervisores, procedencias)]
@@ -198,14 +261,19 @@ class ArchivoContactosService:
             segmento=clave,
             tabla=Tabla(
                 nombre=definicion.nombre,
-                cabeceras=tuple(c.nombre for c in definicion.campos),
+                cabeceras=tuple(cabeceras),
                 filas=(*filas_supervision, *productos),
             ),
             productos=len(productos),
             supervisores=len(filas_supervision),
             # RF-73: `número` va SIEMPRE en celda de texto, diga lo que diga la definicion guardada
             # (una definicion guardada por la API podria venir sin `celda_texto`).
-            columnas_texto=definicion.columnas_texto | {columna_numero},
+            columnas_texto=frozenset(
+                nueva for nueva, c in zip(cabeceras, campos, strict=True) if c.celda_texto
+            )
+            | {columna_numero},
+            macros=macros,
+            renumeradas=len(macros) < len(definicion.campos) - 1,
             pagares=tuple(pagares),
         )
 
@@ -219,11 +287,8 @@ def _en_orden(
     return [s.clave for s in segmentos if s.clave in por_clave]
 
 
-def _exclusion(
-    fila: int, pagare: str | None, celdas: Mapping[str, Any], definicion: DefinicionCarga
-) -> ExclusionContacto | None:
-    """El PRIMER motivo que falla, en el orden del catalogo: telefono, telefono invalido, macro."""
-    telefono = celdas[_TELEFONO]
+def _sin_telefono(fila: int, pagare: str | None, telefono: Any) -> ExclusionContacto | None:
+    """`sin_telefono` y `telefono_invalido`: los primeros motivos del catalogo."""
     if vacia(telefono):
         return ExclusionContacto(
             fila, pagare, CodigoWhatsmkt.SIN_TELEFONO, "El producto no tiene telefono"
@@ -235,17 +300,29 @@ def _exclusion(
             CodigoWhatsmkt.TELEFONO_INVALIDO,
             "El telefono debe tener 9 digitos y empezar con 9",
         )
-    # La columna 1 es `número`; desde la 2 cada una es una macro, por posicion (RF-WM-11).
-    for macro, campo in enumerate(definicion.campos[1:], 1):
+    return None
+
+
+def _macro_vacia(
+    fila: int,
+    pagare: str | None,
+    celdas: Mapping[str, Any],
+    definicion: DefinicionCarga,
+    macros: Sequence[int],
+) -> ExclusionContacto | None:
+    """La primera macro del archivo que queda vacia en una columna sin valor por defecto. `macro`
+    es su numero en el archivo (RF-WM-53) y `etiqueta`, la de su columna."""
+    for posicion, n in enumerate(macros, 1):
+        campo = definicion.campos[n]
         if campo.valor_por_defecto is None and vacia(celdas[campo.nombre]):
             etiqueta = campo.etiqueta or campo.nombre
-            detalle = f"La macro {macro} ({etiqueta}) queda vacia y su columna no tiene valor "
+            detalle = f"La macro {posicion} ({etiqueta}) queda vacia y su columna no tiene valor "
             return ExclusionContacto(
                 fila,
                 pagare,
                 CodigoWhatsmkt.MACRO_VACIA,
                 detalle + "por defecto",
-                macro=macro,
+                macro=posicion,
                 etiqueta=etiqueta,
             )
     return None

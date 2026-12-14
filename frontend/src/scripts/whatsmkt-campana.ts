@@ -202,11 +202,6 @@ function pintarColumnas(): void {
     });
     destino.replaceChildren(envoltorio);
   }
-  // DU-WM-1, provisional: more variables than WhatsMKT publishes warns and does not block.
-  const macros = cantidadDeMacros(estado.columnas);
-  const aviso = $<HTMLElement>('[data-cinco-macros]');
-  aviso.hidden = macros <= MACROS_PUBLICADAS;
-  aviso.textContent = macros > MACROS_PUBLICADAS ? t('whatsmkt.archivo.cincoMacros', { n: macros }) : '';
   // The macros marked in the message blocks carry the label of their column: they are drawn again once the columns are known.
   document.querySelectorAll<HTMLElement>('[data-texto-mensaje]').forEach((bloque) => {
     const id = Number(bloque.dataset.id);
@@ -965,6 +960,12 @@ function pintarMuestra(campana: CampanaPrevista): void {
     cuerpo.append(nodo);
   });
   $<HTMLElement>('[data-muestra]').replaceChildren(envoltorio);
+  $<HTMLElement>('[data-macros-renumeradas]').hidden = !campana.macros_renumeradas;
+  // DU-WM-1: more variables than WhatsMKT publishes warns per campaign (the number column is not a macro) and does not block.
+  const macros = cantidadDeMacros(campana.cabeceras);
+  const cinco = $<HTMLElement>('[data-cinco-macros-previa]');
+  cinco.hidden = macros <= MACROS_PUBLICADAS;
+  cinco.textContent = macros > MACROS_PUBLICADAS ? t('whatsmkt.previa.cincoMacros', { n: macros }) : '';
 }
 
 /** What a campaign of the preview says about its segment: the key, the label it was given and its limits. */

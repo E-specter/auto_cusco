@@ -5,10 +5,12 @@ prueba: que el lote se crea entero o no se crea, lo que cada campana congela, lo
 impiden crear, los nombres, la foto y el adjunto. Datos sinteticos (telefonos 900000xxx).
 """
 
+import io
 from dataclasses import replace
 from datetime import date, time
 
 import pytest
+from openpyxl import load_workbook
 
 from app.core.entities.textos_guardados import TextoNoEncontrado
 from app.core.entities.whatsmkt import (
@@ -125,7 +127,8 @@ def test_las_filas_van_en_orden_con_los_supervisores_primero_y_sin_pagare() -> N
         (4, "51900000002", False),
     ]
     assert [f.pagare for f in campana.filas] == [None, None, f"{1:018d}", f"{2:018d}"]
-    assert campana.filas[2].macros == ("Ana", f"{1:018d}")
+    # El mensaje vigente (version 2) solo usa la macro 1: el archivo lleva solo esa (RF-WM-53).
+    assert campana.filas[2].macros == ("Ana",)
     assert campana.filas[0].macros == campana.filas[2].macros  # los supervisores copian la primera
 
 
@@ -426,3 +429,59 @@ def _biblioteca(e: Entorno):
     from app.core.services.plataformas.whatsmkt.biblioteca import BibliotecaWhatsmktService
 
     return BibliotecaWhatsmktService(e.adjuntos)
+
+
+# --- Macros del archivo (RF-WM-53) ------------------------------------------------------------
+
+
+def test_la_campana_guarda_el_mensaje_renumerado_y_su_archivo_lleva_solo_esas_macros() -> None:
+    e = entorno([producto(1, titular="Ana")])
+    e.textos.agregar(12, "Pagare [$MACRO2$] y [$MACRO2$]. INFO por [whatsapp]")
+
+    [c] = e.servicio().crear(pedido(mensaje=MensajePedido(12))).campanas
+
+    [nueva] = e.campanas.lotes[0].campanas
+    assert c.mensaje_texto == "Pagare [$MACRO1$] y [$MACRO1$]. INFO por [whatsapp]"
+    assert c.macros_renumeradas is True
+    assert [f.macros for f in nueva.filas] == [(f"{1:018d}",)] * 3
+    hoja = load_workbook(io.BytesIO(nueva.archivo_contenido)).active
+    assert [celda.value for celda in hoja[1]] == ["número", "[$MARCRO1$]"]
+    # La configuracion no cambia: el texto guardado conserva su numeracion.
+    assert e.textos.obtener(12).versiones[0].contenido["texto"].startswith("Pagare [$MACRO2$]")
+
+
+def test_un_mensaje_que_usa_todas_las_macros_no_esta_renumerado() -> None:
+    e = entorno([producto(1)])
+
+    [c] = e.servicio().crear(pedido(mensaje=MensajePedido(10, 1))).campanas
+
+    [nueva] = e.campanas.lotes[0].campanas
+    assert (c.mensaje_texto, c.macros_renumeradas) == (HOLA, False)
+    assert len(nueva.filas[0].macros) == 2
+
+
+def test_un_mensaje_sin_macros_da_un_archivo_solo_con_numero() -> None:
+    e = entorno([producto(1)])
+    e.textos.agregar(12, "Hola, te recordamos tu pago")
+
+    [c] = e.servicio().crear(pedido(mensaje=MensajePedido(12))).campanas
+
+    [nueva] = e.campanas.lotes[0].campanas
+    assert c.macros_renumeradas is True
+    assert [f.macros for f in nueva.filas] == [()] * 3
+
+
+def test_cada_campana_de_un_lote_por_segmento_se_renumera_con_su_mensaje() -> None:
+    e = entorno([producto(1, 5, titular="Ana"), producto(2, 20)])
+    e.textos.agregar(12, "Hola [$MACRO1$]")
+    e.textos.agregar(13, "Pagare [$MACRO2$]")
+    mensajes = {**todos_los_segmentos(), "1_a_8": MensajePedido(12), "9_a_30": MensajePedido(13)}
+
+    lote = e.servicio().crear(pedido(POR_SEGMENTO, mensaje=None, mensajes=mensajes))
+
+    por_segmento = {c.segmento: c for c in lote.campanas}
+    filas = {c.segmento: c.filas for c in e.campanas.lotes[0].campanas}
+    assert por_segmento["1_a_8"].mensaje_texto == "Hola [$MACRO1$]"
+    assert filas["1_a_8"][-1].macros == ("Ana",)
+    assert por_segmento["9_a_30"].mensaje_texto == "Pagare [$MACRO1$]"
+    assert filas["9_a_30"][-1].macros == (f"{2:018d}",)

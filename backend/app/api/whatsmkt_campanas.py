@@ -254,6 +254,13 @@ class CampanaPrevistaWhatsmktRespuesta(ModeloRespuesta):
             "contacto (RF-WM-27); null sin mensaje"
         )
     )
+    macros_renumeradas: bool = Field(
+        description=(
+            "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las "
+            "que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de "
+            "la configuracion (RF-WM-53)"
+        )
+    )
 
 
 class ProblemaWhatsmktRespuesta(ModeloRespuesta):
@@ -331,6 +338,7 @@ def _campana(c: CampanaPrevista) -> CampanaPrevistaWhatsmktRespuesta:
             deshabilitado=c.mensaje.deshabilitado,
         ),
         mensaje_ejemplo=None if c.mensaje is None else c.mensaje.ejemplo,
+        macros_renumeradas=archivo.renumeradas,
     )
 
 
@@ -511,6 +519,13 @@ class FichaWhatsmktRespuesta(ModeloRespuesta):
             "[$MACROn$] quedan tal cual"
         )
     )
+    macros_renumeradas: bool = Field(
+        description=(
+            "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las "
+            "que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de "
+            "la configuracion (RF-WM-53)"
+        )
+    )
     avisos: list[CodigoWhatsmkt] = Field(
         description=(
             "`sin_whatsapp`: el mensaje usa [whatsapp] y no hay WhatsApp de contacto configurado; "
@@ -573,6 +588,7 @@ def _respuesta_de_ficha(f: FichaCampana) -> FichaWhatsmktRespuesta:
         adjunto_id=f.adjunto_id,
         etiqueta_vcard=f.etiqueta_vcard,
         mensaje=f.mensaje,
+        macros_renumeradas=f.macros_renumeradas,
         avisos=list(f.avisos),
     )
 

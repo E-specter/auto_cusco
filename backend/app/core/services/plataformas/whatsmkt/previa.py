@@ -13,6 +13,11 @@ Con el mensaje (B4b1, parte 1): cada campana puede traer su mensaje elegido, con
 armado con la primera fila de productos y los problemas del mensaje (`macro_inexistente`,
 `mensaje_largo`, `mensaje_con_emoji`, `mensaje_deshabilitado`, `sin_whatsapp`), cada uno con el
 segmento al que se refiere. Todavia no valida la fecha de envio ni guarda nada.
+
+El mensaje se resuelve ANTES de armar el archivo (RF-WM-53): el archivo de cada campana lleva solo
+las macros que usa su mensaje, y `MensajeDeCampana.texto` es el mensaje renumerado con las del
+archivo. Se resuelve perezoso: el de un segmento sin productos no se busca. Las validaciones siguen
+sobre el texto guardado, con la numeracion de la definicion.
 """
 
 from collections.abc import Mapping
@@ -105,7 +110,7 @@ class MensajeDeCampana:
     texto_id: int
     nombre: str
     version: int
-    texto: str
+    texto: str  # renumerado con las macros del archivo de la campana (RF-WM-53)
     ejemplo: str
     deshabilitado: bool
 
@@ -143,6 +148,11 @@ class PreviaCampanas:
     @property
     def total_exclusiones(self) -> int:
         return sum(len(c.exclusiones) for c in self.campanas) + len(self.exclusiones_sin_campana)
+
+
+def _contenido(version: VersionTexto) -> str:
+    texto = version.contenido.get("texto")
+    return texto if isinstance(texto, str) else ""
 
 
 def _problema_de_fecha(error: FechaNoGestionable) -> ProblemaCampana:
@@ -199,6 +209,23 @@ class PrevisualizacionWhatsmktService:
         if seleccion.fecha_envio is None:
             # Sin fecha se sugiere la siguiente gestionable: hoy nunca es un dia de envio.
             seleccion = replace(seleccion, fecha_envio=self._programacion.sugerida())
+        por_clave = {s.clave: s for s in segmentos}
+        resueltos: dict[str | None, tuple[TextoGuardado, VersionTexto] | None] = {}
+
+        def resolver(clave: str | None) -> tuple[TextoGuardado, VersionTexto] | None:
+            if clave not in resueltos:
+                pedido = self._pedido(peticion, por_clave.get(clave))
+                resueltos[clave] = None if pedido is None else self._texto(pedido)
+            return resueltos[clave]
+
+        def macros_de(clave: str | None) -> tuple[int, ...] | None:
+            resuelto = resolver(clave)
+            return (
+                None
+                if resuelto is None
+                else mensaje.marcadores_del_texto(_contenido(resuelto[1])).macros
+            )
+
         armado = self._archivos.armar(
             seleccion,
             cargada.definicion,
@@ -206,6 +233,7 @@ class PrevisualizacionWhatsmktService:
             supervision.supervisores,
             supervision.procedencias,
             por_segmento,
+            macros_de,
         )
         # RF-WM-20: solo en un lote por segmento un producto sin dias de atraso se excluye.
         exclusiones = sorted(
@@ -223,22 +251,23 @@ class PrevisualizacionWhatsmktService:
             ],
             key=lambda e: e.fila,
         )
-        por_clave = {s.clave: s for s in segmentos}
-        cabeceras = tuple(CabeceraPrevia(c.nombre, c.etiqueta) for c in cargada.definicion.campos)
         configuracion = self._repositorio.obtener_configuracion()
         campanas = []
         problemas_del_mensaje: list[ProblemaCampana] = []
         for a in armado.archivos:
             segmento = None if a.segmento is None else por_clave[a.segmento]
             resuelto, problemas = self._mensaje(
-                self._pedido(peticion, segmento), a, len(cabeceras) - 1, configuracion
+                resolver(a.segmento), a, len(cargada.definicion.campos) - 1, configuracion
             )
             problemas_del_mensaje += problemas
             campanas.append(
                 CampanaPrevista(
                     segmento=segmento,
                     archivo=a,
-                    cabeceras=cabeceras,
+                    cabeceras=tuple(
+                        CabeceraPrevia(nombre, cargada.definicion.campos[n].etiqueta)
+                        for nombre, n in zip(a.tabla.cabeceras, (0, *a.macros), strict=True)
+                    ),
                     exclusiones=tuple(e for e in exclusiones if e.segmento == a.segmento),
                     mensaje=resuelto,
                 )
@@ -291,12 +320,12 @@ class PrevisualizacionWhatsmktService:
 
     def _mensaje(
         self,
-        pedido: MensajePedido | None,
+        resuelto: tuple[TextoGuardado, VersionTexto] | None,
         archivo: ArchivoContactos,
         macros_de_la_definicion: int,
         configuracion: ConfiguracionWhatsmkt,
     ) -> tuple[MensajeDeCampana | None, list[ProblemaCampana]]:
-        if pedido is None:
+        if resuelto is None:
             # WhatsMKT exige el texto: una campana sin mensaje no se crea, y ningun otro
             # problema del mensaje se emite para ella.
             return None, [
@@ -306,19 +335,19 @@ class PrevisualizacionWhatsmktService:
                     archivo.segmento,
                 )
             ]
-        texto, version = self._texto(pedido)
-        contenido = version.contenido.get("texto")
-        contenido = contenido if isinstance(contenido, str) else ""
+        texto, version = resuelto
+        contenido = _contenido(version)
         # Las macros del ejemplo son las de la primera fila de PRODUCTOS (despues de los
         # supervisores): la que WhatsMKT mostraria primero.
         primera = archivo.tabla.filas[archivo.supervisores]
         macros = [None if v is None else str(v) for v in list(primera.values())[1:]]
-        resuelto = MensajeDeCampana(
+        renumerado = mensaje.renumerar(contenido, archivo.macros)
+        de_la_campana = MensajeDeCampana(
             texto_id=texto.id,
             nombre=texto.nombre,
             version=version.numero,
-            texto=contenido,
-            ejemplo=mensaje.vista(contenido, macros, configuracion.whatsapp_contacto),
+            texto=renumerado,
+            ejemplo=mensaje.vista(renumerado, macros, configuracion.whatsapp_contacto),
             deshabilitado=texto.deshabilitado,
         )
         segmento = archivo.segmento
@@ -351,7 +380,7 @@ class PrevisualizacionWhatsmktService:
                     segmento,
                 )
             )
-        return resuelto, problemas
+        return de_la_campana, problemas
 
     def _texto(self, pedido: MensajePedido) -> tuple[TextoGuardado, VersionTexto]:
         """El texto y la version pedida (la vigente si no se pidio una). Un texto de otro contexto

@@ -37,6 +37,15 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
   Las campañas viejas conservan su clave y su etiqueta. Corte: [cortes/T-WM-F11.md](cortes/T-WM-F11.md).
 
+- **T-WM-F12 (2026-12-13):** el archivo de cada campaña lleva `número` y solo las macros que usa su mensaje, en el orden de la definición y numeradas sin saltos, y la campaña guarda su mensaje renumerado igual (RF-WM-53). Está en la rama `feat-wm-f12`.
+  - `macro_vacia` cuenta solo las macros que usa el mensaje, y sale después de `sin_dias_atraso`.
+  - La migración `a8c3e7f1d052` suma `whatsmkt_campana.macros_renumeradas`, en falso para las campañas viejas. La previsualización, la ficha y el detalle llevan el aviso `whatsmkt.macros.renumeradas`.
+  - El aviso de más de 5 macros pasa a la previsualización de cada campaña.
+
+  Corte: [cortes/T-WM-F12.md](cortes/T-WM-F12.md).
+
+  Sigue [T-WM-F13](tareas.md): el lote es una campaña. Los supervisores van una sola vez, en el primer archivo, y los segmentos con el mismo mensaje salen en un solo archivo.
+
 ## Qué sigue
 
 La fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).

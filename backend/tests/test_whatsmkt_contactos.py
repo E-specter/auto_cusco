@@ -74,7 +74,15 @@ def definicion(*, defecto: str | None = None, celda_texto: bool = False) -> Defi
     )
 
 
-def armar(productos, *, por_segmento=False, supervisores=SUPERVISORES, definicion_=None, **sel):
+def armar(
+    productos,
+    *,
+    por_segmento=False,
+    supervisores=SUPERVISORES,
+    definicion_=None,
+    macros_de=None,
+    **sel,
+):
     servicio = ArchivoContactosService(
         GeneracionCargasService(ConsultaCarteraService(RepositorioCartera(productos)))
     )
@@ -88,6 +96,7 @@ def armar(productos, *, por_segmento=False, supervisores=SUPERVISORES, definicio
         supervisores,
         PROCEDENCIAS,
         por_segmento,
+        macros_de,
     )
 
 

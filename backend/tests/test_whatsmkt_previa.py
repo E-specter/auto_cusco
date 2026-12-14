@@ -33,7 +33,9 @@ def previa(productos, modo=GLOBAL, *, fecha_envio=CORTE, version=None, corte=COR
         mensajes_por_segmento=dict.fromkeys(CLAVES_SEGMENTOS, MENSAJE),
     )
     textos = TextosFalsos()
-    textos.agregar(10, "Hola")  # sin macros ni [whatsapp]: ningun problema del mensaje
+    # Usa las dos macros de la definicion (el archivo las lleva todas) y no usa [whatsapp]:
+    # ningun problema del mensaje.
+    textos.agregar(10, "Hola [$MACRO1$] [$MACRO2$]")
     return servicio_de_previa(productos, definicion(), textos=textos, **servicio).previsualizar(
         peticion
     )

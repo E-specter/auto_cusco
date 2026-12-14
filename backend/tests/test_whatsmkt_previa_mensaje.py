@@ -379,3 +379,116 @@ def test_un_segmento_sin_productos_no_resuelve_su_mensaje() -> None:
     resultado = previa([producto(1, 5)], modo=POR_SEGMENTO, whatsmkt=whatsmkt)
 
     assert [c.segmento.clave for c in resultado.campanas] == ["1_a_8"]
+
+
+# --- Renumeracion (RF-WM-53) ------------------------------------------------------------------
+
+
+def test_el_archivo_lleva_las_macros_del_mensaje_y_el_texto_va_renumerado() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "Pagare [$MACRO2$]")
+
+    resultado = previa([producto(1)], mensaje=MensajePedido(10), textos=textos)
+
+    [campana] = resultado.campanas
+    assert [(h.nombre, h.etiqueta) for h in campana.cabeceras] == [
+        ("número", None),
+        ("[$MARCRO1$]", None),
+    ]
+    assert campana.archivo.renumeradas is True
+    assert campana.mensaje.texto == "Pagare [$MACRO1$]"
+    assert campana.mensaje.ejemplo == f"Pagare {1:018d}"
+
+
+def test_las_cabeceras_conservan_la_etiqueta_de_su_columna_de_la_definicion() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "Hola [$MACRO1$]")
+
+    [campana] = previa([producto(1)], mensaje=MensajePedido(10), textos=textos).campanas
+
+    assert [(h.nombre, h.etiqueta) for h in campana.cabeceras] == [
+        ("número", None),
+        ("[$MARCRO1$]", "Nombres del titular"),
+    ]
+
+
+def test_el_ejemplo_no_cambia_con_la_renumeracion() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "[$MACRO2$] de [$MACRO1$]")
+
+    [campana] = previa(
+        [producto(1, titular="Ana")], mensaje=MensajePedido(10), textos=textos
+    ).campanas
+
+    assert campana.mensaje.ejemplo == f"{1:018d} de Ana"
+    assert campana.archivo.renumeradas is False  # usa las dos macros
+
+
+def test_una_macro_inexistente_es_un_problema_y_su_marcador_queda_tal_cual() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "[$MACRO9$] [$MACRO2$]")
+
+    resultado = previa([producto(1)], mensaje=MensajePedido(10), textos=textos)
+
+    assert codigos(resultado) == [CodigoWhatsmkt.MACRO_INEXISTENTE]
+    [campana] = resultado.campanas
+    assert campana.mensaje.texto == "[$MACRO9$] [$MACRO1$]"
+    assert campana.archivo.macros == (2,)
+
+
+def test_las_validaciones_se_hacen_sobre_el_texto_guardado() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "[$MACRO2$]" + "a" * 71)
+    whatsmkt = RepositorioWhatsmktFalso(
+        configuracion=ConfiguracionWhatsmkt(actualizado_en=MOMENTO, tope_mensaje=80)
+    )
+
+    resultado = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=whatsmkt)
+
+    assert codigos(resultado) == [CodigoWhatsmkt.MENSAJE_LARGO]
+    assert resultado.problemas[0].parametros["largo"] == 81
+
+
+def test_sin_mensaje_el_archivo_lleva_todas_las_macros_y_no_esta_renumerado() -> None:
+    [campana] = previa([producto(1)]).campanas
+
+    assert campana.mensaje is None
+    assert campana.archivo.macros == (1, 2)
+    assert campana.archivo.renumeradas is False
+    assert len(campana.cabeceras) == 3
+
+
+def test_en_un_lote_cada_campana_tiene_las_columnas_de_su_mensaje() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "Hola [$MACRO1$]")
+    textos.agregar(11, "Pagare [$MACRO2$]")
+
+    resultado = previa(
+        [producto(1, 5), producto(2, 20)],
+        modo=POR_SEGMENTO,
+        mensajes={"1_a_8": MensajePedido(10), "9_a_30": MensajePedido(11)},
+        textos=textos,
+    )
+
+    por_segmento = {c.segmento.clave: c for c in resultado.campanas}
+    assert por_segmento["1_a_8"].mensaje.texto == "Hola [$MACRO1$]"
+    assert por_segmento["1_a_8"].archivo.macros == (1,)
+    assert por_segmento["9_a_30"].mensaje.texto == "Pagare [$MACRO1$]"
+    assert por_segmento["9_a_30"].archivo.macros == (2,)
+    assert resultado.problemas == ()
+
+
+def test_un_producto_sin_rango_con_una_macro_usada_vacia_sale_como_sin_dias_de_atraso() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "Hola [$MACRO1$]")
+
+    resultado = previa(
+        [producto(1, None, titular=None), producto(2, 5)],
+        modo=POR_SEGMENTO,
+        mensajes={"1_a_8": MensajePedido(10)},
+        textos=textos,
+    )
+
+    [exclusion] = resultado.exclusiones_sin_campana
+    assert (exclusion.fila, exclusion.codigo) == (1, CodigoWhatsmkt.SIN_DIAS_ATRASO)
+    assert [c.archivo.productos for c in resultado.campanas] == [1]

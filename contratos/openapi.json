@@ -7196,6 +7196,11 @@
             ],
             "title": "Mensaje Ejemplo",
             "description": "El mensaje con las macros de la primera fila de productos y el WhatsApp de contacto (RF-WM-27); null sin mensaje"
+          },
+          "macros_renumeradas": {
+            "type": "boolean",
+            "title": "Macros Renumeradas",
+            "description": "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)"
           }
         },
         "type": "object",
@@ -7212,7 +7217,8 @@
           "exclusiones",
           "muestra",
           "mensaje",
-          "mensaje_ejemplo"
+          "mensaje_ejemplo",
+          "macros_renumeradas"
         ],
         "title": "CampanaPrevistaWhatsmktRespuesta"
       },
@@ -11347,6 +11353,11 @@
             "title": "Mensaje",
             "description": "Texto para copiar: [whatsapp] ya es el enlace (con el numero congelado) y las [$MACROn$] quedan tal cual"
           },
+          "macros_renumeradas": {
+            "type": "boolean",
+            "title": "Macros Renumeradas",
+            "description": "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)"
+          },
           "avisos": {
             "items": {
               "$ref": "#/components/schemas/CodigoWhatsmkt"
@@ -11369,6 +11380,7 @@
           "adjunto_id",
           "etiqueta_vcard",
           "mensaje",
+          "macros_renumeradas",
           "avisos"
         ],
         "title": "FichaWhatsmktRespuesta",
