@@ -66,7 +66,8 @@ Al crear, la página reemplaza la previsualización por las fichas «Para subir 
   - «Contenido» es el mismo resumen de la lista del constructor.
 - **«Editar en Columnas de carga»** (`square-pen`, `.btn--sm`): abre la definición elegida en el constructor, en modo WhatsMKT, con ir y volver. Al volver, el `select` queda en la versión guardada.
 - **Sin ninguna definición de WhatsMKT:** el `select` queda inactivo con «No hay definiciones de WhatsMKT», y un `.notice--warning`: «Crea una definición de WhatsMKT en Columnas de carga para armar el archivo», con «Crear en Columnas de carga» (ir y volver, con la plataforma ya elegida).
-- **DU-WM-1, provisional:** con más de 5 macros, un `.field__hint` bajo la tabla: «WhatsMKT publica hasta 5 variables por mensaje; esta definición tiene {n}». Avisa y no bloquea (regla provisional: libre).
+- **DU-WM-1, provisional:** el aviso de más de 5 macros ya no va bajo esta tabla. Desde T-WM-F12, el archivo de cada campaña lleva solo las macros que usa su mensaje (RF-WM-53), así que el aviso cuenta esas macros y va en la previsualización, por campaña (§14.3). Avisa y no bloquea (regla provisional: libre).
+- **La tabla sigue igual** (T-WM-F12): muestra la definición entera, con su numeración, que es la del mensaje de la configuración y la del bloque de solo lectura de «Mensaje» (§3.4). La numeración del archivo de cada campaña se ve en la previsualización y en la ficha (§14).
 
 ### 3.4 Mensaje (RF-WM-17 a RF-WM-27)
 
@@ -129,7 +130,7 @@ Se recalcula sola, con la misma espera y cancelación que la campaña de MOWA, c
   - **Cifras** (`.stat`), con los iconos del catálogo de MOWA: filas del archivo (`file-up`), supervisión (`user-check`) y excluidos (`ban`).
   - **Nombre:** el resultante (§3.7), en mono.
   - **Mensaje de ejemplo:** el texto con las macros reemplazadas con la primera fila de productos (`mensaje_ejemplo`; nunca una de supervisión), en un bloque de lectura, con el título «Así lo verá el cliente». Es lo que hará WhatsMKT (RF-WM-27).
-  - **Muestra:** las primeras filas del archivo, en una tabla apilable. Los encabezados salen de `cabeceras` de la campaña: el `nombre` tal como va en el archivo, y la `etiqueta` en una segunda línea, en texto apagado: «[$MARCRO1$]», y debajo «Nombres del titular». Sin etiqueta, solo el nombre. Las `celdas` de cada fila van alineadas con `cabeceras`; las filas marcadas de supervisión llevan el tag «Supervisión».
+  - **Muestra:** las primeras filas del archivo, en una tabla apilable. Los encabezados salen de `cabeceras` de la campaña: el `nombre` tal como va en el archivo, y la `etiqueta` en una segunda línea, en texto apagado: «[$MARCRO1$]», y debajo «Nombres del titular». Sin etiqueta, solo el nombre. Las `celdas` de cada fila van alineadas con `cabeceras`; las filas marcadas de supervisión llevan el tag «Supervisión». Desde T-WM-F12, `cabeceras` trae solo las macros del archivo de esa campaña, con su numeración (§14.1).
   - **Exclusiones:** una tabla apilable con Pagaré, Motivo (tag con su texto corto) y Detalle, paginada con el paginador compartido. Si el backend recorta la lista, un `.field__hint` bajo la tabla: «Se muestran las primeras 100 de 240. La lista completa estará en el seguimiento de la campaña después de crearla». Sin exclusiones: «Ninguno de esta campaña queda fuera».
 - **Productos fuera de las campañas** (`exclusiones_sin_campana`): los excluidos que no pertenecen a ninguna campaña del lote, porque no caen en ningún rango (modo por segmento: sin días de atraso, o con más de 120 a la fecha de envío) o porque su rango se quedó sin productos y no genera campaña.
   - Van **debajo del `.segmented` y del bloque de la campaña elegida,** en su propia sección, que no cambia al cambiar de campaña: no son de ninguna.
@@ -159,7 +160,7 @@ Es el patrón de «Para subir a MES» ([mowa-mes-interfaz.md](mowa-mes-interfaz.
      - País: «Perú»;
      - ¿Cuántos teléfonos tiene en su Lista de contactos?: el número, sin separador de miles, porque así se escribe en el campo;
      - Tipo de envío: «Texto + imagen» o «Texto + vCard · Caja Cusco»;
-     - Texto del mensaje: el mensaje con los marcadores, en un bloque de varias líneas, con su «Copiar».
+     - Texto del mensaje: el mensaje con los marcadores, en un bloque de varias líneas, con su «Copiar». Lleva la numeración del archivo de esa campaña (RF-WM-53), y el aviso de §14.2 cuando se renumeró.
 
      Cada «Copiar» anuncia «Copiado: {dato}», como en MOWA.
   3. **«Después del envío, importa el informe»:** «Ir al seguimiento de la campaña».
@@ -192,7 +193,7 @@ Es el seguimiento de MOWA ([mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.2 y 
 - **Pendiente del informe:** un `.notice--warning` con «Falta importar el informe de WhatsMKT. Cuando la campaña se haya enviado, descárgalo de WhatsMKT e impórtalo aquí», y «Importar el informe» (`upload`).
 - **Cifras,** con los iconos del catálogo: productos cargados, supervisión (`user-check`), total cargados (`file-up`), excluidos (`ban`) y, con informe, enviados (`send`) y no enviados (`circle-x`).
 - **Archivos:** la lista de contactos, la foto y el adjunto, con «Descargar» y su rótulo, como en la ficha.
-- **El mensaje:** el congelado al crear (§3.10), nunca uno armado con la configuración de hoy.
+- **El mensaje:** el congelado al crear (§3.10), nunca uno armado con la configuración de hoy. Con el aviso de §14.2 si se renumeró.
 - **Informe de WhatsMKT (RF-WM-37 y RF-WM-38):**
   - El selector de archivo propio, con el hint «El informe que descargas de WhatsMKT al terminar el envío (hoja «Informe»), en Excel, CSV o JSON, hasta 32 MB».
   - «Importar informe» (`upload`, `.btn--primary`).
@@ -366,7 +367,6 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.archivo.col.encabezado` | Encabezado | Header |
 | `whatsmkt.archivo.col.etiqueta` | Etiqueta | Label |
 | `whatsmkt.archivo.col.contenido` | Contenido | Content |
-| `whatsmkt.archivo.cincoMacros` | WhatsMKT publica hasta 5 variables por mensaje; esta definición tiene {n}. | WhatsMKT states up to 5 variables per message; this definition has {n}. |
 | `whatsmkt.mensaje.modo.segmento` | Por segmento | By segment |
 | `whatsmkt.mensaje.modo.global` | Global | Global |
 | `whatsmkt.mensaje.modo.segmentoHint` | Un mensaje por segmento: se crea una campaña de WhatsMKT por cada segmento con productos. | One message per segment: a WhatsMKT campaign is created for each segment with products. |
@@ -677,7 +677,7 @@ Se aplica la regla provisional de [requerimientos-whatsmkt.md](requerimientos-wh
 
 | Duda | Qué hace la pantalla hoy | Si la respuesta es otra |
 |---|---|---|
-| DU-WM-1 (5 macros) | Avisa con más de 5 y no bloquea (§3.3) | Con un límite, el constructor no deja agregar la sexta, y el aviso pasa a ser una regla de la plataforma (§11.2 del motor) |
+| DU-WM-1 (5 macros) | Avisa por campaña cuando su archivo lleva más de 5 macros, y no bloquea (§14.3) | Con un límite, el aviso pasa a ser un problema de esa campaña, que deja «Crear» inactivo |
 | DU-WM-3 (largo) | Cuenta con los marcadores (§5.1) | Con los valores reemplazados, el contador va en la previsualización, por campaña, con la fila más larga |
 | DU-WM-4 (vCard) | Solo la etiqueta del contacto (§3.6) | Más campos debajo del radio, con su origen |
 | DU-WM-5 (foto) | Opcional, con «Sin foto» (§3.6) | Obligatoria: sin «Sin foto», con su error al crear |
@@ -806,3 +806,95 @@ Se retiran, en es y en:
   - `guardarSegmentos`.
 - **Columna de días de la campaña:** `whatsmkt.campana.col.dias`, `diasRango`, `diasHasta`, `diasDesde` y `diasTodos`.
 - **Errores de la tabla:** `whatsmkt.codigo.segmentos_superpuestos` y `whatsmkt.codigo.segmentos_con_hueco`, solo si el backend saca esos códigos de su enum. Si los deja, la prueba de espejos del backend los sigue pidiendo.
+
+## 14. Las macros del archivo de cada campaña (T-WM-F12)
+
+Decisión del dueño del 2026-12-13, al revisar T-WM-F11 (RF-WM-53; amplía RF-WM-15 y RF-WM-17). El archivo de cada campaña lleva `número` y solo las macros que usa su mensaje, en el orden de la definición y numeradas sin saltos. El mensaje de la campaña se renumera igual. Ejemplo: la definición tiene titular, vencimiento, cuota y saldo, y el mensaje usa las macros 1, 2 y 4. Entonces el archivo lleva 3 macros, y `[$MACRO4$]` pasa a `[$MACRO3$]`.
+
+Hay dos numeraciones, y cada pantalla muestra una sola:
+
+| Dónde | Numeración |
+|---|---|
+| Configuración: el mensaje y la barra «Insertar macro» | La de la definición |
+| Campaña: la tabla «Columnas de la definición» (§3.3) y el bloque de solo lectura de «Mensaje» (§3.4) | La de la definición |
+| Previsualización: la muestra de cada campaña | La del archivo de esa campaña |
+| Ficha «Para subir a WhatsMKT» y detalle del seguimiento: «Texto del mensaje» | La del archivo de esa campaña |
+
+### 14.1 La previsualización
+
+- **La muestra** sigue saliendo de `cabeceras`, que ahora trae solo las macros del archivo. Cada encabezado lleva el nombre del archivo, «[$MACRO3$]», y debajo su etiqueta, «Saldo». Esa etiqueta es lo que une la columna con la macro de la configuración.
+- **El «Mensaje de ejemplo»** («Así lo verá el cliente») no cambia: las macros ya van reemplazadas por sus valores, así que no se ve ningún número.
+- **No se muestra el mensaje renumerado,** con sus marcadores, en la previsualización. Se ve en la ficha, que es donde se copia. Mostrarlo dos veces no ayuda a decidir si se crea la campaña.
+- **El aviso de renumeración** (§14.2) va bajo el título «Muestra», como `.field__hint`, cuando la campaña se renumeró.
+
+### 14.2 El aviso de renumeración
+
+Una campaña está **renumerada** cuando su archivo deja fuera al menos una macro de la definición. Entonces sus números pueden no coincidir con los de la configuración.
+
+- **El dato lo manda el backend** como un booleano por campaña: en la previsualización, en la ficha al crear y en el detalle del seguimiento. El nombre lo elige el coordinator, por ejemplo `macros_renumeradas`. El frontend no lo calcula comparando con la definición, porque en el seguimiento no tiene la definición con que se creó.
+- **Texto:** `whatsmkt.macros.renumeradas`, un solo texto para los tres lugares:
+  - es: «Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.»
+  - en: "This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings."
+- **Dónde va:**
+  - en la previsualización, bajo el título «Muestra»;
+  - en la ficha y en el detalle del seguimiento, bajo el valor de «Texto del mensaje»: `.field__hint`, a todo el ancho del valor, y también a 360, donde el `dl` se apila.
+- **No va:**
+  - en una campaña que no se renumeró, es decir, cuando el mensaje usa todas las macros de la definición;
+  - en una campaña creada antes de T-WM-F12 (RF-WM-16);
+  - en la configuración, que no cambia.
+- **Un mensaje sin macros** da un archivo solo con `número`. Si la definición tiene macros, la campaña está renumerada y lleva el aviso: su archivo no tiene las columnas que se ven en la tabla de la definición.
+- **No es una advertencia:** va en texto apagado, sin `.notice` ni icono. No bloquea ni pide nada: explica por qué los números difieren.
+
+### 14.3 El aviso de más de 5 macros (DU-WM-1)
+
+- Sale de la tabla de la definición (§3.3) y pasa a la previsualización, por campaña: un `.field__hint` bajo la muestra cuando el archivo de esa campaña lleva más de 5 macros.
+- Una definición con 7 macros cuyos mensajes usan 3 ya no avisa.
+- Texto: `whatsmkt.previa.cincoMacros`:
+  - es: «WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa {n}.»
+  - en: "WhatsMKT states up to 5 variables per message; this campaign uses {n}."
+- Sigue sin bloquear.
+
+### 14.4 Lo que no cambia
+
+- La tabla «Columnas de la definición» de la campaña (`data-columnas-tabla`, §3.3), con la definición entera y su numeración.
+- El bloque de solo lectura de cada `select` de «Mensaje» (§3.4), con los marcadores resaltados y su etiqueta en `title`: es el mensaje guardado, con la numeración de la definición, igual que en la configuración.
+- La configuración entera, con el editor y la barra «Insertar macro».
+- La ficha y el detalle de una campaña creada antes de T-WM-F12.
+
+### 14.5 Pruebas
+
+La API falsa usa una definición de 4 macros: titular, vencimiento, cuota y saldo.
+
+- **Previsualización:**
+  - un mensaje que usa las macros 1, 2 y 4 muestra tres columnas de macro, «[$MACRO1$]», «[$MACRO2$]» y «[$MACRO3$]», con las etiquetas titular, vencimiento y saldo, y el aviso de renumeración;
+  - un mensaje que usa las 4 macros no lleva el aviso;
+  - un mensaje sin macros deja solo «Número» en la muestra, con el aviso.
+- **Lote por segmento:** dos campañas con columnas distintas. Al cambiar de campaña en el `.segmented`, cambian las columnas de la muestra y aparece o desaparece el aviso.
+- **Ficha:**
+  - «Texto del mensaje» lleva `[$MACRO3$]` donde la configuración dice `[$MACRO4$]`;
+  - «Copiar» copia ese texto;
+  - el aviso va debajo, también a 360.
+- **Seguimiento:** el detalle de una campaña renumerada lleva el aviso, y el de una campaña vieja no.
+- **Lo que no cambia:** la tabla de la definición y el bloque de «Mensaje» de la campaña siguen con `[$MACRO4$]`.
+- **5 macros:**
+  - una campaña cuyo archivo lleva 6 macros muestra `whatsmkt.previa.cincoMacros`;
+  - una definición de 7 macros con un mensaje que usa 3 no lo muestra;
+  - bajo la tabla de la definición ya no hay aviso.
+- **axe** en claro, oscuro y 360, en la previsualización y en la ficha de una campaña renumerada.
+
+**Capturas para `leader_designer`,** en claro:
+
+- la previsualización con la muestra renumerada y su aviso: a 1280 en es y en, y a 360 en es;
+- la ficha de esa campaña, con «Texto del mensaje» y el aviso: a 1280 y a 360 en es;
+- el detalle del seguimiento de esa campaña, a 1280 en es.
+
+### 14.6 Textos
+
+Nuevos:
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración. | This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings. |
+| `whatsmkt.previa.cincoMacros` | WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa {n}. | WhatsMKT states up to 5 variables per message; this campaign uses {n}. |
+
+Se retira, en es y en: `whatsmkt.archivo.cincoMacros`, el aviso bajo la tabla de la definición.
