@@ -1192,6 +1192,10 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **Se renumera en vivo** al insertar, quitar o mover una píldora, sin anunciarlo: el lector lo oye en el nombre accesible al llegar a la píldora.
   - Una columna pendiente tiene su número igual que las demás, porque no depende de la definición.
   - **La sexta macro distinta** lleva «M6» en el color de error: es la que pasa el tope (§17.5).
+- **«Columna n» es siempre la posición en Columnas de carga,** el «N.º» de su lista, que cuenta `número` como la 1. Es el campo `columna` del resumen de B11, no `macro`.
+  - **Ejemplo:** la definición tiene `número`, titular, vencimiento y cuota. La cuota es `[$MACRO3$]` en la definición y la columna 4. El panel dice «En la definición: columna 4.», y el aviso, «Usa la columna 4 de la definición…».
+  - Vale para el panel (§17.3), los avisos (§17.4) y el resumen (§17.6), y para los rechazos del constructor de §17.12.
+  - «MACROn» sigue nombrando la macro por su número en la definición donde ya se usa: «Macros de …» (§17.8) y la tabla de la definición de la campaña (§3.3). Allí no se dice «columna».
 - **La insignia:** en mono, chica y apagada, después del nombre y fuera del recorte de 24 letras (§13.5 del motor), para que el número no se corte nunca.
   - Es `aria-hidden`. El nombre accesible lo dice completo, con `whatsmkt.macro.nombreAccesible`: «Nombres del titular, con mayúsculas, macro 1».
 - **Desde F5, una columna no reusable deja de verse como «MACRO3 · etiqueta»** y pasa a su etiqueta con la insignia: «MACROn» con el número de la definición sería un número que el usuario no verá en el archivo.
@@ -1267,6 +1271,15 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - al guardar de nuevo, el resumen ya muestra esas columnas como existentes.
   - Ningún mensaje queda apuntando a una macro que no existe (RF-WM-48).
 - **Un error antes de escribir** (la red o el servidor): el error de siempre, en `role="alert"` dentro del diálogo, y el mensaje sigue en el editor.
+- **El 409 cuando ya no hay definición por defecto** (`nombre` y `version` llegan en `null`): no hay resumen nuevo que mostrar.
+  - El diálogo cambia la lista por un `.notice--warning` con el foco: `whatsmkt.codigo.definicion_desactualizada_sinDefinicion`, «La configuración ya no tiene una definición por defecto: la quitaron mientras tanto. Elige una en «Archivo de carga» y vuelve a guardar.».
+  - Solo queda «Seguir editando»: «Guardar» se quita, porque no hay dónde agregar las columnas.
+  - Al cerrar, la página vuelve a leer la configuración. El editor queda como en §17.2 sin definición, con `whatsmkt.mensaje.sinMacros`, y las píldoras de la cartera siguen en el texto para cuando se elija una.
+- **`definicion_invalida` (400):** la definición con las columnas nuevas no pasa las reglas del constructor, por ejemplo una regla de plataforma. No se escribió nada.
+  - El diálogo cambia la lista por un `role="alert"` con `textoEnriquecido.codigo.definicion_invalida`: «La definición no admite las columnas nuevas: no pasa las reglas de Columnas de carga. Revísala allí y vuelve a guardar.».
+  - Debajo van los problemas que trae, en un `ul`, cada uno con el texto de su código en el constructor y la frase del servidor como respaldo.
+  - El enlace «Editar en Columnas de carga» (`whatsmkt.archivo.editar`, ir y volver) va debajo, junto con «Seguir editando». «Guardar» se quita.
+  - Si llega en el resumen y no en el guardado, se muestra igual: en el diálogo, en lugar de la lista. No es un error del texto, así que no va al resumen de errores del editor.
 
 ### 17.8 En la configuración: qué mensajes usan cada macro (T-WM-F6, RF-WM-50 y RF-WM-52)
 
@@ -1301,6 +1314,8 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.mensaje.macros` | {n} / 5 macros | {n} / 5 macros |
 | `whatsmkt.codigo.demasiadas_macros` | El mensaje usa {n} macros: WhatsMKT admite hasta 5. | The message uses {n} macros: WhatsMKT allows up to 5. |
 | `whatsmkt.codigo.definicion_desactualizada` | La definición {nombreCitado} cambió mientras tanto: ahora está en la versión {version}. Revisa el resumen: los números de columna pueden ser otros. | The definition {nombreCitado} changed in the meantime: it is now at version {version}. Check the summary: the column numbers may be different. |
+| `whatsmkt.codigo.definicion_desactualizada_sinDefinicion` | La configuración ya no tiene una definición por defecto: la quitaron mientras tanto. Elige una en «Archivo de carga» y vuelve a guardar. | The settings no longer have a default definition: it was removed in the meantime. Choose one in “Load file” and save again. |
+| `textoEnriquecido.codigo.definicion_invalida` | La definición no admite las columnas nuevas: no pasa las reglas de Columnas de carga. Revísala allí y vuelve a guardar. | The definition does not accept the new columns: it does not pass the rules of Load columns. Check it there and save again. |
 | `whatsmkt.guardado.titulo` | Guardar el mensaje y sus columnas nuevas | Save the message and its new columns |
 | `whatsmkt.guardado.mensaje` | Mensaje {nombreCitado}: versión {nueva}. La {actual} no cambia. | Message {nombreCitado}: version {nueva}. Version {actual} does not change. |
 | `whatsmkt.guardado.mensajePrimera` | Mensaje {nombreCitado}: versión 1. | Message {nombreCitado}: version 1. |
@@ -1351,6 +1366,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **Tope:** el contador «n / 5 macros», donde la repetida y el WhatsApp no cuentan. La sexta se inserta, con su aviso, y el contador queda en error. Guardar con 6 no abre el resumen: el error va al resumen de errores, el foco a él, e «Ir al problema» a la sexta píldora.
   - **El resumen:** sin pendientes, «Guardar» guarda sin diálogo. Con pendientes, el diálogo muestra el mensaje, la definición con sus columnas nuevas y las reusadas, con el foco en «Guardar». Escape no escribe nada. Al confirmar, se anuncia `guardado.listo` y las píldoras muestran su número.
   - **El 409:** el diálogo muestra el resumen nuevo con el aviso y el foco en él, y no se guarda sin confirmar otra vez. Con la definición guardada y el mensaje fallido, sale `soloDefinicion`, y al volver a guardar esas columnas salen como reusadas.
+  - **El 409 sin definición por defecto** (`nombre` y `version` en `null`) muestra `definicion_desactualizada_sinDefinicion`, sin «Guardar», y al cerrar el editor queda con `sinMacros`.
+  - **`definicion_invalida`,** en el resumen o en el guardado, muestra su alerta con los problemas del constructor y «Editar en Columnas de carga», sin «Guardar» y sin escribir nada.
+  - **«Columna n» usa `columna`, no `macro`:** con la cuota como `[$MACRO3$]`, el panel, el aviso y el resumen dicen «columna 4».
   - **Sin definición por defecto,** el buscador ofrece solo el WhatsApp.
   - **Descartar** deja la definición como estaba.
 - **F5, la campaña:** un mensaje con 6 macros da `demasiadas_macros` en la previsualización, con «Crear» inactivo y «Editar en la configuración».
