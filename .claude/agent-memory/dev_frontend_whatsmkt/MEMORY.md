@@ -2,3 +2,8 @@
 - [Specs: esperar montaje e idioma](feedback_specs_esperar_montaje_y_idioma.md) — esperar a que cargue, botones por posición, grep del texto viejo al cambiar claves
 - [Campo del contrato antes de la UI](feedback_verificar_campo_en_contrato_antes_de_la_ui.md) — grep del campo en contrato-api.d.ts; el encargo puede decir que existe y no estar
 - [Hook ts-patterns en specs nuevos](feedback_hook_ts_patterns_en_specs_nuevos.md) — constantes, forEach, sin regex ni parámetros mutados desde el primer borrador
+- [pytest en worktree sin -I](feedback_pytest_en_worktree_sin_aislado.md) — `-I` importa el app del repo principal; correr `python -m pytest` desde backend/ del worktree
+- [e2e no importa src con JSON](feedback_e2e_no_importa_src_con_json.md) — solo import type de src/; las reglas puras de la falsa van en un archivo sin imports de src
+- [TextosGuardados sin gancho de guardado](project_textos_guardados_sin_gancho_de_guardado.md) — F5 intercepta el click en captura; proponer antesDeGuardar/abrirTexto
+- [Falsa fiel cambia el flujo](feedback_falsa_fiel_cambia_el_flujo_del_criterio.md) — escribir la definición en la falsa hace que Guardar no abra resumen; criterio 17 necesita otra variable nueva
+- [Validación del motor trae origen usuario](feedback_validacion_del_motor_trae_origen_usuario.md) — origen 'usuario' no basta: comparar la expresión con la anterior (H1)
