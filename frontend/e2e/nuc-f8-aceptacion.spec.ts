@@ -20,6 +20,7 @@ import {
   contienePlantilla,
   detalleDe,
   dialogoSubida,
+  enHuecoDeFecha,
   fijarAjuste,
   lista,
   montarApiPartes,
@@ -55,6 +56,9 @@ const PAGARES_DOCE = 12;
 const VERSIONES_DOS = 2;
 const FECHA_ANTERIOR = '2026-09-09';
 const FECHA_PRUEBA = '2026-09-10';
+// La fecha de prueba como la escribe cada idioma (formatDate, con el Intl del navegador): el día y el año siempre van.
+const ANIO_PRUEBA = '2026';
+const DIA_PRUEBA = '10';
 const PARTE_NUEVA = 'Recuperacion';
 const PREVENTIVA_EN_MAYUSCULAS = 'PREVENTIVA';
 const PREVENTIVA_CON_TILDE = 'Prevéntiva';
@@ -648,6 +652,13 @@ IDIOMAS.forEach((idioma) => {
       const textoDialogo = await dialogo.innerText();
       expect(contienePlantilla(textoDialogo, texto(idioma, 'console.delete.vigenteWarning', { parte: PREVENTIVA }))).toBe(true);
       expect(contienePlantilla(textoDialogo, texto(idioma, 'console.delete.vigenteChoice', { parte: PREVENTIVA }))).toBe(true);
+      // La fecha va en su hueco, no solo entre el texto de antes y el de después: lleva el año y el día.
+      const fechaDelAviso = enHuecoDeFecha(textoDialogo, texto(idioma, 'console.delete.vigenteWarning', { parte: PREVENTIVA }));
+      expect(fechaDelAviso).toContain(DIA_PRUEBA);
+      expect(fechaDelAviso).toContain(ANIO_PRUEBA);
+      const fechaDeLaCasilla = enHuecoDeFecha(textoDialogo, texto(idioma, 'console.delete.vigenteChoice', { parte: PREVENTIVA }));
+      expect(fechaDeLaCasilla).toContain(DIA_PRUEBA);
+      expect(fechaDeLaCasilla).toContain(ANIO_PRUEBA);
       await expect(dialogo).toContainText(texto(idioma, 'console.delete.vigenteAlternative'));
     });
 

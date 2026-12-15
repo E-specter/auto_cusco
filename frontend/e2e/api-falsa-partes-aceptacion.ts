@@ -70,6 +70,21 @@ export function contienePlantilla(visible: string, plantilla: string, valores: R
   return inicio >= 0 && visible.indexOf(despues, inicio + antes.length) >= 0;
 }
 
+/**
+ * Lo que la aplicación pone en el hueco {fecha} de una plantilla, o «» si la plantilla no está. `contienePlantilla`
+ * no mira ese hueco: con la fecha vacía o sin rellenar, el texto de antes y el de después siguen ahí.
+ */
+export function enHuecoDeFecha(visible: string, plantilla: string, valores: Record<string, string | number> = {}): string {
+  const [antes, despues = ''] = sustituir(plantilla, valores).split('{fecha}');
+  const inicio = visible.indexOf(antes);
+  if (inicio < 0) return '';
+  // El hueco llega hasta el final de la línea: en español la fecha trae un punto («10 set. 2026»), que no cierra la frase.
+  const finDeLinea = visible.indexOf('\n', inicio + antes.length);
+  const hasta = finDeLinea < 0 ? visible.length : finDeLinea;
+  const fin = visible.lastIndexOf(despues, hasta);
+  return fin < inicio + antes.length ? '' : visible.slice(inicio + antes.length, fin);
+}
+
 /** Una lista con la conjunción del idioma («A y B», «A and B»), como la arma la aplicación. */
 export function lista(idioma: Idioma, elementos: string[]): string {
   return new Intl.ListFormat(idioma, { type: 'conjunction' }).format(elementos);
