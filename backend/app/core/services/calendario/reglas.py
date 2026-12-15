@@ -1,11 +1,13 @@
-"""Regla de feriados nacionales de Peru, para cualquier ano (RF-MM-08, supuesto S-MM-4).
+"""Regla de feriados nacionales de Peru, para cualquier ano (RF-70, antes RF-MM-08).
 
 Lista vigente al 2026: articulo 6 del Decreto Legislativo 713, con las
 modificaciones de la Ley 31530 (6 de agosto, Batalla de Junin), la Ley 31788
 (7 de junio, Batalla de Arica y Dia de la Bandera) y la Ley 31822 (23 de julio,
 Dia de la Fuerza Aerea del Peru). Contrastada el 2026-09-13 con la lista de
-16 feriados de 2026 publicada en gob.pe/feriados y en la prensa. Debe revisarse
-con el usuario (S-MM-4).
+16 feriados de 2026 publicada en gob.pe/feriados y en la prensa. El usuario la
+confirmo el 2026-10-26 y cerro el supuesto S-MM-4: la regla trae solo los
+feriados de ley, y cualquier otro dia no laborable se registra a mano en el
+calendario (docs/requerimientos-mowa-mes.md, secciones 6 y 8).
 
 La regla refleja la ley vigente y no la historia: aplicada a un ano anterior a
 2023 incluye feriados que todavia no existian. Un cambio de ley se ajusta con
