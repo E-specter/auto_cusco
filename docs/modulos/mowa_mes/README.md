@@ -24,6 +24,8 @@ El conector está completo en main. El speech usa el editor común desde la fase
 
 **Auditoría de completitud:** las 42 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Quedaron pendientes de las revisiones C10 y C11 sin fila (ahora T-MM-B16 y T-MM-S1), dos claves sin uso y el plan viejo.
 
+**T-MM-B17 (2026-12-14):** varias pruebas usaban helpers de otro archivo que ponen `app.dependency_overrides`, sin la limpieza de ese archivo (por ejemplo, `conciliacion_v2` y `archivados_campana`). Por eso fallaban 37 `@postgres` al correr en la misma sesión que la suite sin base. Ahora un fixture `autouse` de `backend/tests/conftest.py` restaura las sustituciones después de cada prueba.
+
 ## Qué sigue
 
 Tareas chicas: T-MM-F14 y F16 juntas, con el mismo dev; T-MM-B16; y T-MM-F15, de prioridad baja. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).

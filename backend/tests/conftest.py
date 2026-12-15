@@ -33,3 +33,12 @@ def catalogo_base_sin_base_de_datos():
     app.dependency_overrides.setdefault(obtener_catalogo_cartera, lambda: CatalogoCartera())
     yield
     app.dependency_overrides.pop(obtener_catalogo_cartera, None)
+
+
+@pytest.fixture(autouse=True)
+def restaurar_dependencias():
+    """Lo que una prueba sustituya en la app no pasa a la siguiente (T-MM-B17)."""
+    antes = dict(app.dependency_overrides)
+    yield
+    app.dependency_overrides.clear()
+    app.dependency_overrides.update(antes)
