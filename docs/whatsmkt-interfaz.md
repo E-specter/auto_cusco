@@ -810,13 +810,20 @@ Se retiran, en es y en:
 
 ## 14. Las macros del archivo de cada campaña (T-WM-F12)
 
-Decisión del dueño del 2026-12-13, al revisar T-WM-F11 (RF-WM-53; amplía RF-WM-15 y RF-WM-17). El archivo de cada campaña lleva `número` y solo las macros que usa su mensaje, en el orden de la definición y numeradas sin saltos. El mensaje de la campaña se renumera igual. Ejemplo: la definición tiene titular, vencimiento, cuota y saldo, y el mensaje usa las macros 1, 2 y 4. Entonces el archivo lleva 3 macros, y `[$MACRO4$]` pasa a `[$MACRO3$]`.
+Decisión del dueño del 2026-12-13, al revisar T-WM-F11 (RF-WM-53; amplía RF-WM-15 y RF-WM-17). El archivo de cada campaña lleva `número` y solo las macros que usa su mensaje, numeradas sin saltos. El mensaje de la campaña se renumera igual. Ejemplo: la definición tiene titular, vencimiento, cuota y saldo, y el mensaje usa las macros 1, 2 y 4. Entonces el archivo lleva 3 macros, y `[$MACRO4$]` pasa a `[$MACRO3$]`.
+
+**Cambio del 2026-12-15 (RF-WM-53):** el archivo numera las macros **por orden de aparición en el mensaje**, no por el orden de la definición.
+- **Ejemplo:** la definición tiene titular (1), vencimiento (2) y cuota (3), y el mensaje es «Tu cuota de [cuota] vence el [vencimiento], [titular]». Queda cuota = MACRO1, vencimiento = MACRO2 y titular = MACRO3, y el archivo sale con `número`, cuota, vencimiento y titular, en ese orden.
+- Una variable repetida usa la misma macro.
+- El mensaje guardado en la configuración sigue con la numeración de la definición.
+- Las campañas creadas antes conservan su archivo.
 
 Hay dos numeraciones, y cada pantalla muestra una sola:
 
 | Dónde | Numeración |
 |---|---|
-| Configuración: el mensaje y la barra «Insertar macro» | La de la definición |
+| Configuración: el editor del mensaje, desde la fase B (§17.3) | La del archivo: el orden de aparición en el mensaje |
+| Configuración: «Macros de …» (§17.8) y el constructor | La de la definición |
 | Campaña: la tabla «Columnas de la definición» (§3.3) y el bloque de solo lectura de «Mensaje» (§3.4) | La de la definición |
 | Previsualización: la muestra de cada campaña | La del archivo de esa campaña |
 | Ficha «Para subir a WhatsMKT» y detalle del seguimiento: «Texto del mensaje» | La del archivo de esa campaña |
@@ -831,12 +838,12 @@ Hay dos numeraciones, y cada pantalla muestra una sola:
 
 ### 14.2 El aviso de renumeración
 
-Una campaña está **renumerada** cuando su archivo deja fuera al menos una macro de la definición. Entonces sus números pueden no coincidir con los de la configuración.
+Una campaña está **renumerada** cuando el número de alguna macro de su archivo no es el de la definición: porque deja fuera una macro o, desde el 2026-12-15, porque el mensaje las nombra en otro orden.
 
 - **El dato lo manda el backend** como un booleano por campaña: en la previsualización, en la ficha al crear y en el detalle del seguimiento. El nombre lo elige el coordinator, por ejemplo `macros_renumeradas`. El frontend no lo calcula comparando con la definición, porque en el seguimiento no tiene la definición con que se creó.
-- **Texto:** `whatsmkt.macros.renumeradas`, un solo texto para los tres lugares:
-  - es: «Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.»
-  - en: "This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings."
+- **Texto:** `whatsmkt.macros.renumeradas`, un solo texto para los tres lugares (cambia el 2026-12-15, §17.9):
+  - es: «Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición.»
+  - en: "This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition."
 - **Dónde va:**
   - en la previsualización, bajo el título «Muestra»;
   - en la ficha y en el detalle del seguimiento, bajo el valor de «Texto del mensaje»: `.field__hint`, a todo el ancho del valor, y también a 360, donde el `dl` se apila.
@@ -873,7 +880,8 @@ La API falsa usa una definición de 4 macros: titular, vencimiento, cuota y sald
   - en esa campaña, «Así lo verá el cliente» lleva los valores de la primera fila de productos y ningún `[$MACROn$]`;
   - una exclusión `macro_vacia` del saldo dice «La macro 3 (Saldo)…», no «La macro 4»;
   - un mensaje que usa las 4 macros no lleva el aviso;
-  - un mensaje sin macros deja solo «Número» en la muestra, con el aviso.
+  - un mensaje sin macros deja solo «Número» en la muestra, con el aviso;
+  - **orden de aparición (2026-12-15):** «Tu cuota de [cuota] vence el [vencimiento], [titular]», con la definición titular (1), vencimiento (2) y cuota (3), da las columnas «[$MARCRO1$]» cuota, «[$MARCRO2$]» vencimiento y «[$MARCRO3$]» titular, con el aviso. La ficha copia «Tu cuota de [$MACRO1$] vence el [$MACRO2$], [$MACRO3$]».
 - **Lote por segmento:** dos campañas con columnas distintas. Al cambiar de campaña en el `.segmented`, cambian las columnas de la muestra y aparece o desaparece el aviso.
 - **Ficha:**
   - «Texto del mensaje» lleva `[$MACRO3$]` donde la configuración dice `[$MACRO4$]`;
@@ -899,7 +907,7 @@ Nuevos:
 
 | Clave | es | en |
 |---|---|---|
-| `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración. | This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings. |
+| `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición. | This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition. |
 | `whatsmkt.previa.cincoMacros` | WhatsMKT publica hasta 5 variables por mensaje; esta campaña usa {n}. | WhatsMKT states up to 5 variables per message; this campaign uses {n}. |
 
 Se retira, en es y en: `whatsmkt.archivo.cincoMacros`, el aviso bajo la tabla de la definición.
@@ -1156,7 +1164,7 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 ### 17.1 Nada se escribe hasta guardar
 
 - **Insertar una variable no toca la definición.** La columna nueva queda **pendiente** y se crea al guardar, junto con el mensaje (RF-WM-48). Por eso el aviso dice «Al guardar se agrega…» y no «Se agregó…», como el ejemplo de RF-WM-46: decir que ya se agregó sería falso hasta guardar.
-- **Una columna pendiente no muestra número.** El número cambiaría si se quita su píldora o si se inserta otra antes. El número definitivo lo da el resumen (§17.6).
+- **La columna pendiente no tiene número en la definición** hasta guardar: el resumen lo da (§17.6). En el editor no hace falta, porque la píldora muestra el número del archivo de la campaña (§17.3), que no depende de la definición.
 - **«Descartar cambios»** descarta también las columnas pendientes, porque no se escribió nada.
 - **Una sola regla para todos los avisos:** la del guardado (RF-WM-46 y §6.1 del plan). Una columna se reusa si tiene la misma variable, las mismas funciones en el mismo orden y los mismos parámetros. Si F5 calcula los avisos en el cliente, una prueba compara su resultado con el resumen de B11 en los mismos casos: el aviso y el resumen nunca pueden decir cosas distintas.
 
@@ -1174,13 +1182,19 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 
 | Caso | La píldora | El panel de la pieza |
 |---|---|---|
-| Columna guardada reusable: una variable con sus funciones, sin más | «Nombres del titular · mayúsculas», con la insignia «M3» | Bajo su encabezado, en `.field__hint`, `whatsmkt.macro.columna`: «Columna 3 del archivo, [$MACRO3$]». Las funciones se editan como en cualquier pieza. |
-| Columna pendiente | «Nombres del titular · mayúsculas», con la insignia «nueva» | `whatsmkt.macro.columnaNueva`: «Columna nueva: se agrega al guardar». |
-| Columna no reusable: compuesta o con un valor fijo | «MACRO3 · etiqueta», como en A3 | Sin funciones. En su lugar, `whatsmkt.macro.compuesta`, con el enlace de ir y volver a Columnas de carga (RF-WM-52). |
-| Macro que la definición no tiene | «MACRO7», en error, como en F4 | — |
+| Columna guardada reusable: una variable con sus funciones, sin más | «Nombres del titular · mayúsculas», con la insignia «M1» | Bajo su encabezado, en `.field__hint`, `whatsmkt.macro.archivo`, «En el archivo de la campaña: [$MACRO1$].», y `whatsmkt.macro.definicion`, «En la definición: columna 12.». Las funciones se editan como en cualquier pieza. |
+| Columna pendiente | Igual, con su insignia «M2» | `macro.archivo` y, en lugar de la columna, `whatsmkt.macro.definicionNueva`: «En la definición: columna nueva, se agrega al guardar.». |
+| Columna no reusable: compuesta o con un valor fijo | «Etiqueta», con su insignia «M3» | Sin funciones. `macro.archivo`, `macro.definicion` y `whatsmkt.macro.compuesta`, con el enlace de ir y volver a Columnas de carga (RF-WM-52). |
+| Macro que la definición no tiene | «MACRO7», en error, como en F4, sin insignia | — |
 
+- **Qué número muestra el editor: el del archivo de la campaña,** es decir, el orden de aparición en este mensaje (RF-WM-53, 2026-12-15). Es el número que verá WhatsMKT y el que sale en la ficha. El de la definición es un dato del constructor: va solo en el panel, como segunda línea.
+  - La primera macro distinta del texto es M1, la segunda M2, y así. Una repetida lleva el mismo número en todas sus apariciones. El «Enlace de WhatsApp» no lleva número.
+  - **Se renumera en vivo** al insertar, quitar o mover una píldora, sin anunciarlo: el lector lo oye en el nombre accesible al llegar a la píldora.
+  - Una columna pendiente tiene su número igual que las demás, porque no depende de la definición.
+  - **La sexta macro distinta** lleva «M6» en el color de error: es la que pasa el tope (§17.5).
 - **La insignia:** en mono, chica y apagada, después del nombre y fuera del recorte de 24 letras (§13.5 del motor), para que el número no se corte nunca.
-  - Es `aria-hidden`. El nombre accesible lo dice completo, con `whatsmkt.macro.nombreAccesible` («Nombres del titular, con mayúsculas, columna 3 del archivo») o con `nombreAccesibleNueva` («…, columna nueva»).
+  - Es `aria-hidden`. El nombre accesible lo dice completo, con `whatsmkt.macro.nombreAccesible`: «Nombres del titular, con mayúsculas, macro 1».
+- **Desde F5, una columna no reusable deja de verse como «MACRO3 · etiqueta»** y pasa a su etiqueta con la insignia: «MACROn» con el número de la definición sería un número que el usuario no verá en el archivo.
 - **El «Enlace de WhatsApp»** sigue igual y sin insignia: no es una columna.
 - **Un mensaje guardado antes de la fase B** se abre con cada macro reusable ya como la píldora de su expresión. Abrirlo no cambia nada: solo se escribe si se edita y se guarda.
 - **Si el editor común no admite** la insignia ni la línea del panel, F5 pide el gancho a herramientas (§6.2 del plan), sin tocar `editor-texto.ts` por su cuenta.
@@ -1192,12 +1206,13 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - Se vacía al guardar o al descartar.
   - Al abrir un mensaje está vacía.
 - **Qué dice:**
-  - **Insertar una variable** que ya tiene una columna guardada igual: `whatsmkt.aviso.reusa`, «Usa la columna 2 del archivo, que ya lleva «Nombres del titular, con mayúsculas».».
-  - **Insertar una variable** sin columna igual: `whatsmkt.aviso.nueva`, «Al guardar se agrega una columna nueva al archivo con «…».».
+  - **Insertar una variable** que ya tiene una columna guardada igual: `whatsmkt.aviso.reusa`, «Usa la columna 12 de la definición, que ya lleva «Nombres del titular, con mayúsculas».».
+  - **Insertar una variable** sin columna igual: `whatsmkt.aviso.nueva`, «Al guardar se agrega a la definición una columna nueva con «…».».
+  - Los avisos hablan de la **definición** y de sus columnas, porque es lo que cambia al guardar. El número del archivo ya lo muestra la insignia.
   - **Insertar una expresión** que ya está en este mensaje: `whatsmkt.aviso.repetida`. Usa la misma columna y no suma una macro.
-  - **Cambiar las funciones de una píldora** (agregar, quitar, reordenar o cambiar un parámetro): lo mismo, según la expresión nueva. Si la píldora estaba en una columna guardada, se suma `whatsmkt.aviso.anterior`, «La columna 2 no cambia, ni los mensajes que la usan.» (RF-WM-49).
+  - **Cambiar las funciones de una píldora** (agregar, quitar, reordenar o cambiar un parámetro): lo mismo, según la expresión nueva. Si la píldora estaba en una columna guardada, se suma `whatsmkt.aviso.anterior`, «La columna 12 de la definición no cambia, ni los mensajes que la usan.» (RF-WM-49).
   - **Un parámetro** se avisa al salir de su campo, no en cada tecla.
-  - **Quitar la última píldora** de una columna guardada: `whatsmkt.aviso.quitada`, «Quitaste «…»: la columna 2 sigue en el archivo.» (RF-WM-50).
+  - **Quitar la última píldora** de una columna guardada: `whatsmkt.aviso.quitada`, «Quitaste «…»: la columna 12 sigue en la definición.» (RF-WM-50).
 - **Sin aviso:** insertar el «Enlace de WhatsApp» o una macro no reusable, porque no crean columnas.
 - **{expresion}** es la cadena completa, la del nombre accesible de la píldora (§13.5 del motor), entre las comillas del idioma (`camposAdicionales.nombreCitado`). Por ejemplo: «Titular, con mayúsculas, primeros caracteres 8».
   - Es también la **etiqueta** de la columna nueva (§6.1 del plan), sin comillas. Así, la columna se lee igual en el constructor, en la campaña y aquí.
@@ -1228,8 +1243,8 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **Título:** `whatsmkt.guardado.titulo`, «Guardar el mensaje y sus columnas nuevas».
   - **Una lista:**
     1. `guardado.mensaje`: «Mensaje «Preventivo»: versión 3. La 2 no cambia.», o `mensajePrimera` si es nuevo.
-    2. `guardado.definicion`: «Definición «Contactos WhatsMKT»: versión 5, con 2 columnas nuevas. La 4 no cambia.», o `definicionUna` con una columna. Debajo, una lista anidada con cada columna nueva: `guardado.columna`, «Columna 4, [$MACRO4$]: Nombres del titular, con mayúsculas».
-    3. Solo si reusa alguna: `guardado.reusadas`, «Usa columnas que ya estaban: 2 y 3.» (`Intl.ListFormat`), o `reusadaUna`.
+    2. `guardado.definicion`: «Definición «Contactos WhatsMKT»: versión 5, con 2 columnas nuevas. La 4 no cambia.», o `definicionUna` con una columna. Debajo, una lista anidada con cada columna nueva, por su número en la definición: `guardado.columna`, «Columna 13: Nombres del titular, con mayúsculas». No lleva el marcador: el número del archivo de la campaña ya se ve en la insignia.
+    3. Solo si reusa alguna: `guardado.reusadas`, «Usa columnas que ya estaban en la definición: 2 y 3.» (`Intl.ListFormat`), o `reusadaUna`.
   - **Al pie:** `guardado.nota`, «Los otros mensajes y las campañas ya creadas no cambian.».
   - **Botones:** «Guardar» (`.btn--primary`, `save`, `guardado.confirmar`) y «Seguir editando» (`guardado.seguir`).
   - **Al abrir:** el foco va a «Guardar», y el diálogo lleva `aria-labelledby` (el título) y `aria-describedby` (la lista), así que el lector lee el resumen. Escape equivale a «Seguir editando»: no se escribe nada.
@@ -1257,9 +1272,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 
 - **Dónde:** en el panel «Archivo de carga» (§5, panel 6), bajo el `select` de la definición por defecto y «Editar en Columnas de carga». Un bloque con su `h3`, `whatsmkt.uso.titulo`, «Macros de «Contactos WhatsMKT»», y un `ul` con una fila por columna de macro de la definición **guardada**, en su orden.
 - **Cada fila:**
-  - el nombre, con `whatsmkt.mensaje.macro` («MACRO1 · Nombres del titular»);
+  - el nombre, con `whatsmkt.mensaje.macro` («MACRO1 · Nombres del titular»), con la numeración de la definición, la del constructor;
   - debajo, en `.field__hint`, `whatsmkt.uso.mensajes`: «La usan: «Preventivo» y «Tramo 1 a 8».» (`Intl.ListFormat`). Un mensaje deshabilitado se nombra con `uso.deshabilitado`, «…(deshabilitado)»;
-  - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa.».
+  - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.» El constructor lo controla (§17.12, D2-1).
 - **Qué se cuenta:** la versión vigente de cada mensaje del contexto `whatsmkt.mensaje`, los de segmento y los globales, habilitados o no. No se cuentan las versiones anteriores: cada campaña creada congela su versión de definición, así que un cambio en la definición no la toca.
 - **Sin definición por defecto,** el bloque no se muestra.
 - **Se actualiza** al guardar un mensaje con columnas nuevas, sin recargar.
@@ -1272,17 +1287,16 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | Clave | es | en |
 |---|---|---|
 | `whatsmkt.macro.insignia` | M{n} | M{n} |
-| `whatsmkt.macro.insigniaNueva` | nueva | new |
-| `whatsmkt.macro.columna` | Columna {n} del archivo, {macro} | Column {n} of the file, {macro} |
-| `whatsmkt.macro.columnaNueva` | Columna nueva: se agrega al guardar | New column: added when you save |
-| `whatsmkt.macro.nombreAccesible` | {pieza}, columna {n} del archivo | {pieza}, column {n} of the file |
-| `whatsmkt.macro.nombreAccesibleNueva` | {pieza}, columna nueva | {pieza}, new column |
+| `whatsmkt.macro.archivo` | En el archivo de la campaña: {macro}. | In the campaign's file: {macro}. |
+| `whatsmkt.macro.definicion` | En la definición: columna {n}. | In the definition: column {n}. |
+| `whatsmkt.macro.definicionNueva` | En la definición: columna nueva, se agrega al guardar. | In the definition: new column, added when you save. |
+| `whatsmkt.macro.nombreAccesible` | {pieza}, macro {n} | {pieza}, macro {n} |
 | `whatsmkt.macro.compuesta` | Esta columna combina texto, otras variables o un valor fijo: se edita en Columnas de carga. | This column combines text, other variables or a fixed value: it is edited in Load columns. |
-| `whatsmkt.aviso.reusa` | Usa la columna {n} del archivo, que ya lleva {expresion}. | It uses column {n} of the file, which already holds {expresion}. |
-| `whatsmkt.aviso.nueva` | Al guardar se agrega una columna nueva al archivo con {expresion}. | When you save, a new column with {expresion} is added to the file. |
+| `whatsmkt.aviso.reusa` | Usa la columna {n} de la definición, que ya lleva {expresion}. | It uses column {n} of the definition, which already holds {expresion}. |
+| `whatsmkt.aviso.nueva` | Al guardar se agrega a la definición una columna nueva con {expresion}. | When you save, a new column with {expresion} is added to the definition. |
 | `whatsmkt.aviso.repetida` | {expresion} ya está en este mensaje: usa la misma columna. | {expresion} is already in this message: it uses the same column. |
-| `whatsmkt.aviso.anterior` | La columna {n} no cambia, ni los mensajes que la usan. | Column {n} does not change, nor do the messages that use it. |
-| `whatsmkt.aviso.quitada` | Quitaste {expresion}: la columna {n} sigue en el archivo. | You removed {expresion}: column {n} stays in the file. |
+| `whatsmkt.aviso.anterior` | La columna {n} de la definición no cambia, ni los mensajes que la usan. | Column {n} of the definition does not change, nor do the messages that use it. |
+| `whatsmkt.aviso.quitada` | Quitaste {expresion}: la columna {n} sigue en la definición. | You removed {expresion}: column {n} stays in the definition. |
 | `whatsmkt.aviso.sexta` | WhatsMKT admite hasta 5 macros por mensaje y este ya usa {n}. Quita una para poder guardar. | WhatsMKT allows up to 5 macros per message and this one already uses {n}. Remove one to be able to save. |
 | `whatsmkt.mensaje.macros` | {n} / 5 macros | {n} / 5 macros |
 | `whatsmkt.codigo.demasiadas_macros` | El mensaje usa {n} macros: WhatsMKT admite hasta 5. | The message uses {n} macros: WhatsMKT allows up to 5. |
@@ -1292,9 +1306,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.guardado.mensajePrimera` | Mensaje {nombreCitado}: versión 1. | Message {nombreCitado}: version 1. |
 | `whatsmkt.guardado.definicion` | Definición {nombreCitado}: versión {nueva}, con {n} columnas nuevas. La {actual} no cambia. | Definition {nombreCitado}: version {nueva}, with {n} new columns. Version {actual} does not change. |
 | `whatsmkt.guardado.definicionUna` | Definición {nombreCitado}: versión {nueva}, con 1 columna nueva. La {actual} no cambia. | Definition {nombreCitado}: version {nueva}, with 1 new column. Version {actual} does not change. |
-| `whatsmkt.guardado.columna` | Columna {n}, {macro}: {expresion} | Column {n}, {macro}: {expresion} |
-| `whatsmkt.guardado.reusadas` | Usa columnas que ya estaban: {lista}. | It uses columns that were already there: {lista}. |
-| `whatsmkt.guardado.reusadaUna` | Usa la columna {n}, que ya estaba. | It uses column {n}, which was already there. |
+| `whatsmkt.guardado.columna` | Columna {n}: {expresion} | Column {n}: {expresion} |
+| `whatsmkt.guardado.reusadas` | Usa columnas que ya estaban en la definición: {lista}. | It uses columns that were already in the definition: {lista}. |
+| `whatsmkt.guardado.reusadaUna` | Usa la columna {n}, que ya estaba en la definición. | It uses column {n}, which was already in the definition. |
 | `whatsmkt.guardado.nota` | Los otros mensajes y las campañas ya creadas no cambian. | The other messages and the campaigns already created do not change. |
 | `whatsmkt.guardado.confirmar` | Guardar | Save |
 | `whatsmkt.guardado.seguir` | Seguir editando | Keep editing |
@@ -1303,13 +1317,16 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.uso.titulo` | Macros de {nombreCitado} | Macros of {nombreCitado} |
 | `whatsmkt.uso.mensajes` | La usan: {lista}. | Used by: {lista}. |
 | `whatsmkt.uso.deshabilitado` | {nombreCitado} (deshabilitado) | {nombreCitado} (disabled) |
-| `whatsmkt.uso.ninguno` | Ningún mensaje la usa. | No message uses it. |
+| `whatsmkt.uso.ninguno` | Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa. | No message uses it. You can delete it in Load columns if that does not change the number of one that is used. |
+| `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
+| `whatsmkt.codigo.macro_en_uso_mover` | No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be moved: it would change the macros of {lista}. Edit those messages first. |
 
 **Cambia:**
 
 | Clave | es | en |
 |---|---|---|
 | `whatsmkt.mensaje.sinMacros` | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar. | There is no default definition. Choose one below, in Default definition, to insert variables. The WhatsApp link can still be inserted. |
+| `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición. | This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition. |
 
 **Se retiran:**
 - `textoEnriquecido.alcance.whatsmkt.mensaje`: el buscador ya ofrece todo (§17.2);
@@ -1319,16 +1336,18 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 **Notas:**
 - `{nombreCitado}`, `{mensajeCitado}`, `{definicionCitada}` y `{expresion}` van con las comillas del idioma (`camposAdicionales.nombreCitado`).
 - `{lista}` se arma con `Intl.ListFormat` del idioma.
-- `{macro}` es el marcador tal cual, `[$MACRO4$]`, en mono.
+- `{macro}` es el marcador tal cual, `[$MACRO1$]`, en mono.
+- **Los códigos** `macro_en_uso_borrar` y `macro_en_uso_mover` (D2-1) van en el constructor, donde hoy se muestran las reglas de plataforma de WhatsMKT (RF-WM-10 y RF-WM-11, RF-72). `{lista}` son los mensajes afectados, por su nombre y entre comillas, con `Intl.ListFormat`. No enlazan: el usuario los edita en la configuración, con «Editar en la configuración» si llegó de ahí.
 - **Los códigos** `demasiadas_macros` y `definicion_desactualizada` son una propuesta, como en §7: si B10 o B11 usan otro nombre, se cambia el nombre y se conserva el texto.
 
 ### 17.10 Pruebas mínimas
 
 - **F5, el editor:**
-  - **Avisos:** insertar una variable con una columna guardada igual da `aviso.reusa` con su número, y una sin columna igual da `aviso.nueva` con la insignia «nueva». La misma expresión dos veces da `aviso.repetida`.
+  - **Avisos:** insertar una variable con una columna guardada igual da `aviso.reusa` con su número en la definición, y una sin columna igual da `aviso.nueva`. La misma expresión dos veces da `aviso.repetida`.
+  - **Insignias en orden de aparición:** con la definición titular (1), vencimiento (2) y cuota (3), «Tu cuota de [cuota] vence el [vencimiento], [titular]» muestra M1, M2 y M3 en ese orden. Una repetida lleva el mismo número. Mover la cuota al final la renumera en vivo. El panel dice «En la definición: columna 3.» para la cuota.
   - **Cambiar una función** de una píldora en la columna 2 da el aviso de la expresión nueva y `aviso.anterior`. Quitar la última píldora de la columna 2 da `aviso.quitada`.
   - **El aviso coincide con el resumen** en los mismos casos: reusa, nueva, repetida y después de cambiar una función (§17.1).
-  - **La píldora:** insignia `aria-hidden`, y nombre accesible con la columna. Una macro compuesta abre su panel sin funciones, con `macro.compuesta` y el enlace. Un mensaje de antes de la fase B se abre con sus macros como píldoras de su expresión y sin aviso.
+  - **La píldora:** insignia `aria-hidden`, y nombre accesible con la macro. Una macro compuesta se ve con su etiqueta y su insignia, y abre su panel sin funciones, con `macro.compuesta` y el enlace. Un mensaje de antes de la fase B se abre con sus macros como píldoras de su expresión y sin aviso.
   - **Tope:** el contador «n / 5 macros», donde la repetida y el WhatsApp no cuentan. La sexta se inserta, con su aviso, y el contador queda en error. Guardar con 6 no abre el resumen: el error va al resumen de errores, el foco a él, e «Ir al problema» a la sexta píldora.
   - **El resumen:** sin pendientes, «Guardar» guarda sin diálogo. Con pendientes, el diálogo muestra el mensaje, la definición con sus columnas nuevas y las reusadas, con el foco en «Guardar». Escape no escribe nada. Al confirmar, se anuncia `guardado.listo` y las píldoras muestran su número.
   - **El 409:** el diálogo muestra el resumen nuevo con el aviso y el foco en él, y no se guarda sin confirmar otra vez. Con la definición guardada y el mensaje fallido, sale `soloDefinicion`, y al volver a guardar esas columnas salen como reusadas.
@@ -1336,16 +1355,16 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **Descartar** deja la definición como estaba.
 - **F5, la campaña:** un mensaje con 6 macros da `demasiadas_macros` en la previsualización, con «Crear» inactivo y «Editar en la configuración».
 - **F6:**
-  - el bloque «Macros de …» con «La usan:», el mensaje deshabilitado marcado y «Ningún mensaje la usa.»;
+  - el bloque «Macros de …» con «La usan:», el mensaje deshabilitado marcado y `uso.ninguno`;
   - sin definición por defecto no aparece;
   - se actualiza al guardar un mensaje con columnas nuevas.
 - **Espejos i18n del backend** si los códigos nuevos entran al enum (§7).
-- **axe** en claro, oscuro y 360 px: el editor con una píldora «nueva» y su aviso, el aviso de la sexta, el diálogo del resumen, el diálogo con el aviso del 409 y el bloque de F6.
+- **axe** en claro, oscuro y 360 px: el editor con una píldora pendiente y su aviso, el aviso de la sexta, el diálogo del resumen, el diálogo con el aviso del 409 y el bloque de F6.
 
 ### 17.11 Capturas para `leader_designer`
 
 - **F5,** en claro a 1280, en es salvo que se diga otra cosa:
-  - el editor con una píldora reusada («M2») y una pendiente («nueva»), y el aviso `aviso.nueva`;
+  - el editor con el ejemplo de la cuota, el vencimiento y el titular (M1 a M3), una de ellas pendiente, y el aviso `aviso.nueva`;
   - el panel de una píldora pendiente;
   - el panel de una macro compuesta;
   - el aviso de la sexta macro, con el contador en error;
@@ -1354,13 +1373,10 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **F5, a 360:** el editor con las dos píldoras y el aviso, y el diálogo del resumen.
 - **F6,** en claro a 1280, y a 360 en es: el bloque «Macros de …» con una macro usada por dos mensajes, uno deshabilitado y una sin uso.
 
-### 17.12 Dudas para levantar con el usuario
+### 17.12 Dudas resueltas por el dueño (2026-12-15)
 
-Ninguna frena a D2 ni a B10. La primera condiciona el texto de F6.
-
-- **D2-1, borrar una columna renumera las macros.** Las macros se identifican por su posición (RF-WM-11). Si en el constructor se borra o se mueve una columna del medio, las de después cambian de número, y los mensajes que las usan pasan a nombrar otra columna, sin error. RF-WM-50 propone justamente ver qué macros nadie usa para borrarlas.
-  - **¿Qué hace el constructor:** lo impide, avisa qué mensajes cambiarían, o renumera también los mensajes?
-  - Mientras no se responda, `uso.ninguno` dice solo «Ningún mensaje la usa.», sin invitar a borrarla.
-- **D2-2, una columna nueva no tiene valor por defecto.** Un producto sin ese dato se excluye con `macro_vacia` (RF-WM-15). Por ejemplo, si se inserta «Nombres del titular» y un titular no tiene nombres, ese producto no se envía. Es la regla de hoy para las columnas hechas a mano, pero ahora la crea un clic en el mensaje.
-  - **¿Se queda así, o la columna nueva lleva un valor por defecto,** por ejemplo vacío permitido?
-  - Mientras no se responda, se queda así, como dice el §6.1 del plan.
+- **D2-1: el constructor no deja romper una macro en uso.** No deja borrar ni mover una columna de una definición `whatsmkt` si eso cambia el número de una macro que algún mensaje usa. Muestra la lista de los mensajes afectados, y para hacerlo primero hay que editarlos. Es una regla de plataforma del constructor (RF-72), con su RF y su tarea de backend.
+  - Los textos son `whatsmkt.codigo.macro_en_uso_borrar` y `macro_en_uso_mover` (§17.9). El código lo fija el backend con su corte.
+  - `uso.ninguno` vuelve a invitar a borrar la columna, con el límite de esta regla.
+- **D2-2: la columna nueva sigue sin valor por defecto.** Un producto sin el dato se excluye con `macro_vacia`, y se ve en la previsualización. Para que salga, se pone un valor por defecto a esa columna en el constructor.
+- **RF-WM-53 cambia:** el archivo numera las macros por orden de aparición en el mensaje (§14). Por eso el editor muestra ese número (§17.3).
