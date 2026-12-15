@@ -947,14 +947,17 @@ La forma que pidió F5 vale, con estas reglas:
 - **`repintarPiezas()`** vuelve a pedir `decorarPieza` sin que cambie la expresión: al terminar un guardado o al cambiar de idioma.
 - **`fijarAviso`:**
   - Un solo lugar, entre la línea de piezas y la vista previa. Es un contenedor con `aria-live="polite"` que siempre está en el DOM: así, los dos niveles se anuncian, y ninguno usa `role="alert"`.
+  - **Vacío, queda fuera del flujo** y no con `display: none`. Así no ocupa lugar: con `display: none`, el `gap` de la rejilla bajaba la vista previa unos 13 px. Además, la región viva no sale del árbol de accesibilidad, y el primer aviso se anuncia.
   - `hint` es un `p.field__hint`. `warning`, un `.notice--warning` compacto, con `triangle-alert`.
   - `null` lo vacía. El editor nunca lo vacía solo: lo maneja la página.
 - **`fijarContadorExtra`:**
   - Un segundo contador en la misma línea que el de caracteres, después de él y con un `·` entre los dos. Tiene la forma de §13.6: en error, en color de error sin caja y con el tag `tag--error` «Pasa el tope» (`editorTexto.largo.pasa`).
+  - **Bajo 48rem** (`max-width: 47.99rem`), los dos contadores van uno debajo del otro, cada uno en su línea y sin el `·`, para que el separador no quede colgando al final de una línea. El `·` es `aria-hidden`.
   - Se anuncia solo al pasar de `error: false` a `true`, no en cada cambio.
   - `null` lo quita.
 - **`medirLargo`** reemplaza el largo que el contador toma de la vista previa del backend (`vista.columna.largo`). Es para un contexto que mide el texto guardado y no el resultado con datos, como WhatsMKT, que mide `[$MACROn$]` sin reemplazar y `[whatsapp]` como 26 (RF-WM-26 y DU-WM-3).
-  - Se llama cada vez que el editor pinta el contador. Tiene que ser síncrona y barata: no pide nada al servidor.
+  - **Se llama en cada cambio de la expresión,** al escribir, insertar, quitar o cambiar funciones, y el contador se repinta en el momento, sin esperar la vista previa. La vista previa sigue con su espera y su ida y vuelta al servidor. Para eso tiene que ser síncrona y barata: no pide nada al servidor.
+  - Los anuncios siguen siendo solo al cruzar el umbral o el tope, no en cada tecla.
   - **Con un número,** el editor lo usa en todo el contador: el texto «{n} / {tope} caracteres», el nivel (`cerca` o `excedido`, contra el `limite_largo` y el `umbral_advertencia` del contexto, que no cambian), el color, los tags y el anuncio al cruzar (§13.6).
   - Además, sin «· hasta {maximo}» ni la nota de `sin_cota`: medir el texto guardado no depende de los datos.
   - **Con `null`, o sin la opción,** el contador queda como hoy.
@@ -993,9 +996,11 @@ abrirTexto(id: number): Promise<void>;
 - **`medirLargo`:**
   - con un número, el contador dice ese número contra el tope, sin «· hasta», y cambia de nivel, de color y de tag con él;
   - se anuncia una vez al cruzar el umbral y una vez al cruzar el tope;
-  - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy.
+  - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy;
+  - con `medirLargo`, el contador cambia en la misma tecla que alarga el texto, sin esperar la vista previa (por ejemplo, con la red de la vista previa en pausa).
 - **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
-- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error.
+- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error. A 360 px, cada contador va en su línea y no se ve el `·`.
+- **El aviso vacío** no cambia la posición de la vista previa: entre «sin aviso» y «nunca hubo aviso», la vista previa queda en la misma `y`.
 - **`irAPieza`** enfoca la píldora sin abrir el panel.
 - **`TextosGuardados`:**
   - con `antesDeGuardar` en `false`, no se escribe nada;
