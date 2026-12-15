@@ -104,7 +104,7 @@ for (const tema of ['light', 'dark'] as const) {
       test('campaña, con la previsualización de un archivo renumerado y la ficha con su aviso', async ({ page }) => {
         await montarCampanaWhatsmkt(
           page,
-          campanaFalsa({ definicion: 4, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 4], 102: [1, 2, 3, 4, 5, 6] } }),
+          campanaFalsa({ definicion: 4, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 4], 102: [1, 2, 3, 4] } }),
         );
         await montarSeleccion(page);
         await page.goto('/whatsmkt/campana');
@@ -118,12 +118,30 @@ for (const tema of ['light', 'dark'] as const) {
         await expect(page.locator('[data-macros-renumeradas]')).toBeVisible();
         await sinViolaciones(page);
         await page.locator('[data-campanas] button').nth(1).click();
-        await expect(page.locator('[data-cinco-macros-previa]')).toBeVisible();
         await sinViolaciones(page);
         await expect(page.locator('[data-crear]')).toBeEnabled();
         await page.locator('[data-crear]').click();
         await expect(page.locator('#wm-sec-ficha')).toBeVisible();
         await expect(page.locator('#wm-sec-ficha [data-ficha-datos] .field__hint')).toBeVisible();
+        await sinViolaciones(page);
+      });
+
+      // T-WM-F5: a message with 6 macros is an error of its campaign, with the way to the settings.
+      test('campaña, con un mensaje de 6 macros: el error en el resumen y «Editar en la configuración»', async ({ page }) => {
+        await montarCampanaWhatsmkt(
+          page,
+          campanaFalsa({ definicion: 7, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 3, 4, 5, 6], 102: [1, 2] } }),
+        );
+        await montarSeleccion(page);
+        await page.goto('/whatsmkt/campana');
+        await page.getByLabel('Selección guardada').selectOption({ label: 'Preventiva top 1000' });
+        await page.locator('#wm-definicion').selectOption({ label: 'Contactos WhatsMKT' });
+        await page.locator('[data-franja="horario_1"]').check();
+        await page.locator('#wm-mensaje-preventiva').selectOption({ label: 'Preventivo' });
+        await page.locator('#wm-mensaje-1_a_8').selectOption({ label: 'Tramo 2' });
+        await expect(page.locator('[data-previa]')).toHaveAttribute('data-calculando', 'false');
+        await expect(page.locator('[data-problemas-lista]').getByRole('link', { name: 'Editar en la configuración' })).toBeVisible();
+        await expect(page.locator('[data-crear]')).toBeDisabled();
         await sinViolaciones(page);
       });
 
@@ -296,7 +314,7 @@ for (const tema of ['light', 'dark'] as const) {
         await sinViolaciones(page);
       });
 
-      test('configuración, con el panel de una píldora sin funciones y el buscador de variables abierto', async ({ page }) => {
+      test('configuración, con el panel de una píldora con funciones y el buscador de variables abierto', async ({ page }) => {
         const api = apiWhatsmkt();
         api.configuracion.definicion_defecto_id = 11;
         api.segmentos[0].texto_guardado_id = 101;
@@ -305,8 +323,8 @@ for (const tema of ['light', 'dark'] as const) {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('#wm-mensajes-segmento')).toHaveAttribute('data-montado', 'true');
         await expect(page.locator('#wm-msg-segmento-editor [data-tramo="2"]')).toHaveValue(/tu cuota vence el/);
-        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /MACRO1 · Nombres del titular/ }).click();
-        await expect(page.locator('#wm-msg-segmento-editor [data-sin-funciones]')).toBeVisible();
+        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /Variable Titular\./ }).click();
+        await expect(page.locator('#wm-msg-segmento-editor').getByRole('button', { name: 'Agregar función', exact: true })).toBeVisible();
         await sinViolaciones(page);
         await page.locator('#wm-msg-segmento-editor [data-tramo="6"]').click();
         await page.keyboard.type('[@');

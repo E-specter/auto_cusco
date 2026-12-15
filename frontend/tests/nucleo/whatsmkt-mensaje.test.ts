@@ -9,11 +9,9 @@ import {
   LARGO_ENLACE_WHATSAPP,
   indiceDePosicion,
   largoDelMensaje,
-  macrosDeLaDefinicion,
   partesDeLaVista,
   primerEmoji,
   primeraMacroInexistente,
-  textoDeMacro,
   textoDeProblemaDelMensaje,
 } from '../../src/lib/whatsmkt-mensaje';
 import { setLanguageForTests } from './idioma';
@@ -63,19 +61,6 @@ describe('las macros', () => {
     expect(primeraMacroInexistente('[$MACRO0$]', 3)).toBe('[$MACRO0$]');
     expect(primeraMacroInexistente('[$MACRO1$] [$MACRO3$]', 3)).toBeNull();
     expect(primeraMacroInexistente('sin macros', 0)).toBeNull();
-  });
-
-  it('las de una definición son sus columnas menos la primera, numeradas por posición, con su etiqueta si la tienen', () => {
-    const macros = macrosDeLaDefinicion([{ etiqueta: 'Número' }, { etiqueta: 'Nombres del titular' }, { etiqueta: null }, { etiqueta: '  ' }]);
-
-    expect(macros).toEqual([
-      { n: 1, etiqueta: 'Nombres del titular' },
-      { n: 2, etiqueta: null },
-      { n: 3, etiqueta: null },
-    ]);
-    expect(textoDeMacro(macros[0])).toBe('MACRO1 · Nombres del titular');
-    expect(textoDeMacro(macros[1])).toBe('MACRO2');
-    expect(macrosDeLaDefinicion([])).toEqual([]);
   });
 });
 

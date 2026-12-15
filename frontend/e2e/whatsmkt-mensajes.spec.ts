@@ -140,11 +140,12 @@ test.describe('los dos paneles', () => {
 });
 
 test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
-  test('es el editor común en el contexto del mensaje: las macros y el enlace son píldoras, y un texto guardado se abre igual', async ({ page }) => {
+  test('es el editor común en el contexto del mensaje: la columna de una variable se abre como su píldora, y un texto guardado se abre igual', async ({ page }) => {
     const { mensajes } = await abrir(page);
 
-    await expect(pildora(page, /MACRO1 · Nombres del titular/)).toBeVisible();
-    await expect(pildora(page, /MACRO2/).first()).toBeVisible();
+    // The macros 1 and 2 of the definition hold only the titular and the saldo: the message opens with those variables (§17.3), and the link as before.
+    await expect(pildora(page, /Variable Titular\./)).toBeVisible();
+    await expect(pildora(page, /Variable Saldo de capital pendiente\./)).toBeVisible();
     await expect(pildora(page, /Enlace de WhatsApp/)).toBeVisible();
     // The text saved before the editor was this one opens as it was: text, pill, text, pill, text, pill.
     await expect(tramo(page, 0)).toHaveValue('Hola ');
@@ -155,31 +156,29 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     await expect(segmentos(page).locator('[data-textos-guardar]')).toBeDisabled();
   });
 
-  test('sin funciones: el panel de una píldora dice dónde se arman y lleva a Columnas de carga, que vuelve a la configuración', async ({ page }) => {
+  test('con funciones: el panel de una píldora de la cartera deja agregarlas, sin la nota de «las funciones van en la columna»', async ({ page }) => {
     await abrir(page);
 
-    await pildora(page, /MACRO1 · Nombres del titular/).click();
+    await pildora(page, /Variable Titular\./).click();
 
-    const panel = editor(page).locator('[data-sin-funciones]');
-    await expect(panel).toContainText('En WhatsMKT las funciones van en la columna, en Columnas de carga.');
-    await expect(panel.getByRole('link', { name: 'Editar en Columnas de carga' })).toHaveAttribute('href', '/columnas?definicion=11&volver=%2Fwhatsmkt%2Fconfiguracion');
-    await expect(editor(page).getByRole('button', { name: 'Agregar función', exact: true })).toHaveCount(0);
+    await expect(editor(page).getByRole('button', { name: 'Agregar función', exact: true })).toBeVisible();
+    await expect(editor(page).locator('[data-sin-funciones]')).toHaveCount(0);
   });
 
-  test('el buscador ofrece solo las macros de la definición por defecto, con su etiqueta, y el enlace de WhatsApp', async ({ page }) => {
+  test('el buscador ofrece las macros de la definición por defecto con su etiqueta, las variables de la cartera y el enlace de WhatsApp', async ({ page }) => {
     await abrir(page);
     await tramo(page, 6).click();
 
     await page.keyboard.type('[@');
 
-    await expect(buscador(page).getByRole('option')).toHaveCount(3);
-    // The macros are the columns of the file: they go under «Columnas del archivo», first, and the link of WhatsApp after them.
-    await expect(buscador(page).locator('.selector-variable__tema')).toHaveText(['Columnas del archivo', 'Persona y contacto']);
+    // The macros are the columns of the file: they go under «Columnas del archivo», first; the portfolio's variables and the link come after.
+    await expect(buscador(page).locator('.selector-variable__tema').first()).toHaveText('Columnas del archivo');
     const nombres = await buscador(page).getByRole('option').allTextContents();
     expect(nombres[0]).toContain('MACRO1 · Nombres del titular');
     expect(nombres[1]).toContain('MACRO2');
     expect(nombres[1]).not.toContain('·');
-    expect(nombres[2]).toContain('Enlace de WhatsApp');
+    expect(nombres.length).toBeGreaterThan(3);
+    expect(nombres.some((nombre) => nombre.includes('Enlace de WhatsApp'))).toBe(true);
   });
 
   test('una macro insertada se guarda como [$MACROn$] y [whatsapp] como el marcador literal, y el resto del texto no cambia', async ({ page }) => {
@@ -220,7 +219,7 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
   test('el contador es el del editor común y cuenta [whatsapp] como el enlace de 26 caracteres', async ({ page }) => {
     await abrir(page);
 
-    await expect(contador(page)).toContainText('82 / 4096 caracteres');
+    await expect(contador(page)).toContainText('90 / 4096 caracteres');
     await expect(etiquetaTope(page)).toBeHidden();
   });
 
@@ -229,7 +228,7 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     api.configuracion.tope_mensaje = 30;
     await abrir(page, api);
 
-    await expect(contador(page)).toContainText('82 / 30 caracteres');
+    await expect(contador(page)).toContainText('90 / 30 caracteres');
     await expect(etiquetaTope(page)).toBeVisible();
     await expect(etiquetaTope(page)).toHaveText('Pasa el tope');
     await expect(etiquetaTope(page)).toHaveClass(/tag--error/);
@@ -238,24 +237,24 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
 
   test('sin umbral no hay «Cerca del tope»: a punto de pasarlo solo está el contador', async ({ page }) => {
     const api = apiConfigurada();
-    api.configuracion.tope_mensaje = 85;
+    api.configuracion.tope_mensaje = 95;
     await abrir(page, api);
 
-    await expect(contador(page)).toContainText('82 / 85 caracteres');
+    await expect(contador(page)).toContainText('90 / 95 caracteres');
     await expect(etiquetaTope(page)).toBeHidden();
     await expect(editor(page).locator('.tag--advertencia:visible')).toHaveCount(0);
   });
 
   test('un tope guardado en el panel de Topes lo toma el editor sin recargar: el contexto se pide otra vez', async ({ page }) => {
     const { mensajes } = await abrir(page);
-    await expect(contador(page)).toContainText('82 / 4096 caracteres');
+    await expect(contador(page)).toContainText('90 / 4096 caracteres');
     const antes = mensajes.editor.filter((p) => p.ruta.startsWith('/texto-enriquecido/catalogo')).length;
 
     await page.locator('#wm-tope-mensaje').fill('2000');
     await page.locator('#wm-tope-mensaje').blur();
     await page.getByRole('button', { name: 'Guardar topes' }).click();
 
-    await expect(contador(page)).toContainText('82 / 2000 caracteres');
+    await expect(contador(page)).toContainText('90 / 2000 caracteres');
     expect(mensajes.editor.filter((p) => p.ruta.startsWith('/texto-enriquecido/catalogo')).length).toBeGreaterThan(antes);
     // The text on screen is the one that was: mounting the editor again does not lose it.
     await expect(tramo(page, 2)).toHaveValue(', tu cuota vence el ');
@@ -373,25 +372,18 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     await expect(resumenDelMensaje(page)).toBeHidden();
   });
 
-  test('sin definición por defecto no hay macros: lo dice y el buscador deja solo el enlace de WhatsApp', async ({ page }) => {
+  test('sin definición por defecto no hay macros ni variables de la cartera: lo dice, y el buscador deja solo el enlace de WhatsApp', async ({ page }) => {
     const api = apiConfigurada();
     api.configuracion.definicion_defecto_id = null;
     await abrir(page, api);
 
     await expect(segmentos(page).locator('.wm-editor__aviso')).toHaveText(
-      'No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar macros.',
+      'No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar.',
     );
     await tramo(page, 6).click();
     await page.keyboard.type('[@');
     await expect(buscador(page).getByRole('option')).toHaveCount(1);
     await expect(buscador(page).getByRole('option')).toContainText('Enlace de WhatsApp');
-    // And the panel of a pill says where the column is made: with no definition, a new one.
-    await page.keyboard.press('Escape');
-    await pildora(page, /Enlace de WhatsApp/).click();
-    await expect(editor(page).locator('[data-sin-funciones]').getByRole('link', { name: 'Crear en Columnas de carga' })).toHaveAttribute(
-      'href',
-      '/columnas?plataforma=whatsmkt&volver=%2Fwhatsmkt%2Fconfiguracion',
-    );
   });
 
   test('un texto con el modo de solo lectura (deshabilitado o una versión vieja) no se puede editar', async ({ page }) => {
@@ -474,7 +466,7 @@ test.describe('la vista previa', () => {
     // The editor goes on: what is typed shows in the preview, and the macros are still there to insert.
     await tramo(page, 0).fill('Adiós ');
     await expect(vista(page)).toContainText('Adiós [$MACRO1$], tu cuota vence el [$MACRO2$].');
-    await expect(pildora(page, /MACRO1 · Nombres del titular/)).toBeVisible();
+    await expect(pildora(page, /Variable Titular\./)).toBeVisible();
   });
 });
 
@@ -487,10 +479,10 @@ test.describe('en inglés', () => {
     await page.goto(RUTA);
     await expect(segmentos(page)).toHaveAttribute('data-montado', 'true');
 
-    await expect(pildora(page, /MACRO1 · Nombres del titular/)).toBeVisible();
+    await expect(pildora(page, /Account holder/)).toBeVisible();
     await expect(pildora(page, /WhatsApp link/)).toBeVisible();
     await expect(tramo(page, 2)).toHaveValue(/tu cuota vence el/);
-    await expect(contador(page)).toContainText('82 / 4096 characters');
+    await expect(contador(page)).toContainText('90 / 4096 characters');
     await tramo(page, 0).click();
     await page.keyboard.type('[@');
     await expect(page.locator('#wm-msg-segmento-editor [data-disparador-anuncio]')).toHaveText('Variable search. Type to filter, Enter inserts and Escape cancels.');

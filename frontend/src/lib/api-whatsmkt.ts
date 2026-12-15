@@ -128,6 +128,28 @@ export function descargarArchivoCampana(id: number): Promise<ArchivoDescargado> 
   return descargarArchivo(`/whatsmkt/campanas/${id}/archivo`);
 }
 
+// ---- The message with its new columns (RF-WM-46, RF-WM-48, T-WM-B11) ---------------------------------------------------
+
+export type PeticionResumenGuardado = Esquemas['PeticionGuardadoWhatsmkt'];
+export type PeticionGuardadoConColumnas = Esquemas['GuardarMensajeWhatsmktEntrada'];
+export type ResumenGuardado = Esquemas['ResumenGuardadoWhatsmktRespuesta'];
+/** What a saved definition was written when its message was not (`definicion_guardada` of the error): the definition stays, with its columns. */
+export type DefinicionGuardada = Esquemas['DefinicionGuardadaWhatsmktRespuesta'];
+
+/** What saving would do, with nothing written: the version of the message and of the default definition, its new columns and the ones it reuses. */
+export function resumenDeGuardado(entrada: PeticionResumenGuardado): Promise<ResumenGuardado> {
+  return request<ResumenGuardado>('/whatsmkt/mensajes/resumen-guardado', conJson('POST', entrada));
+}
+
+/**
+ * Saves the definition with its new columns and then the message, on the version of the definition the summary was made on (409
+ * `definicion_desactualizada`, nothing written, if it changed). `textoId` is the message to add a version to, or `null` for a new one.
+ */
+export function guardarConColumnas(textoId: number | null, entrada: PeticionGuardadoConColumnas): Promise<ResumenGuardado> {
+  const ruta = textoId === null ? '/whatsmkt/mensajes/guardar-con-columnas' : `/whatsmkt/mensajes/${textoId}/guardar-con-columnas`;
+  return request<ResumenGuardado>(ruta, conJson('POST', entrada));
+}
+
 // ---- Tracking (RF-WM-40 to RF-WM-42) ------------------------------------------------------------------
 
 export type ListaCampanas = Esquemas['ListaCampanasWhatsmktRespuesta'];

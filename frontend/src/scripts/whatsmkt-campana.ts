@@ -31,7 +31,7 @@ import {
 import { openWhenFree } from '../lib/dialogs';
 import { $, ocupado } from '../lib/dom';
 import { formatDate, formatNumber } from '../lib/format';
-import { applyTranslations, t, traducirPorPrefijo } from '../lib/i18n';
+import { applyTranslations, t } from '../lib/i18n';
 import { pintarBotonesDeVariables } from '../lib/mowa-mes-plantilla';
 import { FILAS_POR_PAGINA, paginar, pintarPaginador } from '../lib/paginacion';
 import { celda, celdaDeFila, cifra, tabla, vacio } from '../lib/tabla-dom';
@@ -43,9 +43,7 @@ import { montarFicha } from './whatsmkt-ficha';
 import { montarSubida } from './whatsmkt-subida';
 import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta } from './whatsmkt-vuelta';
 import {
-  MACROS_PUBLICADAS,
   borradorInicial,
-  cantidadDeMacros,
   entradaDeCreacion,
   entradaDePrevisualizacion,
   etiquetaDeAdjunto,
@@ -776,6 +774,8 @@ function pintarProblemas(): void {
     );
   });
   lista.replaceChildren(...items);
+  // The links of the list are drawn here, after the ones of the page were pointed: they take the way back of the moment.
+  pintarEnlacesDeConfiguracion();
   $<HTMLElement>('[data-problemas]').hidden = items.length === 0;
   pintarCrear(items.length);
 }
@@ -784,6 +784,11 @@ function pintarProblemas(): void {
 function itemDeProblema(texto: string, seccion: SeccionDeProblema | null, codigo: string, segmento: string | null = null): HTMLElement {
   const item = document.createElement('li');
   item.append(texto);
+  // The message has more macros than WhatsMKT takes: «Ir al campo» would leave the person at the select, and the fix is in the message itself (§17.5).
+  if (codigo === 'demasiadas_macros') {
+    item.append(' ', enlaceEditarConfig(segmento ?? 'global'));
+    return item;
+  }
   if (seccion === null) return item;
   item.append(' ');
   if (seccion === 'supervisores' || seccion === 'whatsapp') {
@@ -967,11 +972,6 @@ function pintarMuestra(campana: CampanaPrevista): void {
   });
   $<HTMLElement>('[data-muestra]').replaceChildren(envoltorio);
   $<HTMLElement>('[data-macros-renumeradas]').hidden = !campana.macros_renumeradas;
-  // DU-WM-1: more variables than WhatsMKT publishes warns per campaign (the number column is not a macro) and does not block.
-  const macros = cantidadDeMacros(campana.cabeceras);
-  const cinco = $<HTMLElement>('[data-cinco-macros-previa]');
-  cinco.hidden = macros <= MACROS_PUBLICADAS;
-  cinco.textContent = macros > MACROS_PUBLICADAS ? t('whatsmkt.previa.cincoMacros', { n: macros }) : '';
 }
 
 function pintarCampana(): void {

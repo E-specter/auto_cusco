@@ -181,4 +181,4 @@ Para pasar el catálogo de la cartera al constructor puede hacer falta tocar la 
   - `npm run contrato` y `npm run tipos`: sin errores;
   - Vitest: 1861 pasan y 4 fallan, las esperadas de `whatsmkt-mensaje-catalogo-real.test.ts`, que espera el contexto sin funciones. Las actualiza F5;
   - aceptó el cambio de una línea en `backend/app/api/texto_enriquecido.py` (herramientas). El `version_base` y la validación pública pasan a T-HI-B9, y el `GET` del uso de cada macro, a F6.
-- **OK del dueño:** _pendiente_ (va con F5, en el mismo PR).
+- **OK del dueño:** OK 2026-12-15, tras revisarlo con el túnel junto con el grupo A de F5, que entra en el mismo PR.

@@ -1,7 +1,7 @@
 /**
  * The macros of the file of each campaign (T-WM-F12, docs/whatsmkt-interfaz.md §14), end to end against an intercepted API: the preview shows
  * the numbers of the file of each campaign, the card and the detail of the tracking say the message with them and warn it is renumbered, and
- * the warning of more than 5 variables is per campaign. The fake's definition has 4 macros: titular, vencimiento, cuota and saldo.
+ * more than 5 macros is an error of its campaign. The fake's definition has 4 macros: titular, vencimiento, cuota and saldo.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -10,7 +10,7 @@ import { campanaFalsa, montarCampanaWhatsmkt, texto, type CampanaFalsa } from '.
 import { montarSeguimientoWhatsmkt, seguimientoFalso } from './api-falsa-whatsmkt-seguimiento';
 import { montarSeleccion } from './apoyo-seleccion';
 
-const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.';
+const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición.';
 
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
@@ -42,7 +42,7 @@ async function conSeleccion(page: Page, campana = conCuatro()): Promise<CampanaF
 
 const cabeceras = (page: Page) => page.locator('[data-muestra] thead th');
 const renumeradas = (page: Page) => page.locator('[data-macros-renumeradas]');
-const cinco = (page: Page) => page.locator('[data-cinco-macros-previa]');
+const problemas = (page: Page) => page.locator('[data-problemas-lista] li');
 const ficha = (page: Page) => page.locator('#wm-sec-ficha');
 const textoDeFicha = (page: Page) => ficha(page).locator('.wm-ficha__dato').nth(6);
 
@@ -70,7 +70,6 @@ test.describe('la previsualización', () => {
     await expect(page.locator('[data-ejemplo]')).not.toContainText('[$MACRO');
     await expect(renumeradas(page)).toHaveClass(/field__hint/);
     await expect(renumeradas(page).locator('xpath=self::*[contains(@class,"notice")]')).toHaveCount(0);
-    await expect(cinco(page)).toBeHidden();
   });
 
   test('el lote por segmento cambia las columnas y el aviso al cambiar de campaña, y un mensaje sin macros deja solo el número', async ({ page }) => {
@@ -91,19 +90,29 @@ test.describe('la previsualización', () => {
     await expect(renumeradas(page)).toHaveText(AVISO);
   });
 
-  test('el archivo de una campaña con 6 macros avisa de las 5 de WhatsMKT, y el de una definición de 7 con un mensaje de 3 no', async ({ page }) => {
+  test('un mensaje con 6 macros es un error en el resumen, con «Crear» inactivo y «Editar en la configuración» en lugar de «Ir al campo»; ya no hay nota de 5 variables (T-WM-F5)', async ({ page }) => {
     await conSeleccion(page, conCuatro({ definicion: 7, usadas: { 101: [1, 2, 3, 4, 5, 6], 102: [1, 2, 3], 103: [] } }));
+    await page.locator('[data-franja="horario_1"]').check();
 
     await expect(cabeceras(page)).toHaveCount(7);
-    await expect(cinco(page)).toHaveText('WhatsMKT publica hasta 5 variables por mensaje; esta carga usa 6.');
-    await expect(page.locator('[data-cinco-macros]')).toHaveCount(0);
+    await expect(page.locator('[data-cinco-macros-previa]')).toHaveCount(0);
+    await expect(problemas(page)).toHaveCount(1);
+    await expect(problemas(page).first()).toContainText('Preventiva · El mensaje usa 6 macros: WhatsMKT admite hasta 5.');
+    await expect(page.locator('[data-crear]')).toBeDisabled();
+    // The way out is the message itself, in the settings; there is no field of the form to go to.
+    await expect(problemas(page).first().getByRole('link', { name: 'Editar en la configuración' })).toHaveAttribute('href', /^\/whatsmkt\/configuracion\?/);
+    await expect(problemas(page).first().getByRole('button', { name: 'Ir al campo' })).toHaveCount(0);
 
-    await page.locator('[data-campanas] button').nth(1).click();
+    // The definition has 7 macros and the table under «Archivo de carga» still says them all.
+    await expect(page.locator('[data-columnas-tabla] tbody tr')).toHaveCount(8);
+  });
+
+  test('un mensaje de 3 macros en una definición de 7 no es un error', async ({ page }) => {
+    await conSeleccion(page, conCuatro({ definicion: 7, usadas: { 101: [1, 2, 3], 102: [1, 2, 3], 103: [] } }));
+    await page.locator('[data-franja="horario_1"]').check();
 
     await expect(cabeceras(page)).toHaveCount(4);
-    await expect(cinco(page)).toBeHidden();
-    // The definition has 7 macros and the table under «Archivo de carga» still says them all, with no warning under it.
-    await expect(page.locator('[data-columnas-tabla] tbody tr')).toHaveCount(8);
+    await expect(problemas(page)).toHaveCount(0);
   });
 
   test('lo que no cambia: la tabla de la definición y el bloque de «Mensaje» siguen con los números de la definición', async ({ page }) => {
