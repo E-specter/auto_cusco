@@ -28,4 +28,6 @@ El conector está completo en main. El speech usa el editor común desde la fase
 
 ## Qué sigue
 
-Tareas chicas: T-MM-F14 y F16 juntas, con el mismo dev; T-MM-B16; y T-MM-F15, de prioridad baja. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).
+**T-MM-F14 y F16 (2026-12-15):** sin el aviso de transición en la configuración y sin tres claves sin uso, y el panel Plataforma ya no desborda 2 px a 360 (grilla con `min(18rem, 100%)`). r1 y r2 aprobadas por diseño; OK del dueño el 2026-12-15 ([corte](cortes/T-MM-F14.md)).
+
+Tareas chicas: T-MM-B16; y T-MM-F15, de prioridad baja. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).
