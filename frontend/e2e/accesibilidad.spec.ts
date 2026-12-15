@@ -1016,10 +1016,10 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
-    test('configuración de MOWA MES, con el aviso de las pantallas nuevas', async ({ page }) => {
+    test('configuración de MOWA MES, con el panel de plataforma', async ({ page }) => {
       await montarConfiguracion(page, apiMowaMes());
       await page.goto('/mowa-mes/configuracion');
-      await expect(page.locator('[data-pantallas-nuevas]')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Plataforma' })).toBeVisible();
       await expect(page.locator('#mm-speech-v2 [data-segmento-botones] button')).toHaveCount(6);
       await sinViolaciones(page);
     });
