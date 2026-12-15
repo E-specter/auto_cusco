@@ -23,7 +23,8 @@ Especificación formal de la sábana que llega cada día, levantada a partir de 
 | `Td` | Dos tablas dinámicas de resumen: (a) `SEGMENTO DIA` × `CUENTAS` / `SALDOS`, (b) conteo de `Pagare` por segmento × `TAG`. | No se ingesta ni se usa: el cuadre de totales contra `VENCIDA` se descartó (decisión del usuario, 2026-12-11). |
 
 - Las hojas reportan un rango usado mucho mayor que el real (miles de columnas vacías); el lector debe recortar filas/columnas vacías al final.
-- Formato binario `.xlsb`: requiere un lector específico (p. ej. `pyxlsb` o `python-calamine`). La elección de librería queda para la implementación de la Fase 1.
+- Formato binario `.xlsb`: lo lee `python-calamine`, elegido en la Fase 1 tras medirlo contra `pyxlsb` (`backend/app/adapters/input/lector_calamine.py`). Hace falta la versión 0.9.0 o posterior: la 0.8.2 dejaba sin hojas un `.xlsb` real (T-SAB-1, `74c363f`).
+- Desde el mapeador (RF-57, T-MAP-B2, `d66d518`), la sábana también se acepta en `.xlsx`, `.xls`, ODS, CSV y JSON. En Excel y ODS el usuario elige la hoja; por defecto, `VENCIDA` si existe y, si no, la primera (`mapeador-encabezados.md` §4).
 
 ## 3. Claves
 
@@ -82,6 +83,12 @@ Cabecera original tal como llega (entre comillas si trae espacios sobrantes). No
 | 43 | `Cant.Paralelos` | `cantidad_paralelos` | entero | 1 – 8. Créditos del cliente en la entidad. |
 | 44 | `Celular Analista` | `celular_analista` | texto | **Teléfono del analista, no del cliente.** No debe usarse como contacto del titular. 350 valores fuera del formato de celular. |
 
+**Campos adicionales (RF-64 a RF-66).** Una columna que no está en esta tabla puede pasar a ser un **campo adicional** del catálogo, creado desde el mapeo al subir la sábana: nombre legible, tipo (`texto`, `número` o `fecha`) y un nombre técnico `ad_…` que no cambia.
+- Las sábanas siguientes relacionan sola esa columna con el campo.
+- Su valor por producto se guarda en `carga_fila.adicionales` (JSONB), normalizado a su tipo. Un valor que no se convierte queda vacío, con la advertencia `valor_no_convertible`.
+- No se borra: se archiva.
+- Implementado en T-CA-B1, B2, F1 y F2 (`fb1d72b`, `156a9df`, `1c4bdc7` y `2104f05`). Reglas de interfaz en `campos-adicionales-interfaz.md`.
+
 ## 5. Clasificación para RF-21 (provisional)
 
 Basada en la comparación 09.09 → 10.09 sobre los 42,767 pagarés presentes en ambos cortes.
@@ -93,13 +100,13 @@ Basada en la comparación 09.09 → 10.09 sobre los 42,767 pagarés presentes en
 | **Invariable** (observado) | `region`, `agencia`, `analista_asignacion`, `titular`, `documento_numero`, `pagare`, `saldo_soles_corte`, `cliente_fallecido`, `tipo_producto`, `segmento_saldo`, `moneda`, `valor_cierre_mes_anterior`, `saldo_cierre_actual`, `cartera_tag`, `descuento_planilla`, `cantidad_paralelos`, `celular_analista` | 0 cambios en dos días. Confirmar con más cortes (p. ej. `cliente_fallecido` o `cantidad_paralelos` podrían cambiar dentro del mes). |
 | **Llenado intermitente** | `tipo_reprogramacion`, `tipo_basilea` | Vacías el 09.09 y llenas el 10.09. Un vacío **no debe registrarse como cambio de valor** en el historial (RF-22). |
 | **Metadato del lote** | `bpo`, `mes_gestion` | Constantes por archivo: guardar una vez por carga, no por producto. |
-| **Sin valor informativo** | `VALIDADOR`, `Cod.Tipo Basilea`, `PAGARE`/`PAGARE2` | Constante, vacía o duplicada. Se almacenan en el registro crudo (RF-21 exige guardar todo) pero no se modelan como columnas. |
+| **Sin valor informativo** | `VALIDADOR`, `Cod.Tipo Basilea`, `PAGARE`/`PAGARE2` | Constante, vacía o duplicada. Quedan en el archivo original de la versión (N-9; RF-21 exige guardar todo), pero no se modelan como columnas. |
 
 **Candidatos a "campos de interés interno de la entidad"** (RF-21): `tramo_actual`, `tramo_proyectado`, `provision_actual`, `provision_proyectada`, `mora_impacto_actual`, `mora_impacto_proyectada`. Parecen ser el seguimiento propio de la entidad (provisiones y mora proyectada), pero **debe confirmarlo el usuario** (P-5).
 
 ## 6. Reglas de normalización
 
-**Implementación:** las reglas N-1 a N-6 y N-8 están implementadas en `backend/app/core/services/ingesta_sabana/` (catálogo de columnas en `catalogo.py`), con tests sobre datos sintéticos. Validadas contra ambos cortes reales: los conteos de documentos, teléfonos y consistencia coinciden con las tablas de este documento. N-7 corresponde al módulo de métricas y N-9 al adaptador de persistencia (pendientes).
+**Implementación:** las reglas N-1 a N-6 y N-8 están implementadas en `backend/app/core/services/ingesta_sabana/` (catálogo de columnas en `catalogo.py`), con tests sobre datos sintéticos. Validadas contra ambos cortes reales: los conteos de documentos, teléfonos y consistencia coinciden con las tablas de este documento. N-7 la aplica la consulta de cartera (T-NUC-F1, F5 y F6), y N-9 se cumple con el archivo original de cada versión (ver N-9).
 
 **Severidades de las incidencias:** `error` (la clave `pagare` falta o es inválida, o el documento es inválido), `advertencia` (dato inválido que no impide registrar el producto, p. ej. teléfono) e `info` (corrección prevista por las reglas, p. ej. DNI completado con ceros).
 
@@ -134,9 +141,13 @@ Basada en la comparación 09.09 → 10.09 sobre los 42,767 pagarés presentes en
 
 - **N-5 — Fechas.** Las fechas llegan como serial de Excel (días desde 1899-12-30). `Vencimientos Operativo` se separa en booleano (`NO` → falso) y fecha.
 - **N-6 — Booleanos.** `si`/`no`, `SI`/`NO` → booleano, sin importar mayúsculas.
-- **N-7 — Segmentos.** RF-26 cuenta por el segmento calculado de RF-50, no por un campo de la sábana. En pantalla, el calculado se llama «Segmento Financiero» y el campo `segmento_financiero`, «Segmento financiero de la sábana» (T-NUC-F6, 2026-12-12). Para agrupar por un campo de segmento de la sábana, usar la **etiqueta completa** o `tramo_actual`, nunca el prefijo numérico: `SEGMENTO FINACIERO` repite `4.` y `SEGMENTO ACTUAL` repite `4.` y `5.`.
+- **N-7 — Segmentos.** RF-26 cuenta por el segmento calculado de RF-50, no por un campo de la sábana: un `CASE` sobre `dias_atraso` con `TABLA_RANGOS_POR_DEFECTO`, en `repositorio_cartera_postgres.py`. Lo usan las métricas y la segmentación (T-NUC-F1, `74318ae`) y la tabla de productos de Cartera (T-NUC-F5, `4320276`). En pantalla, el calculado se llama «Segmento Financiero» y el campo `segmento_financiero`, «Segmento financiero de la sábana» (T-NUC-F6, 2026-12-12). Para agrupar por un campo de segmento de la sábana, usar la **etiqueta completa** o `tramo_actual`, nunca el prefijo numérico: `SEGMENTO FINACIERO` repite `4.` y `SEGMENTO ACTUAL` repite `4.` y `5.`.
 - **N-8 — Reglas de consistencia (reportar, no bloquear).** `cuotas_pagadas + cuotas_pendientes = cuotas_aprobadas`; `dias_atraso` ≈ `dias_atraso_entidad`; `pagare` = columna duplicada. **`dias_atraso` = fecha de corte − `fecha_vencimiento_cuota`** (RF-02, T-NUC-F6): si no coincide, la fila lleva la advertencia `dias_atraso_no_cuadra` con los días calculados, y el segmento sigue por `dias_atraso`; si falta uno de los dos, no se compara. En el corte real del 29/10/2026 cuadraban 14 993 de 15 013 filas.
-- **N-9 — Registro crudo.** Guardar la fila original completa (p. ej. JSONB) además de las columnas tipadas, para cumplir RF-21 ("almacenar la información completa") aunque cambie la estructura.
+- **N-9 — Registro crudo.** RF-21 pide «almacenar la información completa». No se guarda cada fila cruda en JSONB:
+  - el archivo original de cada versión se guarda entero en `carga_archivo`;
+  - las columnas que no están en el catálogo, y las que el usuario dejó en «No cargar», van a `carga_fila.extras` (JSONB).
+
+  Es el diseño A de `versionado-sabanas.md` §3 y §4.3 (2026-09-11): la fila cruda en JSONB ocupaba 3.5 veces más, sin aportar nada que el archivo original no tenga.
 
 ## 7. Presencia y rotación entre cortes (RF-03, RF-23)
 
@@ -148,7 +159,7 @@ La sábana es una **foto completa** de los productos asignados ese día, no un i
 | Salen (solo en 09.09) | 3,567 | 1,860 en mora preventiva y 1,574 en tramo 1 a 8 el día anterior. |
 | Entran (solo en 10.09) | 3,222 | 3,212 en mora preventiva; mayormente `CARTERA ANTIGUA` y `CARTERA WAYKI`. |
 
-Las altas y salidas se **calculan** comparando la vigente de un corte con la de la última fecha anterior que tenga vigente (RF-03, decisión del usuario, 2026-12-11). No se guardan como eventos, así que cambiar una vigente las actualiza sin reprocesar (`versionado-sabanas.md` §2). El motivo de salida (pago, reasignación, otro) no viene en la sábana (P-6).
+Las altas y salidas se **calculan** comparando la asignación de un corte (la suma de las vigentes de sus partes, RF-75) con la de la última fecha anterior que tenga alguna vigente (RF-03, decisión del usuario, 2026-12-11). No se guardan como eventos, así que cambiar una vigente las actualiza sin reprocesar (`versionado-sabanas.md` §2). El motivo de salida (pago, reasignación, otro) no viene en la sábana (P-6).
 
 ## 8. Decisiones y preguntas abiertas
 
@@ -165,6 +176,10 @@ Por la regla de `/AGENTS.md`, estas reglas de negocio no se asumen hasta confirm
 - **P-4 — Fecha en `SaldoSoles 03/09`.** ¿Qué representa el 03/09 (fecha de asignación del mes)? ¿Cambia en cada corte o solo al inicio del mes?
 - **P-5 — Campos de interés interno.** ¿Cuáles son los campos que la entidad marca como relevantes para su seguimiento? (candidatos en la sección 5)
 - **P-6 — Salidas.** ¿Por qué un pagaré deja de aparecer: pago, cambio de tramo, reasignación a otro BPO? ¿Hay otra fuente que lo indique?
-- **P-7 — Otras hojas.** ¿La hoja de datos siempre se llama `VENCIDA`? ¿Pueden llegar sábanas con otras hojas (p. ej. preventiva) o de otros BPO además de IMPULSE?
+- **P-7 — Otras hojas.** Resuelta en parte:
+  - el usuario elige la hoja al subir; por defecto, `VENCIDA` si existe y, si no, la primera (RF-57);
+  - la asignación de un día puede llegar en varias sábanas, cada una de una parte con nombre, por ejemplo «Preventiva» y «Vencida», que se suman (RF-75 a RF-77, decisión del usuario del 2026-12-14).
+
+  Sigue abierto si pueden llegar sábanas de otros BPO además de IMPULSE.
 - **P-8 — Nombre del archivo.** El patrón cambió entre agosto y septiembre. ¿Hay un nombre oficial o siempre depende de quién lo exporta?
 - **P-9 — `Celular Analista`.** ¿Se usa para algo en las cargas (p. ej. WhatsApp al analista) o solo es referencia?
