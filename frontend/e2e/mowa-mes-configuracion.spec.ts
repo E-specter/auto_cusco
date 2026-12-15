@@ -31,23 +31,13 @@ async function abrir(page: Page, api: ApiFalsaMowaMes): Promise<void> {
 const segmentos = (page: Page) => page.locator('#mm-speech-v2 [data-segmento-botones] button');
 
 test.describe('carga inicial', () => {
-  test('muestra plataforma y speech, y avisa dónde están ahora los supervisores y el calendario', async ({ page }) => {
+  test('muestra plataforma y speech, sin los supervisores ni el calendario', async ({ page }) => {
     const api = apiMowaMes();
     await abrir(page, api);
 
     await expect(page.getByLabel('Límite mensual de SMS')).toHaveValue('2500000');
     await expect(page.getByLabel('WhatsApp de contacto')).toHaveValue('900000999');
 
-    // The supervisors and the calendar moved out (T-MM-C10, L-F7): a notice links to their screens.
-    const aviso = page.locator('[data-pantallas-nuevas]');
-    await expect(aviso).toHaveClass(/notice--info/);
-    // The whole text, with the space between the colon and the first link (Astro drops the whitespace
-    // between a span and a link unless the markup says it).
-    await expect(aviso).toHaveText(
-      'Los supervisores y el calendario laboral ahora tienen su propia pantalla: Supervisores · Calendario laboral.',
-    );
-    await expect(aviso.getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', '/supervisores');
-    await expect(aviso.getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('href', '/calendario');
     await expect(page.getByLabel('Número del supervisor 1')).toHaveCount(0);
     await expect(page.locator('[data-calendario]')).toHaveCount(0);
 
@@ -282,18 +272,6 @@ test.describe('idioma', () => {
     await expect(page.getByRole('heading', { name: 'MOWA MES settings' })).toBeVisible();
     await expect(segmentos(page)).toHaveCount(6);
     await expect(segmentos(page).nth(2)).toContainText('Over 150');
-  });
-
-  test('en inglés el aviso de las pantallas nuevas dice el texto completo, con el espacio antes del primer enlace', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' }));
-    });
-    await montarConfiguracion(page, apiMowaMes());
-    await page.goto(RUTA);
-
-    await expect(page.locator('[data-pantallas-nuevas]')).toHaveText(
-      'Supervisors and the working calendar now have their own screens: Supervisors · Working calendar.',
-    );
   });
 });
 

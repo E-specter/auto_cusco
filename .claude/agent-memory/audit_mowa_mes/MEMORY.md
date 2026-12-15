@@ -1,0 +1,5 @@
+- [Hook ts-patterns en pruebas](feedback_hook_ts_patterns.md) — el hook bloquea números mágicos, for y regex sin ejemplo; escribir ya sin eso
+- [Pruebas de ausencia](pruebas-de-ausencia.md) — barrido de «ya no existe X»: agujas con partes, exclusión propia, mínimo de archivos
+- [Referencia helpers e2e MOWA MES](referencia-helpers-e2e-mowa-mes.md) — montarConfiguracion, apiMowaMes, axe local sin exportar, app:appearance
+- [Mutación de textos y copia](feedback_mutacion_textos_y_copia.md) — romper con texto sin marcador; romper en copia, borrar junctions antes del worktree
+- [PowerShell y el INDICE](feedback_powershell_reemplazos_en_indice.md) — Replace con un elemento suelto corrompió INDICE.md; usar @() y comprobar LF/CRLF
