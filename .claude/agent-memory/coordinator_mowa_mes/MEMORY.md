@@ -1,1 +1,2 @@
+- [Fugas de dependency_overrides](fugas_dependency_overrides.md) — se arreglan en conftest.py; parchear archivo por archivo no alcanzó en T-MM-B17
 - [Estados viejos del tablero archivado](tablero_archivado_estados_viejos.md) — «sin commit» en filas T-MM de septiembre es texto viejo; verificar con git log
