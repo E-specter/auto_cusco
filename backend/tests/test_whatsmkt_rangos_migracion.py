@@ -107,7 +107,7 @@ def base():
     """La base en la cabeza anterior: se quitan las copias que dejo la subida de la prueba de
     `main`, para que los nombres salgan sin « (2)». Al terminar, deshace lo que la prueba cambio
     (el mensaje de cada segmento, las versiones que agrego, las campanas y los textos que creo) y
-    vuelve a la cabeza, con sus copias nuevas."""
+    vuelve a la cabeza (head), con sus copias nuevas."""
     engine = get_engine()
     nueva = _revision_nueva()
     command.downgrade(_alembic(), REVISION_ANTERIOR)
@@ -138,7 +138,7 @@ def base():
                 t=texto_id,
             )
         estado.ejecutar(SQL_COPIAS, contexto=CONTEXTO)
-        command.upgrade(_alembic(), nueva)
+        command.upgrade(_alembic(), "head")
 
 
 def _segundo_texto_de(base: Base, texto_id: int, contenido: str) -> None:

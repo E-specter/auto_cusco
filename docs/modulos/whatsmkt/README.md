@@ -46,6 +46,8 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
 - **T-WM-F13 (2026-12-14):** el lote es una campaña. Los supervisores van una sola vez, en el primer archivo del lote, y los segmentos con el mismo texto salen en una sola carga, que registra todos sus segmentos (RF-WM-54). La migración `c4e8a1d7f362` pasa `whatsmkt_campana.segmento` y `segmento_etiqueta` a `segmentos` (`jsonb`) y suma `whatsmkt_exclusion.segmento`. En todas las pantallas, la campaña es el lote y cada archivo es una carga (RF-WM-55); la API, los códigos y la base siguen con `campana` y `lote`. OK del dueño el 2026-12-14; su PR va encima del de T-WM-F12. Corte: [cortes/T-WM-F13.md](cortes/T-WM-F13.md).
 
+- **T-WM-B14 (2026-12-14):** la prueba de la migración de rangos (`test_whatsmkt_rangos_migracion.py`) deja `auto_cusco_test` en `head` y no en `f6a2c9e4b138`. Solo cambia la prueba; OK del dueño el 2026-12-15. Corte: [cortes/T-WM-B14.md](cortes/T-WM-B14.md).
+
 ## Qué sigue
 
 La fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).
