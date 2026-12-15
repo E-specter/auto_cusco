@@ -327,3 +327,12 @@ def test_renumerar_deja_tal_cual_lo_que_no_esta_en_el_archivo_y_el_resto_del_tex
     assert mensaje.renumerar(texto, [1]) == texto
     assert mensaje.renumerar(texto, []) == texto
     assert mensaje.renumerar(texto, [3, 1]) == texto.replace("[$MACRO1$]", "[$MACRO2$]")
+
+
+def test_un_digito_no_ascii_no_es_una_macro() -> None:
+    texto = "Hola [$MACRO١$] y [$MACRO１$] [$MACRO2$]"  # arabigo-indico y de ancho completo
+
+    assert mensaje.marcadores_del_texto(texto).macros == (2,)
+    assert mensaje.renumerar(texto, [2]) == "Hola [$MACRO١$] y [$MACRO１$] [$MACRO1$]"
+    assert mensaje.vista(texto, ["Ana", "Luis"]) == "Hola [$MACRO١$] y [$MACRO１$] Luis"
+    mensaje.validar_tope_macros("[$MACRO١$] [$MACRO１$]", 0)

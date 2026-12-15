@@ -490,3 +490,13 @@ def test_cada_campana_de_un_lote_por_segmento_se_renumera_con_su_mensaje() -> No
     assert filas["1_a_8"][-1].macros == ("Ana",)
     assert por_segmento["9_a_30"].mensaje_texto == "Pagare [$MACRO1$]"
     assert filas["9_a_30"][-1].macros == (f"{2:018d}",)
+
+
+def test_mas_de_cinco_macros_distintas_impiden_crear() -> None:
+    e = entorno()
+    e.textos.agregar(11, " ".join(f"[$MACRO{n}$]" for n in range(1, 7)))
+
+    codigos = problemas_de(e, pedido(mensaje=MensajePedido(11)))
+
+    assert CodigoWhatsmkt.DEMASIADAS_MACROS in codigos
+    assert e.campanas.lotes == []

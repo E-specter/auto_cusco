@@ -21,7 +21,7 @@ from app.api.texto_enriquecido import obtener_constructor_contexto_mensaje_whats
 from app.api.textos_guardados import obtener_servicio_textos_guardados
 from app.core.entities import texto_enriquecido as entidades
 from app.core.entities.cartera import PaginaCartera, SinVersionVigente
-from app.core.entities.mapeo import TipoSalida
+from app.core.entities.mapeo import CampoSalida, DefinicionCarga, TipoSalida
 from app.core.entities.plataformas import ColumnaFija, ReglasPlataforma
 from app.core.entities.selecciones import SeleccionNoEncontrada
 from app.core.entities.texto_enriquecido import (
@@ -30,6 +30,8 @@ from app.core.entities.texto_enriquecido import (
     ExpresionInvalida,
     ExpresionNoEscribible,
     LimitesExpresion,
+    LlamadaFuncion,
+    NodoTexto,
     NodoVariable,
     Problema,
     TipoValor,
@@ -41,7 +43,9 @@ from app.core.services.definiciones_columnas.servicio import (
     DefinicionesColumnasService,
     DefinicionInvalida,
 )
+from app.core.services.mapeo_campos.serializacion import DefinicionLeida
 from app.core.services.plataformas.whatsmkt.contexto_texto import contexto_mensaje_texto
+from app.core.services.plataformas.whatsmkt.macros import resolver_macros
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
 from app.core.services.texto_enriquecido import evaluador, sintaxis
 from app.core.services.textos_guardados.contextos import (
@@ -173,6 +177,18 @@ def _emitidos_por_las_plataformas() -> set[CodigoTexto]:
     return emitidos
 
 
+def _emitidos_por_las_macros() -> set[CodigoTexto]:
+    """`funcion_no_admitida`: una funcion sobre `macroN` o `whatsapp` en el mensaje (RF-WM-46)."""
+    numero = CampoSalida("número", "", TipoSalida.TEXTO, expresion=Expresion((NodoTexto("x"),)))
+    definicion = DefinicionLeida(DefinicionCarga("WhatsMKT", (numero,)), (0,), (0,))
+    mala = Expresion((NodoVariable("whatsapp", (LlamadaFuncion("a_texto"),)),))
+    try:
+        resolver_macros(definicion, mala)
+    except ExpresionInvalida as error:
+        return {p.codigo for p in error.problemas}
+    return set()
+
+
 def _emitidos_por_los_textos_guardados() -> set[CodigoTexto]:
     """Los codigos de los textos guardados (RF-69), pedidos por HTTP a un contexto sintetico."""
     registro = RegistroContextosGuardados(
@@ -292,16 +308,6 @@ def _pedir_a_la_api(cliente: TestClient, cartera: _CarteraVacia) -> set[CodigoTe
         "funciones": [{"nombre": "a_texto", "args": []}],
     }  # sin_cota_funcion
     buscar(desde_problemas, validacion, {"contexto": "cartera", "expresion": {"nodos": [numero]}})
-    con_funcion = {
-        "tipo": "variable",
-        "nombre": "whatsapp",
-        "funciones": [{"nombre": "a_texto", "args": []}],
-    }
-    buscar(  # funcion_no_admitida: el mensaje de WhatsMKT no admite funciones (§13.7)
-        desde_problemas,
-        validacion,
-        {"contexto": "whatsmkt.mensaje", "expresion": {"nodos": [con_funcion]}},
-    )
     buscar(desde_problemas, previa, {"contexto": "cartera", "definicion": {"columnas": []}})
     buscar(
         desde_problemas,
@@ -389,6 +395,7 @@ def _emitidos() -> set[CodigoTexto]:
     emitidos.update(_emitidos_por_el_generador())
     emitidos.update(_emitidos_por_la_api())
     emitidos.update(_emitidos_por_las_plataformas())
+    emitidos.update(_emitidos_por_las_macros())
     emitidos.update(_emitidos_por_los_textos_guardados())
     emitidos.update(_emitidos_por_el_calendario())
     return emitidos

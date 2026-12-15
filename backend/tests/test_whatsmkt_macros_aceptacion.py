@@ -433,7 +433,7 @@ def test_criterio_16_whatsapp_no_cuenta_para_el_tope() -> None:
 # --- El codigo nuevo (criterio 19) ------------------------------------------------------------
 
 
-def test_criterio_19_el_enum_tiene_31_codigos_y_el_nuevo_esta_entre_ellos() -> None:
-    assert len(CodigoWhatsmkt) == 31
+def test_criterio_19_el_enum_tiene_32_codigos_y_el_nuevo_esta_entre_ellos() -> None:
+    assert len(CodigoWhatsmkt) == 32
     assert CodigoWhatsmkt.DEMASIADAS_MACROS in CodigoWhatsmkt
     assert CodigoWhatsmkt.DEMASIADAS_MACROS.value == "demasiadas_macros"

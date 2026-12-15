@@ -492,3 +492,16 @@ def test_un_producto_sin_rango_con_una_macro_usada_vacia_sale_como_sin_dias_de_a
     [exclusion] = resultado.exclusiones_sin_campana
     assert (exclusion.fila, exclusion.codigo) == (1, CodigoWhatsmkt.SIN_DIAS_ATRASO)
     assert [c.archivo.productos for c in resultado.campanas] == [1]
+
+
+def test_la_previa_senala_demasiadas_macros_y_con_cinco_no() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, " ".join(f"[$MACRO{n}$]" for n in range(1, 7)))
+    textos.agregar(11, " ".join(f"[$MACRO{n}$]" for n in range(1, 6)))
+
+    seis = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=con_whatsapp())
+    cinco = previa([producto(1)], mensaje=MensajePedido(11), textos=textos, whatsmkt=con_whatsapp())
+
+    [problema] = [p for p in seis.problemas if p.codigo is CodigoWhatsmkt.DEMASIADAS_MACROS]
+    assert dict(problema.parametros) == {"n": 6, "maximo": 5}
+    assert CodigoWhatsmkt.DEMASIADAS_MACROS not in codigos(cinco)

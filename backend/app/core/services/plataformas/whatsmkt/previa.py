@@ -383,6 +383,7 @@ class PrevisualizacionWhatsmktService:
             lambda: mensaje.validar_macros(contenido, macros_de_la_definicion),
             lambda: mensaje.validar_sin_emojis(contenido),
             lambda: mensaje.validar_largo(contenido, configuracion.tope_mensaje),
+            lambda: mensaje.validar_tope_macros(contenido),
         ):
             try:
                 regla()

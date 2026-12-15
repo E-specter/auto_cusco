@@ -62,6 +62,7 @@ class CodigoWhatsmkt(StrEnum):
     SIN_WHATSAPP = "sin_whatsapp"
     SIN_MENSAJE = "sin_mensaje"
     DEMASIADAS_MACROS = "demasiadas_macros"
+    DEFINICION_DESACTUALIZADA = "definicion_desactualizada"
 
 
 class ModoCampana(StrEnum):
