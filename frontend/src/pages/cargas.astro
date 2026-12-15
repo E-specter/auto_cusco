@@ -44,7 +44,7 @@ import '../styles/console.css';
       <div class="ruler__rail">
         <div class="ruler__track" data-ruler role="tablist" aria-labelledby="ruler-title"></div>
         <button type="button" class="btn ruler__adicionales" data-open-adicionales>
-          <span data-adicionales-n>Campos adicionales (0)</span>
+          <span data-adicionales-n data-i18n="camposAdicionales.gestion.titulo">Campos adicionales</span>
         </button>
         <button type="button" class="btn btn--primary ruler__action" data-open-upload>
           <Icon name="upload" size={16} />
@@ -80,7 +80,7 @@ import '../styles/console.css';
         <span data-i18n="console.upload.open">Subir sábana</span>
       </button>
       <button type="button" class="btn" data-open-adicionales data-stand-in-adicionales>
-        <span data-adicionales-n>Campos adicionales (0)</span>
+        <span data-adicionales-n data-i18n="camposAdicionales.gestion.titulo">Campos adicionales</span>
       </button>
       <button type="button" class="btn btn--primary" data-stand-in-retry hidden>
         <span class="btn__spinner" aria-hidden="true"></span>
@@ -2423,6 +2423,7 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
   // A language switch has to repaint the parts JavaScript drew, too.
   document.addEventListener('languagechange', () => {
     applyTranslations();
+    gestion.repintar();
     renderRuler();
     renderDay();
     renderSummary();

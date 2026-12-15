@@ -30,7 +30,7 @@ async function abrir(page: Page, adicionales: ApiFalsaAdicionales = apiAdicional
 }
 
 const dialogo = (page: Page) => page.locator('dialog[data-dialog="adicionales"]');
-const abrirDialogo = (page: Page) => page.locator('.ruler__rail').getByRole('button', { name: /^Campos adicionales \(/ });
+const abrirDialogo = (page: Page) => page.locator('.ruler__rail').getByRole('button', { name: /^Campos adicionales/ });
 const fila = (page: Page, nombre: string) => dialogo(page).locator(`tr[data-campo="${nombre}"]`);
 const estado = (page: Page) => dialogo(page).locator('[data-adicionales-estado]');
 
@@ -75,7 +75,7 @@ test.describe('el botón y la tabla', () => {
     const adicionales = apiAdicionales(CAMPOS.map((c) => ({ ...c })));
     adicionales.sinLista = true;
     await abrir(page, adicionales);
-    await expect(abrirDialogo(page)).toHaveText('Campos adicionales (0)');
+    await expect(abrirDialogo(page)).toHaveText('Campos adicionales');
 
     await abrirDialogo(page).click();
 

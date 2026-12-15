@@ -21,7 +21,7 @@ import { celda } from '../lib/tabla-dom';
 
 export interface OpcionesGestion {
   dialogo: HTMLDialogElement;
-  /** The buttons that open it; each one shows «Campos adicionales (N)». */
+  /** The buttons that open it; each one shows «Campos adicionales», with «(N)» once the count is known. */
   disparadores: readonly HTMLElement[];
   /** The list changed (loaded, renamed, archived, reactivated): the page redraws what names these fields. */
   alCambiar: (campos: readonly CampoAdicional[]) => void;
@@ -33,6 +33,8 @@ export interface ControladorGestion {
   campos(): readonly CampoAdicional[];
   /** Reads the list again; an unreachable API leaves the last one as it was. */
   recargar(): Promise<void>;
+  /** Draws it again in the current language; the page calls it after its own `applyTranslations()`, which rewrites the trigger labels. */
+  repintar(): void;
 }
 
 export function montarGestion(opciones: OpcionesGestion): ControladorGestion {
@@ -52,6 +54,8 @@ export function montarGestion(opciones: OpcionesGestion): ControladorGestion {
     /** What the open edit shows when it is drawn again (a language change, a new list). */
     error: null as { campo: string; texto: string } | null,
     guardando: false,
+    /** False until the API has answered once: the button says no count rather than a made-up «(0)». */
+    conocido: false,
     /** What is typed in the open edit: it survives every redraw, a refusal included. */
     texto: null as string | null,
   };
@@ -166,7 +170,7 @@ export function montarGestion(opciones: OpcionesGestion): ControladorGestion {
   function contar(): void {
     for (const disparador of opciones.disparadores) {
       const texto = disparador.querySelector<HTMLElement>('[data-adicionales-n]');
-      if (texto) texto.textContent = t('camposAdicionales.gestion.abrir', { n: s.campos.length });
+      if (texto) texto.textContent = s.conocido ? t('camposAdicionales.gestion.abrir', { n: s.campos.length }) : t('camposAdicionales.gestion.titulo');
     }
   }
 
@@ -207,6 +211,8 @@ export function montarGestion(opciones: OpcionesGestion): ControladorGestion {
   async function recargar(): Promise<void> {
     try {
       fijar(await listarCamposAdicionales());
+      s.conocido = true;
+      contar();
       el.error.textContent = '';
     } catch (error) {
       // The list on screen stays; a dialog that is open says it could not be refreshed.
@@ -320,9 +326,5 @@ export function montarGestion(opciones: OpcionesGestion): ControladorGestion {
     s.texto = null;
     s.error = null;
   });
-  document.addEventListener('languagechange', () => {
-    pintar();
-  });
-
-  return { campos: () => s.campos, recargar };
+  return { campos: () => s.campos, recargar, repintar: pintar };
 }

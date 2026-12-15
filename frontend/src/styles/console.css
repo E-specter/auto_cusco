@@ -84,6 +84,8 @@
 .ruler__rail {
   display: flex;
   align-items: center;
+  gap: var(--space-4);
+  padding-inline-end: var(--space-4);
   min-inline-size: 0;
 }
 
@@ -93,22 +95,18 @@
 
 .ruler__action {
   flex: none;
-  margin-inline: var(--space-4);
 }
 
 @media (max-width: 63.99rem) {
   .ruler__rail {
     flex-wrap: wrap;
     justify-content: flex-end;
+    padding-block-end: var(--space-4);
   }
 
   .ruler__track {
     flex: 1 0 100%;
     padding-block-end: 0;
-  }
-
-  .ruler__action {
-    margin-block-end: var(--space-4);
   }
 }
 
@@ -811,11 +809,4 @@ p.cabeceras__lista {
 
 .ruler__adicionales {
   flex: none;
-  margin-inline-start: var(--space-4);
-}
-
-@media (max-width: 63.99rem) {
-  .ruler__adicionales {
-    margin-block-end: var(--space-4);
-  }
 }

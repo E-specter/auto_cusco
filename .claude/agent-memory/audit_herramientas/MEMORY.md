@@ -29,3 +29,7 @@
 - [Lógica del servicio sin base](feedback_logica_de_servicio_en_memoria_no_solo_pg.md) — la regla de vigencia y bloqueo se prueba en memoria; @postgres queda para el SQL
 - [Versión correlativa por fecha](feedback_version_correlativa_por_fecha.md) — el número de versión es por fecha, no por parte; tomar el `version` que devuelve cada subida, nunca un número fijo
 - [Esperas y etiquetas con nota en diálogos](feedback_esperas_y_etiquetas_con_nota_en_dialogos.md) — evaluateAll no espera; label con nota no casa con exact; aviso de página resuelve el de un diálogo cerrado
+- [Token antes que píxeles](feedback_token_medir_no_fijar_px.md) — --space-4 es 1.309rem (20.944 px), no 16; medir el token con una sonda, no fijar el número
+- [Listener de idioma pisa el conteo](feedback_listener_i18n_pisa_el_conteo.md) — data-i18n en un span con conteo se pierde si applyTranslations corre después; probar el cambio de idioma con dato
+- [Abrir para probar el conteo](feedback_prueba_abrir_para_conteo.md) — un repintado al abrir no lo ejerce cargar la página; hacer clic en el disparador en cada estado
+- [Log fuera de test-results](feedback_log_fuera_de_test_results.md) — Playwright borra test-results/ al arrancar; el log de la corrida va en Temp, y el exit 2 de un lote no basta
