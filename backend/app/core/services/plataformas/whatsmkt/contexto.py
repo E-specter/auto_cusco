@@ -1,13 +1,15 @@
 """El contexto de textos guardados `whatsmkt.mensaje` (RF-WM-19, RF-69).
 
 Cada mensaje de WhatsMKT es un texto guardado y versionado de este contexto: texto plano, un solo
-bloque. Al guardar se aplican DOS reglas del modulo (`mensaje.py`), que el validador devuelve como
+bloque. Al guardar se aplican TRES reglas del modulo (`mensaje.py`), que el validador devuelve como
 `Problema(REGLA_DEL_CONTEXTO)` con el codigo de WhatsMKT y sus parametros; la interfaz los traduce
 con `whatsmkt.codigo.<codigo_contexto>`:
 
 - sin emojis (RF-WM-24): `mensaje_con_emoji` con `{caracter, posicion}`;
 - el largo (RF-WM-26): `mensaje_largo` con `{largo, maximo}`; `[whatsapp]` cuenta como el enlace
-  de 26 caracteres.
+  de 26 caracteres;
+- el tope de macros (RF-WM-47): `demasiadas_macros` con `{n, maximo}`; cuenta las macros
+  distintas y no cuenta `[whatsapp]`.
 
 El tope NO se fija al registrar: la capa de composicion pasa una funcion que lo lee de la
 configuracion en CADA validacion, asi un cambio en la configuracion vale en el siguiente pedido y el
@@ -40,14 +42,15 @@ def _problema(error: ErrorWhatsmkt) -> Problema:
 
 
 def reglas_del_mensaje(tope: Callable[[], int]) -> Callable[[str], Sequence[Problema]]:
-    """Las reglas que se aplican al guardar un mensaje, en este orden: emojis y largo. Se aplican
-    las dos aunque falle la primera; `tope()` se llama en cada validacion."""
+    """Las reglas que se aplican al guardar un mensaje, en este orden: emojis, largo y macros. Se
+    aplican las tres aunque falle una; `tope()` se llama en cada validacion."""
 
     def reglas(texto: str) -> list[Problema]:
         problemas = []
         for regla in (
             mensaje.validar_sin_emojis,
             lambda t: mensaje.validar_largo(t, tope()),
+            mensaje.validar_tope_macros,
         ):
             try:
                 regla(texto)

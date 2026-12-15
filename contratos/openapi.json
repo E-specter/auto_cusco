@@ -8321,7 +8321,8 @@
           "sin_supervisores",
           "whatsapp_invalido",
           "sin_whatsapp",
-          "sin_mensaje"
+          "sin_mensaje",
+          "demasiadas_macros"
         ],
         "title": "CodigoWhatsmkt",
         "description": "Codigos de error del modulo; el frontend los traduce como `whatsmkt.codigo.<codigo>`.\n\nLos de docs/whatsmkt-interfaz.md §7 (con `horario_invalido`, `sin_dias_atraso` y\n`sin_supervisores`), todos desde B1 para que la\nprueba espejo de i18n no cambie en cada corte. Un codigo por linea, con la forma\n`NOMBRE = \"codigo\"`: la prueba espejo lee esta clase. Un codigo nuevo se acuerda antes con\ndesigner. B1 emite solo `horario_invalido` y `variable_inexistente`; los demas los emiten B2\na B6."

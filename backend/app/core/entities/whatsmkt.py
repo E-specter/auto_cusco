@@ -12,6 +12,8 @@ from enum import StrEnum
 from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO
 
 TOPE_MENSAJE_POR_DEFECTO = 4096  # S-WM-7, RF-WM-26
+# DU-WM-1: WhatsMKT admite 5 macros por mensaje (RF-WM-47); provisional hasta que el dueno responda.
+MAXIMO_MACROS_POR_MENSAJE = 5
 TOPE_ADJUNTO_POR_DEFECTO = 16_000_000  # S-WM-8, RF-WM-31: bytes de video, audio y PDF
 # DU-WM-6: provisional. Variables admitidas: solo estas dos (RF-WM-33).
 PLANTILLA_NOMBRE_POR_DEFECTO = "CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}"
@@ -59,6 +61,7 @@ class CodigoWhatsmkt(StrEnum):
     WHATSAPP_INVALIDO = "whatsapp_invalido"
     SIN_WHATSAPP = "sin_whatsapp"
     SIN_MENSAJE = "sin_mensaje"
+    DEMASIADAS_MACROS = "demasiadas_macros"
 
 
 class ModoCampana(StrEnum):

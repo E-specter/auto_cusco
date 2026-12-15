@@ -48,6 +48,19 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
 - **T-WM-B14 (2026-12-14):** la prueba de la migración de rangos (`test_whatsmkt_rangos_migracion.py`) deja `auto_cusco_test` en `head` y no en `f6a2c9e4b138`. Solo cambia la prueba; OK del dueño el 2026-12-15. Corte: [cortes/T-WM-B14.md](cortes/T-WM-B14.md).
 
+- **T-WM-B10 (2026-12-15):** el núcleo de la fase B, en la rama `feat-wm-b10`.
+  - `resolver_macros` (en `plataformas/whatsmkt/macros.py`) convierte la expresión del editor en el texto plano con `[$MACROn$]`, y agrega al final de la definición las columnas que faltan o reusa la idéntica de menor número. Nunca modifica una columna.
+  - El guardado de un mensaje rechaza más de 5 macros distintas con `demasiadas_macros` `{n, maximo}`.
+  - El contexto del editor sigue sin funciones: se prenden con B11 o F5.
+
+  Corte: [cortes/T-WM-B10.md](cortes/T-WM-B10.md).
+- **Datos para T-WM-B11, de T-WM-D2 (§17 de la interfaz):**
+  - el 409 no reintenta solo: vuelve a pedir el resumen y el usuario confirma otra vez (§17.7);
+  - claves propuestas: `whatsmkt.codigo.definicion_desactualizada` y `whatsmkt.guardado.*`;
+  - la etiqueta de la columna nueva es el nombre accesible de la píldora, sin comillas (§17.4). La arma el frontend, y B11 la pasa por `etiquetar`;
+  - la columna nueva va sin valor por defecto: el dueño lo confirmó el 2026-12-15 (D2-2).
+- **Decisiones del dueño del 2026-12-15:** las macros del archivo van por orden de aparición en el mensaje (RF-WM-53, tarea B15), y el constructor no deja borrar ni mover una macro en uso (RF-WM-56, tarea B16).
+
 ## Qué sigue
 
-La fase B, en este orden: D2 y B10 en paralelo, después B11, y al final F5 y F6 en serie. Detalle en [tareas.md](tareas.md).
+La fase B sigue con B11 y F5, que entran a `main` en el mismo PR, y después F6. B15 y B16 no dependen de la fase B y pueden ir entre medio. Cierra C1. Detalle en [tareas.md](tareas.md).
