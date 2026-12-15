@@ -799,7 +799,7 @@ A1 no depende de nada. A2 y A3 van después de A1.
   - el nombre visible en sans, del cuerpo del texto, no en mono;
   - con **una** función, su nombre corto: «Titular · mayúsculas»;
   - con **dos o más**: «Titular · 3 funciones»;
-  - la cadena completa va en `title` y en el nombre accesible («Titular, con mayúsculas, primeros caracteres 8»);
+  - la cadena completa va en `title` y en el nombre accesible, separada por comas: «Titular, mayúsculas, primeros caracteres 8»;
   - un ancho máximo de unas 24 letras, con puntos suspensivos; el nombre accesible no se corta.
 - **La línea, compacta (T-HI-F11):** crece en alto con el texto, de 3 líneas mínimo a unas 10, y sigue siendo `input` en su borde y su foco.
   - Tramos y píldoras van **en línea mientras caben**: cada tramo mide lo que su texto (`field-sizing: content` o una medida equivalente) y se parte en renglones solo si no cabe en uno. Un tramo largo ocupa su renglón.
@@ -899,3 +899,94 @@ Quedan fuera, como dijo el coordinador: pegar texto con marcadores, el producto 
 - **A3:** el mensaje de WhatsMKT en el editor común con macros y WhatsApp como píldoras que se guardan como `[$MACROn$]` y `[whatsapp]`; un texto guardado antes de A3 se abre igual; sin funciones, con su enlace.
 - **axe** en claro, oscuro y 360 px: el editor con el buscador abierto por `[@`, el panel de funciones abierto y el resumen de errores.
 - **Capturas para `designer`:** el buscador abierto por `[@` (1280 y 360), la lista de funciones, una línea con varias píldoras y el contador con «Cerca del tope», en es y en, claro y oscuro.
+
+## 14. Ganchos para un canal: decorar las píldoras y avisar bajo la línea (T-WM-F5, 2026-12-15)
+
+La fase B de WhatsMKT ([whatsmkt-interfaz.md](whatsmkt-interfaz.md) §17) necesita, sin que el editor sepa de macros ni de columnas:
+- poner datos propios en cada píldora;
+- una línea de aviso;
+- un segundo contador;
+- llevar el foco a una píldora;
+- decidir cómo se guarda.
+
+Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier contexto puede usarlos, y los que no los pasan quedan exactamente como hoy. Los implementa herramientas, con la revisión de §13.
+
+### 14.1 `EditorTexto`
+
+```ts
+// OpcionesEditor
+decorarPieza?: (pieza: { nodo: number; nombre: string; funciones: readonly Funcion[] }) => DecoracionPieza | null;
+
+interface DecoracionPieza {
+  nombre?: string;                                   // en lugar de la etiqueta del catálogo; entra en el recorte de 24 letras
+  insignia?: { texto: string; error?: boolean };     // span.mono chico y apagado, aria-hidden, fuera del recorte
+  accesible?: string;                                // nombre accesible completo; el editor sigue sumando «con un problema» y «Abre…»
+  notasPanel?: string[];                             // líneas .field__hint bajo el encabezado del panel, ya traducidas
+  sinFunciones?: { texto: string; enlace?: { texto: string; href: string } };
+}
+
+// ControladorEditor
+repintarPiezas(): void;
+fijarAviso(aviso: { texto: string; nivel: 'hint' | 'warning' } | null): void;
+fijarContadorExtra(contador: { texto: string; error: boolean } | null): void;
+irAPieza(nodo: number): void;
+```
+
+La forma que pidió F5 vale, con estas reglas:
+
+- **`decorarPieza`** se llama para **todas** las píldoras cada vez que cambia la expresión: insertar, quitar o mover una pieza, cambiar sus funciones o sus parámetros. Así, una insignia que depende del orden se renumera en vivo.
+  - `nodo` es el índice en `expresion()`. La página saca de ahí la variable y los parámetros, así que no hace falta pasarlos aparte.
+  - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
+  - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
+- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-error-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
+- **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
+- **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
+- **`sinFunciones`** cambia el contenido del panel: sin «Agregar función» ni lista, solo el texto y, si lo hay, el enlace (`.btn--sm`, `square-pen`). Es el patrón de §13.7, con el texto que da la página.
+- **`repintarPiezas()`** vuelve a pedir `decorarPieza` sin que cambie la expresión: al terminar un guardado o al cambiar de idioma.
+- **`fijarAviso`:**
+  - Un solo lugar, entre la línea de piezas y la vista previa. Es un contenedor con `aria-live="polite"` que siempre está en el DOM: así, los dos niveles se anuncian, y ninguno usa `role="alert"`.
+  - `hint` es un `p.field__hint`. `warning`, un `.notice--warning` compacto, con `triangle-alert`.
+  - `null` lo vacía. El editor nunca lo vacía solo: lo maneja la página.
+- **`fijarContadorExtra`:**
+  - Un segundo contador en la misma línea que el de caracteres, después de él y con un `·` entre los dos. Tiene la forma de §13.6: en error, en color de error sin caja y con el tag `tag--error` «Pasa el tope» (`editorTexto.largo.pasa`).
+  - Se anuncia solo al pasar de `error: false` a `true`, no en cada cambio.
+  - `null` lo quita.
+- **`irAPieza(nodo)`** lleva el foco a la píldora del nodo, con `scrollIntoView({block: 'nearest'})`, **sin abrir su panel**: es «Ir al problema» de §13.6, y el panel se abre con Enter. Si el nodo no es una píldora, no hace nada.
+
+### 14.2 `TextosGuardados`
+
+```ts
+// montarTextosGuardados(raiz, { …, antesDeGuardar? })
+antesDeGuardar?: (texto: { id: number | null; nombre: string; contenido: string }) => Promise<boolean>;
+
+// controlador
+abrirTexto(id: number): Promise<void>;
+```
+
+- **`antesDeGuardar`** se llama al pulsar «Guardar», después de las validaciones del componente y antes de escribir.
+  - Con `true`, el componente guarda como siempre.
+  - Con `false`, no guarda ni anuncia nada: la página guardó por su cuenta, o el usuario canceló.
+  - Mientras la promesa no se resuelve, «Guardar» queda ocupado: `aria-busy` e inactivo.
+  - Si la promesa falla, el componente no guarda y no muestra nada: el error lo muestra la página.
+- **`abrirTexto(id)`** recarga la lista y abre ese texto en su versión vigente, sin cambios pendientes y sin pedir confirmación. La página lo llama después de guardar por su cuenta.
+  - El foco va al `select` «Texto», como dice §11.3 cuando el control que pidió la acción no está disponible: tras guardar, «Guardar» queda inactivo.
+  - El anuncio del resultado lo hace la página, en la región `role="status"` del panel.
+- Sin `antesDeGuardar`, el componente sigue como hoy.
+
+### 14.3 Pruebas mínimas
+
+- **Sin ganchos,** Columnas, el speech de MOWA y el mensaje de WhatsMKT se ven y se leen igual que antes. Las pruebas de §13.10 no cambian.
+- **`decorarPieza`:**
+  - se llama para todas las píldoras al insertar, quitar, mover y cambiar funciones;
+  - la insignia queda fuera del recorte y `aria-hidden`, y con `error` cambia de color;
+  - `accesible` reemplaza el nombre y conserva el sufijo del problema;
+  - `notasPanel` y `sinFunciones` cambian el panel;
+  - con `null` no cambia nada.
+- **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
+- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error.
+- **`irAPieza`** enfoca la píldora sin abrir el panel.
+- **`TextosGuardados`:**
+  - con `antesDeGuardar` en `false`, no se escribe nada;
+  - mientras la promesa no se resuelve, «Guardar» está ocupado;
+  - `abrirTexto` abre la versión vigente, sin la confirmación de cambios, con el foco en el `select`.
+- **axe** en claro, oscuro y 360 px con insignia, aviso `warning` y contador extra en error.
