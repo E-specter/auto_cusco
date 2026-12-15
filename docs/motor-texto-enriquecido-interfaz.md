@@ -907,6 +907,7 @@ La fase B de WhatsMKT ([whatsmkt-interfaz.md](whatsmkt-interfaz.md) §17) necesi
 - una línea de aviso;
 - un segundo contador;
 - llevar el foco a una píldora;
+- medir el largo a su manera;
 - decidir cómo se guarda.
 
 Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier contexto puede usarlos, y los que no los pasan quedan exactamente como hoy. Los implementa herramientas, con la revisión de §13.
@@ -916,6 +917,7 @@ Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier co
 ```ts
 // OpcionesEditor
 decorarPieza?: (pieza: { nodo: number; nombre: string; funciones: readonly Funcion[] }) => DecoracionPieza | null;
+medirLargo?: (expresion: Expresion) => number | null;
 
 interface DecoracionPieza {
   nombre?: string;                                   // en lugar de la etiqueta del catálogo; entra en el recorte de 24 letras
@@ -938,7 +940,7 @@ La forma que pidió F5 vale, con estas reglas:
   - `nodo` es el índice en `expresion()`. La página saca de ahí la variable y los parámetros, así que no hace falta pasarlos aparte.
   - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
   - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
-- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-error-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
+- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-danger-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
 - **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
 - **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
 - **`sinFunciones`** cambia el contenido del panel: sin «Agregar función» ni lista, solo el texto y, si lo hay, el enlace (`.btn--sm`, `square-pen`). Es el patrón de §13.7, con el texto que da la página.
@@ -951,6 +953,12 @@ La forma que pidió F5 vale, con estas reglas:
   - Un segundo contador en la misma línea que el de caracteres, después de él y con un `·` entre los dos. Tiene la forma de §13.6: en error, en color de error sin caja y con el tag `tag--error` «Pasa el tope» (`editorTexto.largo.pasa`).
   - Se anuncia solo al pasar de `error: false` a `true`, no en cada cambio.
   - `null` lo quita.
+- **`medirLargo`** reemplaza el largo que el contador toma de la vista previa del backend (`vista.columna.largo`). Es para un contexto que mide el texto guardado y no el resultado con datos, como WhatsMKT, que mide `[$MACROn$]` sin reemplazar y `[whatsapp]` como 26 (RF-WM-26 y DU-WM-3).
+  - Se llama cada vez que el editor pinta el contador. Tiene que ser síncrona y barata: no pide nada al servidor.
+  - **Con un número,** el editor lo usa en todo el contador: el texto «{n} / {tope} caracteres», el nivel (`cerca` o `excedido`, contra el `limite_largo` y el `umbral_advertencia` del contexto, que no cambian), el color, los tags y el anuncio al cruzar (§13.6).
+  - Además, sin «· hasta {maximo}» ni la nota de `sin_cota`: medir el texto guardado no depende de los datos.
+  - **Con `null`, o sin la opción,** el contador queda como hoy.
+  - **Solo cambia el contador.** La vista previa, sus valores y los errores del backend siguen como están. El error `mensaje_largo` del servidor lo sigue diciendo el resumen de errores, con su propia cuenta.
 - **`irAPieza(nodo)`** lleva el foco a la píldora del nodo, con `scrollIntoView({block: 'nearest'})`, **sin abrir su panel**: es «Ir al problema» de §13.6, y el panel se abre con Enter. Si el nodo no es una píldora, no hace nada.
 
 ### 14.2 `TextosGuardados`
@@ -982,6 +990,10 @@ abrirTexto(id: number): Promise<void>;
   - `accesible` reemplaza el nombre y conserva el sufijo del problema;
   - `notasPanel` y `sinFunciones` cambian el panel;
   - con `null` no cambia nada.
+- **`medirLargo`:**
+  - con un número, el contador dice ese número contra el tope, sin «· hasta», y cambia de nivel, de color y de tag con él;
+  - se anuncia una vez al cruzar el umbral y una vez al cruzar el tope;
+  - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy.
 - **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
 - **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error.
 - **`irAPieza`** enfoca la píldora sin abrir el panel.
