@@ -155,6 +155,9 @@ function ejemploDe(mensaje: CampanaPrevista['mensaje'], estado: CampanaFalsa): s
 const nombreDeSegmentos = (segmentos: Array<{ etiqueta: string }>): string =>
   new Intl.ListFormat('es', { type: 'conjunction' }).format(segmentos.map((s, i) => (i < segmentos.length - 1 ? s.etiqueta.replace(/\s+días$/, '') : s.etiqueta)));
 
+/** The most macros a message may use (RF-WM-47, B10). */
+const MAXIMO_MACROS_FALSO = 5;
+
 /** The label of each macro of a definition of `n`: the two-macro one keeps its old labels (the second has none). */
 const etiquetasDe = (n: number): Array<string | null> =>
   n === 2 ? ['Nombres del titular', null] : Array.from({ length: n }, (_, i) => ['Nombres del titular', 'Vencimiento', 'Cuota', 'Saldo'][i] ?? `Variable ${i + 1}`);
@@ -232,6 +235,14 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
       n,
     ),
   );
+  // RF-WM-47: a message that uses more macros than WhatsMKT takes is an error of its campaign (the segment of its first range), with how many it uses.
+  grupos.forEach((grupo) => {
+    const mensaje = mensajes[grupo[0]];
+    const macros = (mensaje && estado.usadas[mensaje.texto_guardado_id]?.length) || 0;
+    if (macros > MAXIMO_MACROS_FALSO) {
+      problemas.push({ codigo: 'demasiadas_macros', detalle: 'El mensaje usa demasiadas macros', segmento: claves[grupo[0]], parametros: { n: macros, maximo: MAXIMO_MACROS_FALSO } });
+    }
+  });
   if (entrada.fecha_envio && estado.fechasNoGestionables.includes(entrada.fecha_envio)) {
     problemas.push({
       codigo: 'fecha_no_gestionable',

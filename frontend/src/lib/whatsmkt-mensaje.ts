@@ -112,22 +112,6 @@ export function primeraMacroInexistente(texto: string, cantidadDeMacros: number)
   return null;
 }
 
-export interface MacroDeDefinicion {
-  n: number;
-  /** The label of its column, or `null` when it has none. */
-  etiqueta: string | null;
-}
-
-/** The macros of a definition: its columns but the first (the number, which is fixed), numbered from 1 by position (RF-WM-11). */
-export function macrosDeLaDefinicion(columnas: ReadonlyArray<{ etiqueta: string | null }>): MacroDeDefinicion[] {
-  return columnas.slice(1).map((columna, indice) => ({ n: indice + 1, etiqueta: columna.etiqueta?.trim() ? columna.etiqueta.trim() : null }));
-}
-
-/** The text of an «Insertar macro» button: «MACRO1 · Nombres del titular», or only «MACRO1» without a label. */
-export function textoDeMacro(macro: MacroDeDefinicion): string {
-  return macro.etiqueta === null ? `MACRO${macro.n}` : t('whatsmkt.mensaje.macro', { n: macro.n, etiqueta: macro.etiqueta });
-}
-
 export interface ParteDeLaVista {
   texto: string;
   /** The placeholder said when there is no contact WhatsApp: it reads in muted text. */

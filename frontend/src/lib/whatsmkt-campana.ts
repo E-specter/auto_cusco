@@ -329,12 +329,6 @@ export function filasDeColumnas(
   });
 }
 
-/** The columns that are macros, for the five-variables note (DU-WM-1, provisional: it warns and does not block). */
-export const cantidadDeMacros = (columnas: readonly unknown[]): number => Math.max(0, columnas.length - 1);
-
-/** WhatsMKT publishes up to this many variables per message (DU-WM-1, provisional). */
-export const MACROS_PUBLICADAS = 5;
-
 // ---- Uploading from the campaign (§3.6) -------------------------------------------------------------------
 
 /** The upload found the same file in the library, archived: it is not brought back by itself, the analyst decides. */

@@ -1,6 +1,8 @@
 """Configuracion, segmentos y biblioteca de adjuntos de WhatsMKT, sobre PostgreSQL."""
 
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlalchemy import Connection, Engine, func, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_pg
@@ -28,6 +30,10 @@ _ADJUNTO = WhatsmktAdjunto.__table__
 # Listar y devolver adjuntos nunca carga el contenido (RF-WM-30).
 _SIN_CONTENIDO = [c for c in _ADJUNTO.c if c.name != "contenido"]
 _FILA_CONFIGURACION = 1
+# Clave de pg_advisory_xact_lock que ordena los guardados conjuntos del mensaje y sus columnas
+# (RF-WM-48). Es GLOBAL: hay una sola definicion por defecto. Distinta de la de las importaciones
+# de reportes de MOWA MES (8_402_310_001).
+CLAVE_BLOQUEO_GUARDADO_DE_MENSAJE = 8_402_310_002
 # Explicito y de 63 caracteres o menos: PostgreSQL trunca el nombre largo que arma la convencion y
 # `diag.constraint_name` ya no coincidiria (lo vigila test_whatsmkt_migracion.py).
 _FK_DEFINICION = "fk_whatsmkt_configuracion_definicion_defecto"
@@ -63,6 +69,17 @@ def _adjunto(fila: Row) -> AdjuntoWhatsmkt:
 class RepositorioWhatsmktPostgres(RepositorioWhatsmktPort):
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
+
+    # --- Candado del guardado conjunto ---------------------------------
+
+    @contextmanager
+    def bloquear_guardado_de_mensaje(self) -> Iterator[None]:
+        """Un guardado conjunto a la vez: toma el lock en una transaccion PROPIA y lo tiene hasta
+        salir. Las escrituras de la definicion y del mensaje van en otras conexiones, asi que esta
+        no tiene filas tomadas y no se puede esperar a nadie que la espere (sin interbloqueo)."""
+        with self._engine.begin() as cx:
+            cx.execute(select(func.pg_advisory_xact_lock(CLAVE_BLOQUEO_GUARDADO_DE_MENSAJE)))
+            yield
 
     # --- Configuracion -------------------------------------------------
 

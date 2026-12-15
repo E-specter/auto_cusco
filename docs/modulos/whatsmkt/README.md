@@ -59,6 +59,15 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - claves propuestas: `whatsmkt.codigo.definicion_desactualizada` y `whatsmkt.guardado.*`;
   - la etiqueta de la columna nueva es el nombre accesible de la píldora, sin comillas (§17.4). La arma el frontend, y B11 la pasa por `etiquetar`;
   - la columna nueva va sin valor por defecto: el dueño lo confirmó el 2026-12-15 (D2-2).
+- **T-WM-B11 (2026-12-15):** el resumen y el guardado conjunto del mensaje, en la rama `feat-wm-b11-f5` (sale de `feat-wm-b10`). `POST /whatsmkt/mensajes/resumen-guardado` no escribe; `POST /whatsmkt/mensajes[/{texto_id}]/guardar-con-columnas` guarda la definición y después el mensaje, dentro de un `pg_advisory_xact_lock`, y responde 409 `definicion_desactualizada` si la definición por defecto o su versión no son las del resumen. El contexto del editor ya tiene funciones y las variables de la cartera, y la previsualización da `demasiadas_macros`. Límite conocido: un guardado del constructor entre la comprobación y la escritura no se detecta, hasta que herramientas sume `version_base` a `agregar_version`. F5 sigue en la misma rama. Corte: [cortes/T-WM-B11.md](cortes/T-WM-B11.md).
+- **T-WM-F5, grupo A (2026-12-15):** el editor del mensaje con funciones, en la rama `feat-wm-b11-f5`, encima de B11.
+  - Abre cada `[$MACROn$]` reusable como la píldora de su variable con sus funciones.
+  - Con columnas pendientes, «Guardar» pide el resumen y lo muestra en un diálogo antes de `guardar-con-columnas`. Cubre el 409 con definición y sin ella, `soloDefinicion`, `definicion_invalida` (`whatsmkt.guardado.definicionInvalida`) y el error de red.
+  - La lógica de números por aparición, el tope, el reuso y los avisos está en `lib/whatsmkt-mensaje-macros.ts`.
+  - En la campaña, más de 5 macros es el error `demasiadas_macros`, y se retira `previa.cincoMacros`.
+  - **El grupo B** (insignia, panel, aviso y contador de macros dentro del editor, «Ir al problema» a la sexta, y el contador de caracteres sobre el texto guardado) espera el gancho del editor común: T-HI-F22, de herramientas, más `medirLargo`.
+
+  Corte: [cortes/T-WM-F5.md](cortes/T-WM-F5.md).
 - **Decisiones del dueño del 2026-12-15:** las macros del archivo van por orden de aparición en el mensaje (RF-WM-53, tarea B15), y el constructor no deja borrar ni mover una macro en uso (RF-WM-56, tarea B16).
 
 ## Qué sigue

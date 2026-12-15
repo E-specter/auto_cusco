@@ -8,7 +8,6 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ConfiguracionWhatsmkt, SegmentoWhatsmkt } from '../../src/lib/api-whatsmkt';
 import {
   borradorInicial,
-  cantidadDeMacros,
   datosDeFicha,
   entradaDeCreacion,
   entradaDePrevisualizacion,
@@ -301,12 +300,6 @@ describe('cómo se leen las cosas', () => {
     expect(conEtiquetas[1].contenido).toBe('Variable: Titular');
     expect(filasDeColumnas(columnas)[1].contenido).toBe('Variable: titular');
   });
-
-  it('las macros son las columnas menos el número, para el aviso de las cinco variables', () => {
-    expect(cantidadDeMacros([])).toBe(0);
-    expect(cantidadDeMacros([1])).toBe(0);
-    expect(cantidadDeMacros([1, 2, 3, 4, 5, 6, 7])).toBe(6);
-  });
 });
 
 describe('el pedido de crear', () => {
@@ -439,7 +432,7 @@ describe('la ficha de una campaña creada', () => {
   it('el mensaje lleva el aviso de renumeración solo cuando la campaña se renumeró', () => {
     const mensaje = (f: typeof ficha) => datosDeFicha(f, []).find((d) => d.clave === 'mensaje')!;
 
-    expect(mensaje({ ...ficha, macros_renumeradas: true }).aviso).toBe('Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.');
+    expect(mensaje({ ...ficha, macros_renumeradas: true }).aviso).toBe('Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición.');
     expect(mensaje(ficha).aviso).toBeUndefined();
     expect(datosDeFicha({ ...ficha, macros_renumeradas: true }, []).filter((d) => d.aviso)).toHaveLength(1);
   });

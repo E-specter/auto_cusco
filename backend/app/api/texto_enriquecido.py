@@ -107,12 +107,17 @@ def registro_de_contextos(
     )
 
 
-def obtener_constructor_contexto_mensaje_whatsmkt() -> ConstructorContextoMensaje:
+def obtener_constructor_contexto_mensaje_whatsmkt(
+    catalogo: CatalogoCartera = Depends(obtener_catalogo_cartera),
+) -> ConstructorContextoMensaje:
     """Dependencia de FastAPI: lo que arma el contexto del mensaje de WhatsMKT con las macros de la
-    definicion por defecto y el tope de la configuracion (RF-WM-45). Crearlo no consulta nada: la
-    base se lee solo si se pide ese contexto, y un fallo de la base se propaga."""
+    definicion por defecto, las variables de la cartera y el tope de la configuracion (RF-WM-45).
+    Crearlo no consulta nada: la base se lee solo si se pide ese contexto, y un fallo de la base se
+    propaga."""
     return ConstructorContextoMensaje(
-        RepositorioWhatsmktPostgres(get_engine()), RepositorioDefinicionesPostgres(get_engine())
+        RepositorioWhatsmktPostgres(get_engine()),
+        RepositorioDefinicionesPostgres(get_engine()),
+        catalogo,
     )
 
 

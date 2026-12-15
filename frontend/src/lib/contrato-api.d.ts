@@ -1678,6 +1678,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/whatsmkt/mensajes/resumen-guardado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Que pasaria al guardar el mensaje con sus columnas, sin escribir nada
+         * @description El texto que se guardaria, la version del mensaje y la de la definicion por defecto, y las
+         *     columnas que se agregarian (`nuevas`) o se reusarian (`reusadas`). No escribe nada.
+         */
+        post: operations["resumen_de_guardado_whatsmkt_mensajes_resumen_guardado_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/whatsmkt/mensajes/{texto_id}/guardar-con-columnas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Una version nueva del mensaje, con las columnas que le faltan a la definicion
+         * @description Escribe primero la definicion (si hay columnas nuevas) y despues la version del mensaje,
+         *     dentro del candado de WhatsMKT. Responde con lo que quedo guardado.
+         */
+        post: operations["guardar_version_con_columnas_whatsmkt_mensajes__texto_id__guardar_con_columnas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/whatsmkt/mensajes/guardar-con-columnas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Un mensaje nuevo, con las columnas que le faltan a la definicion
+         * @description Como la version, pero crea el mensaje `nombre` con su version 1.
+         */
+        post: operations["guardar_mensaje_nuevo_con_columnas_whatsmkt_mensajes_guardar_con_columnas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/whatsmkt/campanas/{campana_id}/reportes": {
         parameters: {
             query?: never;
@@ -2577,7 +2639,7 @@ export interface components {
          *     a B6.
          * @enum {string}
          */
-        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros";
+        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros" | "definicion_desactualizada";
         /**
          * ColumnaAnalizadaRespuesta
          * @description Una columna del archivo. `indice` va en base 0 y es su posicion en el archivo (los
@@ -2690,6 +2752,15 @@ export interface components {
             nodos: components["schemas"]["NodoRespuesta"][];
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /** ColumnaResumenWhatsmktRespuesta */
+        ColumnaResumenWhatsmktRespuesta: {
+            /** Macro */
+            macro: number;
+            /** Columna */
+            columna: number;
+            /** Etiqueta */
+            etiqueta: string | null;
         };
         /**
          * ComparacionCabecerasRespuesta
@@ -3261,6 +3332,15 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** DefinicionGuardadaWhatsmktRespuesta */
+        DefinicionGuardadaWhatsmktRespuesta: {
+            /** Id */
+            id: number;
+            /** Nombre */
+            nombre: string;
+            /** Version */
+            version: number;
+        };
         /**
          * DefinicionRespuesta
          * @description La definicion, todas sus versiones (sin contenido) y la pedida (la vigente por defecto).
@@ -3289,6 +3369,17 @@ export interface components {
             plataforma: string | null;
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /** DefinicionResumenWhatsmktRespuesta */
+        DefinicionResumenWhatsmktRespuesta: {
+            /** Id */
+            id: number;
+            /** Nombre */
+            nombre: string;
+            /** Version Actual */
+            version_actual: number;
+            /** Version Nueva */
+            version_nueva: number | null;
         };
         /**
          * DefinicionWhatsmktEntrada
@@ -3428,6 +3519,39 @@ export interface components {
             fecha_envio?: string | null;
             /** Fecha Corte */
             fecha_corte?: string | null;
+        };
+        /**
+         * DetalleErrorGuardadoConCodigoWhatsmkt
+         * @description Un `404` o `409`: el `codigo` de los textos guardados o `definicion_desactualizada`, que trae
+         *     `definicion_id`, `nombre` y `version` de la definicion por defecto de ahora (nulos si ya no
+         *     hay). Con `definicion_guardada` solo si la definicion ya se habia escrito.
+         */
+        DetalleErrorGuardadoConCodigoWhatsmkt: {
+            /** Detail */
+            detail: string;
+            /** Codigo */
+            codigo: components["schemas"]["CodigoTexto"] | components["schemas"]["CodigoWhatsmkt"];
+            /** Definicion Id */
+            definicion_id: number | null;
+            /** Nombre */
+            nombre: string | null;
+            /** Version */
+            version: number | null;
+            definicion_guardada: components["schemas"]["DefinicionGuardadaWhatsmktRespuesta"] | null;
+        };
+        /**
+         * DetalleErrorGuardadoWhatsmkt
+         * @description Un `400`: como el de `POST /textos-guardados` (`texto_guardado_invalido`, o
+         *     `definicion_invalida` si la definicion con las columnas nuevas no vale). Con
+         *     `definicion_guardada` solo si la definicion ya se habia escrito.
+         */
+        DetalleErrorGuardadoWhatsmkt: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoTexto"];
+            /** Problemas */
+            problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+            definicion_guardada: components["schemas"]["DefinicionGuardadaWhatsmktRespuesta"] | null;
         };
         /**
          * DetalleErrorMapeador
@@ -4098,6 +4222,30 @@ export interface components {
             /** Hasta */
             hasta: number | null;
         };
+        /**
+         * GuardarMensajeWhatsmktEntrada
+         * @description Lo del resumen, mas la definicion y la version sobre las que se armo (`definicion.id` y
+         *     `definicion.version_actual` del resumen); nulos si no habia definicion por defecto. El mensaje
+         *     lo da la ruta, no `texto_id`.
+         */
+        GuardarMensajeWhatsmktEntrada: {
+            /** Texto Id */
+            texto_id?: number | null;
+            /** Nombre */
+            nombre?: string | null;
+            expresion: components["schemas"]["ExpresionEntrada"];
+            /**
+             * Etiquetas
+             * @default {}
+             */
+            etiquetas: {
+                [key: string]: string;
+            };
+            /** Definicion Id */
+            definicion_id?: number | null;
+            /** Version Base */
+            version_base?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4404,6 +4552,17 @@ export interface components {
             version: number;
             /** Deshabilitado */
             deshabilitado: boolean;
+        };
+        /** MensajeResumenWhatsmktRespuesta */
+        MensajeResumenWhatsmktRespuesta: {
+            /** Id */
+            id: number | null;
+            /** Nombre */
+            nombre: string;
+            /** Version Actual */
+            version_actual: number | null;
+            /** Version Nueva */
+            version_nueva: number;
         };
         /**
          * MensajeWhatsmktEntrada
@@ -4899,6 +5058,26 @@ export interface components {
              */
             cantidad: number;
             opciones?: components["schemas"]["OpcionesEntrada"] | null;
+        };
+        /**
+         * PeticionGuardadoWhatsmkt
+         * @description El mensaje del editor. `texto_id` es el mensaje o nulo si es nuevo; `nombre` solo cuenta si
+         *     es nuevo. `etiquetas` va por indice (desde 0) de un nodo de `expresion`: la etiqueta de la
+         *     columna nueva que ese nodo cree; un indice que no crea columna se ignora.
+         */
+        PeticionGuardadoWhatsmkt: {
+            /** Texto Id */
+            texto_id?: number | null;
+            /** Nombre */
+            nombre?: string | null;
+            expresion: components["schemas"]["ExpresionEntrada"];
+            /**
+             * Etiquetas
+             * @default {}
+             */
+            etiquetas: {
+                [key: string]: string;
+            };
         };
         /**
          * PeticionPrevisualizacion
@@ -5399,6 +5578,17 @@ export interface components {
             vigente_usada: boolean;
             /** Plataforma */
             plataforma: string | null;
+        };
+        /** ResumenGuardadoWhatsmktRespuesta */
+        ResumenGuardadoWhatsmktRespuesta: {
+            /** Texto */
+            texto: string;
+            mensaje: components["schemas"]["MensajeResumenWhatsmktRespuesta"];
+            definicion: components["schemas"]["DefinicionResumenWhatsmktRespuesta"] | null;
+            /** Nuevas */
+            nuevas: components["schemas"]["ColumnaResumenWhatsmktRespuesta"][];
+            /** Reusadas */
+            reusadas: components["schemas"]["ColumnaResumenWhatsmktRespuesta"][];
         };
         /** ResumenRespuesta */
         ResumenRespuesta: {
@@ -10435,6 +10625,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorCampanaWhatsmktRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resumen_de_guardado_whatsmkt_mensajes_resumen_guardado_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeticionGuardadoWhatsmkt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenGuardadoWhatsmktRespuesta"];
+                };
+            };
+            /** @description La expresion, el texto final, el nombre o la definicion no valen */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoWhatsmkt"];
+                };
+            };
+            /** @description No existe el texto, o es de otro contexto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
+                };
+            };
+            /** @description `definicion_desactualizada` (solo al guardar; no se escribio nada), el texto esta deshabilitado o el nombre ya existe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guardar_version_con_columnas_whatsmkt_mensajes__texto_id__guardar_con_columnas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                texto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarMensajeWhatsmktEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenGuardadoWhatsmktRespuesta"];
+                };
+            };
+            /** @description La expresion, el texto final, el nombre o la definicion no valen */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoWhatsmkt"];
+                };
+            };
+            /** @description No existe el texto, o es de otro contexto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
+                };
+            };
+            /** @description `definicion_desactualizada` (solo al guardar; no se escribio nada), el texto esta deshabilitado o el nombre ya existe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guardar_mensaje_nuevo_con_columnas_whatsmkt_mensajes_guardar_con_columnas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarMensajeWhatsmktEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenGuardadoWhatsmktRespuesta"];
+                };
+            };
+            /** @description La expresion, el texto final, el nombre o la definicion no valen */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoWhatsmkt"];
+                };
+            };
+            /** @description No existe el texto, o es de otro contexto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
+                };
+            };
+            /** @description `definicion_desactualizada` (solo al guardar; no se escribio nada), el texto esta deshabilitado o el nombre ya existe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorGuardadoConCodigoWhatsmkt"];
                 };
             };
             /** @description Validation Error */

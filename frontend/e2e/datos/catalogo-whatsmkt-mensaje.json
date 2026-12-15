@@ -24,6 +24,466 @@
         "tema": "archivo"
       },
       {
+        "nombre": "region",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "agencia",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "analista_asignacion",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "titular",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "persona"
+      },
+      {
+        "nombre": "documento_tipo",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "persona"
+      },
+      {
+        "nombre": "documento_numero",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "persona"
+      },
+      {
+        "nombre": "telefono",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "persona"
+      },
+      {
+        "nombre": "pagare",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "saldo_soles_corte",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "tipo_reprogramacion",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "vencimiento_operativo_aplica",
+        "tipo": "booleano",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "vencimiento_operativo_fecha",
+        "tipo": "fecha",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "dias_atraso",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "analista_actual",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "saldo_capital_pendiente",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "monto_cuota",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "estado_credito",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "fecha_vencimiento_cuota",
+        "tipo": "fecha",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "cliente_fallecido",
+        "tipo": "booleano",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "persona"
+      },
+      {
+        "nombre": "dias_atraso_entidad",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "cuotas_aprobadas",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "cuotas_pagadas",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "cuotas_pendientes",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "tipo_basilea",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "tipo_producto",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "segmento_saldo",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "moneda",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "valor_cierre_mes_anterior",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "saldo_cierre_actual",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "deuda"
+      },
+      {
+        "nombre": "bpo",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "cartera_tag",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "mes_gestion",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "segmento_actual",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "segmento_financiero",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "descuento_planilla",
+        "tipo": "booleano",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "segmento_atraso",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "tramo_actual",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "provision_actual",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "mora_impacto_actual",
+        "tipo": "booleano",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "tramo_proyectado",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "provision_proyectada",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "mora_impacto_proyectada",
+        "tipo": "booleano",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "riesgo"
+      },
+      {
+        "nombre": "cantidad_paralelos",
+        "tipo": "numero",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "credito"
+      },
+      {
+        "nombre": "celular_analista",
+        "tipo": "texto",
+        "clave_nombre": null,
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "gestion"
+      },
+      {
+        "nombre": "fecha_envio",
+        "tipo": "fecha",
+        "clave_nombre": "textoEnriquecido.variable.fecha_envio",
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
+        "nombre": "dias_atraso_ajustados",
+        "tipo": "numero",
+        "clave_nombre": "textoEnriquecido.variable.dias_atraso_ajustados",
+        "origen": "cartera",
+        "etiqueta": null,
+        "adicional": false,
+        "archivado": false,
+        "tema": "fechas"
+      },
+      {
         "nombre": "whatsapp",
         "tipo": "texto",
         "clave_nombre": "textoEnriquecido.variable.whatsapp",
@@ -35,6 +495,52 @@
       }
     ],
     "ejemplo": {
+      "region": "CUSCO",
+      "agencia": "AGENCIA SINTETICA",
+      "analista_asignacion": "EJEMPLO",
+      "titular": "TITULAR/SINTETICO,UNO",
+      "documento_tipo": "dni",
+      "documento_numero": "12345678",
+      "telefono": "900000001",
+      "pagare": "000000000000000001",
+      "saldo_soles_corte": "1620.75",
+      "tipo_reprogramacion": "EJEMPLO",
+      "vencimiento_operativo_aplica": true,
+      "vencimiento_operativo_fecha": "2026-10-05",
+      "dias_atraso": 12,
+      "analista_actual": "EJEMPLO",
+      "saldo_capital_pendiente": "1500.50",
+      "monto_cuota": "250.00",
+      "estado_credito": "EJEMPLO",
+      "fecha_vencimiento_cuota": "2026-10-05",
+      "cliente_fallecido": true,
+      "dias_atraso_entidad": 12,
+      "cuotas_aprobadas": 100,
+      "cuotas_pagadas": 100,
+      "cuotas_pendientes": 100,
+      "tipo_basilea": "EJEMPLO",
+      "tipo_producto": "EJEMPLO",
+      "segmento_saldo": "EJEMPLO",
+      "moneda": "PEN",
+      "valor_cierre_mes_anterior": 100,
+      "saldo_cierre_actual": 100,
+      "bpo": "EJEMPLO",
+      "cartera_tag": "EJEMPLO",
+      "mes_gestion": "EJEMPLO",
+      "segmento_actual": "EJEMPLO",
+      "segmento_financiero": "EJEMPLO",
+      "descuento_planilla": true,
+      "segmento_atraso": "EJEMPLO",
+      "tramo_actual": "EJEMPLO",
+      "provision_actual": "EJEMPLO",
+      "mora_impacto_actual": true,
+      "tramo_proyectado": "EJEMPLO",
+      "provision_proyectada": "EJEMPLO",
+      "mora_impacto_proyectada": true,
+      "cantidad_paralelos": 100,
+      "celular_analista": "900000002",
+      "fecha_envio": "2026-10-05",
+      "dias_atraso_ajustados": 12,
       "macro1": "[$MACRO1$]",
       "macro2": "[$MACRO2$]",
       "whatsapp": "https://wa.me/+51900000000"
@@ -80,8 +586,8 @@
         "hasta": 120
       }
     ],
-    "clave_alcance": "textoEnriquecido.alcance.whatsmkt.mensaje",
-    "admite_funciones": false
+    "clave_alcance": null,
+    "admite_funciones": true
   },
   "contextos": [
     {

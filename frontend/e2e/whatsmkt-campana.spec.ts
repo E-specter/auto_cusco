@@ -146,11 +146,10 @@ test.describe('archivo de carga', () => {
     await expect(page.getByRole('link', { name: 'Crear en Columnas de carga' })).toHaveAttribute('href', /^\/columnas\?plataforma=whatsmkt&volver=%2Fwhatsmkt%2Fcampana(%3Fseleccion%3D\d+)?$/);
   });
 
-  test('más de 5 macros avisan sin bloquear (DU-WM-1), ahora en la previsualización (T-WM-F12)', async ({ page }) => {
-    // The fake's definition has 2 macros: no warning, and nothing under the table of the definition any more.
+  test('la nota de las cinco variables ya no existe: más de 5 macros son un error de la campaña (T-WM-F5)', async ({ page }) => {
     await conSeleccion(page);
 
-    await expect(page.locator('[data-cinco-macros-previa]')).toBeHidden();
+    await expect(page.locator('[data-cinco-macros-previa]')).toHaveCount(0);
   });
 });
 

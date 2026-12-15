@@ -15,18 +15,31 @@
 
 import { mensajeDeError } from '../lib/api';
 import { obtenerDefinicion } from '../lib/api-definiciones';
-import { olvidarCatalogo, previsualizarTexto } from '../lib/api-texto-enriquecido';
+import { obtenerCatalogo, olvidarCatalogo, previsualizarTexto } from '../lib/api-texto-enriquecido';
 import { listarTextos, type ContenidoTexto, type ProblemaTexto, type ResumenTexto } from '../lib/api-textos-guardados';
 import { guardarSegmentos, type ConfiguracionWhatsmkt, type SegmentoWhatsmkt } from '../lib/api-whatsmkt';
+import { etiquetaVariable, humanizarNombre } from '../lib/campos';
 import { guardadaDesdeRespuesta } from '../lib/constructor-columnas';
-import { t } from '../lib/i18n';
+import { t, traducirPorPrefijo } from '../lib/i18n';
+import { clasificarError, iguales, problemasPorCampo } from '../lib/textos-guardados';
 import { etiquetaDeSegmento, etiquetaDeTexto } from '../lib/whatsmkt';
 import type { Expresion } from '../lib/expresion';
-import { largoDelMensaje, macrosDeLaDefinicion, partesDeLaVista, primerEmoji, textoDeProblemaDelMensaje, type MacroDeDefinicion } from '../lib/whatsmkt-mensaje';
-import { expresionDeMensaje, numeroDeMacro, textoDeMensaje } from '../lib/whatsmkt-mensaje-expresion';
+import { largoDelMensaje, partesDeLaVista, primerEmoji, textoDeProblemaDelMensaje } from '../lib/whatsmkt-mensaje';
+import { numeroDeMacro } from '../lib/whatsmkt-mensaje-expresion';
+import {
+  avisosDelCambio,
+  contarMacros,
+  expresionConColumnas,
+  macrosDeLaDefinicionGuardada,
+  nombreAccesibleDePieza,
+  pendientesDelMensaje,
+  textoDeColumnas,
+  type MacroDeDefinicion,
+} from '../lib/whatsmkt-mensaje-macros';
 import { destinoDeColumnas } from '../lib/whatsmkt-vuelta';
 import { EVENTO_EXPRESION, mensajeProblema, montarEditor, type ControladorEditor, type EstadoEditor, type OpcionesEditor as OpcionesDelEditor } from './editor-texto';
 import { EVENTO_TEXTOS, montarTextosGuardados, type ControladorTextos, type EstadoTextos, type FabricaEditor } from './textos-guardados';
+import { pedirGuardado } from './whatsmkt-mensajes-guardado';
 
 export const CONTEXTO_MENSAJE = 'whatsmkt.mensaje';
 /** Where Columnas de carga sends the analyst back to from the panel of functions: these settings. */
@@ -52,6 +65,10 @@ export interface OpcionesMensajes {
   bloqueSegmentos: HTMLElement;
   /** Tells the page the segments changed (a message was linked): it keeps its own list. */
   alVincular: (segmentos: SegmentoWhatsmkt[]) => void;
+  /** The summary before saving a message with new columns (`[data-guardado-resumen]`, §17.6). */
+  dialogoGuardado: HTMLDialogElement;
+  /** The default definition is gone (a 409 says so): the page reads the configuration again and hands it back with `configuracionCambio`. */
+  alReleerConfiguracion: () => Promise<void>;
 }
 
 export interface ControladorMensajes {
@@ -102,7 +119,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
     try {
       const definicion = await obtenerDefinicion(id);
       if (configuracion.definicion_defecto_id !== id) return;
-      datos = { id, macros: macrosDeLaDefinicion(definicion.version.contenido.columnas), ejemplos: null };
+      datos = { id, macros: macrosDeLaDefinicionGuardada(definicion.version.contenido.columnas), ejemplos: null };
       editores.forEach((editor) => editor.repintar());
       const previa = await previsualizarTexto({
         contexto: 'cartera',
@@ -119,17 +136,26 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
     editores.forEach((editor) => editor.repintar());
   }
 
+  /** The definition has other columns now (the message was saved with new ones, or it changed meanwhile): its macros and the catalogue of the editors are read again. */
+  async function refrescarDefinicion(): Promise<void> {
+    datos = { id: null, macros: [], ejemplos: null };
+    await cargarDatos();
+    await Promise.all([...editores].map((editor) => editor.repintar(true)));
+  }
+
   // ---- The editor of a message (§13.7 of the engine) --------------------------------------------------------------
 
   /** Where the editors rest while no panel holds one: the page renders them (the markup of the engine is built with the page) and the factory moves them. */
   const ALMACEN = '[data-editores-mensaje]';
 
-  /** What the panel of a piece says, the context admitting no functions, and the link to where the function is made: the column, in Columnas de carga. */
-  function palabrasSinFunciones(): NonNullable<OpcionesDelEditor['sinFunciones']> {
+  /** Where «Editar en Columnas de carga» goes, from the dialog of the summary: the default definition, with the way back to these settings. */
+  function destinoColumnas(): { href: string; texto: string } {
     const id = configuracion.definicion_defecto_id;
     const { href, clave } = destinoDeColumnas(id, id !== null, VUELTA);
-    return { texto: t('whatsmkt.mensaje.sinFunciones'), enlace: { texto: t(clave), href } };
+    return { href, texto: t(clave) };
   }
+
+  const controladorDe = (panel: HTMLElement): ControladorTextos | null => (panel === opciones.raizSegmentos ? controladores.segmentos : controladores.globales);
 
   /**
    * The editor of a message is the common one, in the context `whatsmkt.mensaje`: its macros and the link of WhatsApp are pills, and the
@@ -190,18 +216,24 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
         // One preview only: «Así lo verá el cliente», below. The editor keeps its counter (which still asks the engine for the length).
         vistaPrevia: false,
         resumen: 'ninguno',
-        sinFunciones: palabrasSinFunciones(),
         // A macro the definition does not have reads «MACRO4» as the marker says, and the engine gives the pill its error icon and its name.
         nombreDesconocida: (nombre) => nombre.toUpperCase(),
       };
       let controlador!: ControladorEditor;
       let soloLectura = false;
       let fila = 0;
+      /** What the panel was last handed to show: the saved text, which the pills are read from with the columns of the definition (RF-WM-46). */
+      let abierto: ContenidoTexto | null = null;
+      /** The macros `abierto` was read with: once the definition is read again, a text nobody edited is read again with them. */
+      let macrosLeidas: MacroDeDefinicion[] = datos.macros;
+      let editado = false;
+      /** The expression before the last edit, to tell what that edit did to the macros. */
+      let anterior: Expresion = { nodos: [] };
       /** What the backend refused on the last save, as the summary says it; it goes with the next edit. */
       let refusados: ProblemaDelMensaje[] = [];
 
       const tope = (): number => configuracion.tope_mensaje;
-      const textoActual = (): string => textoDeMensaje(controlador.expresion());
+      const textoActual = (): string => textoDeColumnas(controlador.expresion(), datos.macros);
       const tramos = (): HTMLTextAreaElement[] => [...raizEditor.querySelectorAll<HTMLTextAreaElement>('[data-linea] [data-tramo]')];
 
       /** Puts the caret over the first emoji, in the text run that has it: where the error says it is. */
@@ -322,14 +354,30 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
         pintarVista();
       }
 
+      /**
+       * What an edit did to the macros (§17.4 and §17.5): the notice that says it and the count against the limit. They are read here, where the editor's
+       * events arrive, and left as `data-aviso` and `data-macros` of the panel; the editor draws them with its hook (round 2 of T-WM-F5).
+       */
+      function repasarMacros(delUsuario: boolean): void {
+        const actual = controlador.expresion();
+        // The engine answers an edit again (its validation): only an edit of the person's own changes the notice, so the answer does not wipe it.
+        if (delUsuario) anfitrion.dataset.aviso = avisosDelCambio(anterior, actual, datos.macros).map((aviso) => aviso.clave).join(' ');
+        anfitrion.dataset.macros = String(contarMacros(actual, datos.macros));
+        anterior = actual;
+      }
+
       function alEvento(evento: Event): void {
         // The editor emits as it mounts, before `montarEditor` hands the controller back.
         if ((controlador as ControladorEditor | undefined) === undefined) return;
         // A change of the person's own, not the one the component made showing a text: that one is not an unsaved change.
-        if ((evento as CustomEvent<EstadoEditor>).detail.origen === 'usuario') {
+        // The engine's validation answers 500 ms after an edit with the same origin and the same expression: it is not an edit, and it must not wipe what a save refused.
+        const delUsuario = (evento as CustomEvent<EstadoEditor>).detail.origen === 'usuario' && !iguales(controlador.expresion(), anterior);
+        if (delUsuario) {
           refusados = [];
+          editado = true;
           alCambiar();
         }
+        repasarMacros(delUsuario);
         pintar();
       }
 
@@ -364,7 +412,6 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       const editor = {
         /** The configuration changed: the words follow it, and with another default definition or limit the context itself is another. */
         async repintar(contextoCambio = false): Promise<void> {
-          opcionesEditor.sinFunciones = palabrasSinFunciones();
           if (contextoCambio) {
             const expresion = controlador.expresion();
             controlador.destruir();
@@ -376,16 +423,29 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
             raizEditor = nueva;
             await montar(expresion);
           }
+          // The definition was read after the text was shown: a text nobody edited is read again, so its macros are the pills of their variables.
+          if (!editado && macrosLeidas !== datos.macros) {
+            macrosLeidas = datos.macros;
+            controlador.fijarExpresion(expresionConColumnas(String(abierto?.texto ?? ''), datos.macros));
+          }
           pintar();
         },
         fijar(contenido: ContenidoTexto | null, lectura: boolean): void {
           soloLectura = lectura;
           refusados = [];
-          controlador.fijarExpresion(expresionDeMensaje(String(contenido?.texto ?? '')));
+          abierto = contenido;
+          editado = false;
+          anfitrion.dataset.aviso = '';
+          macrosLeidas = datos.macros;
+          controlador.fijarExpresion(expresionConColumnas(String(contenido?.texto ?? ''), datos.macros));
           controlador.fijarSoloLectura(lectura);
           pintar();
         },
-        leer: (): ContenidoTexto => ({ texto: textoActual() }),
+        leer: (): ContenidoTexto => {
+          // A pending piece has no number, so the text leaves it out; listing it tells the component the content is not the saved one. It is never sent: the summary comes first.
+          const pendientes = pendientesDelMensaje(controlador.expresion(), datos.macros).map(({ pieza }) => pieza);
+          return pendientes.length === 0 ? { texto: textoActual() } : { texto: textoActual(), pendientes };
+        },
         destruir(): void {
           editores.delete(editor);
           alRechazarDe.delete(prefijo);
@@ -401,6 +461,100 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
           else tramos()[0]?.focus();
         },
       };
+
+      // ---- Saving with the summary (§17.6 and §17.7) ----------------------------------------------------------------
+
+      const botonGuardar = panel.querySelector<HTMLButtonElement>('[data-textos-guardar]')!;
+      const campoNombre = panel.querySelector<HTMLInputElement>('[data-textos-nombre]')!;
+      const anuncio = panel.querySelector<HTMLElement>('[data-textos-anuncio]')!;
+
+      /** The name of a pill as the editor says it (§13.5 of the engine): the label of the variable and the name of each function. */
+      async function nombresDelCatalogo(): Promise<{ variable: (nombre: string) => string; funcion: (nombre: string) => string }> {
+        const catalogo = await obtenerCatalogo(CONTEXTO_MENSAJE);
+        const variable = (nombre: string): string => {
+          const encontrada = catalogo.contexto.variables.find((v) => v.nombre === nombre);
+          return encontrada ? etiquetaVariable(encontrada) : nombre;
+        };
+        const funcion = (nombre: string): string => {
+          const encontrada = catalogo.funciones.find((f) => f.nombre === nombre);
+          const texto = encontrada ? t(encontrada.clave_nombre) : nombre;
+          return texto === encontrada?.clave_nombre ? humanizarNombre(nombre) : texto;
+        };
+        return { variable, funcion };
+      }
+
+      /** What the backend refused of the message itself: the name in its field, the text in the summary of the editor. */
+      function rechazarElMensaje(error: unknown): void {
+        const porCampo = problemasPorCampo(error);
+        const repetido = clasificarError(error).tipo === 'repetido';
+        if (repetido || porCampo.nombre.length > 0) {
+          const frase = repetido ? t('textosGuardados.nombreRepetido') : porCampo.nombre.map((p) => traducirPorPrefijo('textoEnriquecido.codigo', p.codigo, p.detalle)).join(' ');
+          panel.querySelector<HTMLElement>('[data-textos-nombre-error]')!.textContent = frase;
+          campoNombre.setAttribute('aria-invalid', 'true');
+          campoNombre.focus();
+        } else if (porCampo.contenido.length > 0) {
+          alRechazar(porCampo.contenido);
+        }
+      }
+
+      /** The panel shows the text that was just saved: it was the page that saved it, so the component is handed the text as if it were chosen from its list. */
+      async function mostrarGuardado(id: number): Promise<void> {
+        // Back to what the component holds as its start, so showing the saved text asks nothing about unsaved changes.
+        editor.fijar(abierto, soloLectura);
+        campoNombre.value = '';
+        await controladorDe(panel)?.recargar();
+        const lista = panel.querySelector<HTMLSelectElement>('[data-textos-select]')!;
+        lista.value = String(id);
+        lista.dispatchEvent(new Event('change'));
+      }
+
+      async function guardarConResumen(): Promise<void> {
+        const expresion = controlador.expresion();
+        const nombres = await nombresDelCatalogo();
+        const etiquetas = Object.fromEntries(
+          pendientesDelMensaje(expresion, datos.macros).map(({ nodo: indice, pieza }) => [String(indice), nombreAccesibleDePieza(pieza, nombres.variable, nombres.funcion)]),
+        );
+        const resultado = await pedirGuardado({
+          dialogo: opciones.dialogoGuardado,
+          boton: botonGuardar,
+          pedido: { textoId: controladorDe(panel)?.estado().id ?? null, nombre: campoNombre.value, expresion, etiquetas },
+          destinoColumnas,
+        });
+        if (resultado.tipo === 'rechazado') return rechazarElMensaje(resultado.error);
+        if (resultado.tipo === 'cerrado') {
+          if (resultado.sinDefinicion) await opciones.alReleerConfiguracion().catch(() => undefined);
+          else if (resultado.definicionCambio) await refrescarDefinicion();
+          return;
+        }
+        const { mensaje, definicion } = resultado.resumen;
+        if (definicion?.version_nueva != null) await refrescarDefinicion();
+        await mostrarGuardado(mensaje.id!);
+        // Emptied first, so the same sentence twice in a row is announced twice.
+        anuncio.textContent = '';
+        requestAnimationFrame(() => {
+          anuncio.textContent = t('whatsmkt.guardado.listo', {
+            mensajeCitado: citado(mensaje.nombre),
+            n: mensaje.version_nueva,
+            definicionCitada: citado(definicion?.nombre ?? ''),
+            m: definicion?.version_nueva ?? definicion?.version_actual ?? '',
+          });
+        });
+        // «Guardar» is off with nothing left to save, so it cannot hold the focus: it goes to the list of messages of the panel, as after the other actions of the component.
+        panel.querySelector<HTMLElement>('[data-textos-select]')?.focus();
+      }
+
+      // With columns to add, the component's own save (which would send the text as it is) gives way to the summary.
+      panel.addEventListener(
+        'click',
+        (evento) => {
+          if (!(evento.target instanceof Element) || !evento.target.closest('[data-textos-guardar]')) return;
+          if (pendientesDelMensaje(controlador.expresion(), datos.macros).length === 0) return;
+          evento.stopImmediatePropagation();
+          void guardarConResumen();
+        },
+        { capture: true, signal: alta.signal },
+      );
+
       editores.add(editor);
       alRechazarDe.set(prefijo, alRechazar);
       pintar();

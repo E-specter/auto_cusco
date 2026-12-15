@@ -15,10 +15,11 @@ import { montarSeleccion } from './apoyo-seleccion';
 
 const RUTA = '/whatsmkt/campana';
 const RUTA_SEGUIMIENTO = '/whatsmkt/seguimiento';
-const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.';
-const AVISO_EN = 'This file only has the macros its message uses, numbered from 1. That is why the numbers may not match the ones in the settings.';
-const CINCO = 'WhatsMKT publica hasta 5 variables por mensaje; esta carga usa';
-const CINCO_EN = 'WhatsMKT states up to 5 variables per message; this load uses';
+const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición.';
+const AVISO_EN = 'This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition.';
+// El tope de 5 macros es el error demasiadas_macros de la campaña (§17.5, criterio 21), ya no un aviso bajo la muestra.
+const TOPE = 'WhatsMKT admite hasta 5';
+const TOPE_EN = 'WhatsMKT allows up to 5';
 const ENLACE = 'https://wa.me/+51900000123';
 // Un marcador sin reemplazar: acepta "[$MACRO3$]" y "[$MARCRO3$]" (la errata del encabezado); rechaza "[$MARCRO" y "[whatsapp]".
 // Probar: https://regex101.com/?regex=%5C%5B%5C%24MA(R)%3FCRO%5Cd%2B%5C%24%5C%5D&flags=g&testString=%5B%24MACRO3%24%5D%20%5B%24MARCRO3%24%5D%20%5B%24MARCRO%20%5Bwhatsapp%5D
@@ -54,6 +55,16 @@ const TRES_PRIMERAS = [TITULAR, VENCIMIENTO, CUOTA];
 const QUINTA = 5;
 const SEXTA = 6;
 const SEIS_MACROS = [TITULAR, VENCIMIENTO, CUOTA, SALDO, QUINTA, SEXTA];
+const UNA_VEZ = 1;
+const NINGUNA = 0;
+const MAXIMO_MACROS = 5;
+/** El problema de la campaña cuando el archivo lleva seis macros: lo que da la previsualización del backend (`validar_tope_macros`). */
+const ERROR_SEIS_MACROS = {
+  codigo: 'demasiadas_macros' as const,
+  detalle: `El mensaje usa ${SEIS_MACROS.length} macros distintas: el maximo es ${MAXIMO_MACROS}`,
+  segmento: '1_a_8',
+  parametros: { n: SEIS_MACROS.length, maximo: MAXIMO_MACROS },
+};
 // Las columnas de la muestra: la de «número» es la 0, y la macro k del archivo es la k.
 const COLUMNA_TITULAR = 1;
 const COLUMNA_VENCIMIENTO = 2;
@@ -109,14 +120,6 @@ const cabeceras = (page: Page) => page.locator('[data-muestra] thead th');
 const aviso = (page: Page, texto = AVISO) => page.locator('.field__hint', { hasText: texto });
 const datoDeTexto = (page: Page) => page.locator('#wm-sec-ficha .wm-ficha__dato', { hasText: 'Texto del mensaje' });
 const detalle = (page: Page) => page.locator('[data-detalle]');
-
-/** Si el aviso que contiene `buscado` va despues de la muestra en el documento. */
-const avisoBajoLaMuestra = (page: Page, buscado: string) =>
-  page.evaluate((texto: string) => {
-    const muestra = document.querySelector('[data-muestra]');
-    const hint = [...document.querySelectorAll('.field__hint')].find((el) => el.textContent?.includes(texto));
-    return muestra && hint ? Boolean(muestra.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
-  }, buscado);
 
 /** Si el aviso que contiene `buscado` va despues del titulo «Muestra» en el documento. */
 const avisoBajoElTituloMuestra = (page: Page, buscado: string) =>
@@ -195,22 +198,24 @@ test.describe('previsualizacion: la muestra del archivo de cada campana', () => 
 });
 
 test.describe('mas de 5 macros (§14.3)', () => {
-  test('una campana cuyo archivo lleva 6 macros muestra el aviso bajo la muestra, con su numero, y no bloquea', async ({ page }) => {
-    await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS } });
+  test('una campana cuyo archivo lleva 6 macros da el error demasiadas_macros en la previsualizacion: Crear apagado y «Editar en la configuracion»', async ({ page }) => {
+    await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS }, problemasExtra: [ERROR_SEIS_MACROS] });
 
-    await expect(aviso(page, CINCO)).toBeVisible();
-    await expect(aviso(page, CINCO)).toContainText(`esta carga usa ${SEIS_MACROS.length}.`);
-    expect(await avisoBajoLaMuestra(page, CINCO)).toBe(true);
+    const problema = page.locator('[data-problemas-lista] li').filter({ hasText: TOPE });
+    // La lista el error una vez por cada campaña del lote que usa ese mensaje: basta con que aparezca y que cada una lleve el enlace.
+    await expect.poll(() => problema.count()).toBeGreaterThanOrEqual(UNA_VEZ);
+    await expect(problema.getByRole('link', { name: 'Editar en la configuración' }).first()).toBeVisible();
+    await expect(problema.getByRole('button', { name: 'Ir al campo' })).toHaveCount(NINGUNA);
     await page.locator('[data-franja="horario_1"]').check();
-    await expect(page.locator('[data-crear]')).toBeEnabled();
+    await expect(page.locator('[data-crear]')).toBeDisabled();
   });
 
   test('una definicion de 7 macros con un mensaje que usa 3 no lo muestra, y la tabla de la definicion nunca lo lleva', async ({ page }) => {
     await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: TRES_PRIMERAS } });
 
-    await expect(page.getByText(CINCO)).toHaveCount(0);
+    await expect(page.locator('[data-problemas-lista] li').filter({ hasText: TOPE })).toHaveCount(NINGUNA);
     await expect(aviso(page)).toBeVisible();
-    await expect(page.locator('[data-columnas-tabla]')).not.toContainText('publica hasta 5');
+    await expect(page.locator('[data-columnas-tabla]')).not.toContainText('admite hasta 5');
   });
 });
 
@@ -320,11 +325,11 @@ test.describe('el detalle del seguimiento', () => {
 });
 
 test.describe('en ingles', () => {
-  test('el aviso y el de mas de 5 macros salen en ingles, con los textos del §14.6', async ({ page }) => {
-    await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS } }, { idioma: 'en' });
+  test('el aviso de renumeracion y el error de mas de 5 macros salen en ingles, con los textos de §17.9', async ({ page }) => {
+    await conLote(page, { definicion: DEFINICION_DE_SIETE, usadas: { [TEXTO_PREVENTIVO]: SEIS_MACROS }, problemasExtra: [ERROR_SEIS_MACROS] }, { idioma: 'en' });
 
     await expect(aviso(page, AVISO_EN)).toBeVisible();
-    await expect(aviso(page, CINCO_EN)).toContainText(`this load uses ${SEIS_MACROS.length}.`);
+    await expect(page.locator('[data-problemas-lista] li').filter({ hasText: TOPE_EN }).first()).toContainText(`The message uses ${SEIS_MACROS.length} macros`);
     await expect(aviso(page, AVISO)).toBeHidden();
   });
 });

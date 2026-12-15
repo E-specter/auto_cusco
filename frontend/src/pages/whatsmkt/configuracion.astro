@@ -461,6 +461,38 @@ import '../../styles/whatsmkt.css';
     </div>
   </dialog>
 
+  <!-- The summary before saving a message with new columns (§17.6 and §17.7): `whatsmkt-mensajes-guardado.ts` fills it. -->
+  <dialog class="dialog" data-guardado-resumen aria-labelledby="wm-guardado-titulo" aria-describedby="wm-guardado-lista">
+    <div class="dialog__head">
+      <h2 id="wm-guardado-titulo" data-i18n="whatsmkt.guardado.titulo">Guardar el mensaje y sus columnas nuevas</h2>
+    </div>
+    <div class="dialog__body wm-guardado">
+      <p class="notice notice--warning" data-guardado-aviso tabindex="-1" hidden>
+        <Icon name="triangle-alert" size={20} />
+        <span data-guardado-aviso-texto></span>
+      </p>
+      <div class="notice notice--danger" data-guardado-alerta role="alert" hidden>
+        <Icon name="circle-alert" size={20} />
+        <div>
+          <span data-guardado-alerta-texto></span>
+          <p class="wm-guardado__motivo" data-guardado-motivo hidden></p>
+        </div>
+      </div>
+      <ul class="wm-guardado__lista" id="wm-guardado-lista" data-guardado-lista></ul>
+      <ul class="wm-guardado__lista" data-guardado-problemas hidden></ul>
+      <p class="field__hint" data-guardado-nota></p>
+      <a class="btn" data-guardado-editar hidden></a>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-guardado-seguir data-i18n="whatsmkt.guardado.seguir">Seguir editando</button>
+      <button type="button" class="btn btn--primary" data-guardado-confirmar>
+        <span class="btn__spinner" aria-hidden="true"></span>
+        <Icon name="save" size={16} />
+        <span class="btn__label" data-i18n="whatsmkt.guardado.confirmar">Guardar</span>
+      </button>
+    </div>
+  </dialog>
+
   <!-- ---- Generic failure ---------------------------------------------- -->
   <dialog class="dialog" data-dialog="error" aria-labelledby="wm-error-title">
     <div class="dialog__head">
@@ -1024,6 +1056,13 @@ import '../../styles/whatsmkt.css';
     document.dispatchEvent(new CustomEvent('healthchanged'));
   }
 
+  /** The messages found out there is no default definition any more (a 409): the settings are read again and the panels follow them. */
+  async function releerConfiguracion(): Promise<void> {
+    estado.configuracion = await obtenerConfiguracion();
+    pintarDefinicion();
+    mensajes?.configuracionCambio(estado.configuracion);
+  }
+
   /** The two message panels: a failure of theirs says itself in their panel and never takes the rest of the screen down. */
   async function montarLosMensajes(configuracion: ConfiguracionWhatsmkt, segmentos: SegmentoWhatsmkt[]): Promise<void> {
     mensajes?.destruir();
@@ -1038,6 +1077,8 @@ import '../../styles/whatsmkt.css';
         alVincular: (nuevos) => {
           estado.segmentos = nuevos;
         },
+        dialogoGuardado: $<HTMLDialogElement>('[data-guardado-resumen]'),
+        alReleerConfiguracion: releerConfiguracion,
       });
     } catch (caido) {
       mostrarError(caido);

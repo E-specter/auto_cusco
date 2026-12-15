@@ -19,6 +19,10 @@ const ENTIDADES = fileURLToPath(new URL('../../../backend/app/core/entities/what
 
 const PREFIJO = 'whatsmkt.codigo.';
 
+// Sentences under the prefix that no code of the catalogue sends (yet): the screen picks them by itself (§17.9 of the interface).
+// `definicion_desactualizada_sinDefinicion` is the 409 with no default definition; `macro_en_uso_*` wait for the code that will send them (T-WM-F6).
+const DE_PANTALLA = ['definicion_desactualizada_sinDefinicion', 'macro_en_uso_borrar', 'macro_en_uso_mover'];
+
 function codigosDelCatalogo(): string[] {
   const fuente = readFileSync(ENTIDADES, 'utf8');
   const clase = fuente.match(/class CodigoWhatsmkt\(StrEnum\):([\s\S]*?)(?=\n\S)/);
@@ -55,12 +59,13 @@ describe('traducción de los códigos de WhatsMKT', () => {
   ])('cada código tiene su texto en %s, y no sobra ninguno', (_idioma, diccionario) => {
     const traducidos = claves(diccionario, PREFIJO).map((clave) => clave.slice(PREFIJO.length)).sort();
 
-    expect(traducidos).toEqual(codigos);
-    for (const codigo of codigos) expect((diccionario as Record<string, string>)[`${PREFIJO}${codigo}`].trim()).not.toBe('');
+    expect(traducidos.filter((codigo) => !DE_PANTALLA.includes(codigo))).toEqual(codigos);
+    expect(traducidos.filter((codigo) => DE_PANTALLA.includes(codigo))).toEqual([...DE_PANTALLA].sort());
+    for (const codigo of traducidos) expect((diccionario as Record<string, string>)[`${PREFIJO}${codigo}`].trim()).not.toBe('');
   });
 
   it('cada código lleva los mismos {parámetros} en los dos idiomas', () => {
-    const distintos = codigos.filter((codigo) => {
+    const distintos = [...codigos, ...DE_PANTALLA].filter((codigo) => {
       const clave = `${PREFIJO}${codigo}`;
       return marcadores((es as Record<string, string>)[clave]).join() !== marcadores((en as Record<string, string>)[clave]).join();
     });

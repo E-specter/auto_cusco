@@ -1,3 +1,6 @@
 - [pytest en worktree](feedback_pytest_worktree_sys_path.md) — `-I` importa app del repo principal: insertar el worktree en sys.path y verificar app.__file__
 - [Campos de prueba del catalogo](feedback_campos_de_prueba_del_catalogo.md) — plantillas [@campo] de prueba solo con campos del catalogo; .py del worktree en CRLF
 - [Textos distintos por segmento](feedback_textos_distintos_por_segmento.md) — desde F13 el mismo texto une segmentos: usar textos_por_segmento en pruebas de lote por segmento
+- [sed -i quita CRLF](feedback_sed_i_quita_crlf.md) — editar .py del worktree con Python newline-aware, nunca sed -i
+- [Contexto del mensaje y fixture frontend](feedback_contexto_mensaje_rompe_fixture_frontend.md) — regenerar catalogo-whatsmkt-mensaje.json, avisar a F5, quitar claves i18n sobrantes
+- [openapi HEAD en utf-8](feedback_leer_json_head_como_utf8.md) — leer HEAD desde archivo utf-8; por pipe sale cp1252 y inventa cambios

@@ -15,7 +15,6 @@ const DICE_CARGA = [
   'previa.resumenUna',
   'previa.campanas',
   'previa.segmentosUnidos',
-  'previa.cincoMacros',
   'previa.sinExclusiones',
   'previa.exclusionesTruncadas',
   'previa.fuera.hint',

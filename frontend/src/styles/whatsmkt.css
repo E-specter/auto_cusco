@@ -679,3 +679,31 @@ a[data-editar-config] {
   font-family: var(--font-primary);
   font-weight: 600;
 }
+
+/* The summary before saving a message with new columns (§17.6): the dialog's cuerpo is a short list, the warning and the alert above it, and the way to the constructor below. */
+.wm-guardado {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wm-guardado__lista {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.wm-guardado__lista ul {
+  margin-block-start: var(--space-2);
+  padding-inline-start: var(--space-5);
+}
+
+.wm-guardado__motivo {
+  margin-block-start: var(--space-2);
+}
+
+.wm-guardado a[data-guardado-editar] {
+  justify-self: start;
+  font-family: var(--font-primary);
+  font-weight: 600;
+}

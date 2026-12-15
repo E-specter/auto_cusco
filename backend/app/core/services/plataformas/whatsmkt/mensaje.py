@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from app.core.entities.whatsmkt import MAXIMO_MACROS_POR_MENSAJE, CodigoWhatsmkt, ErrorWhatsmkt
 
-_MACRO = re.compile(r"\[\$MACRO(\d+)\$\]")
+_MACRO = re.compile(r"\[\$MACRO([0-9]+)\$\]")
 MARCADOR_WHATSAPP = "[whatsapp]"
 ENLACE_WHATSAPP = "https://wa.me/+51"
 # `[whatsapp]` se reemplaza por el enlace de contacto, de largo fijo: el prefijo mas los 9 digitos

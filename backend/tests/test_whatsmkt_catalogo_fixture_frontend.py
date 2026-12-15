@@ -4,7 +4,8 @@ El frontend prueba su editor del mensaje contra `frontend/e2e/datos/catalogo-wha
 la respuesta de `GET /texto-enriquecido/catalogo?contexto=whatsmkt.mensaje`, capturada de esta
 API y no escrita a mano. Esa copia no se entera sola de un cambio de forma (una variable nueva,
 otro campo, otra funcion): esta prueba la compara con la respuesta viva, con el mismo montaje con
-que se capturo (dos macros con etiqueta y el tope de 4096), y falla diciendo como regenerarla.
+que se capturo (dos macros con etiqueta, las variables de la cartera y el tope de 4096), y falla
+diciendo como regenerarla.
 Solo lectura y sin base de datos: el contexto se arma en memoria.
 """
 
@@ -37,7 +38,7 @@ REGENERAR = (
 
 
 def _respuesta_viva() -> dict:
-    contexto = contexto_mensaje_texto(ETIQUETAS, tope=TOPE)
+    contexto = contexto_mensaje_texto(ETIQUETAS, tope=TOPE, catalogo=CatalogoCartera())
     app.dependency_overrides[obtener_registro_contextos] = lambda: registro_de_contextos(
         CatalogoCartera(), lambda: contexto
     )
