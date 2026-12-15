@@ -33,3 +33,7 @@
 - [Listener de idioma pisa el conteo](feedback_listener_i18n_pisa_el_conteo.md) — data-i18n en un span con conteo se pierde si applyTranslations corre después; probar el cambio de idioma con dato
 - [Abrir para probar el conteo](feedback_prueba_abrir_para_conteo.md) — un repintado al abrir no lo ejerce cargar la página; hacer clic en el disparador en cada estado
 - [Log fuera de test-results](feedback_log_fuera_de_test_results.md) — Playwright borra test-results/ al arrancar; el log de la corrida va en Temp, y el exit 2 de un lote no basta
+- [tsc y astro sync en worktree nuevo](feedback_tsc_requiere_astro_sync_en_worktree_nuevo.md) — el primer tsc falla por import.meta.env hasta correr astro sync
+- [Lote de mutación en un turno](feedback_lote_mutacion_un_turno.md) — un turno para línea base y todas las mutaciones; restaurar y verificar por git diff; logs en Temp
+- [Esperas con Monitor y ping](feedback_esperas_monitor_y_ping.md) — Monitor no bloquea y llena el contexto; esperar con bucle de Bash y ping -n 61
+- [Fecha en hueco hasta fin de línea](feedback_fecha_en_hueco_hasta_fin_de_linea.md) — el punto de «10 set. 2026» corta un después que es un punto; leer hasta el fin de línea
