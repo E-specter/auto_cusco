@@ -2577,7 +2577,7 @@ export interface components {
          *     a B6.
          * @enum {string}
          */
-        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje";
+        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros";
         /**
          * ColumnaAnalizadaRespuesta
          * @description Una columna del archivo. `indice` va en base 0 y es su posicion en el archivo (los

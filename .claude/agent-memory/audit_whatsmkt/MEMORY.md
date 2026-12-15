@@ -29,3 +29,7 @@
 - [Orden en el DOM con handles](feedback_orden_en_dom_compare_position.md) — hint antes/después de un bloque: compareDocumentPosition sobre handles, no clase (T-WM-F13 r2)
 - [Nombre accesible del segmented y botón lote](feedback_nombre_accesible_segmented_y_boton_lote.md) — `.segmented` como group con nombre y «Ver solo la campaña N» como botón; no por texto (T-WM-F13 r3)
 - [Docs CRLF al parsear tablas](feedback_docs_crlf_al_parsear_tabla.md) — split con /\r?\n/ y exigir filas; con '\n' el barrido leía 0 filas (T-WM-F13 r3)
+- [Orden mayor más uno con huecos](feedback_orden_mayor_mas_uno_necesita_huecos.md) — la base sin huecos no distingue «mayor más uno» de «cantidad»; probar con órdenes no contiguos (T-WM-B10)
+- [\d acepta Unicode](feedback_regex_d_acepta_unicode.md) — si el corte dice [0-9], probar un dígito no ASCII tras el primero; \d lo acepta (T-WM-B10)
+- [Arnés de mutación con UTF-8](feedback_arnes_mutacion_utf8_sin_i.md) — PYTHONUTF8=1 sin -I; -I ignora PYTHONIOENCODING y la consola cp1252 corta el arnés (T-WM-B10)
+- [sha256 del informe guardado](feedback_sha256_del_informe_guardado.md) — anotar los hashes de los archivos del dev en el informe; sin ellos la re-auditoría no confirma nada (T-WM-B10 r2)

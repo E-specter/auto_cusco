@@ -13,7 +13,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.core.entities.whatsmkt import CodigoWhatsmkt, ErrorWhatsmkt
+from app.core.entities.whatsmkt import MAXIMO_MACROS_POR_MENSAJE, CodigoWhatsmkt, ErrorWhatsmkt
 
 _MACRO = re.compile(r"\[\$MACRO(\d+)\$\]")
 MARCADOR_WHATSAPP = "[whatsapp]"
@@ -119,6 +119,19 @@ def marcadores_del_texto(texto: str) -> MarcadoresDelMensaje:
         macros=tuple(sorted({int(n) for n in _MACRO.findall(texto)})),
         usa_whatsapp=MARCADOR_WHATSAPP in texto,
     )
+
+
+def validar_tope_macros(texto: str, maximo: int = MAXIMO_MACROS_POR_MENSAJE) -> None:
+    """RF-WM-47: lanza `demasiadas_macros` si el texto usa mas de `maximo` macros
+    distintas. Una macro repetida cuenta una vez y `[whatsapp]` no cuenta (S-WM-11)."""
+    n = len(marcadores_del_texto(texto).macros)
+    if n > maximo:
+        raise ErrorWhatsmkt(
+            CodigoWhatsmkt.DEMASIADAS_MACROS,
+            f"El mensaje usa {n} macros distintas: el maximo es {maximo}",
+            n=n,
+            maximo=maximo,
+        )
 
 
 def renumerar(texto: str, macros_del_archivo: Sequence[int]) -> str:

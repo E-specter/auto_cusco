@@ -1769,6 +1769,7 @@
   "whatsmkt.codigo.sin_whatsapp": "The message uses [whatsapp] and no contact WhatsApp is set up.",
   "whatsmkt.previa.irWhatsapp": "Set up the contact WhatsApp",
   "whatsmkt.codigo.sin_mensaje": "It has no message: choose one, or set up the segment's message.",
+  "whatsmkt.codigo.demasiadas_macros": "The message uses {n} macros: WhatsMKT allows up to 5.",
   "whatsmkt.configuracion.whatsapp": "Contact WhatsApp",
   "whatsmkt.configuracion.whatsapp.hint": "A 9-digit number that starts with 9. Where a message says [whatsapp], https://wa.me/+51 followed by the number is written.",
   "whatsmkt.configuracion.whatsapp.numero": "Number",
