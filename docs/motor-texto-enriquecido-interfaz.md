@@ -918,9 +918,11 @@ Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier co
 // OpcionesEditor
 decorarPieza?: (pieza: { nodo: number; nombre: string; funciones: readonly Funcion[] }) => DecoracionPieza | null;
 medirLargo?: (expresion: Expresion) => number | null;
+admiteObligatoria?: boolean;                         // por defecto, true
+piezaAlInsertar?: (nombre: string) => NodoVariable | null;
 
 interface DecoracionPieza {
-  nombre?: string;                                   // en lugar de la etiqueta del catálogo; entra en el recorte de 24 letras
+  nombre?: string;                                   // en lugar de la etiqueta del catálogo: en la píldora, con el recorte de 24 letras, y en su panel, entero
   insignia?: { texto: string; error?: boolean };     // span.mono chico y apagado, aria-hidden, fuera del recorte
   accesible?: string;                                // nombre accesible completo; el editor sigue sumando «con un problema» y «Abre…»
   notasPanel?: string[];                             // líneas .field__hint bajo el encabezado del panel, ya traducidas
@@ -940,10 +942,20 @@ La forma que pidió F5 vale, con estas reglas:
   - `nodo` es el índice en `expresion()`. La página saca de ahí la variable y los parámetros, así que no hace falta pasarlos aparte.
   - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
   - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
+- **`nombre`** reemplaza la etiqueta del catálogo en la píldora y en todo su panel: el título, con su «(2.ª vez)» de §13.4 si corresponde, y los nombres accesibles de «Cerrar» y de la lista de funciones. En el panel va entero, sin el recorte. La píldora y su panel nunca pueden llamarse distinto.
 - **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-danger-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
 - **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
 - **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
-- **`sinFunciones`** cambia el contenido del panel: sin «Agregar función» ni lista, solo el texto y, si lo hay, el enlace (`.btn--sm`, `square-pen`). Es el patrón de §13.7, con el texto que da la página.
+- **`sinFunciones`** cambia el contenido del panel: solo el texto, el enlace si lo hay (`.btn--sm`, `square-pen`, a su ancho natural y no al del panel) y «Quitar variable». Es el patrón de §13.7, con el texto que da la página.
+  - No lleva «Agregar función», ni lista, ni «Obligatoria», ni «Resultado con el registro de la vista previa». Es lo mismo que ya pasa en un contexto que no admite funciones.
+  - Al insertarla desde el botón, el foco va al enlace del panel y, si no hay enlace, a «Cerrar». Hoy el editor busca «Agregar función», que aquí no existe, y el foco se pierde.
+- **`admiteObligatoria: false`** quita del panel la casilla «Obligatoria» y su hint, en todas las píldoras del editor. Es para un contexto donde la marca no decide nada.
+  - **Solo quita el control.** Una pieza que ya viene marcada conserva `obligatoria: true` en `expresion()`, también al cambiar sus funciones. Una nueva entra sin marcar.
+  - Sin la opción, la casilla queda como hoy.
+- **`piezaAlInsertar(nombre)`** se llama al elegir una variable en el buscador, antes de insertarla, con el botón o con `[@`.
+  - Si devuelve un nodo, entra ese, con su variable, sus funciones y su marca, en lugar de la variable elegida. El anuncio, la píldora y el panel hablan del que entró.
+  - Con `null`, o sin la opción, entra la variable elegida, como hoy.
+  - Es una sola inserción: un solo cambio de la expresión y un solo evento. Es síncrona.
 - **`repintarPiezas()`** vuelve a pedir `decorarPieza` sin que cambie la expresión: al terminar un guardado o al cambiar de idioma.
 - **`fijarAviso`:**
   - Un solo lugar, entre la línea de piezas y la vista previa. Es un contenedor con `aria-live="polite"` que siempre está en el DOM: así, los dos niveles se anuncian, y ninguno usa `role="alert"`.
@@ -992,12 +1004,16 @@ abrirTexto(id: number): Promise<void>;
   - la insignia queda fuera del recorte y `aria-hidden`, y con `error` cambia de color;
   - `accesible` reemplaza el nombre y conserva el sufijo del problema;
   - `notasPanel` y `sinFunciones` cambian el panel;
+  - con `nombre`, el título del panel y «Cerrar» dicen ese nombre, entero;
+  - con `sinFunciones` no hay «Agregar función», «Obligatoria» ni «Resultado», y al insertarla desde el botón el foco queda en el enlace o en «Cerrar», nunca en `body`;
   - con `null` no cambia nada.
 - **`medirLargo`:**
   - con un número, el contador dice ese número contra el tope, sin «· hasta», y cambia de nivel, de color y de tag con él;
   - se anuncia una vez al cruzar el umbral y una vez al cruzar el tope;
   - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy;
   - con `medirLargo`, el contador cambia en la misma tecla que alarga el texto, sin esperar la vista previa (por ejemplo, con la red de la vista previa en pausa).
+- **`admiteObligatoria: false`:** ningún panel tiene la casilla ni su hint, y una pieza marcada sale de `expresion()` marcada después de cambiarle una función. Sin la opción, la casilla sigue.
+- **`piezaAlInsertar`:** con un nodo, entra ese con sus funciones, y la expresión cambia una sola vez, con el botón y con `[@`. Con `null`, entra la variable elegida.
 - **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
 - **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error. A 360 px, cada contador va en su línea y no se ve el `·`.
 - **El aviso vacío** no cambia la posición de la vista previa: entre «sin aviso» y «nunca hubo aviso», la vista previa queda en la misma `y`.
