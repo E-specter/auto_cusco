@@ -65,7 +65,7 @@
   align-content: flex-start;
   gap: var(--space-1);
   min-block-size: calc(3lh + 2 * var(--space-2));
-  max-block-size: calc(10lh + 2 * var(--space-2));
+  max-block-size: max(calc(10lh + 2 * var(--space-2)), 50dvh);
   overflow-y: auto;
   block-size: auto;
   padding: var(--space-2);

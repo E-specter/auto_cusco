@@ -5,7 +5,7 @@
  */
 
 import type { ProblemaDefinicion } from './api-definiciones';
-import { t } from './i18n';
+import { t, traducirPorPrefijo } from './i18n';
 import { encabezadoPorPosicion, type ReglasPlataforma } from './plataformas';
 
 /**
@@ -30,11 +30,13 @@ export function fraseDeReglas(reglas: ReglasPlataforma): string {
 }
 
 /**
- * The text of a problem: the platform's own codes carry the name of the column they are about, so
- * their sentence is the screen's (`textoEnriquecido.codigo.plataforma_*`); any other is as before.
+ * The text of a problem: its code's sentence (`textoEnriquecido.codigo.<codigo>`), or the server's
+ * `detalle` when the code has none. The platform's own codes carry the name of the column.
  */
 export function textoDeProblema(problema: Pick<ProblemaDefinicion, 'codigo' | 'detalle' | 'nombre'>): string {
-  if (!problema.codigo.startsWith('plataforma_')) return problema.detalle;
+  if (!problema.codigo.startsWith('plataforma_')) {
+    return traducirPorPrefijo('textoEnriquecido.codigo', problema.codigo, problema.detalle);
+  }
   const clave = `textoEnriquecido.codigo.${problema.codigo}`;
   const texto = t(clave, { nombre: problema.nombre ?? '' });
   return texto === clave ? problema.detalle : texto;
