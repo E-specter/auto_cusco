@@ -95,6 +95,48 @@ Nada depende de arrastrar. Una variable se mueve de lugar quitándola e insertá
 - **El largo** se anuncia en una región `aria-live="polite"`, y solo cuando cambia el nivel (dentro del límite, cerca, excedido), no en cada tecla.
 - Contraste AA en todos los estados, incluida la pieza con problema y la pieza abierta. Se prueba con axe en los estados de la sección 7.
 
+### 2.6 Un parámetro que guarda una variable que no sirve (T-HI-F26, 2026-12-16)
+
+Es el punto (2) de T-HI-F24. Un parámetro en modo «Otra variable» (§2.3) muestra en su `select` solo las variables compatibles: las del tipo que pide el parámetro y las que no están archivadas. Si la variable guardada no está entre ellas, hoy ninguna opción queda elegida, el navegador muestra la primera, y parece que el parámetro usa una variable que no usa.
+
+Pasa en tres casos:
+- la variable guardada es de otro tipo;
+- ya no existe en el catálogo;
+- un texto viejo, guardado antes de que el tipo del parámetro se fijara.
+
+**Qué muestra:**
+- **La variable guardada va primero en la lista, elegida y con `disabled`.** Así se ve lo que de verdad está guardado, y no se puede volver a elegir una vez cambiada. Su texto dice por qué no sirve:
+  - **de otro tipo:** «{variable} · es {tipoVariable}, no sirve aquí» (`editorTexto.parametro.incompatible`), con la etiqueta del catálogo (`etiquetaVariable`) y el tipo con `editorTexto.tipo.*`;
+  - **que ya no existe:** «{nombre} · ya no existe» (`editorTexto.parametro.noExiste`), con el nombre guardado tal cual.
+- **Debajo de la lista,** un `field__hint` con el tono de advertencia (`--color-warning-text`): «Este valor pide una variable de tipo {tipoPedido}. Elige otra o usa un valor fijo.» (`editorTexto.parametro.incompatible.hint`). Se une al `select` por `aria-describedby`, junto con el error.
+- **Si el guardado o la previsualización ya trae un problema** de ese parámetro (`parametro_invalido`), su texto va en el error del campo, como hoy, y el hint no se muestra, para no decir lo mismo dos veces.
+- **Las compatibles** siguen debajo, en el orden de hoy.
+- **Al elegir una compatible,** la opción de la variable guardada desaparece y el hint se va.
+- **Al pasar a «Valor fijo»,** igual que hoy. Si después vuelve a «Otra variable», entra la primera compatible, como hoy, y no la que no servía.
+
+**Sin ninguna variable compatible:** la lista solo lleva la opción de la guardada, si la hay, y el hint dice «No hay variables de tipo {tipoPedido}. Usa un valor fijo.» (`editorTexto.parametro.sinCompatibles`). En modo «Otra variable» sin variable guardada, la lista queda vacía y con `disabled`, con ese mismo hint. Hoy queda vacía sin explicación.
+
+**En solo lectura,** igual, con el `select` inactivo.
+
+**Textos** (claves nuevas, es / en):
+
+| Clave | es | en |
+|---|---|---|
+| `editorTexto.parametro.incompatible` | {variable} · es {tipoVariable}, no sirve aquí | {variable} · it is {tipoVariable}, it doesn't fit here |
+| `editorTexto.parametro.noExiste` | {nombre} · ya no existe | {nombre} · no longer exists |
+| `editorTexto.parametro.incompatible.hint` | Este valor pide una variable de tipo {tipoPedido}. Elige otra o usa un valor fijo. | This value needs a variable of type {tipoPedido}. Choose another one or use a fixed value. |
+| `editorTexto.parametro.sinCompatibles` | No hay variables de tipo {tipoPedido}. Usa un valor fijo. | There are no variables of type {tipoPedido}. Use a fixed value. |
+
+`{tipoVariable}` y `{tipoPedido}` salen de `editorTexto.tipo.*`. Para un tipo sin clave, va el nombre del tipo tal cual. Los cambios de es y en corren los espejos i18n del backend.
+
+**Pruebas mínimas:**
+- Un parámetro que guarda una variable de fecha donde se pide un número: la lista muestra esa variable elegida, con «es fecha, no sirve aquí», y el hint. La primera compatible no aparece elegida.
+- Una variable guardada que no está en el catálogo dice «ya no existe».
+- Al elegir una compatible, la opción vieja y el hint desaparecen, y la expresión guarda la nueva.
+- Con un `parametro_invalido` del servidor en ese campo, se ve el error y no el hint.
+- Sin compatibles, la lista queda inactiva con «No hay variables de tipo…».
+- axe con la opción inválida elegida, en claro y oscuro.
+
 ## 3. Previsualización (RF-47)
 
 - **Siempre visible bajo el editor,** no detrás de un botón. Se recalcula con una espera de 500 ms tras cada cambio y cancela el pedido anterior, igual que el resumen de la cartera. Mientras llega la respuesta, el resultado anterior se atenúa en su lugar.
@@ -345,6 +387,7 @@ Las dos piezas se prueban solas en `/pruebas/editor-texto`, una página que exis
 - En el speech de MOWA MES vale lo mismo: el resumen de la pantalla nombra el segmento.
 - Un editor suelto, sin pantalla que lo agregue, usa `resumen: 'propio'`.
 - Nunca dos `role="alert"` a la vez.
+- **Los problemas del guardado que no son del contenido:** la versión desactualizada (409) y el veto de una plataforma (`regla_de_la_plataforma`) están en §17.
 
 ### 9.5 Selectores compartidos (D-8)
 
@@ -1238,3 +1281,74 @@ Se dejan de usar: `columnas.col.defecto`, `columnas.col.defectoDe`, `columnas.ve
   - «Opciones del archivo» abierto;
   - el pie fijo con cambios;
   - en claro y oscuro, a 1280 y a 360, en es y en.
+
+## 17. Guardar una versión: otra versión de por medio y el veto de una plataforma (T-HI-B10, 2026-12-16)
+
+Lo que ve el constructor de Columnas cuando el guardado choca con algo que no está en la pantalla. Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas, con T-HI-B10. La interfaz de la API la fijó leader_architec:
+- el guardado lleva `version_base`;
+- si la vigente cambió entretanto, la API responde **409 `version_desactualizada`**;
+- si una plataforma veta el cambio, responde **400** con problemas de código `regla_de_la_plataforma` y un `codigo_contexto` propio de la plataforma.
+
+**Principio:** el guardado que falla nunca toca lo que el analista editó. Las versiones no se modifican (§5.1), así que nada de lo que guardó otro se pierde tampoco.
+
+### 17.1 Otra versión se guardó mientras editaba (409 `version_desactualizada`)
+
+Pasa cuando otra persona, u otra pestaña, guardó una versión de la misma definición después de que esta pantalla la abrió.
+
+**Qué ve:**
+- **Un aviso `notice--warning` con `role="alert"`,** pegado bajo la barra de elección (§16.1), donde se ve la versión, y no en el resumen de problemas: no es un error del contenido. Hasta que el pulido haga esa barra, va arriba del panel «Definición», bajo los avisos de llegada. El foco va al aviso (`tabindex="-1"`).
+- **Título:** «Alguien guardó otra versión mientras editabas» (`columnas.desactualizada.titulo`).
+- **Texto:** «La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}.» (`columnas.desactualizada.cuerpo`).
+- **Dos acciones,** en este orden:
+  1. «Guardar los míos como versión {siguiente}» (`columnas.desactualizada.guardar`), `.btn--primary btn--sm`. Guarda lo que está en pantalla con `version_base` igual a la vigente nueva. La versión de la otra persona no se pierde: queda en la lista de versiones, como toda versión.
+  2. «Descartar los míos y abrir la versión {vigente}» (`columnas.desactualizada.descartar`), `.btn--sm`. Pasa antes por la confirmación de descartar de siempre (`selector.descartar.*`, con «Seguir editando»). Si confirma, abre la vigente nueva, editable.
+- **Mientras el aviso está,** el hint del pie dice «Al guardar se crea la versión {siguiente}; la {vigente} no cambia», con los números nuevos (§5.1). «Guardar» del pie hace lo mismo que la primera acción del aviso.
+- **El aviso se va** al guardar, al descartar o al elegir otra definición o versión en la barra. Elegir otra pasa por la confirmación de descartar, como hoy.
+
+**De dónde salen los números:** del cuerpo del 409, que siempre trae `version_base` y `vigente`. `{base}` es `version_base`, `{vigente}` es `vigente` y `{siguiente}` es la vigente más uno. La pantalla no pide nada más a la API.
+
+**Lo que no hace:**
+- **No recarga la definición** en lugar de lo editado: es la forma segura de perder trabajo.
+- **No muestra qué cambió la otra persona.** Comparar dos versiones es otra pieza. Si el dueño la pide, se suma después.
+- **No vuelve solo a un canal** (`?volver=`, §12.3): el analista decide primero.
+
+**Si el segundo guardado choca otra vez,** sale el mismo aviso con los números nuevos. Si choca con un veto de la plataforma (§17.2), el aviso se va y quedan los problemas.
+
+### 17.2 Una plataforma veta el cambio (400 `regla_de_la_plataforma`)
+
+Es un problema más del guardado: va en el resumen de problemas de la pantalla (§9.4), con su columna si la trae, e «Ir al problema», como cualquier 400. Lo editado queda en pantalla.
+
+**El texto,** en este orden:
+1. **El de la plataforma:** `<plataforma>.codigo.<codigo_contexto>`, con los parámetros del problema. La plataforma es la de la definición, en minúsculas, como `whatsmkt`. Por ejemplo, `whatsmkt.codigo.macro_en_uso_borrar` (`whatsmkt-interfaz.md` §17.9). Es la misma pauta que `regla_del_contexto`.
+2. **Si la plataforma no tiene ese texto,** la frase del servidor (`detalle`), como en T-HI-F23.
+3. **Si tampoco hay frase,** el texto de respaldo `textoEnriquecido.codigo.regla_de_la_plataforma`: «La plataforma de esta definición no permite este cambio.» / "This definition's platform does not allow this change.".
+
+El resumen nombra la columna como hoy, «Columna {numero} ({nombre})». Para un veto que no es de una columna, dice «En la definición» (`columnas.problemas.enDefinicion`).
+
+### 17.3 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.desactualizada.titulo` | Alguien guardó otra versión mientras editabas | Someone saved another version while you were editing | nueva |
+| `columnas.desactualizada.cuerpo` | La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}. | The current one is now version {vigente}. Your changes are still here, unsaved, and start from version {base}. | nueva |
+| `columnas.desactualizada.guardar` | Guardar los míos como versión {siguiente} | Save mine as version {siguiente} | nueva |
+| `columnas.desactualizada.descartar` | Descartar los míos y abrir la versión {vigente} | Discard mine and open version {vigente} | nueva |
+| `textoEnriquecido.codigo.regla_de_la_plataforma` | La plataforma de esta definición no permite este cambio. | This definition's platform does not allow this change. | nueva |
+
+Los cambios de es y en corren los espejos i18n del backend. `regla_de_la_plataforma` es un código nuevo de `CodigoTexto`: los espejos de códigos (`test_codigos_*`) lo piden en los dos idiomas.
+
+### 17.4 A 360 px y accesibilidad
+
+- **A 360,** las dos acciones del aviso van una debajo de la otra, a todo el ancho, primero «Guardar los míos».
+- **El aviso** es el único `role="alert"` de la pantalla mientras está (§9.4: nunca dos a la vez). Si el mismo guardado trae problemas, manda el resumen de problemas.
+- **Al descartar,** el foco va al `select` de la definición, como al abrir una.
+
+### 17.5 Pruebas mínimas
+
+- **Dos pestañas sobre la misma definición:** la segunda que guarda recibe el aviso, y lo editado sigue en pantalla, campo por campo.
+- **«Guardar los míos»** crea la versión vigente + 1 con lo de la pantalla, y la versión de la otra persona sigue en la lista de versiones.
+- **«Descartar los míos»** pide confirmar; con «Seguir editando», nada cambia. Al confirmar, abre la vigente nueva.
+- **Un veto de WhatsMKT** sale en el resumen con el texto de `whatsmkt.codigo.macro_en_uso_borrar`, en la fila de la columna, y lo editado sigue en pantalla.
+- **Un veto de una plataforma sin texto propio y sin `detalle`** dice «La plataforma de esta definición no permite este cambio».
+- **axe** con el aviso a la vista, en claro y oscuro, a 360 y a 1280.
+- **Capturas para leader_designer,** en la ronda del corte: el aviso y un veto en el resumen, en claro y oscuro, a 1280 y a 360, en es y en.
