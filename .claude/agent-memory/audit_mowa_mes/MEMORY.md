@@ -3,3 +3,4 @@
 - [Referencia helpers e2e MOWA MES](referencia-helpers-e2e-mowa-mes.md) — montarConfiguracion, apiMowaMes, axe local sin exportar, app:appearance
 - [Mutación de textos y copia](feedback_mutacion_textos_y_copia.md) — romper con texto sin marcador; romper en copia, borrar junctions antes del worktree
 - [PowerShell y el INDICE](feedback_powershell_reemplazos_en_indice.md) — Replace con un elemento suelto corrompió INDICE.md; usar @() y comprobar LF/CRLF
+- [dd por fila en datos copiables](feedback_dd_por_fila_datos_copiables.md) — cada fila de MES tiene dos dd (valor y copiar); leer por .mm-subir__valor, no dd.nth
