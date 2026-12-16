@@ -21,6 +21,22 @@
  *   &sinFunciones=texto            the same with the text only, no link
  *   &nombreDesconocida=1           a screen's own name for a variable the context does not know: «macro» + the name in capitals
  *   &vistaPrevia=0                 the editor without its preview (the counter stays)
+ *   &ganchos=1|nombre|nombrePorPieza|sinFunciones|sinFuncionesTexto|parcial|null   the page's `decorarPieza` (§14.1): `1` numbers the pills in the order of the expression from 1
+ *                                  (`k`) and gives each `{ insignia: { texto: k, error: k > 2 }, accesible: 'Pieza k: <nombre>',
+ *                                  notasPanel: [two lines] }`; `nombre` adds a name longer than 24 letters; `sinFunciones` gives
+ *                                  only the first pill (k = 1) the words of a piece that takes no functions (text and link), the
+ *                                  rest get null; `sinFuncionesTexto` is the same with the text only, no link, and `notasPanel: ['Nota de prueba uno']`; `parcial` gives only `{ insignia: { texto: k } }`; `null` returns null.
+ *                                  `nombrePorPieza` gives each pill `{ nombre: '<prefijo> k con f funciones, nombre de prueba', insignia: { texto: k } }`, where
+ *                                  `<prefijo>` is `window.prefijoNombrePrueba` (or `Pieza` when it is not set) and `f` the pill's count of functions: the name
+ *                                  the editor says everywhere it names a placed piece (§14.1), so it changes when the functions or the order do.
+ *                                  Each call is added to `window.llamadasDecorarPrueba` as `{ nodo, nombre, funciones: <count> }`
+ *   &medirLargo=1                  the page's `medirLargo` (§14.1): returns `window.largoMedidoPrueba` when it is a number, else `null`;
+ *                                  each call adds 1 to `window.llamadasMedirLargoPrueba`. It can go with `&ganchos=`
+ *   &admiteObligatoria=0           mounts with `admiteObligatoria: false` (no panel offers «Obligatoria»); without it the option is not passed
+ *   &piezaAlInsertar=1             the page's `piezaAlInsertar` (§14.1): choosing `saldo_capital_pendiente` gives the node
+ *                                  `{ tipo: 'variable', nombre: 'titular', funciones: [{ nombre: 'mayusculas', args: [] }], obligatoria: true }`,
+ *                                  any other `null`. Each call adds the chosen name to `window.llamadasPiezaAlInsertarPrueba`;
+ *                                  without it the option is not passed
  *
  * The mounted controller is left on `window.controladorPrueba`, so a test can
  * call what a screen would (destruir, fijarSegmentos, fijarSoloLectura).
@@ -80,7 +96,7 @@ import VariantesSegmento from '../components/VariantesSegmento.astro';
   import { obtenerCatalogo } from '../lib/api-texto-enriquecido';
   import en from '../i18n/en.json';
   import es from '../i18n/es.json';
-  import { EVENTO_EXPRESION, montarEditor } from '../scripts/editor-texto';
+  import { EVENTO_EXPRESION, montarEditor, type ControladorEditor, type DecoracionPieza, type NodoVariable, type PiezaDecorable } from '../scripts/editor-texto';
   import { EVENTO_VARIANTES, montarVariantes } from '../scripts/variantes-segmento';
 
   const parametros = new URLSearchParams(location.search);
@@ -96,6 +112,56 @@ import VariantesSegmento from '../components/VariantesSegmento.astro';
   const leer = (nombre: string) => {
     const valor = parametros.get(nombre);
     return valor ? JSON.parse(valor) : null;
+  };
+
+  // `decorarPieza` of the test (§14.1). The hook is first asked while the editor mounts, before the controller exists: until then
+  // the expression is the one from the URL.
+  const ganchos = parametros.get('ganchos');
+  const llamadasDecorar: Array<{ nodo: number; nombre: string; funciones: number }> = [];
+  (window as unknown as { llamadasDecorarPrueba: typeof llamadasDecorar }).llamadasDecorarPrueba = llamadasDecorar;
+  let editorMontado: ControladorEditor | null = null;
+  const decorarPieza = (pieza: PiezaDecorable): DecoracionPieza | null => {
+    llamadasDecorar.push({ nodo: pieza.nodo, nombre: pieza.nombre, funciones: pieza.funciones.length });
+    if (ganchos === 'null') return null;
+    const nodos = (editorMontado?.expresion() ?? leer('expresion') ?? { nodos: [] }).nodos;
+    const k = nodos.slice(0, pieza.nodo + 1).filter((nodo: { tipo: string }) => nodo.tipo === 'variable').length;
+    if (ganchos === 'sinFunciones' || ganchos === 'sinFuncionesTexto') {
+      const texto = 'Esta pieza no lleva funciones.';
+      return k === 1
+        ? ganchos === 'sinFunciones'
+          ? { sinFunciones: { texto, enlace: { texto: 'Ir a la prueba', href: '/pruebas/editor-texto' } } }
+          : { sinFunciones: { texto }, notasPanel: ['Nota de prueba uno'] }
+        : null;
+    }
+    if (ganchos === 'parcial') return { insignia: { texto: String(k) } };
+    if (ganchos === 'nombrePorPieza') {
+      const prefijo = (window as unknown as { prefijoNombrePrueba?: string }).prefijoNombrePrueba ?? 'Pieza';
+      return { nombre: `${prefijo} ${k} con ${pieza.funciones.length} funciones, nombre de prueba`, insignia: { texto: String(k) } };
+    }
+    return {
+      ...(ganchos === 'nombre' ? { nombre: 'Nombre de prueba demasiado largo para caber' } : {}),
+      insignia: { texto: String(k), error: k > 2 },
+      accesible: `Pieza ${k}: ${pieza.nombre}`,
+      notasPanel: ['Nota de prueba uno', 'Nota de prueba dos'],
+    };
+  };
+
+  // `medirLargo` of the test (§14.1): the number a test sets in `window.largoMedidoPrueba`, and a count of the calls.
+  const medida = window as unknown as { largoMedidoPrueba?: unknown; llamadasMedirLargoPrueba: number };
+  medida.llamadasMedirLargoPrueba = 0;
+  const medirLargo = (): number | null => {
+    medida.llamadasMedirLargoPrueba += 1;
+    return typeof medida.largoMedidoPrueba === 'number' ? medida.largoMedidoPrueba : null;
+  };
+
+  // `piezaAlInsertar` of the test (§14.1): one chosen variable gives a whole node, the rest `null`; each call is added to the list.
+  const llamadasPiezaAlInsertar: string[] = [];
+  (window as unknown as { llamadasPiezaAlInsertarPrueba: string[] }).llamadasPiezaAlInsertarPrueba = llamadasPiezaAlInsertar;
+  const piezaAlInsertar = (nombre: string): NodoVariable | null => {
+    llamadasPiezaAlInsertar.push(nombre);
+    return nombre === 'saldo_capital_pendiente'
+      ? { tipo: 'variable', nombre: 'titular', funciones: [{ nombre: 'mayusculas', args: [] }], obligatoria: true }
+      : null;
   };
 
   const ultimo = document.querySelector<HTMLElement>('[data-ultimo-evento]')!;
@@ -140,6 +206,10 @@ import VariantesSegmento from '../components/VariantesSegmento.astro';
         soloLectura: parametros.get('soloLectura') === '1',
         soloVariable: parametros.get('soloVariable') === '1',
         vistaPrevia: parametros.get('vistaPrevia') !== '0',
+        decorarPieza: ganchos ? decorarPieza : undefined,
+        medirLargo: parametros.get('medirLargo') === '1' ? medirLargo : undefined,
+        admiteObligatoria: parametros.get('admiteObligatoria') === '0' ? false : undefined,
+        piezaAlInsertar: parametros.get('piezaAlInsertar') === '1' ? piezaAlInsertar : undefined,
         nombreDesconocida: parametros.get('nombreDesconocida') === '1' ? (nombre) => `macro ${nombre.toUpperCase()}` : undefined,
         sinFunciones:
           parametros.get('sinFunciones') === '1'
@@ -149,6 +219,7 @@ import VariantesSegmento from '../components/VariantesSegmento.astro';
               : undefined,
       });
       expuesta.controladorPrueba = editor;
+      editorMontado = editor;
       document.querySelector('[data-guardar]')!.addEventListener('click', () => {
         guardado.value = editor.comprobarAntesDeGuardar() ? 'guardado' : 'no guardado';
       });

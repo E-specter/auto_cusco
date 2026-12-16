@@ -4,9 +4,10 @@
  * answers what the backend answers: the definition changed meanwhile (409), the definition refused the columns, the definition was saved and the
  * message was not, or the call failed. It writes nothing until the person confirms; a 409 asks for the summary again and never saves by itself.
  *
- *     const resultado = await pedirGuardado({ dialogo, boton, pedido, destinoColumnas });
+ *     const resultado = await pedirGuardado({ dialogo, pedido, destinoColumnas });
  *
- * The page puts the dialog (`[data-guardado-resumen]`); this fills it and moves its focus.
+ * The page puts the dialog (`[data-guardado-resumen]`); this fills it and moves its focus. «Guardar» of the panel is the component's: it is busy while this
+ * waits (`antesDeGuardar`), and the focus goes back to it when the page decides, once the component has turned it on again.
  */
 
 import { ApiError, mensajeDeError } from '../lib/api';
@@ -48,8 +49,6 @@ export interface PedidoDeGuardado {
 
 export interface OpcionesDeGuardado {
   dialogo: HTMLDialogElement;
-  /** The «Guardar» of the panel: busy while the summary is asked for. */
-  boton: HTMLButtonElement;
   pedido: PedidoDeGuardado;
   /** Where «Editar en Columnas de carga» goes and how it reads. */
   destinoColumnas: () => { href: string; texto: string };
@@ -60,8 +59,8 @@ export type ResultadoDeGuardado =
   | { tipo: 'guardado'; resumen: ResumenGuardado }
   /** The dialog was closed with nothing saved. `definicionCambio`: the definition has other columns now; `sinDefinicion`: there is no default definition any more. */
   | { tipo: 'cerrado'; definicionCambio: boolean; sinDefinicion: boolean }
-  /** The backend refused the message itself (its text or its name): the editor says it, not the dialog. */
-  | { tipo: 'rechazado'; error: ApiError };
+  /** The backend refused the message itself (its text or its name): the editor says it, not the dialog. `definicionCambio`: as in `cerrado`, after a 409 of the definition. */
+  | { tipo: 'rechazado'; error: ApiError; definicionCambio: boolean };
 
 const citado = (nombre: string): string => t('camposAdicionales.nombreCitado', { campo: nombre });
 
@@ -88,7 +87,7 @@ function motivoDe(error: unknown): string {
 }
 
 export function pedirGuardado(opciones: OpcionesDeGuardado): Promise<ResultadoDeGuardado> {
-  const { dialogo, boton, pedido } = opciones;
+  const { dialogo, pedido } = opciones;
   const q = <T extends Element>(selector: string) => dialogo.querySelector<T>(selector)!;
   const el = {
     aviso: q<HTMLElement>('[data-guardado-aviso]'),
@@ -133,17 +132,9 @@ export function pedirGuardado(opciones: OpcionesDeGuardado): Promise<ResultadoDe
       version_base: resumen?.definicion?.version_actual ?? null,
     });
 
-    function liberarBoton(): void {
-      boton.removeAttribute('aria-busy');
-      boton.disabled = false;
-    }
-
     /** Opens the dialog the first time; later calls only repaint it. */
     async function abrir(): Promise<void> {
-      liberarBoton();
       if (dialogo.open) return;
-      // The focus comes back here when the dialog closes (it is the one that was in the page when it opened).
-      boton.focus();
       await openWhenFree(dialogo);
     }
 
@@ -257,7 +248,7 @@ export function pedirGuardado(opciones: OpcionesDeGuardado): Promise<ResultadoDe
       if (error instanceof ApiError && !guardada) {
         const delMensaje = error.status === ESTADO_INVALIDO && error.codigo === CODIGO_TEXTO_INVALIDO;
         const delNombre = error.status === ESTADO_CONFLICTO && error.codigo === CODIGO_NOMBRE_REPETIDO;
-        if (delMensaje || delNombre) return terminar({ tipo: 'rechazado', error });
+        if (delMensaje || delNombre) return terminar({ tipo: 'rechazado', error, definicionCambio });
       }
       await abrir();
       if (guardada) return mostrarSoloDefinicion(guardada, error);
@@ -283,8 +274,6 @@ export function pedirGuardado(opciones: OpcionesDeGuardado): Promise<ResultadoDe
     // Escape closes the dialog on its own: it is «Seguir editando», and nothing was written.
     dialogo.addEventListener('close', cerrar, { signal: alta.signal });
 
-    boton.setAttribute('aria-busy', 'true');
-    boton.disabled = true;
     void (async () => {
       try {
         const primero = await resumenDeGuardado(consulta());

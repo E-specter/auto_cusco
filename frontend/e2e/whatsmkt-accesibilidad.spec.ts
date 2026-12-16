@@ -323,7 +323,7 @@ for (const tema of ['light', 'dark'] as const) {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('#wm-mensajes-segmento')).toHaveAttribute('data-montado', 'true');
         await expect(page.locator('#wm-msg-segmento-editor [data-tramo="2"]')).toHaveValue(/tu cuota vence el/);
-        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /Variable Titular\./ }).click();
+        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /^Titular, macro 1\./ }).click();
         await expect(page.locator('#wm-msg-segmento-editor').getByRole('button', { name: 'Agregar función', exact: true })).toBeVisible();
         await sinViolaciones(page);
         await page.locator('#wm-msg-segmento-editor [data-tramo="6"]').click();
