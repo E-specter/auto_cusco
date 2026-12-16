@@ -429,7 +429,7 @@ test.describe('la vista previa', () => {
     await abrir(page);
     await expect(segmentos(page).locator('.wm-vista h3')).toHaveText('Así lo verá el cliente');
 
-    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 05/10/2026. INFO por (sin WhatsApp configurado)');
+    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 480.00. INFO por (sin WhatsApp configurado)');
     await expect(vista(page).locator('.muted')).toHaveText('(sin WhatsApp configurado)');
   });
 
@@ -438,7 +438,7 @@ test.describe('la vista previa', () => {
     api.configuracion.whatsapp_contacto = '900000123';
     await abrir(page, api);
 
-    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 05/10/2026. INFO por https://wa.me/+51900000123');
+    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 480.00. INFO por https://wa.me/+51900000123');
     await expect(vista(page).locator('.muted')).toHaveCount(0);
   });
 
@@ -450,7 +450,7 @@ test.describe('la vista previa', () => {
     // By label: a bare «1» would match the value of the second option before the label of the first.
     await fila.selectOption({ label: '2' });
 
-    await expect(vista(page)).toContainText('Hola Jose Rojas, tu cuota vence el 12/10/2026.');
+    await expect(vista(page)).toContainText('Hola Jose Rojas, tu cuota vence el 135.50.');
     // It asked the preview of the definition once, with the columns of the definition and the example rows of the engine.
     expect(mensajes.previas).toHaveLength(1);
     expect(mensajes.previas[0]).toMatchObject({ contexto: 'cartera', muestra: { tipo: 'ejemplos_por_segmento' } });

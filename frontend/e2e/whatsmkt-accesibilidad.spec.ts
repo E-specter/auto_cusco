@@ -331,6 +331,30 @@ for (const tema of ['light', 'dark'] as const) {
         await expect(page.locator('#wm-msg-segmento-editor').getByRole('listbox', { name: 'Elegir una variable' })).toBeVisible();
         await sinViolaciones(page);
       });
+
+      // T-WM-F6: the block of the macros of the saved definition, with a macro used by an enabled message and a disabled one, and one that nobody uses.
+      test('configuración, con el bloque de las macros y los mensajes que las usan', async ({ page }) => {
+        const api = apiWhatsmkt();
+        api.configuracion.definicion_defecto_id = 11;
+        api.segmentos[0].texto_guardado_id = 101;
+        const mensajes = mensajesFalsos();
+        mensajes.definicion.nombre = 'Contactos WhatsMKT';
+        mensajes.definicion.columnas = [
+          { etiqueta: 'Nombres del titular', pieza: { nombre: 'titular', funciones: [] } },
+          { etiqueta: 'Fecha de vencimiento', pieza: { nombre: 'fecha_vencimiento_cuota', funciones: [] } },
+          { etiqueta: 'Monto de la cuota', pieza: { nombre: 'monto_cuota', funciones: [] } },
+        ];
+        mensajes.textos.textos = [
+          mensajeFalso(101, 'Preventivo', ['Hola [$MACRO1$], tu cuota de [$MACRO3$]. INFO por [whatsapp]']),
+          mensajeFalso(102, 'Tramo 1 a 8', ['Hola [$MACRO1$].'], { deshabilitado_en: '2026-10-10T10:00:00-05:00' }),
+        ];
+        await montarApiWhatsmkt(page, api);
+        await montarMensajesWhatsmkt(page, mensajes, api);
+        await page.goto('/whatsmkt/configuracion');
+        await expect(page.locator('[data-uso-macros] li')).toHaveCount(3);
+        await expect(page.locator('[data-uso-macros] li').first().locator('.field__hint')).toContainText('(deshabilitado)');
+        await sinViolaciones(page);
+      });
     });
   }
 

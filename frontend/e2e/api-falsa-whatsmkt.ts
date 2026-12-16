@@ -217,6 +217,8 @@ export async function montarApiWhatsmkt(page: Page, estado: ApiFalsaWhatsmkt): P
     }
 
     if (ruta === '/definiciones-columnas' && metodo === 'GET') return json(route, 200, estado.definiciones);
+    // The use of each macro (T-WM-F6): this fake has no messages, so none uses any; the fake of the messages answers it from its own.
+    if (ruta === '/whatsmkt/mensajes/uso-macros' && metodo === 'GET') return json(route, 200, { macros: [] });
 
     if (ruta === '/whatsmkt/adjuntos' && metodo === 'GET') {
       const archivados = url.searchParams.get('archivados') === 'true';
