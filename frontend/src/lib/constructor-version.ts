@@ -11,7 +11,13 @@
  * is the screen's (i18n): this only says which case applies and with which numbers.
  */
 
-import { aDefinicion, definicionNueva, type Borrador, type DefinicionRespuesta } from './constructor-columnas';
+import {
+  aDefinicion,
+  definicionNueva,
+  type BaseDeGuardado,
+  type Borrador,
+  type DefinicionRespuesta,
+} from './constructor-columnas';
 import type { ReglasPlataforma } from './plataformas';
 import { estaVacia } from './variantes';
 
@@ -74,6 +80,22 @@ export function guardadoDeUnaVersionAntigua(
 ): { base: number; nueva: number; vigenteAntes: number } | null {
   if (respuesta.version.numero === respuesta.version_vigente) return null;
   return { base: respuesta.version.numero, nueva: respuesta.version_vigente + 1, vigenteAntes: respuesta.version_vigente };
+}
+
+/**
+ * What a save says of the version it was edited from (T-HI-B10): `null` for a definition that has not been saved.
+ * The latest one, opened editable, goes with its own number and the origin of each column. Two cases build on content
+ * that does not descend column by column from the latest, so they go with the latest and no origin at all: «Usar como
+ * base» of an older version, and a retry after a 409 (`vigenteConocida` is the latest that 409 named).
+ */
+export function baseDelGuardado(
+  modo: ModoVista,
+  respuesta: DefinicionRespuesta | null,
+  vigenteConocida: number | null = null,
+): BaseDeGuardado | null {
+  if (respuesta === null) return null;
+  if (vigenteConocida !== null) return { versionBase: vigenteConocida, conOrigenes: false };
+  return { versionBase: respuesta.version_vigente, conOrigenes: modo !== 'base' };
 }
 
 /**

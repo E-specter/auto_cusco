@@ -18,7 +18,11 @@ lectura: la definicion se sigue leyendo y generando como se guardo.
 
 from collections.abc import Iterable
 
-from app.core.entities.plataformas import PlataformaDesconocida, ReglasPlataforma
+from app.core.entities.plataformas import (
+    PlataformaDesconocida,
+    ReglasPlataforma,
+    RevisarCambio,
+)
 from app.core.entities.texto_enriquecido import CodigoTexto, Problema
 from app.core.services.mapeo_campos.serializacion import DefinicionLeida, ProblemaDeDefinicion
 
@@ -30,13 +34,24 @@ class RegistroPlataformas:
 
     def __init__(self, plataformas: Iterable[ReglasPlataforma] = ()) -> None:
         self._plataformas: dict[str, ReglasPlataforma] = {}
+        self._revisores: dict[str, RevisarCambio] = {}
         for reglas in plataformas:
             self.registrar(reglas)
 
-    def registrar(self, reglas: ReglasPlataforma) -> None:
+    def registrar(
+        self, reglas: ReglasPlataforma, revisar_cambio: RevisarCambio | None = None
+    ) -> None:
+        """Agrega la plataforma. `revisar_cambio` (B10) corre al guardar una version nueva de una
+        definicion de esta plataforma, bajo el bloqueo, y puede vetar el cambio."""
         if reglas.clave in self._plataformas:
             raise ValueError(f"La plataforma {reglas.clave!r} esta registrada dos veces")
         self._plataformas[reglas.clave] = reglas
+        if revisar_cambio is not None:
+            self._revisores[reglas.clave] = revisar_cambio
+
+    def revisor(self, clave: str) -> RevisarCambio | None:
+        """El revisor de cambios de la plataforma, o None si no registro uno (o no existe)."""
+        return self._revisores.get(clave)
 
     def disponibles(self) -> tuple[ReglasPlataforma, ...]:
         return tuple(self._plataformas.values())
