@@ -1089,3 +1089,152 @@ Los cambios de es y en corren los espejos i18n del backend.
 - **A 360,** ningún botón de la fila mide menos de 44 px de alto, y «Editar» no se corta.
 - **axe** en claro y oscuro, a 360 y a 1280, con una fila abierta.
 - **Capturas para leader_designer,** en la ronda del corte: una definición con una columna con contenido, una vacía y una con variantes; una fila abierta; una versión de solo lectura. En claro y oscuro, a 1280 y a 360, en es y en.
+
+## 16. Columnas: estructura de la pantalla (CO-2 a CO-10, T-UX-1, 2026-12-16)
+
+El orden completo de Columnas de carga para la entrega de pulido. Manda sobre el orden de §5.1 a §5.3 donde no coincidan, y el contenido de cada pieza sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.6), contrastada con `pages/columnas.astro`. CO-1 está en §15 y va antes, en T-UX-2.
+
+Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas (corte P-8 de la propuesta, §8).
+
+**Lo que esta sección no toca: los problemas.** El resumen de problemas arriba del panel «Columnas» (§9.4), los errores en su lugar (§4) y sus textos siguen como los dejen T-HI-F23 (el texto por código) y el corte de herramientas que muestra los problemas del gancho de plataforma. Aquí solo cambia **dónde** está un campo. Si el campo se mueve, su error se mueve con él (§16.3).
+
+### 16.0 Orden
+
+1. **Encabezado de página,** como hoy: `h1` «Columnas de carga» y su intro (`interfaz-comun.md` §3.1).
+2. **Avisos de llegada:** `AvisoVolver` (§12.2) y el de `?definicion=` que no existe, como hoy.
+3. **Sin conexión** (`interfaz-comun.md` §3.9), en lugar de lo que sigue.
+4. **La barra de elección** (CO-4, CO-9, CO-10), §16.1.
+5. **Panel «Definición»** (CO-4, CO-8), §16.2.
+6. **Plegable «Segmentación»,** como hoy (§5.1), cerrado si la definición no segmenta.
+7. **Panel «Columnas»** (CO-2, CO-3, CO-6, CO-7), §16.3.
+8. **Plegable «Opciones del archivo»** (CO-8), §16.4.
+9. **Panel «Vista previa»,** como hoy (§5.5).
+10. **El pie de guardado fijo** (CO-5), §16.5.
+11. **Diálogos:** renombrar, confirmar y error, como hoy.
+
+### 16.1 La barra de elección
+
+Elegir **qué** se edita va separado de editarlo. Es una fila sin panel, entre los avisos y el panel «Definición», con:
+- **«Definición guardada»:** el `select` de hoy (`columnas.definicion.elegir`).
+- **«Versión»:** el `select` de hoy. Si la versión elegida ya se usó en una carga, a su lado va un `.tag` «Usada» (`columnas.version.usadaTag`), con el texto oculto «en una carga o más». Reemplaza a la línea «Versión 3 · usada en una carga» (`columnas.version.lineaUsada`), que hoy repite la versión (CO-9). Esa línea se va.
+- **«Nueva definición»:** el botón de hoy, que sale de la cabecera del panel «Definición» y queda al final de la fila, junto a lo que reemplaza.
+- **Los avisos de solo lectura** («Estás viendo la versión 2…», con «Ir a la vigente» y «Usar como base», y el de «Partes de la versión 2…», §5.1) van pegados bajo la fila, porque hablan de lo que se eligió en ella.
+
+**Sin definiciones guardadas** (CO-10): la fila no muestra los dos `select`. En su lugar va una línea `.muted`: «Todavía no hay definiciones guardadas. Arma la primera aquí abajo» (`columnas.vacio.linea`). El estado vacío de hoy (`.empty` con `columnas.vacio.title` y `columnas.vacio.cuerpo`) se va: el formulario de abajo ya es la acción.
+
+**A 360:** cada control en su renglón, a todo el ancho, y «Nueva definición» al final, a su ancho natural.
+
+### 16.2 Panel «Definición»
+
+- **Nombre,** con «Renombrar», como hoy (§10.1).
+- **Plataforma,** con sus reglas (§11.2), como hoy.
+- **El aviso de la segmentación sin ajuste** (`columnas.version.sinAjuste`), como hoy.
+- **«Proteger fórmulas en CSV» sale de aquí** y pasa a «Opciones del archivo» (§16.4).
+
+### 16.3 Panel «Columnas»
+
+**La tabla** pasa de siete columnas a seis. «Por defecto» sale de la tabla:
+
+| N.º | Encabezado en el archivo | Tipo | Contenido | Formato | Acciones |
+|---|---|---|---|---|---|
+
+- **«Encabezado en el archivo»** (CO-2): `columnas.col.nombre` cambia de «Nombre» a «Encabezado en el archivo». Así quedan:
+  - «Nombre», solo para la definición;
+  - «Encabezado en el archivo», que es lo que sale en el archivo;
+  - «Etiqueta», que no sale en él y lo dice su hint.
+
+  El nombre accesible de cada campo, `columnas.col.nombreDe`, pasa a «Encabezado de la columna {numero}».
+- **Contenido y Acciones:** como §15.
+
+**La fila abierta,** en este orden:
+1. **Etiqueta (opcional):** `columnas.etiqueta` pasa a «Etiqueta (opcional)». El hint sigue.
+2. **Qué lleva la columna** (CO-7). Son las dos opciones de radio de §5.3, con nombres sin jerga:
+   - «Una variable, tal cual» (`columnas.modo.variable`), con el hint de hoy, «Conserva el valor original, sin pasarlo por texto»;
+   - «Un texto con variables» (`columnas.modo.texto`).
+
+   La propuesta decía «Un dato tal cual» y «Un texto con datos». Se usa «variable», porque es la palabra del editor: «Insertar variable», el buscador de variables y el resumen «Variable: Saldo capital».
+3. **El editor,** como hoy.
+4. **«Si sale vacío»** (CO-3, `columnas.siVacio`, nueva): el `input` que hoy es la columna «Por defecto» de la tabla, con el hint «Lo que se escribe en la celda cuando la variable no trae valor. Vacío: la celda queda vacía» (`columnas.siVacio.hint`, nueva). Su nombre accesible es su etiqueta visible, y `columnas.col.defectoDe` se deja de usar.
+5. **Variar por segmento** (CO-6):
+   - con la segmentación activa, la casilla de hoy;
+   - **sin la segmentación,** la casilla no se muestra inactiva. En su lugar va el hint de hoy (`columnas.variar.sinSegmentacion`), con un botón `.btn--sm` «Activar la segmentación» (`columnas.variar.irSegmentacion`, nueva). El botón abre el plegable «Segmentación», lo deja a la vista y lleva el foco a la casilla «Segmentar las columnas». No la marca: activar sigue siendo del analista.
+6. **Formato,** como hoy.
+
+**Los errores** de un campo que se mueve a la fila abierta van bajo ese campo, en la fila. Si el resumen de problemas lleva a un campo de una fila cerrada («Ir al campo», §9.4), la fila se abre y el foco va al campo. Es lo que ya pasa con los campos del contenido, y vale también para «Si sale vacío».
+
+**«Por defecto» deja de nombrar cuatro cosas** (CO-3):
+- **la celda vacía** pasa a «Si sale vacío»;
+- **el contenido de los segmentos sin variante propia** pasa a «Los demás segmentos». Esos textos también los usa el speech de MOWA MES (`VariantesSegmento`), así que allí cambian igual;
+- **la política del producto sin segmento** dice «Usar el contenido de los demás segmentos»;
+- **el contenido inicial de una columna de plataforma** sigue sin nombre visible. Se recupera con «Restaurar», como hoy (§11.2).
+
+Los textos están en §16.6. En la aplicación siguen siendo «por defecto», con sentido propio, la definición por defecto de WhatsMKT y los supervisores por defecto. No son de esta pantalla.
+
+### 16.4 Plegable «Opciones del archivo»
+
+- **Un `<details>` cerrado,** entre «Columnas» y «Vista previa», con el resumen «Opciones del archivo» (`columnas.opcionesArchivo`, nueva). Dentro va «Proteger fórmulas en CSV», con su hint (CO-8).
+- **Si la casilla está desmarcada,** que no es lo normal, el resumen lo dice sin abrirlo: «Opciones del archivo · fórmulas sin proteger» (`columnas.opcionesArchivo.sinProteger`, nueva). Un valor distinto del habitual no queda escondido.
+- Si más adelante llegan otras opciones del archivo (separador, codificación), van aquí.
+
+### 16.5 El pie de guardado fijo
+
+`.cl-pie` pasa al pie común de `interfaz-comun.md` §3.2 (CO-5):
+- «Guardar», «Descartar cambios», el estado y el hint «Al guardar se crea la versión N» (§5.1) quedan pegados al pie mientras hay cambios sin guardar;
+- sin cambios, el pie queda en su lugar, al final.
+
+No cambian sus textos ni su comportamiento.
+
+### 16.6 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.col.nombre` | Encabezado en el archivo | Header in the file | cambia |
+| `columnas.col.nombreDe` | Encabezado de la columna {numero} | Header of column {numero} | cambia |
+| `columnas.etiqueta` | Etiqueta (opcional) | Label (optional) | cambia |
+| `columnas.modo.variable` | Una variable, tal cual | A variable, as is | cambia |
+| `columnas.modo.texto` | Un texto con variables | A text with variables | cambia |
+| `columnas.modo.perder.cuerpo` | «Una variable, tal cual» no lleva texto: se queda con la primera variable de cada contenido. | “A variable, as is” carries no text: it keeps the first variable of each content. | cambia |
+| `columnas.modo.perder.confirmar` | Usar una variable, tal cual | Use a variable, as is | cambia |
+| `columnas.siVacio` | Si sale vacío | If it comes out empty | nueva |
+| `columnas.siVacio.hint` | Lo que se escribe en la celda cuando la variable no trae valor. Vacío: la celda queda vacía. | What is written in the cell when the variable has no value. Empty: the cell stays empty. | nueva |
+| `columnas.variar.irSegmentacion` | Activar la segmentación | Turn on segmentation | nueva |
+| `columnas.opcionesArchivo` | Opciones del archivo | File options | nueva |
+| `columnas.opcionesArchivo.sinProteger` | Opciones del archivo · fórmulas sin proteger | File options · formulas not protected | nueva |
+| `columnas.version.usadaTag` | Usada | Used | nueva |
+| `columnas.version.usadaTag.oculto` | en una carga o más | in one load or more | nueva |
+| `columnas.vacio.linea` | Todavía no hay definiciones guardadas. Arma la primera aquí abajo. | No saved definitions yet. Build the first one below. | nueva |
+| `variantes.porDefecto` | Los demás segmentos | Other segments | cambia |
+| `variantes.estado.por_defecto` | Usa el de los demás | Uses the others' | cambia |
+| `variantes.etiqueta.porDefecto` | {campo} de los demás segmentos | {campo} for other segments | cambia |
+| `variantes.usarDefecto` | Usar el de los demás segmentos | Use the other segments' content | cambia |
+| `columnas.segmentacion.politica.usar_por_defecto` | Usar el contenido de los demás segmentos | Use the other segments' content | cambia |
+| `generar.definicion.segmentacion.defecto` | Con segmentación: los productos sin segmento usan el contenido de los demás segmentos | With segmentation: products with no segment use the other segments' content | cambia |
+
+Se dejan de usar: `columnas.col.defecto`, `columnas.col.defectoDe`, `columnas.version.lineaUsada`, `columnas.vacio.title` y `columnas.vacio.cuerpo`. Los cambios de es y en corren los espejos i18n del backend.
+
+### 16.7 A 360 px y accesibilidad
+
+- **A 360:** la tabla apilada pierde la celda «Por defecto». La fila abierta lleva sus campos en una columna, en el orden de §16.3. «Activar la segmentación» va bajo su hint, a su ancho natural.
+- **El plegable «Opciones del archivo»** es un `<details>` nativo, y su resumen cambiado se lee al recorrer la página.
+- **«Activar la segmentación»** mueve el foco a una casilla dentro del plegable, que se abre antes de moverlo. Si el plegable estaba cerrado, el foco no se pierde.
+- **El `.tag` «Usada»** lleva su texto oculto, para que se lea «Usada en una carga o más».
+
+### 16.8 Pruebas mínimas
+
+- **La barra de elección** está fuera del panel «Definición», y «Nueva definición» está en ella. Los avisos de solo lectura van justo debajo.
+- **Sin definiciones,** no hay `.empty`, y la barra muestra la línea «Todavía no hay definiciones guardadas…».
+- **Una versión usada** muestra el tag «Usada» junto a su `select`, y la línea «Versión N · usada en una carga» ya no está.
+- **La tabla** tiene seis columnas, sin «Por defecto». «Si sale vacío» está en la fila abierta, después del editor, y lo que se escribe ahí sale en la vista previa cuando la variable viene vacía.
+- **Un problema de «Si sale vacío»** en una fila cerrada: «Ir al campo» abre la fila y deja el foco en el campo.
+- **Sin segmentación,** «Variar por segmento» no se ve inactivo. «Activar la segmentación» abre el plegable y deja el foco en «Segmentar las columnas», sin marcarla.
+- **«Proteger fórmulas en CSV»** está dentro de «Opciones del archivo», que arranca cerrado. Desmarcada, el resumen dice «fórmulas sin proteger».
+- **Con cambios sin guardar,** el pie queda fijo al desplazar la página, y ningún control enfocado queda debajo de él.
+- **En es** no queda «Por defecto» en Columnas, ni «Variable directa» ni «Texto compuesto». En el speech de MOWA MES, el botón del segmento común dice «Los demás segmentos».
+- **axe** en claro y oscuro, a 360 y a 1280: sin definiciones, con una fila abierta y con la segmentación apagada.
+- **Capturas para leader_designer,** en la ronda de la entrega:
+  - sin definiciones;
+  - una definición con una fila abierta y la segmentación activa;
+  - la segmentación apagada, con «Activar la segmentación»;
+  - «Opciones del archivo» abierto;
+  - el pie fijo con cambios;
+  - en claro y oscuro, a 1280 y a 360, en es y en.
