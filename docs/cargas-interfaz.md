@@ -31,7 +31,7 @@ El orden completo de la pantalla. Manda sobre el orden de las secciones que sigu
 1. **Encabezado de página** (`interfaz-comun.md` §3.1). Tiene el `h1` «Sábanas» (`cargas.title`) y una línea de introducción. Hoy no tiene título, porque el `h1` es «Fechas de corte» (CG-2).
 2. **El listón de fechas** (`console.ruler.title`, que pasa a `h2`):
    - Contiene un nodo por fecha de corte, con su leyenda.
-   - «Subir sábana» es la acción primaria. «Campos adicionales» pasa a un enlace secundario (`.btn--ghost`) al pie del listón (CG-5; D-4, decisión del dueño: se queda aquí).
+   - «Subir sábana» es la acción primaria. «Campos adicionales» pasa a un enlace secundario (`.btn--quiet`) al pie del listón (CG-5; D-4, decisión del dueño: se queda aquí).
    - **Ir a una fecha** (CG-7): un `input type="date"` con la etiqueta «Ir a una fecha», que lleva el listón a esa fecha, o a la más cercana anterior, y la elige.
    - **Bajo cada fecha,** el número de versiones sin la «v» (CG-6). El nombre accesible es «{n} versiones», con `cargas.fecha.versiones`.
 3. **El progreso** de la versión en proceso, como hoy.

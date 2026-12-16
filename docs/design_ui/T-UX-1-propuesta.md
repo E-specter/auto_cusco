@@ -469,7 +469,7 @@ Va como sección nueva de `interfaz-comun.md` y vale para MOWA MES, WhatsMKT y K
    - agrego una «§0 Estructura» al principio de `cargas-interfaz.md`, `cartera-interfaz.md`, `mowa-mes-interfaz.md` y `whatsmkt-interfaz.md`, con el orden completo de cada pantalla;
    - escribo `herramientas-interfaz.md` para Supervisores y Calendario, que hoy no tienen regla propia;
    - escribo `generar-carga-interfaz.md`, porque hoy su regla está repartida.
-4. **La entrega de pulido** (26 al 30) implementa contra esas reglas. Cierra con una sola ronda de capturas de todas las pantallas.
+4. **La entrega de pulido** (26 al 30) implementa contra esas reglas. Cierra con una sola ronda de capturas de todas las pantallas. Su reparto en cortes está en §8.
 5. **Konnexia, Reportes y el Buscador** se escriben ya contra el patrón común y la navegación de §5.1.
 
 ## 7. Lo que no se verificó
@@ -485,3 +485,67 @@ Va como sección nueva de `interfaz-comun.md` y vale para MOWA MES, WhatsMKT y K
 - **Lo que no se probó:** el listón de fechas con muchas fechas, el tema oscuro, el inglés y el zoom al 200 %.
 - **Valores guardados:** no se comprobó si los dos WhatsApp de contacto guardan valores separados (D-2).
 - **CG-11:** hay que confirmar si el «.0» viene de la ingesta o de la presentación.
+
+---
+
+## 8. La entrega de pulido, en cortes (2026-12-16)
+
+Lo que queda de §4 y §5 después de T-UX-2 (lo de antes del 26) y T-UX-3 (el WhatsApp compartido), partido en cortes chicos, uno por pantalla o por grupo de piezas. Los nombres P-, M- y W- son provisionales: leader_architec les pone su id de tarea. Cada corte cita la regla que implementa, y ninguna se escribe durante el corte.
+
+### 8.1 Cómo se reparte
+
+- **Primero, las piezas comunes.** Las pantallas las usan, así que van antes, en dos cortes de herramientas (P-1 y P-2).
+- **Después, una pantalla por corte.** Dos cortes del mismo archivo `.astro` van uno detrás del otro. Los de archivos distintos pueden ir a la vez si son de módulos distintos.
+- **Los textos comunes (C-10) no se migran de una vez.** P-2 agrega las claves `common.*` y `canal.*`. Cada corte de pantalla cambia a ellas en su pantalla, y el último que usa una clave vieja la borra. Así ningún corte toca una pantalla ajena.
+- **`es.json` y `en.json` los tocan todos.** Para que no choquen al fusionar, cada corte agrega sus claves junto a las de su módulo, nunca al final del archivo.
+- **Las capturas son una sola ronda, al final de la entrega,** con todas las pantallas (§6). Cada corte deja sus pruebas mínimas y su axe, y no espera mi veredicto para que empiece el siguiente.
+
+### 8.2 Herramientas (coordinator_herramientas)
+
+| Corte | Qué | Regla | Archivos principales | Tamaño | Depende de |
+|---|---|---|---|---|---|
+| **P-1 Marco** | `page__head` (C-1), `.pie-guardado` (C-2), `.acciones--fijas` (C-3), `.canal-subtitulo`, `.canal-grupo` y `.canal-form__foot` (C-12), `SinConexion.astro` (C-9), índice de anclas (C-6), la barra de §1.5 (Herramientas ▾, Consultas, `prefijo` opcional) y `/generar-carga` en `lib/volver.ts` (C-8) | `interfaz-comun.md` §1.5, §3.1 a §3.3, §3.6, §3.8, §3.9 y §3.11 | `ui.css`, `components/`, `lib/navegacion.ts`, `lib/volver.ts` | M | — |
+| **P-2 Piezas de canal** | «Antes de crear» (C-5), la línea de resumen y «Editar en Cartera» de `SelectorSeleccion` compacto (C-7, lo que T-UX-2 no hizo), las claves `common.*` y `canal.*` (C-10) y las comillas en `format.ts` | §3.5, §3.7 y §3.10 | `components/`, `scripts/selector-seleccion.ts`, `lib/format.ts`, i18n | M | P-1 |
+| **P-3 Sábanas, bloques** | §0 de Sábanas: `page__head`, bloques «La fecha» y «Versión», «Viendo», «Ir a una fecha», «Campos adicionales» como enlace y sin conexión | `cargas-interfaz.md` §0, puntos 1 a 5, y el `h2` del bloque de la versión (punto 6) | `pages/cargas.astro`, `console.css` | M | P-1 |
+| **P-4 Sábanas, incidencias** | Resumen por tipo, conteos que filtran, sin la columna «Código» (CG-8, CG-9, CG-13) | `cargas-interfaz.md` §0, el resto del punto 6 | `pages/cargas.astro` | M | P-3 |
+| **P-5 Cartera** | `page__head`, barra del resultado fija bajo 64rem (CA-3), CA-4 y CA-5 | `cartera-interfaz.md` §0 | `pages/cartera.astro`, `cartera.css` | S | P-1 |
+| **P-6 Generar carga** | GC-3, GC-5 (barra fija), GC-6, GC-7 y las comillas | `generar-carga-interfaz.md` §0 y §2 a §6 | `pages/generar-carga.astro`, `scripts/generar-carga.ts` | S | P-1, P-2 |
+| **P-7 Supervisores y Calendario** | SU-1 a SU-5 y CL-1 a CL-4 | `herramientas-interfaz.md` §1 y §2 | `pages/supervisores.astro`, `pages/calendario.astro` | S | P-1 |
+| **P-8 Columnas** | CO-2 a CO-10 | **la escribo yo, falta** (§8.5) | `pages/columnas.astro` | L | P-1, T-UX-2 (CO-1) |
+| **P-9 Portada** | PO-1 a PO-3 | **la escribo yo, falta** (§8.5) | `pages/index.astro` | S | P-1 |
+
+Orden dentro del módulo: P-1, P-2, y después P-3, P-5, P-6 y P-7 en el orden que convenga, con P-4 detrás de P-3. P-8 y P-9 van al final, cuando su regla esté.
+
+### 8.3 MOWA MES (coordinator_mowa_mes)
+
+| Corte | Qué | Regla | Archivos principales | Tamaño | Depende de |
+|---|---|---|---|---|---|
+| **M-1 Campaña** | Un panel por paso (MC-1, MC-3), «Antes de crear», el bloque del WhatsApp de la campaña (§4.2.1), «Así lo verá el cliente» con la muestra (MC-4), el orden de la previsualización (MC-5), el error arriba y el motivo unido al botón en la barra fija (MC-6), y la ida a la configuración con vuelta (MC-7) | `mowa-mes-interfaz.md` §0.1, `interfaz-comun.md` §4.2 y §4.2.1 | `pages/mowa-mes/campana.astro`, `mowa-mes.css` | L | P-1, P-2, T-UX-3 (backend) |
+| **M-2 Seguimiento** | Filtro de mes en las dos vistas (MS-2), el detalle siempre visible (MS-3) y el estado vacío con enlace (MS-4) | §0.2 y §4.3 | `pages/mowa-mes/seguimiento.astro` | S | P-1, P-2 |
+| **M-3 Configuración** | El orden de §4.4 (MK-1), un «Guardar» por panel (MK-2), el aviso de herramientas y `AvisoVolver` (MK-4), MB en lugar de bytes (MK-5), el índice y el pie fijo, y sin el panel del WhatsApp | §0.3 y §4.4 | `pages/mowa-mes/configuracion.astro` | M | P-1, T-UX-3 (pantalla `/contacto`) |
+
+### 8.4 WhatsMKT (coordinator_whatsmkt)
+
+| Corte | Qué | Regla | Archivos principales | Tamaño | Depende de |
+|---|---|---|---|---|---|
+| **W-1 Campaña** | Los pasos del patrón con el paso «Supervisión» (WC-1), el estado inicial neutro (WC-3), «Antes de crear» y el bloque del WhatsApp de la campaña | `whatsmkt-interfaz.md` §0.1, `interfaz-comun.md` §4.2 y §4.2.1 | `pages/whatsmkt/campana.astro`, `whatsmkt.css` | L | P-1, P-2, T-UX-3 (backend) |
+| **W-2 Seguimiento** | Las claves comunes (WS-1), los controles con texto mientras carga (WS-2) y el detalle siempre visible (WS-3) | §0.2 y §4.3 | `pages/whatsmkt/seguimiento.astro` | S | P-1, P-2 |
+| **W-3 Configuración** | La definición por defecto arriba con su enlace (WK-1), el índice (WK-2), el título y la línea de cada segmento (WK-3, WK-4), el pie fijo, y sin el panel del WhatsApp | §0.3 y §4.4 | `pages/whatsmkt/configuracion.astro` | M | P-1, T-UX-3 (pantalla `/contacto`) |
+
+En MOWA MES y en WhatsMKT, los tres cortes van uno detrás del otro: comparten el CSS del módulo y un solo coordinator. Los dos módulos pueden ir a la vez entre sí y con herramientas, en cuanto P-1 y P-2 estén en la rama de la entrega.
+
+**T-UX-3 y los canales:** la adopción del WhatsApp compartido en las campañas y en las configuraciones toca los mismos archivos que M-1, M-3, W-1 y W-3. Conviene que T-UX-3 entregue el backend y la pantalla `/contacto`, y que cada uno de esos cuatro cortes haga la adopción en su pantalla. Así nadie toca dos veces el mismo archivo.
+
+### 8.5 Lo que me falta escribir
+
+- **Columnas, CO-2 a CO-10:** un §0 de la pantalla en `motor-texto-enriquecido-interfaz.md`, con los textos de §5.6. CO-1 ya está en su §15.
+- **Portada, PO-1 a PO-3:** una regla corta, `portada-interfaz.md`. Si Reportes trae un tablero, se decide antes si la portada pasa a ser ese tablero (§5.2).
+
+Las dos van antes del 26, para que P-8 y P-9 no esperen.
+
+### 8.6 Si no alcanza del 26 al 30
+
+En este orden, se cae primero lo de abajo:
+1. **Sin falta:** P-1, P-2, M-1, W-1, W-3 y P-6. Resuelven los hallazgos altos que quedan: MC-1, WK-1, GC-3 y las campañas en el patrón.
+2. **Muy conveniente:** P-3, P-4, P-5, M-3 y P-7.
+3. **Puede pasar a la siguiente entrega:** M-2, W-2, P-8 y P-9.
