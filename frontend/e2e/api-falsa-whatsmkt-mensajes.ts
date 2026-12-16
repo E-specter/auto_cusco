@@ -200,6 +200,17 @@ const columnaDeFila = (texto: string, i: number) => ({
   problemas: [],
 });
 
+/**
+ * The values of an example row with one for every column of the definition: the rows a spec gives may carry fewer, and a column without a value
+ * would read as its own marker (`[$MACRO3$]`) in «Así lo verá el cliente». The columns a row already covers stay as it has them; the ones it lacks
+ * (a compound one, or one a save just added) get the example the catalogue gives their variable, as the backend's preview would.
+ */
+function filaCompleta(valores: string[], columnas: ColumnaFalsa[]): string[] {
+  const ejemplo = CATALOGO_REAL.contexto.ejemplo as Record<string, unknown>;
+  const faltan = columnas.slice(Math.max(0, valores.length - 1));
+  return [...valores, ...faltan.map((c) => (c.pieza ? String(ejemplo[c.pieza.nombre] ?? c.etiqueta ?? c.pieza.nombre) : `${c.etiqueta ?? 'Texto compuesto'} de ejemplo`))];
+}
+
 /** The default definition as the fake keeps it: the number, then the columns of the state (a variable alone, or a compound text), in its version. */
 function definicionDeEstado(id: number, estado: MensajesFalsos) {
   const base = definicionConColumnas(id, 0);
@@ -209,7 +220,7 @@ function definicionDeEstado(id: number, estado: MensajesFalsos) {
     orden: i + 1,
     etiqueta: columna.etiqueta,
     expresion: columna.pieza
-      ? { nodos: [{ tipo: 'variable', nombre: columna.pieza.nombre, funciones: columna.pieza.funciones, obligatoria: false }] }
+      ? { nodos: [{ tipo: 'variable', nombre: columna.pieza.nombre, funciones: columna.pieza.funciones, obligatoria: Boolean(columna.pieza.obligatoria) }] }
       : { nodos: [{ tipo: 'texto', valor: 'Texto compuesto' }] },
   })) as typeof base.version.contenido.columnas;
   return {
@@ -373,7 +384,7 @@ export async function montarMensajesWhatsmkt(page: Page, estado: MensajesFalsos,
           pagare: null,
           fecha_corte: null,
           excluida: null,
-          columnas: valores.map(columnaDeFila),
+          columnas: filaCompleta(valores, estado.definicion.columnas).map(columnaDeFila),
         })),
       });
     }
