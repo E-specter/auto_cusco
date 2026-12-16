@@ -92,6 +92,17 @@ def normalizar_texto(valor: Any, colapsar_espacios: bool = False) -> Resultado[s
     return Resultado(texto)
 
 
+def texto_de_valor_original(valor: Any) -> str | None:
+    """El valor crudo de una incidencia como texto: sin strip, y un float entero sin `.0`."""
+    if valor is None:
+        return None
+    if isinstance(valor, date):
+        return valor.isoformat()
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    return str(valor)
+
+
 # ---------- N-3: documento de identidad ----------
 
 

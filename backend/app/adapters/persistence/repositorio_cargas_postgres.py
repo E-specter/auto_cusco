@@ -41,6 +41,7 @@ from app.core.entities.carga import (
 )
 from app.core.entities.sabana import Incidencia, Severidad
 from app.core.ports.repositorio_cargas_port import RepositorioCargasPort, SesionCargasPort
+from app.core.services.ingesta_sabana.reglas import texto_de_valor_original
 
 _CARGA = Carga.__table__
 _ARCHIVO = CargaArchivo.__table__
@@ -134,14 +135,6 @@ def _detalle(fila: Row) -> CargaDetalle:
 
 def _copiable(valor: Any) -> Any:
     return valor.value if isinstance(valor, Enum) else valor
-
-
-def _texto(valor: Any) -> str | None:
-    if valor is None:
-        return None
-    if isinstance(valor, date):
-        return valor.isoformat()
-    return str(valor)
 
 
 class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
@@ -265,7 +258,7 @@ class SesionCargasPostgres(SesionMapeadorPostgres, SesionCargasPort):
                         i.codigo,
                         i.severidad.value,
                         i.detalle,
-                        _texto(i.valor_original),
+                        texto_de_valor_original(i.valor_original),
                     ]
                 )
                 guardadas += 1

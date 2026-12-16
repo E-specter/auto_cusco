@@ -163,3 +163,20 @@ def test_ids_en_cola_solo_trae_las_en_cola_y_por_id_ascendente(entorno) -> None:
         en_cola = [i for i in sesion.ids_en_cola() if i in ids]  # la base puede tener otras
 
     assert en_cola == [ids[0], ids[2]]
+
+
+def test_valor_original_de_la_incidencia_se_guarda_sin_cero_decimal(entorno) -> None:
+    servicio, engine = entorno
+    contenido = _xlsx([CABECERAS_10_09, _fila_sintetica(Pagare="000000000000000001")])
+
+    carga = servicio.registrar_carga(FECHA, "sintetica.xlsx", contenido).carga
+    servicio.procesar_carga(carga.id)
+
+    with engine.connect() as cx:
+        valor = cx.execute(
+            select(INCIDENCIA.c.valor_original).where(
+                INCIDENCIA.c.carga_id == carga.id, INCIDENCIA.c.codigo == "dni_completado_con_ceros"
+            )
+        ).scalar_one()
+
+    assert valor == "1234567"

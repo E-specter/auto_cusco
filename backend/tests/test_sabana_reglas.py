@@ -249,3 +249,24 @@ def test_texto_recorta_y_colapsa_en_catalogos() -> None:
 )
 def test_normalizar_cabecera(cabecera, esperada) -> None:
     assert reglas.normalizar_cabecera(cabecera) == esperada
+
+
+# ---------- valor original de una incidencia (T-NUC-B4) ----------
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        (1234567.0, "1234567"),
+        (-5.0, "-5"),
+        (12.5, "12.5"),
+        ("1234567.0", "1234567.0"),
+        ("  007 ", "  007 "),
+        (42, "42"),
+        (date(2026, 1, 31), "2026-01-31"),
+        (datetime(2026, 1, 31, 8, 30), "2026-01-31T08:30:00"),
+        (None, None),
+    ],
+)
+def test_texto_de_valor_original_sin_cero_decimal_ni_strip(valor, esperado) -> None:
+    assert reglas.texto_de_valor_original(valor) == esperado
