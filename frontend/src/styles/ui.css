@@ -274,6 +274,37 @@
   display: none;
 }
 
+/* ---- Sticky save footer (docs/interfaz-comun.md 3.2) ---------------------- */
+
+.pie-guardado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* With changes the footer sticks to the bottom edge while its form is in view, and
+   goes back to its place at the end of the form. Opaque, so nothing shows through. */
+.pie-guardado[data-cambios] {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  background-color: var(--color-bg);
+  border-block-start: var(--color-border-hairline) solid var(--color-border);
+}
+
+/* Below 48rem the buttons share a row at the touch height and the status takes its own line. */
+@media (max-width: 47.99rem) {
+  .pie-guardado .btn {
+    min-block-size: 2.75rem;
+  }
+
+  .pie-guardado [role='status'] {
+    flex-basis: 100%;
+  }
+}
+
 .input {
   inline-size: 100%;
   min-inline-size: 0;

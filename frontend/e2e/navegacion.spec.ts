@@ -76,6 +76,7 @@ test.describe('secciones', () => {
     await expect(nav.locator('.nav__divisor')).toHaveText(['|', '|']);
     await expect(nav.locator('.nav__punto').first()).toHaveText('·');
     await expect(nav.getByRole('link', { name: 'Cartera' })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('button', { name: 'Herramientas' }).click();
     await expect(nav.getByRole('link', { name: 'Columnas de carga' })).toHaveAttribute('href', '/columnas');
     await expect(nav.getByRole('list', { name: 'Flujo diario' }).getByRole('link', { name: 'Generar carga' })).toHaveAttribute(
       'href',
@@ -86,11 +87,18 @@ test.describe('secciones', () => {
 
 test.describe('herramientas: pantallas compartidas por todos los conectores (T-MM-C10, L-F7)', () => {
   const seccion = (page: Page) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('list', { name: 'Herramientas' });
+  const abrirHerramientas = (page: Page) => seccion(page).getByRole('button', { name: 'Herramientas' }).click();
 
-  test('muestra las tres entradas en su orden, con la ruta de cada una', async ({ page }) => {
+  test('muestra las cuatro entradas en su orden, con la ruta de cada una', async ({ page }) => {
     await abrirCartera(page);
+    await abrirHerramientas(page);
 
-    await expect(seccion(page).getByRole('link')).toHaveText(['Columnas de carga', 'Supervisores', 'Calendario laboral']);
+    await expect(seccion(page).getByRole('link')).toHaveText([
+      'Columnas de carga',
+      'Supervisores',
+      'Calendario laboral',
+      'Datos de contacto',
+    ]);
     await expect(seccion(page).getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', '/supervisores');
     await expect(seccion(page).getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('href', '/calendario');
   });
@@ -99,6 +107,7 @@ test.describe('herramientas: pantallas compartidas por todos los conectores (T-M
     await montarApiSupervisionCalendario(page, apiSupervisionCalendario());
     await page.goto('/supervisores');
     await expect(page.getByLabel('Número del supervisor 1')).toBeVisible();
+    await abrirHerramientas(page);
 
     await expect(seccion(page).getByRole('link', { name: 'Supervisores' })).toHaveAttribute('aria-current', 'page');
     await expect(seccion(page).getByRole('link', { name: 'Calendario laboral' })).not.toHaveAttribute('aria-current', 'page');
@@ -109,20 +118,22 @@ test.describe('herramientas: pantallas compartidas por todos los conectores (T-M
     await montarApiSupervisionCalendario(page, apiSupervisionCalendario());
     await page.goto('/calendario');
     await expect(page.locator('[data-anio]')).not.toBeEmpty();
+    await abrirHerramientas(page);
 
     await expect(seccion(page).getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('aria-current', 'page');
     await expect(seccion(page).getByRole('link', { name: 'Supervisores' })).not.toHaveAttribute('aria-current', 'page');
   });
 
-  test('en inglés las dos entradas se traducen', async ({ page }) => {
+  test('en inglés las entradas se traducen', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' }));
     });
     await montarApiSupervisionCalendario(page, apiSupervisionCalendario());
     await page.goto('/supervisores');
 
-    const enlaces = page.getByRole('navigation', { name: 'Sections' }).getByRole('list', { name: 'Tools' }).getByRole('link');
-    await expect(enlaces).toHaveText(['Load columns', 'Supervisors', 'Working calendar']);
+    const herramientas = page.getByRole('navigation', { name: 'Sections' }).getByRole('list', { name: 'Tools' });
+    await herramientas.getByRole('button', { name: 'Tools' }).click();
+    await expect(herramientas.getByRole('link')).toHaveText(['Load columns', 'Supervisors', 'Working calendar', 'Contact details']);
   });
 });
 
