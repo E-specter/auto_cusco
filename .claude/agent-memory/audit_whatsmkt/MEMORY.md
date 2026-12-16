@@ -55,3 +55,4 @@
 - [Autocompletado, Enter, fin y espacio](feedback_autocompletado_enter_fin_y_espacio.md) — [@busqueda elige la primera opción; clic al centro del tramo: End; insertarAlFinal pone espacio (T-WM-F5 grupo B)
 - [Junction de la copia con PowerShell](feedback_copia_mutacion_junction_powershell.md) — New-Item -ItemType Junction; cmd mklink falla con espacios; rmdir sin /s (T-WM-F5 grupo B)
 - [Contador repintado por evento](feedback_contador_repintado_por_evento.md) — el montaje y la validación de 500 ms repintan el contador; matar el camino de repintar con definición tardía y plazo corto (T-WM-F5 grupo B r4)
+- [Copia HEAD con frontend/i18n](feedback_copia_head_incluir_frontend_i18n.md) — la copia de base necesita frontend/src/i18n; sin eso criterio 21 de guardado falla por FileNotFoundError (T-WM-B15 fase 1)
