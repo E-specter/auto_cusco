@@ -758,6 +758,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Contacto */
+        get: operations["obtener_contacto_contacto_get"];
+        /** Guardar Contacto */
+        put: operations["guardar_contacto_contacto_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supervisores": {
         parameters: {
             query?: never;
@@ -3058,6 +3076,16 @@ export interface components {
              * @description Soles: `costo_mes` mas `costo_esta_campana`
              */
             costo_total: string;
+        };
+        /** ContactoEntrada */
+        ContactoEntrada: {
+            /** Whatsapp */
+            whatsapp: string | null;
+        };
+        /** ContactoRespuesta */
+        ContactoRespuesta: {
+            /** Whatsapp */
+            whatsapp: string | null;
         };
         /** ContenidoEntrada */
         ContenidoEntrada: {
@@ -8146,6 +8174,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetalleErrorProximos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obtener_contacto_contacto_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactoRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_contacto_contacto_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactoRespuesta"];
+                };
+            };
+            /** @description La peticion no se puede atender tal como viene; el motivo esta en detail */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorConCodigo"];
                 };
             };
             /** @description Validation Error */
