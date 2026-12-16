@@ -88,9 +88,9 @@ Este enfoque está implementado en `backend/app/` (`core/{entities,ports,service
 
 - Responsabilidad: generar las estructuras de datos requeridas por plataformas de llamadas VoIP, componiendo cargas a partir de múltiples tablas/archivos de origen y adaptando automáticamente cabeceras/campos/formato por plataforma.
 - Cubre: RF-16, RF-17, RF-18, RF-19 (usa RF-12 vía el módulo de mapeo de campos).
-- Estado: no implementado. **Plataforma objetivo de la primera integración (decidido): Cisvox, de la empresa peruana Kontactus.** Su estructura exacta de cabeceras/campos debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
+- Estado: no implementado. **Plataforma objetivo de la primera integración (decidido el 2026-12-16): Konnexia.** Su estructura exacta de cabeceras/campos debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
 - Depende de: módulo de Selección, y del Motor de reglas de mapeo y expresión de campos (RF-17).
-- Convención: reglas de generación independientes por plataforma VoIP, igual que en cargas digitales — el adaptador Cisvox no debe condicionar el diseño de futuros adaptadores VoIP.
+- Convención: reglas de generación independientes por plataforma VoIP, igual que en cargas digitales — el adaptador de Konnexia no debe condicionar el diseño de futuros adaptadores VoIP.
 
 ## 7. Reportería (`backend/reportes/`, TBD)
 
