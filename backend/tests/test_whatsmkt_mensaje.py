@@ -140,8 +140,15 @@ def test_los_marcadores_del_texto_son_las_macros_sin_repetir_y_si_usa_whatsapp()
         "Hola [$MACRO2$] y [$MACRO1$], de nuevo [$MACRO2$]. INFO por [whatsapp]"
     )
 
-    assert marcadores.macros == (1, 2)
+    assert marcadores.macros == (2, 1)
     assert marcadores.usa_whatsapp is True
+
+
+def test_las_macros_van_en_orden_de_primera_aparicion_y_una_repetida_conserva_su_lugar() -> None:
+    # RF-WM-53: no de menor a mayor.
+    texto = "[$MACRO3$] [$MACRO1$] [$MACRO3$] [$MACRO10$] [$MACRO2$] [$MACRO1$]"
+
+    assert mensaje.marcadores_del_texto(texto).macros == (3, 1, 10, 2)
 
 
 def test_sin_marcadores() -> None:
