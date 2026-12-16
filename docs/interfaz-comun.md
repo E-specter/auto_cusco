@@ -117,15 +117,27 @@ Para formularios que se guardan con un botón y miden más de una pantalla: Colu
 - **Lo que lleva:**
   - «Guardar», como `btn--primary`;
   - «Descartar cambios»;
-  - el estado: «Sin cambios», «Cambios sin guardar» o «Guardado {hora}»;
+  - el estado: «Sin cambios», «Cambios sin guardar» o «Guardado {hora}». «Guardado {hora}» se queda hasta el siguiente cambio, que lo pasa a «Cambios sin guardar»: así se sabe cuándo se guardó por última vez. Al abrir la pantalla de nuevo, dice «Sin cambios»;
   - el hint que diga qué crea el guardado, si crea algo («Al guardar se crea la versión 4»).
 - **Sin cambios,** el pie queda en su lugar, al final del formulario, como hoy, y «Guardar» queda inactivo.
 - **Con cambios,** el pie se pega al borde inferior de la pantalla (`position: sticky; inset-block-end: 0`) mientras el formulario esté a la vista, con fondo opaco y un borde superior. Al llegar al final del formulario, vuelve a su lugar. Clase `.pie-guardado`, con `data-cambios` en el contenedor.
 - **En una configuración con varios paneles,** cada panel conserva su «Guardar». El pie que se pega es el del panel con cambios. Si dos paneles tienen cambios, se pega el del primero, y su estado dice «Hay otro panel con cambios sin guardar», con un enlace a ese panel.
 - **Salir con cambios** de la página usa `beforeunload`, como hoy donde ya existe.
+- **Claves comunes** (confirmadas en T-HI-F27; P-2 las reusa en todas las pantallas):
+
+  | Clave | es | en |
+  |---|---|---|
+  | `common.guardar` | Guardar | Save |
+  | `common.descartar` | Descartar cambios | Discard changes |
+  | `common.pie.sinCambios` | Sin cambios | No changes |
+  | `common.pie.cambios` | Cambios sin guardar | Unsaved changes |
+  | `common.pie.guardado` | Guardado {hora} | Saved {hora} |
+  | `common.pie.otroPanel` | Hay otro panel con cambios sin guardar | Another panel has unsaved changes |
+
+  `{hora}` va con el formato de hora de la aplicación. El hint de qué crea el guardado es de cada pantalla, como `columnas.guardar.hint`.
 - **Accesibilidad:**
   - el estado va en `role="status"`;
-  - el pie fijo no tapa el foco: el formulario reserva abajo el alto del pie (`scroll-padding-block-end`), como §1.1 con la cabecera.
+  - el pie fijo no tapa el foco: el formulario reserva abajo el alto del pie (`scroll-padding-block-end`), como §1.1 con la cabecera. **La reserva la pone cada pantalla, no `.pie-guardado`,** y solo la que tiene un formulario que puede medir más que la pantalla: Columnas, Supervisores y las configuraciones de los canales la necesitan. Datos de contacto, con un solo campo, no.
 - **A 360,** los botones van en una fila, del mismo alto (2.75rem), y el estado debajo en un renglón. El hint se oculta en el pie fijo y se ve en el pie en su lugar.
 - **Pruebas:**
   - con cambios y el formulario desplazado, «Guardar» está a la vista;
@@ -230,6 +242,10 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
 
 - **Toda ida a otra pantalla para resolver algo y volver lleva `?volver=<ruta>`.** Esto incluye Cartera, Columnas, Supervisores, Calendario y la configuración de un canal. Al llegar, la pantalla muestra `AvisoVolver`, como hoy en los canales.
 - **`lib/volver.ts` suma a su lista** `/generar-carga` y las configuraciones de los canales. Faltaba, por ejemplo, la ida de la campaña de MOWA MES a su configuración (MC-7).
+- **`/contacto` también es un destino de vuelta** (T-UX-3): «Dónde se usa» lleva a la configuración de cada canal con `?volver=/contacto`. Hoy `volverValido` solo acepta rutas de canal (`PREFIJOS`), así que la ignoraría. Se suma `/contacto` como **ruta exacta**, no como prefijo, para que `/contactoX` no pase. `origenDeVolver` devuelve `contacto` para ella. El AvisoVolver de la configuración de un canal toma entonces su texto del origen:
+  - desde la campaña, los de hoy (`whatsmkt.configuracion.volver.aviso` y `.enlace`);
+  - desde Datos de contacto, `contacto.volver.aviso`, «Llegaste desde Datos de contacto. Guarda lo que cambies antes de volver: lo que no guardes se pierde.» / "You came from Contact details. Save what you change before going back: anything you don't save is lost.", y `contacto.volver.enlace`, «Volver a Datos de contacto» / "Back to Contact details".
+  - Las pruebas de `volverValido` suman: `/contacto` pasa; `/contacto?x=1` pasa con su consulta; `/contactos` y `/contacto/../cartera` no.
 - **Cartera, después de guardar (CA-1, [antes del 26]):** bajo las acciones de guardar va la línea «Usar esta selección en: Generar carga · MOWA MES · WhatsMKT».
   - Cada enlace lleva `?seleccion=<id>`.
   - Si se llegó con `?volver=`, la línea se reemplaza por `AvisoVolver`, como hoy.

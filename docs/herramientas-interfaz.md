@@ -220,7 +220,7 @@ La tabla se apila (`.table--apilable`), como hoy, y la acción de cada fila qued
    - el campo «Número» (`contacto.whatsapp.numero`);
    - su hint `contacto.whatsapp.hint`, que dice qué hace el número y que una campaña puede usar otro;
    - el pie de guardado (§3.2), con «Guardar» y «Descartar cambios».
-4. **Dónde se usa:** una línea bajo el panel, con enlaces con vuelta (§3.8) a la configuración de cada canal que lo usa: «Lo usan los mensajes de MOWA MES y de WhatsMKT» (`contacto.whatsapp.dondeSeUsa`). Konnexia se suma cuando exista.
+4. **Dónde se usa:** una línea bajo el panel, con enlaces con vuelta (`interfaz-comun.md` §3.8, `?volver=/contacto`) a la configuración de cada canal que lo usa: «Lo usan los mensajes de MOWA MES y de WhatsMKT» (`contacto.whatsapp.dondeSeUsa`). Konnexia se suma cuando exista. Al llegar, esa configuración muestra su AvisoVolver con el texto de Datos de contacto (`contacto.volver.*`); eso lo hace cada canal al adoptar T-UX-3.
 
 ### 3.1 Estados
 
@@ -235,7 +235,7 @@ La tabla se apila (`.table--apilable`), como hoy, y la acción de cada fila qued
 ### 3.2 Campo y validación
 
 - **El campo** es `input type="tel"`, `inputmode="numeric"` y `autocomplete="off"`. Acepta solo el número de 9 dígitos que empieza con 9, la misma validación de hoy en las dos configuraciones.
-- **Se valida** al salir del campo y al guardar. El error va en `field__error`, unido por `aria-describedby`, y el foco vuelve al campo. Los códigos de error son los que defina el corte de backend. Mientras tanto valen los de hoy, con sus textos.
+- **Se valida** al salir del campo y al guardar. El error va en `field__error`, unido por `aria-describedby`, y el foco vuelve al campo. El código de la API es 400 `telefono_invalido`, y su texto es el común, `textoEnriquecido.codigo.telefono_invalido`: «El teléfono no es válido: debe tener 9 dígitos y empezar con 9.» Sirve tal cual (confirmado en T-HI-F27): el panel y el campo ya dicen que es el WhatsApp, y el texto dice qué corregir. La validación en el navegador usa el mismo texto.
 - **Vaciar el campo y guardar** quita el número. El aviso «Sin número» aparece, y los canales vuelven a avisar donde hoy lo hacen (`mowaMes.plataforma.sinWhatsapp` y `whatsmkt.configuracion.sinWhatsapp`, que pasan a nombrar esta pantalla, en §3.3).
 
 ### 3.3 Textos (es / en)
