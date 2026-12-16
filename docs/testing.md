@@ -142,7 +142,9 @@ Son cosas distintas y se tratan distinto.
 - **Build y pruebas de núcleo:** tipos con `astro check` y con `tsc --noEmit` (`npm run tipos`), build y `vitest`. Aquí vive la mitad frontend del contrato de códigos de incidencia: si el catálogo gana un código y nadie lo traduce, este trabajo falla.
 - **Extremo a extremo:** instala Chromium en el runner, construye el sitio y corre Playwright, que levanta `preview` por su cuenta. No necesita backend ni PostgreSQL porque cada prueba intercepta la API. Sube el reporte como artefacto cuando algo falla.
 
-Si un trabajo falla, se corrige antes de seguir. La integración continua no reemplaza la verificación local: es la red que atrapa lo que se olvidó correr.
+Si un trabajo falla, se corrige antes de seguir.
+
+**Reparto entre local y CI, desde el 2026-12-16.** En local, cada corte corre las capas que toca: sus pruebas unitarias y de aceptación, las specs de Playwright de sus pantallas y, si tocó persistencia, `-ConBase`. Las suites completas las corre el CI en el PR borrador de la entrega (`docs/control-de-cambios.md`, sección 3), con lo que la máquina no repite corridas de 20 minutos. Al informar, se dice qué corrió en local y qué queda para el CI.
 
 ## 8. Pendientes
 
