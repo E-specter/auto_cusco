@@ -186,6 +186,13 @@ import '../../styles/mowa-mes.css';
             <div data-archivos></div>
             <p class="mono muted mm-nota" data-descarga-estado role="status"></p>
 
+            <!-- What was filled in MES's form, read from the saved campaign (MS-1). -->
+            <div data-detalle-formulario>
+              <h3 class="mm-subtitulo" data-i18n="mowaMes.seguimiento.formulario.title">Datos del formulario de MES</h3>
+              <dl class="mm-subir__datos" data-formulario-datos></dl>
+              <p class="mono muted mm-nota" data-formulario-copia-estado role="status"></p>
+            </div>
+
             <h3 class="mm-subtitulo" data-reporte-titulo data-i18n="mowaMes.seguimiento.reporte.title">Reporte de enviados</h3>
             <p class="field__hint" data-reporte-descartada hidden data-i18n="mowaMes.seguimiento.descartada.importar">
               Esta campaña está descartada: restáurala para importar su reporte.
@@ -331,6 +338,8 @@ import '../../styles/mowa-mes.css';
   <template data-icono-restaurar><Icon name="archive-restore" size={16} /></template>
   <template data-icono-ver><Icon name="eye" size={16} /></template>
   <template data-icono-descargar><Icon name="download" size={16} /></template>
+  <template data-icono-copiar><Icon name="copy" size={16} /></template>
+  <template data-icono-copiado><Icon name="check" size={16} /></template>
   <!-- The labels of the detail's figures (RF-MM-36, §3.1): the same icon for the same concept across the module. -->
   <template data-icono-cargados><Icon name="file-up" size={16} /></template>
   <template data-icono-supervision><Icon name="user-check" size={16} /></template>
@@ -398,6 +407,8 @@ import '../../styles/mowa-mes.css';
     formatTarifa,
   } from '../../lib/format';
   import { applyTranslations, locale, t, traducirPorPrefijo } from '../../lib/i18n';
+  import { datosParaMes } from '../../lib/mowa-mes-campana';
+  import { pintarDatosCopiables } from '../../scripts/mowa-mes-datos-copiables';
   import { presentarCosto, traducirCodigo, type PresentacionCosto } from '../../lib/mowa-mes';
   import {
     CODIGOS_EXCLUSION,
@@ -642,6 +653,8 @@ import '../../styles/mowa-mes.css';
       | 'eliminar'
       | 'ver'
       | 'descargar'
+      | 'copiar'
+      | 'copiado'
       | 'cargados'
       | 'supervision'
       | 'excluidos'
@@ -1038,6 +1051,24 @@ import '../../styles/mowa-mes.css';
     );
 
     pintarArchivos(campana);
+    pintarFormulario(campana);
+  }
+
+  let temporizadorCopia: number | undefined;
+  /** Says it in the status region; emptied first so a second copy of the same words is read again. */
+  function anunciarCopia(texto: string): void {
+    const nodo = $<HTMLElement>('[data-formulario-copia-estado]');
+    window.clearTimeout(temporizadorCopia);
+    nodo.textContent = '';
+    temporizadorCopia = window.setTimeout(() => {
+      nodo.textContent = texto;
+    }, 100);
+  }
+
+  function pintarFormulario(campana: Campana): void {
+    window.clearTimeout(temporizadorCopia);
+    $<HTMLElement>('[data-formulario-copia-estado]').textContent = '';
+    pintarDatosCopiables($<HTMLElement>('[data-formulario-datos]'), datosParaMes(campana), anunciarCopia, icono);
   }
 
   function pintarArchivos(campana: Campana): void {

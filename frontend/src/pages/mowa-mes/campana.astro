@@ -104,7 +104,7 @@ import '../../styles/supervisores.css';
             </fieldset>
 
             <fieldset class="mm-grupo">
-              <legend class="field__label" data-i18n="mowaMes.campana.herramientas">Herramientas</legend>
+              <legend class="field__label" data-i18n="mowaMes.campana.opciones">Opciones de MES</legend>
               <label class="choice choice--check">
                 <input type="checkbox" data-herramienta-keyword />
                 <span class="choice__body">
@@ -531,7 +531,8 @@ import '../../styles/supervisores.css';
   import { notaVariablesDesconocidas, pintarBotonesDeVariables } from '../../lib/mowa-mes-plantilla';
   import { avisoDeCamposArchivados, leerResumenDescarga, listaDeCampos, nombreArchivo } from '../../lib/mowa-mes-seguimiento';
   import { guardarArchivo } from '../../lib/descargas';
-  import { copiarConRespaldo, copiarDesdeTextareaTemporal, copiarTexto } from '../../lib/portapapeles';
+  import { pintarDatosCopiables } from '../../scripts/mowa-mes-datos-copiables';
+  import { copiarConRespaldo, copiarDesdeTextareaTemporal } from '../../lib/portapapeles';
   import { openWhenFree } from '../../lib/dialogs';
   import { formatBytes, formatNumber, formatSoles, formatTarifa } from '../../lib/format';
   import { applyTranslations, t, traducirPorPrefijo } from '../../lib/i18n';
@@ -608,11 +609,11 @@ import '../../styles/supervisores.css';
 
   // ---- Reading the form into a CampanaBorrador -----------------------------------
 
-  function seleccionUsable(): { usable: true } | { usable: false; motivo: string } {
+  function seleccionUsable(): { usable: true } | { usable: false; motivo: string; info?: true } {
     const sel = estado.seleccion;
     if (!sel || !sel.fechaCorte) return { usable: false, motivo: t('mowaMes.campana.guardia.sinFecha') };
     if (!sel.aplicable || sel.incompletas > 0) return { usable: false, motivo: t('mowaMes.campana.guardia.noAplica') };
-    if (sel.consulta.cantidad === null) return { usable: false, motivo: t('mowaMes.campana.guardia.sinCantidad') };
+    if (sel.consulta.cantidad === null) return { usable: false, motivo: t('mowaMes.campana.guardia.sinCantidad'), info: true };
     return { usable: true };
   }
 
@@ -680,6 +681,10 @@ import '../../styles/supervisores.css';
 
     guardia.hidden = usable.usable;
     guardia.textContent = usable.usable ? '' : usable.motivo;
+    // Not having a quantity yet is the starting state, not a fault.
+    const info = !usable.usable && usable.info === true;
+    guardia.classList.toggle('notice--info', info);
+    guardia.classList.toggle('notice--warning', !info);
     formulario.hidden = !usable.usable;
     if (!usable.usable) panelPrevisualizacion.hidden = true;
   }
@@ -1338,13 +1343,6 @@ import '../../styles/supervisores.css';
       });
   }
 
-  /** Select a text so Ctrl+C is one key away when the copy was refused. */
-  function seleccionar(nodo: HTMLElement): void {
-    const seleccion = window.getSelection();
-    if (!seleccion) return;
-    seleccion.selectAllChildren(nodo);
-  }
-
   let temporizadorCopia: number | undefined;
   /** Says it in the status region; emptied first so a second copy of the same words is read again. */
   function anunciarCopia(texto: string): void {
@@ -1358,44 +1356,7 @@ import '../../styles/supervisores.css';
 
   /** Step 2: each field of MES's form with its value and a button that copies exactly what is read. */
   function pintarDatosParaMes(campana: Campana): void {
-    const lista = $<HTMLElement>('[data-creada-datos]');
-    lista.replaceChildren();
-    datosParaMes(campana).forEach((dato) => {
-      const fila = document.createElement('div');
-      fila.className = 'mm-subir__dato';
-      const nombre = document.createElement('dt');
-      nombre.textContent = dato.etiqueta;
-      const valor = document.createElement('dd');
-      const copiar = document.createElement('dd');
-      copiar.className = 'mm-subir__copiar';
-      const texto = document.createElement('span');
-      texto.className = 'mono mm-subir__valor';
-      texto.textContent = dato.valor;
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.className = 'btn btn--sm btn--icon';
-      boton.setAttribute('aria-label', t('mowaMes.accion.copiar', { dato: dato.etiqueta }));
-      boton.title = t('mowaMes.accion.copiar', { dato: dato.etiqueta });
-      boton.append(icono('copiar'));
-      let devolver: number | undefined;
-      boton.addEventListener('click', async () => {
-        const resultado = await copiarTexto(dato.valor);
-        if (resultado === 'fallo') {
-          seleccionar(texto);
-          anunciarCopia(t('mowaMes.campana.subir.copiarFallo', { dato: dato.etiqueta }));
-          return;
-        }
-        anunciarCopia(t('mowaMes.estado.copiado', { dato: dato.etiqueta }));
-        // The icon says «copied» for 2 s, then goes back.
-        boton.replaceChildren(icono('copiado'));
-        window.clearTimeout(devolver);
-        devolver = window.setTimeout(() => boton.replaceChildren(icono('copiar')), 2000);
-      });
-      valor.append(texto);
-      copiar.append(boton);
-      fila.append(nombre, valor, copiar);
-      lista.append(fila);
-    });
+    pintarDatosCopiables($<HTMLElement>('[data-creada-datos]'), datosParaMes(campana), anunciarCopia, icono);
   }
 
   async function descargar(campana: Campana, archivo: ArchivoCampana, boton: HTMLButtonElement): Promise<void> {

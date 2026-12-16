@@ -28,6 +28,8 @@ El conector está completo en main. El speech usa el editor común desde la fase
 
 ## Qué sigue
 
+**T-MM-F17 a F19 (2026-12-16, T-UX-2):** en la campaña, «Opciones de MES» en vez de «Herramientas» y la guardia sin cantidad en `notice--info` con texto nuevo; en el seguimiento, «Datos del formulario de MES» con «Copiar», que la campaña y el seguimiento arman con `src/scripts/mowa-mes-datos-copiables.ts` ([corte](cortes/T-MM-F17.md)). Sigue T-UX-3 (WhatsApp de contacto compartido, con backend) y la entrega de pulido (§0 de `mowa-mes-interfaz.md`).
+
 **T-MM-F14 y F16 (2026-12-15):** sin el aviso de transición en la configuración y sin tres claves sin uso, y el panel Plataforma ya no desborda 2 px a 360 (grilla con `min(18rem, 100%)`). r1 y r2 aprobadas por diseño; OK del dueño el 2026-12-15 ([corte](cortes/T-MM-F14.md)).
 
 Tareas chicas: T-MM-B16; y T-MM-F15, de prioridad baja. Un pedido nuevo del usuario abre una fila en [tareas.md](tareas.md).

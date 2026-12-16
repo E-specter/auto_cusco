@@ -99,9 +99,14 @@ test.describe('P9: base de la selección', () => {
     const api = apiMowaMes();
     await abrir(page, api, seleccionFalsa({ selecciones: [] }));
 
-    await expect(
-      page.getByText('Elige una selección guardada con una cantidad definida.', { exact: false }),
-    ).toBeVisible();
+    const guardia = page.locator('[data-guardia]');
+    await expect(guardia).toHaveText(
+      'Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera.',
+    );
+    // The starting state is told as information, not as a warning, and never names the compact selector.
+    await expect(guardia).toHaveClass(/notice--info/);
+    await expect(guardia).not.toHaveClass(/notice--(warning|danger)/);
+    await expect(guardia).not.toContainText('selector compacto');
     await expect(page.locator('[data-formulario]')).toBeHidden();
     expect(api.pedidos.filter((p) => p.ruta.startsWith('/mowa-mes/campanas/previsualizacion'))).toEqual([]);
   });
