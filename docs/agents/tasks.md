@@ -46,7 +46,8 @@ El núcleo (ingesta y versionado, cartera, selección y generación) no tiene co
 | T-GES-0 | Diseño de la base común de gestiones: un historial de todos los canales (MOWA MES, WhatsMKT y Konnexia) que destraba RF-07, el buscador de gestiones y los reportes | leader_architec | — | pendiente | Plan de cierre de 2026 (`planning.md`) |
 | T-KX-0 | Requerimientos de Konnexia (VoIP, RF-16 a RF-19): carga y reporte desde los ejemplos de `data/konnexia/` y la explicación del dueño, y el módulo con sus agentes (`roles.md`, «Para sumar un módulo») | leader_architec | ejemplos y explicación del dueño | pendiente | Konnexia reemplaza a Cisvox desde el 2026-12-16 |
 | T-REP-0 | Requerimientos del buscador de gestiones y de los reportes estándar (RF-20 a RF-24), con el dueño, y el módulo de reportes con sus agentes | leader_architec | T-GES-0 | pendiente | Plan de cierre de 2026 |
-| T-UX-1 | Revisión de la estructura de todas las páginas para que se entiendan mejor, con la propuesta de cambios por pantalla | leader_designer | — | pendiente | Pedido del dueño del 2026-12-16; se implementa en la entrega de pulido |
+| T-UX-1 | Revisión de la estructura de todas las páginas para que se entiendan mejor, con la propuesta de cambios por pantalla | leader_designer | — | hecho | Pedido del dueño del 2026-12-16. Propuesta en `docs/design_ui/T-UX-1-propuesta.md`; faltan las decisiones D-1 a D-4 del dueño. Lo de su §3 va antes del 26; el resto, en la entrega de pulido |
+| T-NUC-B4 | **Error:** el valor original de una incidencia guarda un número entero leído de Excel como `1234567.0` (lo muestra así «Valor original» en `/cargas`). `_texto` de `repositorio_cargas_postgres.py` hace `str()` del crudo; debe escribir un `float` entero sin `.0`, igual que `normalizar_texto`. Las incidencias ya guardadas quedan como están | coordinator_herramientas | — | pendiente | CG-11 de T-UX-1, 2026-12-16 |
 
 ## Historial
 
