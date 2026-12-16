@@ -4,3 +4,4 @@
 - [Código nuevo cambia el contrato](feedback_codigo_nuevo_cambia_contrato.md) — un valor nuevo en CodigoWhatsmkt pide openapi.json, npm run tipos y la clave i18n
 - [Firma del servicio en el corte](feedback_firma_del_servicio_en_el_corte.md) — fijar la firma del constructor en la interfaz; fixtures por el validador real
 - [Columnas sin identidad entre versiones](project_columnas_sin_identidad.md) — B16 necesita el origen de cada columna desde el constructor; no inferirlo por contenido
+- [Criterio que invierte otro corte](feedback_criterio_que_invierte_otro_corte.md) — nombrar en el corte las pruebas de aceptación viejas que cambian; las actualiza el audit

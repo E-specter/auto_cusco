@@ -56,3 +56,7 @@
 - [Junction de la copia con PowerShell](feedback_copia_mutacion_junction_powershell.md) — New-Item -ItemType Junction; cmd mklink falla con espacios; rmdir sin /s (T-WM-F5 grupo B)
 - [Contador repintado por evento](feedback_contador_repintado_por_evento.md) — el montaje y la validación de 500 ms repintan el contador; matar el camino de repintar con definición tardía y plazo corto (T-WM-F5 grupo B r4)
 - [Copia HEAD con frontend/i18n](feedback_copia_head_incluir_frontend_i18n.md) — la copia de base necesita frontend/src/i18n; sin eso criterio 21 de guardado falla por FileNotFoundError (T-WM-B15 fase 1)
+- [Oculto al inicio espera la lectura](feedback_oculto_al_inicio_espera_la_lectura.md) — un bloque oculto cumple toBeHidden antes de cargar; esperar el contador de lecturas (T-WM-F6 fase 1)
+- [Uso derivado del estado de la falsa](feedback_uso_derivado_del_estado_de_la_falsa.md) — un GET que resume guardados se calcula de la falsa de mensajes; ruta registrada después de la falsa (T-WM-F6 fase 1)
+- [Desborde de página fuera del bloque](feedback_desborde_pagina_fuera_del_bloque.md) — medir la página entera a 360 px cae por ajenos al bloque; listar elementos que pasan el ancho antes de culpar (T-WM-F6 fase 2)
+- [Soltar el turno en finally propio](feedback_soltar_turno_en_finally_propio.md) — si la restauración de la copia falla, el soltar debe correr igual; si no, el turno queda tomado (T-WM-F6 fase 2)

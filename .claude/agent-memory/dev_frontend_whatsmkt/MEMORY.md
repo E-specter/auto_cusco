@@ -12,3 +12,5 @@
 - [Marca obligatoria cuenta para reusar](feedback_marca_obligatoria_cuenta_para_reusar.md) — el nodo entero se compara; cada copia de nodo lleva la marca (solo si es true)
 - [Falsa completa filas; [@ no abre panel](project_falsa_completa_filas_y_corchete_no_abre_panel.md) — filaCompleta en la falsa; el botón sí abre el panel, [@ no
 - [Captura de elemento alta](feedback_captura_de_elemento_mas_alto_que_el_viewport.md) — locator.screenshot corta «Guardar» si el bloque pasa el viewport; 1300 de alto, el diálogo a 900
+- [Fake registrado después no deja rastro](feedback_fake_registrado_despues_no_deja_rastro_en_pedidos.md) — api.pedidos no ve lo que atiende el fake de mensajes; contar con page.on('request')
+- [sed -i quita CR](feedback_sed_i_en_git_bash_quita_cr.md) — sed -i en Git Bash pasa CRLF a LF; editar con Python y contar \r\n al final
