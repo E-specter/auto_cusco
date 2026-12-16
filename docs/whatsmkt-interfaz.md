@@ -33,10 +33,9 @@ Sigue los pasos de `interfaz-comun.md` §4.2. Frente a §3.1 cambia una cosa: se
      - al menos un supervisor por defecto;
      - una definición de archivo (la de la campaña o la de la configuración);
      - un mensaje para cada segmento que entra, o el mensaje global;
-     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`.
-   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
+     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`: el de Datos de contacto o el de la campaña (D-2, `interfaz-comun.md` §4.2.1).   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
 4. **Archivo de carga** (§3.3).
-5. **Mensaje** (§3.4).
+5. **Mensaje** (§3.4). Si algún mensaje usa `[whatsapp]`, lleva al final el WhatsApp de la campaña, con el bloque común de `interfaz-comun.md` §4.2.1 (D-2).
 6. **Programación** (§3.5).
 7. **Envío** (§3.6). Es el paso «Opciones de la plataforma» del patrón, con su nombre propio.
 8. **Supervisión** (nuevo, WC-1): el bloque común de `interfaz-comun.md` §4.2. Lleva una línea con los supervisores que van («Van los 3 supervisores por defecto») y «Editar en Supervisores», que vuelve (§3.8). En WhatsMKT no se personalizan por campaña (§1, principio 5). La línea de supervisión de la previsualización se queda.
@@ -79,11 +78,12 @@ Sigue `interfaz-comun.md` §4.4. **Lo que cambia frente al orden de §5:** «Def
    - **Sin definición** (WK-1), el aviso `whatsmkt.mensaje.sinMacros` ya no manda «más abajo». Dice que falta la definición y lleva el enlace «Elegir la definición» (`whatsmkt.mensaje.irDefinicion`, nueva), que lleva el foco al título del panel 2.
    - **Cuando el nombre del texto guardado es el del segmento** (WK-4), la línea dice «Usa el mensaje {nombreCitado}» (`whatsmkt.configuracion.mensajeElegido`, nueva) y no repite el segmento.
 4. **«Mensajes globales»:** el panel 2 de §5.
-5. **«WhatsApp de contacto»:** el panel 3 de §5. Hoy es un valor de WhatsMKT, separado del de MOWA MES (pendiente de D-2). Mientras D-2 no se decida, el hint suma «MOWA MES tiene el suyo, en su configuración» (`whatsmkt.configuracion.whatsapp.otroCanal`, nueva).
-6. **«Horarios de envío»:** el panel 4 de §5.
-7. **«Nombre de la campaña»:** el panel 5 de §5.
-8. **«Topes»:** el panel 7 de §5.
-9. **«Biblioteca de adjuntos»:** el panel 8 de §5, con los archivados en su `<details>`.
+5. **«Horarios de envío»:** el panel 4 de §5.
+6. **«Nombre de la campaña»:** el panel 5 de §5.
+7. **«Topes»:** el panel 7 de §5.
+8. **«Biblioteca de adjuntos»:** el panel 8 de §5, con los archivados en su `<details>`.
+
+**El panel 3 de §5, «WhatsApp de contacto», sale de la configuración** (D-2, decisión del dueño del 2026-12-16). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales, y cada campaña puede usar otro (`interfaz-comun.md` §4.2.1). Si falta y algún mensaje habilitado lleva el enlace de WhatsApp, el aviso `whatsmkt.configuracion.sinWhatsapp` va bajo «Mensaje de cada segmento», con el enlace a Datos de contacto y vuelta.
 
 Cada panel se guarda por separado, con el pie de guardado fijo del panel que tiene cambios (`interfaz-comun.md` §3.2).
 
@@ -95,7 +95,6 @@ Cada panel se guarda por separado, con el pie de guardado fijo del panel que tie
 | `whatsmkt.mensaje.sinMacros` (cambia) | Falta la definición del archivo, que da las variables. El enlace de WhatsApp sí se puede insertar. | The file definition, which provides the variables, is missing. The WhatsApp link can still be inserted. |
 | `whatsmkt.mensaje.irDefinicion` (nueva) | Elegir la definición | Choose the definition |
 | `whatsmkt.configuracion.mensajeElegido` (nueva) | Usa el mensaje {nombreCitado} | Uses the message {nombreCitado} |
-| `whatsmkt.configuracion.whatsapp.otroCanal` (nueva; pendiente de D-2) | MOWA MES tiene el suyo, en su configuración. | MOWA MES has its own, in its settings. |
 | `whatsmkt.seguimiento.detalle.vacio` (nueva) | Elige una carga de la lista para ver su detalle. | Choose a load from the list to see its details. |
 
 ---
@@ -316,7 +315,7 @@ Cada bloque se guarda por separado, como en MOWA.
 - **Con cambios sin guardar** en cualquier bloque, el enlace pasa antes por la confirmación de siempre (`selector.descartar.*`, con «Seguir editando»). Sin cambios, vuelve directo a `volver` tal como llegó.
 - **Adónde llega:**
   - «Editar en la configuración» de un segmento lleva al panel «Segmentos y mensajes», con el `.segmented` en ese segmento; el del `select` global, al panel «Mensajes globales». El panel queda a la vista (`scrollIntoView`) y el foco en su título (`tabindex="-1"`).
-  - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo.
+  - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo. **Con D-2** lleva a `/contacto?volver=…`, con el foco en el campo, y `?ir=whatsapp` deja de reconocerse.
   - El destino viaja como `?ir=segmento:<clave>`, `?ir=globales` o `?ir=whatsapp`. Un valor que no se reconoce se ignora: la página se abre arriba, con el aviso. Las claves de antes de T-WM-F11 (`preventivo`, `tramo_2`, `mayores_2`) ya no se reconocen.
   - No se abre un mensaje concreto en el editor: el analista elige cuál editar. Si el usuario lo pide, se suma después.
 - **Un `volver` inválido** se ignora: sin aviso, y `ir` sigue valiendo.
@@ -331,7 +330,7 @@ Los paneles van en este orden:
    - Bajo el `.segmented`, la línea «Mensaje de {segmento}: {nombre}», o «{segmento} no tiene un mensaje elegido». Si el texto elegido en el componente no es el de ese segmento, al lado va «Usar como mensaje de {segmento}», que lo vincula. Si ya es el suyo, el botón no aparece. No hay desvincular: se cambia por otro.
    - La vista previa del editor usa las 3 filas de ejemplo del motor, no una por segmento de WhatsMKT. Si el usuario pide una por segmento, se suma después.
 2. **Mensajes globales** (RF-WM-19): `TextosGuardados`, con el título «Mensajes globales» y el hint «Para las campañas especiales, con un solo mensaje para toda la selección».
-3. **WhatsApp de contacto** (DU-WM-11, regla provisional a): un panel propio, después de los mensajes, porque es lo que usa `[whatsapp]`. Es el campo de MOWA MES (RF-MM-16) con los textos de WhatsMKT:
+3. **WhatsApp de contacto** (DU-WM-11, regla provisional a). **Reemplazado por D-2:** el panel sale de aquí y pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3; ver §0.3). Lo que sigue describe el panel de hoy, hasta que se migre: un panel propio, después de los mensajes, porque es lo que usa `[whatsapp]`. Es el campo de MOWA MES (RF-MM-16) con los textos de WhatsMKT:
    - un `input` «WhatsApp de contacto», `inputmode="numeric"`, `maxlength="9"`, `autocomplete="off"`, con el hint «Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número». Puede quedar vacío;
    - el error `whatsapp_invalido`, bajo el campo;
    - vacío, un `.notice--warning` dentro del panel: «Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar»;
@@ -422,7 +421,7 @@ El Detalle se pinta con `whatsmkt.exclusiones.<codigo>` y los datos de la exclus
 
 `sin_mensaje` también deja «Crear» inactivo, pero lleva «Ir al campo», al `select` del mensaje de su segmento: ahí se resuelve, en la propia campaña. Con `segmento` en `null` (modo global), el texto es otro, `whatsmkt.problema.sin_mensaje.global`: «Elige el mensaje de la campaña.» / "Choose the campaign's message." Al crear, el mismo código arriba, en `role="alert"`.
 
-`sin_whatsapp` sigue el mismo patrón: en el resumen de la previsualización, con «Crear» inactivo, y en lugar de «Ir al campo», «Configurar el WhatsApp de contacto» (`whatsmkt.previa.irWhatsapp`), que abre la configuración en ese campo, con ir y volver. Al crear, el mismo código arriba, en `role="alert"`.
+`sin_whatsapp` sigue el mismo patrón: en el resumen de la previsualización, con «Crear» inactivo, y en lugar de «Ir al campo», «Configurar el WhatsApp de contacto» (`whatsmkt.previa.irWhatsapp`), que abre la configuración en ese campo, con ir y volver. **Con D-2** abre Datos de contacto (`/contacto`), con ir y volver; y como la campaña puede usar otro número (`interfaz-comun.md` §4.2.1), el resumen suma «Usar otro en esta campaña», que muestra ese campo en el paso Mensaje con el foco en él. Al crear, el mismo código arriba, en `role="alert"`.
 
 ## 8. Textos de la interfaz (es / en)
 

@@ -32,11 +32,11 @@ Sigue los pasos de `interfaz-comun.md` §4.2. El panel único «Plataforma» des
    - Contiene la versión de speech, con «Editar en la configuración», que lleva `?volver=` (`interfaz-comun.md` §3.8; MC-7).
    - Sin ninguna versión habilitada, va el aviso con su enlace, que también vuelve.
    - Depende de la configuración (§0.3, panel 2).
+   - **El WhatsApp de la campaña** (D-2): es el bloque común de `interfaz-comun.md` §4.2.1, y se muestra si la versión de speech lleva el enlace de WhatsApp. Reemplaza al campo «WhatsApp de la campaña» de hoy (`mowaMes.campana.whatsapp`), que estaba en las opciones de MES. Por defecto vale el de Herramientas › Datos de contacto.
 6. **Programación:** la programación del envío.
 7. **Opciones de MES:**
    - Es el grupo que hoy se llama «Herramientas» (MC-2): keyword, Blacklist Indecopi, speech optimizado y respuesta automática.
-   - También trae la descripción, con «Copiar», y el WhatsApp de la campaña.
-   - El WhatsApp de la campaña toma por defecto el de la configuración de MOWA MES (pendiente de D-2).
+   - También trae la descripción, con «Copiar». El WhatsApp de la campaña ya no va aquí: pasa al paso 5.
 8. **Supervisión:** el panel de hoy, «Supervisores de la campaña», por defecto o personalizado. Su título pasa al común «Supervisión» (`interfaz-comun.md` §4.2).
 9. **Previsualización,** en el orden de `interfaz-comun.md` §4.2:
    1. resumen y problemas;
@@ -79,9 +79,7 @@ Sigue `interfaz-comun.md` §4.4. Hoy el speech va segundo, bajo un «Plataforma�
    - el aviso de las herramientas compartidas (MK-4): el mismo texto y enlaces que WhatsMKT, con la clave común de `interfaz-comun.md` §3.10;
    - el índice de anclas (§3.6).
 2. **«Speech por segmento»** (`mowaMes.speech.title`), con «Versiones deshabilitadas (N)» al pie de su panel (§4.5).
-3. **«WhatsApp de contacto»** (`mowaMes.config.contacto.title`, nueva), en un panel propio con su «Guardar».
-   - Hoy es un valor de MOWA MES, separado del de WhatsMKT (pendiente de D-2).
-   - Mientras D-2 no se decida, el hint lo dice: «Lo usa MOWA MES. WhatsMKT tiene el suyo, en su configuración» (`mowaMes.config.contacto.hint`, nueva).
+3. **El WhatsApp de contacto ya no está aquí** (D-2). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Si falta, el aviso `mowaMes.plataforma.sinWhatsapp` enlaza a esa pantalla, con vuelta. Ese aviso va bajo «Speech por segmento», solo si algún speech habilitado lleva el enlace de WhatsApp.
 4. **«Nombre de los archivos»** (`mowaMes.plataforma.plantilla`): la plantilla y sus fichas, en un panel propio con su «Guardar».
 5. **«Límites y costo»** (`mowaMes.config.limites.title`, nueva): límite mensual, filas por archivo, tamaño máximo por archivo y tarifa, con su «Guardar».
    - **El tamaño máximo va en MB y no en bytes** (MK-5), en base decimal, como los topes de WhatsMKT (`whatsmkt-interfaz.md` §5, panel 7). La API lo sigue guardando en bytes.
@@ -98,8 +96,6 @@ Los títulos comunes de los pasos («Base», «Archivo de carga», «Mensaje», 
 | `mowaMes.campana.guardia.sinCantidad` (cambia) | Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera. | Choose a saved selection that has a quantity. Filters and quantity are changed in Cartera. |
 | `mowaMes.seguimiento.campanas.vacio` (cambia) | Todavía no hay campañas. Se crean en la pantalla de Campaña. | No campaigns yet. They are created on the Campaign screen. |
 | `mowaMes.seguimiento.formulario.title` (nueva) | Datos del formulario de MES | MES form data |
-| `mowaMes.config.contacto.title` (nueva) | WhatsApp de contacto | Contact WhatsApp |
-| `mowaMes.config.contacto.hint` (nueva; pendiente de D-2) | Lo usa MOWA MES. WhatsMKT tiene el suyo, en su configuración. | Used by MOWA MES. WhatsMKT has its own, in its settings. |
 | `mowaMes.config.limites.title` (nueva) | Límites y costo | Limits and cost |
 | `mowaMes.plataforma.bytes` (cambia) | Tamaño máximo por archivo (MB) | Maximum size per file (MB) |
 | `mowaMes.plataforma.bytes.hint` (cambia) | Entre {min} y {max} MB. Ahora: {actual}. | Between {min} and {max} MB. Now: {actual}. |

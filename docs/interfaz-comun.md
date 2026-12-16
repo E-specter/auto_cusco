@@ -50,16 +50,16 @@ No hay textos nuevos.
 **[antes del 26]** la estructura, para que las reglas de Konnexia, Reportes y el Buscador sepan dónde van. Se implementa en el pulido, o con la primera de esas pantallas que llegue.
 
 ```
-Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾ · Konnexia ▾  |  Reportes · Buscador de gestiones  |  Herramientas ▾
+Sábanas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾ · Konnexia ▾  |  Reportes · Buscador de gestiones  |  Herramientas ▾
 ```
 
-- **Flujo diario**, como hoy. «Cargas» queda pendiente de D-1, porque puede pasar a «Sábanas».
+- **Flujo diario**, como hoy, con «Sábanas» en lugar de «Cargas» (D-1, decisión del dueño). La ruta sigue `/cargas`, y los textos están en `cargas-interfaz.md` §0. **[antes del 26].**
 - **Canales:** cada canal es un desplegable con Campaña, Seguimiento y Configuración (§4.1). Konnexia entra cuando exista su primera pantalla.
 - **Consultas:** enlaces sueltos, sin nombre visible, con `aria-label` «Consultas» / «Lookups» (clave nueva `nav.seccion.consultas`).
   - Cada entrada aparece cuando su pantalla existe: la barra nunca lleva a una ruta vacía.
   - Si Reportes trae subpáginas, pasa a «Reportes ▾».
   - La sección no se llama «Seguimiento», porque ese nombre ya es el de una página de cada canal.
-- **Herramientas ▾:** pasa de enlaces sueltos a desplegable, con Columnas de carga, Supervisores y Calendario laboral.
+- **Herramientas ▾:** pasa de enlaces sueltos a desplegable, con Columnas de carga, Supervisores, Calendario laboral y Datos de contacto. Datos de contacto es nueva, por D-2: `herramientas-interfaz.md` §3, clave `nav.contacto`, ruta `/contacto`. Entra cuando exista su pantalla.
   - El botón lleva el texto «Herramientas» / «Tools» (clave nueva `nav.herramientas`).
   - Va a la derecha, al final, porque es lo que se configura una vez.
 - **El desplegable de Herramientas no tiene un prefijo de ruta común.** Queda activo, con el botón marcado como los de los canales, cuando la ruta actual es una de sus entradas. En `navegacion.ts`, `ModuloNav.prefijo` pasa a ser opcional. Sin prefijo, el módulo está activo si alguno de sus enlaces lo está.
@@ -178,7 +178,8 @@ Una lista corta, en el panel Base de cada campaña (§4.2), con los requisitos p
 - **Requisitos comunes:**
   - una selección guardada, con cantidad si el canal la exige;
   - al menos un supervisor;
-  - un mensaje o speech habilitado para los segmentos de la selección.
+  - un mensaje o speech habilitado para los segmentos de la selección;
+  - un WhatsApp de contacto, solo si el mensaje lleva el enlace de WhatsApp: el de Datos de contacto o el de la campaña (§4.2.1). Clave `canal.antes.whatsapp`, «WhatsApp de contacto» / «Contact WhatsApp».
 - **Requisitos propios de un canal:** la definición de columnas por defecto en WhatsMKT, y los que diga su regla.
 - **Cuando todo está listo,** la lista se pliega a una línea «Todo listo para crear», que se puede abrir.
 - **Se recalcula** al volver de otra pantalla (`pageshow`) y al cambiar la selección.
@@ -209,7 +210,7 @@ Para las pantallas con cuatro o más paneles que se recorren por partes: la conf
 
 Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se elige una selección sin editarla.
 
-- **La opción vacía.** Pendiente de D-3; se escribe con la opción A, recomendada.
+- **La opción vacía** (D-3, decisión del dueño). Generar carga además pide confirmar antes de generar sin selección (`generar-carga-interfaz.md` §1.1).
   - En modo compacto ya no dice «Nueva, sin guardar». Dice «Toda la cartera del día (sin filtros)» / «The whole day's portfolio (no filters)» (clave nueva `selector.guardada.todaLaCartera`).
   - En modo completo, en Cartera, sigue «Nueva, sin guardar».
   - Si un canal exige una selección guardada, la opción no aparece.
@@ -285,9 +286,9 @@ Ya rige:
 |---|---|---|
 | 1 | Base | La selección (§3.7) y «Antes de crear» (§3.5) |
 | 2 | Archivo de carga | Cómo sale el archivo: tipo, salida, definición y nombre de los archivos |
-| 3 | Mensaje | El texto que recibe el cliente, con «Editar en la configuración» y vuelta |
+| 3 | Mensaje | El texto que recibe el cliente, con «Editar en la configuración» y vuelta. Si el mensaje lleva el enlace de WhatsApp, también el WhatsApp de la campaña (§4.2.1) |
 | 4 | Programación | Fecha, hora u horarios del envío |
-| 5 | Opciones de la plataforma | Lo propio del formulario de la plataforma. En MOWA MES, «Opciones de MES» (MC-2), descripción y WhatsApp de la campaña. En WhatsMKT, tipo de envío, adjunto y vCard |
+| 5 | Opciones de la plataforma | Lo propio del formulario de la plataforma. En MOWA MES, «Opciones de MES» (MC-2) y descripción; el WhatsApp de la campaña pasa al paso Mensaje. En WhatsMKT, tipo de envío, adjunto y vCard |
 | 6 | Supervisión | Qué supervisores van, por defecto o personalizados, con «Editar en Supervisores» y vuelta |
 | 7 | Nombre en la plataforma | Si el canal lo tiene aparte |
 | 8 | Previsualización | Ver abajo |
@@ -319,6 +320,37 @@ Ya rige:
   7. «Crear campaña» en la barra fija (§3.3), con el motivo como hint.
 - **El error de crear** va arriba de los paneles, en `notice--danger` con `role="alert"`, y el foco va a él.
 
+#### 4.2.1 El WhatsApp de la campaña (D-2)
+
+Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), y cada campaña puede usar otro. El bloque va en el paso **Mensaje** de todos los canales, porque el número sale en el mensaje. Se muestra solo si el mensaje elegido lleva el enlace de WhatsApp.
+
+- **Por defecto,** una línea: «WhatsApp de contacto: 900000123, el de Datos de contacto» (`canal.contacto.usa`). «Datos de contacto» es un enlace con vuelta (§3.8). Debajo va el botón `btn--sm` «Usar otro en esta campaña» (`canal.contacto.otro`).
+- **Al pulsarlo,** aparece el campo «WhatsApp para esta campaña» (`canal.contacto.campo`). Es un `input type="tel"`, con la misma validación de 9 dígitos que Datos de contacto, el hint `canal.contacto.hint` y el tag `.tag--info` «Solo esta campaña» (`canal.contacto.soloEsta`). El foco va al campo. El botón pasa a «Usar el de Datos de contacto» (`canal.contacto.volver`), que vacía el campo, lo quita y devuelve el foco al botón.
+- **Sin número en Datos de contacto y sin excepción,** la línea pasa a `notice--info`: «Todavía no hay un WhatsApp de contacto. Agrégalo en Datos de contacto o usa otro en esta campaña» (`canal.contacto.sinNumero`). Además, la fila de «Antes de crear» queda en «Falta» (§3.5).
+- **El número que vale** es el de la excepción o, si no hay, el de Datos de contacto. Es el que usan «Así lo verá el cliente», la muestra, los «Datos del formulario» del seguimiento y los archivos.
+- **La campaña guarda el número con el que se creó,** como hoy guarda la tarifa. Cambiar después Datos de contacto no cambia una campaña ya creada. El corte de backend lo confirma.
+- **Reemplaza** a `mowaMes.campana.whatsapp` y a su hint, que hoy están en el grupo de opciones de MES.
+- **Textos** (claves nuevas, es / en):
+
+  | Clave | es | en |
+  |---|---|---|
+  | `canal.contacto.usa` | WhatsApp de contacto: {numero}, el de {enlace} | Contact WhatsApp: {numero}, the one in {enlace} |
+  | `canal.contacto.enlace` | Datos de contacto | Contact details |
+  | `canal.contacto.otro` | Usar otro en esta campaña | Use another one for this campaign |
+  | `canal.contacto.campo` | WhatsApp para esta campaña | WhatsApp for this campaign |
+  | `canal.contacto.hint` | Número de 9 dígitos que empieza con 9. Solo cambia esta campaña; el de Datos de contacto sigue igual. | A 9-digit number starting with 9. It only changes this campaign; the one in Contact details stays the same. |
+  | `canal.contacto.soloEsta` | Solo esta campaña | This campaign only |
+  | `canal.contacto.volver` | Usar el de Datos de contacto | Use the one in Contact details |
+  | `canal.contacto.sinNumero` | Todavía no hay un WhatsApp de contacto. Agrégalo en {enlace} o usa otro en esta campaña. | There is no contact WhatsApp yet. Add it in {enlace} or use another one for this campaign. |
+
+- **Accesibilidad:** «Usar otro en esta campaña» es un `button` con `aria-expanded` y `aria-controls` hacia el campo. El hint y el error del campo se unen por `aria-describedby`.
+- **Pruebas:**
+  - con un mensaje sin enlace de WhatsApp, el bloque no está;
+  - por defecto, la línea muestra el número de Datos de contacto;
+  - «Usar otro» muestra el campo con el foco, y «Usar el de Datos de contacto» lo quita y devuelve el foco;
+  - con una excepción, «Así lo verá el cliente» y la muestra usan el número de la excepción;
+  - sin número en ninguno de los dos, «Antes de crear» dice «Falta» en WhatsApp.
+
 ### 4.3 Seguimiento
 
 1. **Lo propio del canal,** en un panel arriba, por ejemplo el límite del mes de MOWA MES.
@@ -346,24 +378,19 @@ Ya rige:
 
 - **Arriba,** en este orden:
   1. `AvisoVolver`;
-  2. el aviso de herramientas compartidas, «Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla», con sus enlaces con vuelta, como hoy en WhatsMKT;
+  2. el aviso de herramientas compartidas, «Columnas de carga, Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla», con sus enlaces con vuelta, como hoy en WhatsMKT;
   3. el índice de anclas (§3.6).
 - **Los paneles van primero por dependencia y después por uso:**
   1. lo que otro panel necesita: la definición del archivo, si el mensaje toma de ella sus variables;
   2. Mensajes;
-  3. Contacto;
-  4. Programación;
-  5. Archivo y nombre en la plataforma;
-  6. Límites, topes y costo;
-  7. Biblioteca;
-  8. lo deshabilitado o archivado, en `<details>`.
+  3. Programación;
+  4. Archivo y nombre en la plataforma;
+  5. Límites, topes y costo;
+  6. Biblioteca;
+  7. lo deshabilitado o archivado, en `<details>`.
 - **Un panel nunca pide «elige más abajo».** Si necesita algo de otro panel, lo muestra en su lugar con el mismo control, o lleva al panel con un enlace que mueve el foco (WK-1).
 - **Cada panel se guarda por separado,** con el pie de §3.2. Un «Guardar» nunca junta datos sin relación (MK-2).
-- **El WhatsApp de contacto:** hoy cada canal guarda el suyo, por separado. Mientras no se decida D-2:
-  - su etiqueta nombra el canal: «WhatsApp de contacto de MOWA MES» / «MOWA MES contact WhatsApp», y lo mismo en WhatsMKT;
-  - su hint dice «Solo para las campañas de MOWA MES. WhatsMKT tiene el suyo.», con la variante de cada canal.
-
-  Pendiente de D-2.
+- **El WhatsApp de contacto no va en la configuración de ningún canal** (D-2). Está en Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), y su excepción va en la campaña (§4.2.1). Si un canal lo necesita y falta, su aviso enlaza a Datos de contacto, con vuelta.
 
 ### 4.5 Pruebas mínimas del patrón
 
