@@ -802,6 +802,8 @@ A1 no depende de nada. A2 y A3 van después de A1.
   - la cadena completa va en `title` y en el nombre accesible, separada por comas: «Titular, mayúsculas, primeros caracteres 8»;
   - un ancho máximo de unas 24 letras, con puntos suspensivos; el nombre accesible no se corta.
 - **La línea, compacta (T-HI-F11):** crece en alto con el texto, de 3 líneas mínimo a unas 10, y sigue siendo `input` en su borde y su foco.
+  - **El tope es el mayor entre 10 líneas y la mitad de la ventana** (T-HI-F24): `max-block-size: max(calc(10lh + 2 * var(--space-2)), 50dvh)`. Un renglón con píldoras es más alto que uno de texto: con solo `10lh`, a 360 px la caja se corta al quinto o sexto renglón, y un mensaje normal ya no se ve entero.
+  - Pasado el tope, se desplaza por dentro. Lo que tiene el foco queda siempre a la vista dentro de la caja: la píldora o el tramo donde quedó el cursor después de insertar.
   - Tramos y píldoras van **en línea mientras caben**: cada tramo mide lo que su texto (`field-sizing: content` o una medida equivalente) y se parte en renglones solo si no cabe en uno. Un tramo largo ocupa su renglón.
   - Un tramo vacío o de un solo signo («.», «,») queda pegado a la píldora de antes (no se separa en renglón propio) y conserva un blanco mínimo clicable de 24 px, para poder poner el cursor.
   - **Criterio de las capturas,** con «Hola [Titular · mayúsculas], vence el [Vencimiento de la cuota].»: a 1280, en 1 renglón; a 360, en 3 renglones como máximo, y ningún renglón con solo un signo de puntuación.
