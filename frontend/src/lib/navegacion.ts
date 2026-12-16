@@ -6,7 +6,7 @@
  * separated by a middle dot (`·`). An entry is either a plain link (a step of
  * the daily flow) or a module whose routes open in a dropdown.
  *
- *     Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾ · Cisvox ▾  |  Herramientas ▾
+ *     Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾  |  Herramientas ▾
  *
  * Every visible text carries its i18n key and a Spanish fallback, the same
  * contract as the rest of the markup (`data-i18n`).

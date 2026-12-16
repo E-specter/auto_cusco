@@ -1,2 +1,3 @@
 - [FastAPI: Form vacio es ausente](fastapi_form_vacio_es_ausente.md) — `""` en multipart llega como default; para 422 leer request.form()
 - [SQLAlchemy: subconsulta sobre la misma tabla](sqlalchemy_subconsulta_misma_tabla.md) — se auto-correlaciona; usar alias y compilar el SQL a ojo
+- [Espera de turno sin seguir](turno_espera_sin_seguir.md) — el bucle de espera solo corre pytest si tomo el turno; si se agota, informar

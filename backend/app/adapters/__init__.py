@@ -4,5 +4,5 @@
 - input/       -- entradas distintas de HTTP (p. ej. archivos de sabanas). Los
                    endpoints HTTP viven en app/api/, no aqui.
 - output/      -- integraciones de salida: plataformas digitales (SMS, WhatsApp,
-                   correo) y VoIP (Cisvox/Kontactus). Vacio hasta las Fases 3-4.
+                   correo) y VoIP (Konnexia). Vacio hasta las Fases 3-4.
 """

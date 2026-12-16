@@ -123,6 +123,8 @@ Corre `turno.py` con el intérprete del repo principal (sección 3), que no escr
 ## 7. Verificación y evidencias
 
 - **Capas.** Las que le corresponden al cambio están en la skill `verificar`. Un cambio no está verificado hasta correr todas las que le aplican; la que no se corrió se dice.
+- **Pruebas que ya existían.** Corre también las specs y pruebas viejas de cada archivo que toca el corte, no solo las nuevas (T-HI-F24 dejó en rojo `editor-texto.spec.ts`).
+- **Migraciones.** Una prueba baja a una revisión por su nombre, nunca con `-1`: se rompe con la migración siguiente.
 - **Textos.** Si un corte toca `frontend/src/i18n/es.json` o `en.json`, corre también los espejos del backend: `backend/tests/test_i18n_*.py`, `test_codigos_*` y `test_datos_sinteticos.py`.
 - **Capturas.**
   - Se toman al cerrar la entrega, de todas sus pantallas en una sola ronda (sección 2, paso 9). En medio de un corte, solo si leader_designer las pide para resolver una duda.

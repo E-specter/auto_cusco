@@ -45,6 +45,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
     - La línea del editor topa en `max(10 líneas, 50dvh)` y lleva lo insertado a la vista.
     - El nombre vacío de un texto nuevo dice «Escribe un nombre…».
   - **T-NUC-B4** (rama `nuc-b4`): el valor original de una incidencia sin `.0`, con `texto_de_valor_original`.
+  - **T-HI-B11 y T-HI-F27** (rama `hi-b11-f27`): el WhatsApp de contacto compartido, con su tabla, `GET` y `PUT /contacto`, la pantalla `/contacto` y el desplegable Herramientas. MOWA MES y WhatsMKT todavía leen el número de su propia configuración, hasta que lo adopten (T-UX-3).
   - **Siguen:** T-HI-B10 y T-HI-F26, con sus reglas en §17 y §2.6 de `motor-texto-enriquecido-interfaz.md`.
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
