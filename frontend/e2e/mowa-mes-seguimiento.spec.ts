@@ -96,6 +96,43 @@ test.describe('S1: listado de campañas', () => {
     ]);
   });
 
+  test('el detalle trae los datos del formulario de MES, con «Copiar» en cada uno', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const api = apiMowaMes();
+    api.campanas = [
+      campanaSintetica({ id: 2, descripcion: 'Segunda sintética', envios: ['2026-09-16T10:00:00-05:00'] }),
+      campanaSintetica({ id: 1, descripcion: 'Primera sintética' }),
+    ];
+    await abrir(page, api);
+
+    const bloque = page.locator('[data-detalle-formulario]');
+    await expect(bloque.getByRole('heading', { name: 'Datos del formulario de MES' })).toBeVisible();
+    const filas = bloque.locator('dl > div');
+    await expect(filas.locator('dt')).toHaveText([
+      'Tipo de carga',
+      'Descripción de la campaña',
+      'Salida',
+      'Herramientas',
+      'Programación del envío',
+    ]);
+    await expect(filas.nth(1).locator('.mm-subir__valor')).toHaveText('Segunda sintética');
+    await expect(filas.nth(3).locator('.mm-subir__valor')).toHaveText('Blacklist Indecopi');
+
+    // Between «Archivos de carga» and «Reporte de enviados».
+    const orden = (await page.locator('[data-detalle-cuerpo] h3').allTextContents()).map((h) => h.trim());
+    expect(orden.indexOf('Datos del formulario de MES')).toBe(orden.indexOf('Archivos de carga') + 1);
+    expect(orden.indexOf('Reporte de enviados')).toBe(orden.indexOf('Datos del formulario de MES') + 1);
+
+    await bloque.getByRole('button', { name: 'Copiar Salida', exact: true }).click();
+    await expect(bloque.getByRole('status')).toHaveText('Copiado: Salida');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Número largo');
+
+    // Another campaign: its data, no row of the previous one.
+    await page.getByRole('button', { name: 'Ver la campaña 1' }).click();
+    await expect(filas).toHaveCount(5);
+    await expect(filas.nth(1).locator('.mm-subir__valor')).toHaveText('Primera sintética');
+  });
+
   test('sin campañas lo dice en vez de mostrar una tabla vacía', async ({ page }) => {
     const api = apiMowaMes();
     api.campanas = [];
