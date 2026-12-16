@@ -511,10 +511,10 @@ Lo que queda de §4 y §5 después de T-UX-2 (lo de antes del 26) y T-UX-3 (el W
 | **P-5 Cartera** | `page__head`, barra del resultado fija bajo 64rem (CA-3), CA-4 y CA-5 | `cartera-interfaz.md` §0 | `pages/cartera.astro`, `cartera.css` | S | P-1 |
 | **P-6 Generar carga** | GC-3, GC-5 (barra fija), GC-6, GC-7 y las comillas | `generar-carga-interfaz.md` §0 y §2 a §6 | `pages/generar-carga.astro`, `scripts/generar-carga.ts` | S | P-1, P-2 |
 | **P-7 Supervisores y Calendario** | SU-1 a SU-5 y CL-1 a CL-4 | `herramientas-interfaz.md` §1 y §2 | `pages/supervisores.astro`, `pages/calendario.astro` | S | P-1 |
-| **P-8 Columnas** | CO-2 a CO-10 | **la escribo yo, falta** (§8.5) | `pages/columnas.astro` | L | P-1, T-UX-2 (CO-1) |
-| **P-9 Portada** | PO-1 a PO-3 | **la escribo yo, falta** (§8.5) | `pages/index.astro` | S | P-1 |
+| **P-8 Columnas** | CO-2 a CO-10 | `motor-texto-enriquecido-interfaz.md` §16 | `pages/columnas.astro` | L | P-1, T-UX-2 (CO-1) |
+| **P-9 Portada** | PO-1 a PO-3 | `portada-interfaz.md` | `pages/index.astro` | S | P-1 |
 
-Orden dentro del módulo: P-1, P-2, y después P-3, P-5, P-6 y P-7 en el orden que convenga, con P-4 detrás de P-3. P-8 y P-9 van al final, cuando su regla esté.
+Orden dentro del módulo: P-1, P-2, y después P-3, P-5, P-6 y P-7 en el orden que convenga, con P-4 detrás de P-3. P-8 y P-9 van al final.
 
 ### 8.3 MOWA MES (coordinator_mowa_mes)
 
@@ -536,12 +536,11 @@ En MOWA MES y en WhatsMKT, los tres cortes van uno detrás del otro: comparten e
 
 **T-UX-3 y los canales:** la adopción del WhatsApp compartido en las campañas y en las configuraciones toca los mismos archivos que M-1, M-3, W-1 y W-3. Conviene que T-UX-3 entregue el backend y la pantalla `/contacto`, y que cada uno de esos cuatro cortes haga la adopción en su pantalla. Así nadie toca dos veces el mismo archivo.
 
-### 8.5 Lo que me falta escribir
+### 8.5 Las reglas de P-8 y P-9
 
-- **Columnas, CO-2 a CO-10:** un §0 de la pantalla en `motor-texto-enriquecido-interfaz.md`, con los textos de §5.6. CO-1 ya está en su §15.
-- **Portada, PO-1 a PO-3:** una regla corta, `portada-interfaz.md`. Si Reportes trae un tablero, se decide antes si la portada pasa a ser ese tablero (§5.2).
-
-Las dos van antes del 26, para que P-8 y P-9 no esperen.
+Escritas el 2026-12-16:
+- **Columnas, CO-2 a CO-10:** `motor-texto-enriquecido-interfaz.md` §16. CO-1 está en su §15.
+- **Portada, PO-1 a PO-3:** `portada-interfaz.md`. Si Reportes trae un tablero, se decide antes si la portada pasa a ser ese tablero (§5.2).
 
 ### 8.6 Si no alcanza del 26 al 30
 
