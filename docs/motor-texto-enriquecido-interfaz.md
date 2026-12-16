@@ -1028,3 +1028,64 @@ abrirTexto(id: number): Promise<void>;
   - mientras la promesa no se resuelve, «Guardar» está ocupado;
   - `abrirTexto` abre la versión vigente, sin la confirmación de cambios, con el foco en el `select`.
 - **axe** en claro, oscuro y 360 px con insignia, aviso `warning` y contador extra en error.
+
+## 15. Columnas: la fila se abre por su contenido (CO-1, T-UX-1, 2026-12-16)
+
+**[antes del 26].** Hoy el contenido de una columna solo se abre con un chevrón sin texto, entre cinco iconos redondos iguales: editar, subir, bajar, duplicar y quitar. El resumen «Sin contenido» no se puede pulsar, y nada dice dónde se escribe el contenido (propuesta T-UX-1, [design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.6). Esta sección cambia solo la celda «Contenido» y el botón que abre la fila de §5.2. El resto de Columnas (CO-2 a CO-10) se escribe para la entrega de pulido.
+
+Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas, en `pages/columnas.astro` y su CSS.
+
+### 15.1 La celda «Contenido» es un botón
+
+- **El resumen pasa a ser un `button`** que abre y cierra la misma fila expandida que «Editar» (§5.3 y §9.6). Lleva `aria-expanded` y `aria-controls` hacia el mismo `cl-detalle-{id}`. No se crea otra fila ni otro estado: es un segundo disparador del mismo.
+- **Se ve como texto que se puede pulsar,** no como un botón con caja:
+  - `.btn--quiet`, alineado a la izquierda, con el texto en `--color-text` y no en el gris de `.btn--quiet`, y subrayado al pasar el puntero y con el foco;
+  - el `.tag` «6 variantes» sigue al lado, dentro del botón;
+  - el texto se parte en renglones (`overflow-wrap: anywhere`) y no se corta con «…» más allá de lo que ya recorta `columnas.contenido.textoRecortado`.
+- **Su nombre accesible empieza por el texto visible,** para que quien usa voz lo nombre como lo ve: `columnas.contenido.abrir`, «{resumen}, contenido de {nombre}».
+- **Sin contenido:** el botón dice «Agregar contenido» (`columnas.contenido.agregar`), con el icono `plus` delante y el color de acción (`--color-accent-text`). Es la llamada que hoy falta. Su nombre accesible es «Agregar contenido a {nombre}» (`columnas.contenido.agregarA`).
+- **El error de la expresión** (`field__error`) sigue debajo del botón, fuera de él, unido por `aria-describedby`.
+
+### 15.2 «Editar» lleva texto
+
+- **«Editar» pasa a ser el primero de las acciones de la fila,** con el icono `pencil` y el texto «Editar» visible (`columnas.editar.corto`): `btn btn--sm`, no `btn--icon`.
+- **Con la fila abierta** dice «Cerrar» (`columnas.cerrar.corto`), con el icono `chevron-up`.
+- **En una versión de solo lectura** (§5.1) dice «Ver» (`columnas.ver.corto`), con el icono `eye`, porque la fila se abre sin editar. El resumen de Contenido también la abre, y «Agregar contenido» no aparece: una columna vacía dice «Sin contenido», como hoy, sin color de acción.
+- **El nombre accesible** sigue siendo el de hoy, que empieza por el texto visible: `columnas.editar`, «Editar {nombre}», y `columnas.cerrar`. En solo lectura, «Ver {nombre}» (`columnas.ver`).
+- **Subir, bajar, duplicar y quitar** quedan como iconos, como hoy, después de «Editar».
+
+### 15.3 Foco
+
+- **Al abrir** con cualquiera de los dos botones, el foco queda en el botón que se pulsó, como hoy con «Editar». Los dos pasan a `aria-expanded="true"`.
+- **Al cerrar,** el foco vuelve al botón que la cerró.
+- **Abrir otra fila** cierra la que estaba abierta, como hoy (§5.3).
+
+### 15.4 A 360 px
+
+- **En la tabla apilada,** el botón de Contenido ocupa el ancho de la celda, con su etiqueta «Contenido» arriba, como las demás celdas.
+- **«Editar»** va primero en la fila de acciones, con su texto. Los iconos siguen a su lado y bajan de renglón si no caben. Ninguno queda por debajo de 44 × 44 px de área táctil.
+
+### 15.5 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.contenido.abrir` | {resumen}, contenido de {nombre} | {resumen}, content of {nombre} | nueva |
+| `columnas.contenido.agregar` | Agregar contenido | Add content | nueva |
+| `columnas.contenido.agregarA` | Agregar contenido a {nombre} | Add content to {nombre} | nueva |
+| `columnas.editar.corto` | Editar | Edit | nueva |
+| `columnas.cerrar.corto` | Cerrar | Close | nueva |
+| `columnas.ver.corto` | Ver | View | nueva |
+| `columnas.ver` | Ver {nombre} | View {nombre} | nueva |
+
+Los cambios de es y en corren los espejos i18n del backend.
+
+### 15.6 Pruebas mínimas
+
+- **Pulsar el resumen de Contenido** abre la fila, y los dos botones quedan con `aria-expanded="true"`. Pulsarlo otra vez la cierra, y el foco queda en él.
+- **Una columna sin contenido** muestra «Agregar contenido» con su icono, y pulsarlo abre la fila con el editor.
+- **«Editar»** tiene texto visible y es la primera acción de la fila. Con la fila abierta dice «Cerrar».
+- **Una versión de solo lectura** muestra «Ver», sin «Agregar contenido», y el resumen igual abre la fila.
+- **El nombre accesible** del resumen empieza por su texto visible.
+- **A 360,** ningún botón de la fila mide menos de 44 px de alto, y «Editar» no se corta.
+- **axe** en claro y oscuro, a 360 y a 1280, con una fila abierta.
+- **Capturas para leader_designer,** en la ronda del corte: una definición con una columna con contenido, una vacía y una con variantes; una fila abierta; una versión de solo lectura. En claro y oscuro, a 1280 y a 360, en es y en.
