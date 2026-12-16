@@ -1251,6 +1251,9 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     return fila;
   }
 
+  /** Parameters switched to «Otra variable» with no variable to take: the mode has no value to show it, so it is kept here (§2.6). */
+  const modoVariableVacio = new Set<string>();
+
   function crearParametro(
     pieza: PiezaVariable,
     llamada: PiezaVariable['funciones'][number],
@@ -1338,15 +1341,18 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     leyenda.textContent = etiqueta;
     const modos = document.createElement('div');
     modos.className = 'segmented';
-    const esVariable = esReferencia(argumento);
-    const actual = esVariable ? argumento.variable : null;
+    const llave = `${pieza.id}:${clave}`;
+    const esVariable = esReferencia(argumento) || modoVariableVacio.has(llave);
+    const actual = esReferencia(argumento) ? argumento.variable : null;
     const compatibles = catalogo.contexto.variables.filter(
       (v) => (tipo === null || v.tipo === tipo) && (!v.archivado || v.nombre === actual),
     );
 
     const cambiarModo = (aVariable: boolean) => {
-      if (aVariable === esReferencia((s.piezas[indiceDe(pieza.id)] as PiezaVariable).funciones[fi].args[pi])) return;
+      if (aVariable === esVariable) return;
       const primera = compatibles[0];
+      if (aVariable && !primera) modoVariableVacio.add(llave);
+      else modoVariableVacio.delete(llave);
       const valor: Argumento | undefined = aVariable
         ? primera
           ? { variable: primera.nombre }
@@ -1376,15 +1382,32 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     }
 
     let entrada: HTMLElement;
+    let aviso: HTMLElement | null = null;
     if (esVariable) {
       const select = document.createElement('select');
       select.className = 'input';
       select.id = control;
-      select.disabled = s.soloLectura;
+      select.disabled = s.soloLectura || (compatibles.length === 0 && actual === null);
       select.dataset.controlParametro = clave;
       select.dataset.foco = `param-${fi}-${pi}`;
       select.setAttribute('aria-label', etiqueta);
-      select.setAttribute('aria-describedby', errorId);
+      // A saved variable that does not fit is shown first, chosen and disabled, with why (§2.6).
+      const guardada = actual !== null && !compatibles.some((v) => v.nombre === actual) ? actual : null;
+      if (guardada !== null) {
+        const enCatalogo = catalogo.contexto.variables.find((v) => v.nombre === guardada);
+        const opcion = document.createElement('option');
+        opcion.value = guardada;
+        opcion.selected = true;
+        opcion.disabled = true;
+        opcion.dataset.invalida = '';
+        opcion.textContent = enCatalogo
+          ? t('editorTexto.parametro.incompatible', {
+              variable: etiquetaVariable(enCatalogo),
+              tipoVariable: etiquetaTipo(enCatalogo.tipo),
+            })
+          : t('editorTexto.parametro.noExiste', { nombre: guardada });
+        select.append(opcion);
+      }
       for (const variable of compatibles) {
         const opcion = document.createElement('option');
         opcion.value = variable.nombre;
@@ -1392,14 +1415,40 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
         opcion.selected = esReferencia(argumento) && variable.nombre === argumento.variable;
         select.append(opcion);
       }
-      select.addEventListener('change', () => fijar({ variable: select.value }));
+      const clavePista =
+        tipo === null
+          ? null
+          : compatibles.length === 0
+            ? 'editorTexto.parametro.sinCompatibles'
+            : guardada !== null
+              ? 'editorTexto.parametro.incompatible.hint'
+              : null;
+      const describe = [errorId];
+      if (clavePista && tipo !== null) {
+        aviso = document.createElement('p');
+        aviso.className = 'field__hint field__hint--advertencia';
+        aviso.id = `${control}-aviso`;
+        aviso.dataset.hintParametro = clave;
+        aviso.dataset.texto = t(clavePista, { tipoPedido: etiquetaTipo(tipo) });
+        aviso.textContent = aviso.dataset.texto;
+        describe.push(aviso.id);
+      }
+      select.setAttribute('aria-describedby', describe.join(' '));
+      select.addEventListener('change', () => {
+        select.querySelector('[data-invalida]')?.remove();
+        if (aviso) {
+          aviso.dataset.texto = '';
+          aviso.textContent = '';
+        }
+        fijar({ variable: select.value });
+      });
       entrada = select;
     } else {
       const input = campoFijo();
       input.setAttribute('aria-label', etiqueta);
       entrada = input;
     }
-    grupo.append(leyenda, modos, entrada, error);
+    grupo.append(leyenda, modos, entrada, ...(aviso ? [aviso] : []), error);
     return grupo;
   }
 
@@ -1574,6 +1623,9 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       e.textContent = '';
     });
     panel.querySelectorAll('[data-control-parametro]').forEach((c) => c.removeAttribute('aria-invalid'));
+    panel.querySelectorAll<HTMLElement>('[data-hint-parametro]').forEach((h) => {
+      h.textContent = h.dataset.texto ?? '';
+    });
 
     for (const problema of problemasDePieza(indiceDe(pieza.id))) {
       const fi = problema.ubicacion?.funcion;
@@ -1589,6 +1641,11 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       if (!destino && fi !== null && fi !== undefined) destino = panel.querySelector(`[data-error-funcion="${fi}"]`);
       destino ??= panel.querySelector('[data-error-pieza]');
       if (destino) destino.textContent = destino.textContent ? `${destino.textContent} ${mensaje}` : mensaje;
+      // The field's own error says it already: the warning hint stays out (§2.6).
+      if (fi !== null && fi !== undefined && parametro && problema.codigo === 'parametro_invalido') {
+        const pista = panel.querySelector<HTMLElement>(`[data-hint-parametro="${CSS.escape(`${fi}:${parametro}`)}"]`);
+        if (pista) pista.textContent = '';
+      }
     }
   }
 

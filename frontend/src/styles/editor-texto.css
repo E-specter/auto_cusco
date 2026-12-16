@@ -348,6 +348,9 @@
 .editor-texto__alternativa .segmented {
   justify-self: start;
 }
+.editor-texto__alternativa .field__hint--advertencia {
+  color: var(--color-warning-text);
+}
 
 .selector-patron__propio {
   display: grid;
