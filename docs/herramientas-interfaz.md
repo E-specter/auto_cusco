@@ -1,6 +1,6 @@
-# Reglas de interfaz de Herramientas: Supervisores y Calendario laboral
+# Reglas de interfaz de Herramientas: Supervisores, Calendario laboral y Datos de contacto
 
-Reglas vinculantes de dos pantallas de Herramientas que no tenían regla propia: Supervisores (`/supervisores`) y Calendario laboral (`/calendario`). Columnas de carga sigue en [motor-texto-enriquecido-interfaz.md](motor-texto-enriquecido-interfaz.md).
+Reglas vinculantes de tres pantallas de Herramientas que no tenían regla propia: Supervisores (`/supervisores`), Calendario laboral (`/calendario`) y Datos de contacto (`/contacto`, nueva por D-2). Columnas de carga sigue en [motor-texto-enriquecido-interfaz.md](motor-texto-enriquecido-interfaz.md).
 
 Esta regla complementa [interfaz-comun.md](interfaz-comun.md) y no repite sus criterios. Lo que ya está construido y no se nombra aquí sigue como está. Sale de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md), §5.7 y §5.8), contrastada con el código de `frontend/src/pages/supervisores.astro` y `calendario.astro`.
 
@@ -201,3 +201,69 @@ La tabla se apila (`.table--apilable`), como hoy, y la acción de cada fila qued
 - **La introducción** dice que cada cambio se guarda al confirmarlo.
 - **axe** en claro y oscuro, a 360 y a 1280.
 - **Capturas para leader_designer,** en la ronda de la entrega: el año actual y otro año, en claro y oscuro, a 1280 y a 360, en es y en.
+
+---
+
+## 3. Datos de contacto (`/contacto`)
+
+**D-2, decisión del dueño del 2026-12-16:** hay un solo WhatsApp de contacto para todos los canales, aquí en Herramientas, y cada campaña puede usar otro. Reemplaza al «WhatsApp de contacto» de la configuración de MOWA MES (`mowaMes.plataforma.whatsapp`) y al de la configuración de WhatsMKT (`whatsmkt.configuracion.whatsapp`). Los dos paneles se van de sus configuraciones (`mowa-mes-interfaz.md` §0.3 y `whatsmkt-interfaz.md` §0.3).
+
+**Por qué una pantalla propia:** es un dato de todos los canales, como los supervisores y el calendario. Konnexia lo va a usar también. Una pantalla «Datos de contacto» deja lugar para otros datos de contacto con el cliente que vengan, como un correo o un número de devolución de llamada, sin cambiar la barra. Va en el desplegable Herramientas, al final: Columnas de carga · Supervisores · Calendario laboral · Datos de contacto (`interfaz-comun.md` §1.5).
+
+**Necesita backend.** Hoy cada configuración guarda su `whatsapp_contacto` en su propio repositorio. El corte lo define leader_architec. Hay una pregunta abierta para él y el dueño: **si al migrar los dos valores de hoy son distintos, cuál queda**. La interfaz no lo resuelve sola, ni muestra dos números.
+
+### 3.0 Estructura
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1): `h1` «Datos de contacto» (`contacto.title`) y la intro `contacto.intro`.
+2. **Sin conexión** (§3.9), en lugar de lo que sigue.
+3. **Panel «WhatsApp de contacto»** (`contacto.whatsapp.title`), con:
+   - el campo «Número» (`contacto.whatsapp.numero`);
+   - su hint `contacto.whatsapp.hint`, que dice qué hace el número y que una campaña puede usar otro;
+   - el pie de guardado (§3.2), con «Guardar» y «Descartar cambios».
+4. **Dónde se usa:** una línea bajo el panel, con enlaces con vuelta (§3.8) a la configuración de cada canal que lo usa: «Lo usan los mensajes de MOWA MES y de WhatsMKT» (`contacto.whatsapp.dondeSeUsa`). Konnexia se suma cuando exista.
+
+### 3.1 Estados
+
+| Estado | Qué se ve |
+|---|---|
+| Cargando | El campo inactivo, con su etiqueta y su hint |
+| Sin número | El campo vacío y un `notice--info` (§3.4, no rojo): «Todavía no hay un WhatsApp de contacto. Los mensajes que lo usan no se pueden enviar hasta que lo agregues.» (`contacto.whatsapp.vacio`) |
+| Con número | El campo con el número; sin aviso |
+| Cambios sin guardar | El pie de guardado fijo (§3.2) |
+| Guardado | El estado del pie dice «Guardado {hora}» |
+
+### 3.2 Campo y validación
+
+- **El campo** es `input type="tel"`, `inputmode="numeric"` y `autocomplete="off"`. Acepta solo el número de 9 dígitos que empieza con 9, la misma validación de hoy en las dos configuraciones.
+- **Se valida** al salir del campo y al guardar. El error va en `field__error`, unido por `aria-describedby`, y el foco vuelve al campo. Los códigos de error son los que defina el corte de backend. Mientras tanto valen los de hoy, con sus textos.
+- **Vaciar el campo y guardar** quita el número. El aviso «Sin número» aparece, y los canales vuelven a avisar donde hoy lo hacen (`mowaMes.plataforma.sinWhatsapp` y `whatsmkt.configuracion.sinWhatsapp`, que pasan a nombrar esta pantalla, en §3.3).
+
+### 3.3 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `nav.contacto` | Datos de contacto | Contact details | nueva |
+| `contacto.title` | Datos de contacto | Contact details | nueva |
+| `contacto.intro` | Los datos de contacto que ven los clientes en los mensajes de todos los canales. | The contact details customers see in the messages of every channel. | nueva |
+| `contacto.whatsapp.title` | WhatsApp de contacto | Contact WhatsApp | nueva |
+| `contacto.whatsapp.numero` | Número | Number | nueva |
+| `contacto.whatsapp.hint` | Número de 9 dígitos que empieza con 9. Donde un mensaje lleva el enlace de WhatsApp, se escribe https://wa.me/+51 y el número. Una campaña puede usar otro sin cambiar este. | A 9-digit number starting with 9. Wherever a message carries the WhatsApp link, https://wa.me/+51 and the number are written. A campaign can use another one without changing this one. | nueva |
+| `contacto.whatsapp.vacio` | Todavía no hay un WhatsApp de contacto. Los mensajes que lo usan no se pueden enviar hasta que lo agregues. | There is no contact WhatsApp yet. Messages that use it cannot be sent until you add it. | nueva |
+| `contacto.whatsapp.dondeSeUsa` | Lo usan los mensajes de: | Used by the messages of: | nueva |
+| `mowaMes.plataforma.sinWhatsapp` | Sin WhatsApp de contacto, los segmentos del speech que lo usan no se pueden generar. Agrégalo en Datos de contacto. | Without a contact WhatsApp, the speech segments that use it cannot be generated. Add it in Contact details. | cambia; «Datos de contacto» es un enlace con vuelta |
+| `whatsmkt.configuracion.sinWhatsapp` | Sin WhatsApp de contacto, los mensajes que usan el enlace de WhatsApp no se pueden enviar. Agrégalo en Datos de contacto. | Without a contact WhatsApp, messages that use the WhatsApp link cannot be sent. Add it in Contact details. | cambia; igual |
+
+Se dejan de usar, al migrar: `mowaMes.plataforma.whatsapp`, `mowaMes.plataforma.whatsapp.hint`, `whatsmkt.configuracion.whatsapp`, `whatsmkt.configuracion.whatsapp.hint`, `whatsmkt.configuracion.whatsapp.numero` y `whatsmkt.configuracion.guardarWhatsapp`. Los cambios de es y en corren los espejos i18n del backend.
+
+### 3.4 A 360 px, accesibilidad y pruebas mínimas
+
+- **A 360:** el campo a todo el ancho, el pie de §3.2 y los enlaces de «Dónde se usa» en renglones, sin «·» al inicio de un renglón.
+- **Accesibilidad:** la etiqueta es un `label` del campo. El hint y el error se unen por `aria-describedby`. El estado del pie va en `role="status"`.
+- **Pruebas:**
+  - con un número válido, «Guardar» lo guarda y el estado dice «Guardado»;
+  - un número de 8 dígitos o que no empieza con 9 muestra el error y deja el foco en el campo;
+  - sin número, el aviso es `notice--info` y no `notice--danger`;
+  - la barra lleva «Datos de contacto» dentro de Herramientas, y en `/contacto` el desplegable queda marcado como activo;
+  - en la configuración de MOWA MES y en la de WhatsMKT ya no hay campo de WhatsApp de contacto;
+  - axe en claro y oscuro, a 360 y a 1280.
+- **Capturas** para la ronda: sin número y con número, en claro y oscuro, a 1280 y a 360, en es y en. Los números son sintéticos (900000xxx).

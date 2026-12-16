@@ -10,12 +10,28 @@ Responsable: leader_designer.
 
 El orden completo de la pantalla. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.3), y las piezas comunes se citan por su sección en [interfaz-comun.md](interfaz-comun.md).
 
-**El nombre está pendiente de D-1.** Si el dueño aprueba «Sábanas», cambian la barra (`nav.cargas`), el `h1` y los textos que dicen «consola de cargas» (`welcome.cta`, `cartera.aviso.irCargas` y `cartera.aviso.sinFechas.cuerpo`). La ruta `/cargas` no cambia. Mientras tanto, se escribe «Cargas».
+**El nombre es «Sábanas»** (D-1, decisión del dueño del 2026-12-16). Cambian:
+- la barra;
+- el `h1`;
+- el `<title>` de la pestaña, que hoy está escrito a mano en `cargas.astro` como «Consola de cargas — auto_cusco» y pasa a `cargas.title` más « — auto_cusco», como las demás páginas;
+- los textos que dicen «consola de cargas».
 
-1. **Encabezado de página** (`interfaz-comun.md` §3.1). Tiene el `h1` «Cargas», pendiente de D-1, y una línea de introducción. Hoy no tiene título, porque el `h1` es «Fechas de corte» (CG-2).
+**La ruta `/cargas` no cambia.** Lo que sale hacia una plataforma sigue siendo «Generar carga», y en WhatsMKT una «carga» sigue siendo cada archivo de una campaña. Ninguno de los dos cambia: con «Sábanas» en la barra, ya no chocan.
+
+**Textos por D-1** (es / en). Son claves que ya existen y cambian, y corren los espejos i18n del backend:
+
+| Clave | es | en |
+|---|---|---|
+| `nav.cargas` | Sábanas | Sheets |
+| `welcome.cta` | Ir a Sábanas | Go to Sheets |
+| `cartera.aviso.irCargas` | Ir a Sábanas | Go to Sheets |
+| `cartera.aviso.sinFechas.cuerpo` | La cartera de un día sale de su sábana vigente. Sube la del día en Sábanas y vuelve aquí. | A day's portfolio comes from its current sheet. Upload today's in Sheets and come back. |
+| `generar.intro` | ver `generar-carga-interfaz.md` §3 | |
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1). Tiene el `h1` «Sábanas» (`cargas.title`) y una línea de introducción. Hoy no tiene título, porque el `h1` es «Fechas de corte» (CG-2).
 2. **El listón de fechas** (`console.ruler.title`, que pasa a `h2`):
    - Contiene un nodo por fecha de corte, con su leyenda.
-   - «Subir sábana» es la acción primaria. «Campos adicionales» pasa a un enlace secundario (`.btn--ghost`) al pie del listón (CG-5; pendiente de D-4, que por ahora lo deja aquí).
+   - «Subir sábana» es la acción primaria. «Campos adicionales» pasa a un enlace secundario (`.btn--ghost`) al pie del listón (CG-5; D-4, decisión del dueño: se queda aquí).
    - **Ir a una fecha** (CG-7): un `input type="date"` con la etiqueta «Ir a una fecha», que lleva el listón a esa fecha, o a la más cercana anterior, y la elige.
    - **Bajo cada fecha,** el número de versiones sin la «v» (CG-6). El nombre accesible es «{n} versiones», con `cargas.fecha.versiones`.
 3. **El progreso** de la versión en proceso, como hoy.
@@ -44,7 +60,7 @@ El orden completo de la pantalla. Manda sobre el orden de las secciones que sigu
 
 | Clave | es | en |
 |---|---|---|
-| `cargas.title` (nueva) | Cargas (pendiente de D-1) | Loads (pending D-1) |
+| `cargas.title` (nueva) | Sábanas | Sheets |
 | `cargas.intro` (nueva) | Sube la sábana del día, revisa cómo se procesó y elige la versión que vale. | Upload the day's file, check how it was processed and choose the version that counts. |
 | `cargas.fechas.ir` (nueva) | Ir a una fecha | Go to a date |
 | `cargas.fecha.versiones` (nueva) | {n} versiones / 1 versión | {n} versions / 1 version |

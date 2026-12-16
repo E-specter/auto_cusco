@@ -4,11 +4,11 @@ Reglas vinculantes de la pantalla que saca el archivo hacia una plataforma: una 
 
 Esta regla complementa [interfaz-comun.md](interfaz-comun.md) y no repite sus criterios. Lo que ya está construido y no se nombra aquí sigue como está. Sale de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md), §5.5), contrastada con `frontend/src/pages/generar-carga.astro`, `scripts/generar-carga.ts` y `lib/generar-carga.ts`.
 
-Responsable: leader_designer. Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas. Se aplica en la entrega de pulido, salvo lo de §1, que va **antes del 26** en cuanto el dueño decida D-3.
+Responsable: leader_designer. Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas. Se aplica en la entrega de pulido, salvo lo de §1, que va **antes del 26**.
 
-Dos partes quedan **pendientes de una decisión del dueño** y están en bloques propios:
-- §1 depende de D-3: qué pasa si no hay selección guardada.
-- El texto de la introducción (§3) depende de D-1: si «Cargas» pasa a llamarse «Sábanas».
+Dos partes salen de decisiones del dueño del 2026-12-16:
+- **§1 sale de D-3:** opción A, más la confirmación de la opción B.
+- **La introducción (§3) sale de D-1:** la pantalla de entrada se llama «Sábanas».
 
 ---
 
@@ -51,9 +51,9 @@ En este orden, en una sola columna:
 
    El resultado sale dentro de la barra, encima de la línea, y recibe el foco al aparecer, como hoy. La barra tiene un alto máximo de `40vh`; si el resultado es más largo, se desplaza dentro de ella.
 
-## 1. Sin selección guardada (GC-1) · **pendiente de D-3**
+## 1. Sin selección guardada (GC-1) · D-3
 
-Este bloque se escribe con la opción A, la recomendada: generar con toda la cartera del día se permite, pero con nombre y a la vista. Si el dueño elige otra opción, se reemplaza este bloque y nada más.
+Decisión del dueño del 2026-12-16: generar con toda la cartera del día se permite, con nombre y a la vista (opción A), y además pide confirmación antes de generar (el diálogo de la opción B, en §1.1).
 
 - **La opción vacía del selector,** solo en modo compacto, dice «Toda la cartera del día (sin filtros)» (`selector.guardada.todaLaCartera`). En Cartera, donde la selección se edita, sigue diciendo «Nueva, sin guardar» (`selector.guardada.nueva`).
 - **La línea de la barra de acción nombra siempre lo que se genera:**
@@ -62,14 +62,44 @@ Este bloque se escribe con la opción A, la recomendada: generar con toda la car
 
   Las dos claves `generar.linea.*` cambian para llevar `{origen}`, que se arma con `generar.linea.origen.seleccion` o `generar.linea.origen.todaLaCartera` (§3).
 - **El hint de la cantidad** sin cantidad en la selección se queda como hoy: «La selección no fija cantidad: se usan {n}. Máximo {max}.».
-- **Sin confirmación extra:** el clic genera, como hoy.
+- **Sin selección guardada, «Generar y descargar» pide confirmar** con el diálogo de §1.1. Con una selección guardada, genera al primer clic, como hoy.
 - **Al llegar con `?seleccion=<id>`** (desde «Usar esta selección en…» de Cartera, o de vuelta de «Editar en Cartera»):
   - la página elige esa selección al cargar;
   - si ya no existe, se muestra `cartera.volver.noExiste` en un `notice--warning` sobre el panel «Selección», y la lista queda en su opción vacía.
 
-**Si el dueño elige otra opción:**
-- **B:** el mismo texto de la opción vacía, más un diálogo antes de generar sin selección, con sus propias claves.
-- **C:** la opción vacía no permite generar. Se suma el motivo `generar.motivo.sin_seleccion`, «Elige una selección guardada para poder generar.» / "Choose a saved selection to be able to generate.".
+### 1.1 El diálogo «¿Generar con toda la cartera del día?»
+
+**Es el diálogo común de la aplicación,** el mismo de la pregunta de la vigente (V-4) y del duplicado (V-8) en `cargas-interfaz.md`. Es un `<dialog class="dialog">`, abierto con `showModal()`, con `.dialog__head`, `.dialog__body` y `.dialog__foot`, y los botones en el orden y con los estilos de esos diálogos. No se crea un diálogo nuevo ni una variante.
+
+- **Cuándo se abre:** al pulsar «Generar y descargar» con la opción vacía elegida («Toda la cartera del día (sin filtros)») y nada más. No se abre si el botón está inactivo por otro motivo: en ese caso manda el motivo de la barra.
+- **Contenido:**
+  1. **Título (`h2`):** `generar.confirmarToda.titulo`.
+  2. **Texto,** con el número de filas que se van a generar, el mismo `{n}` de la línea de la barra, y la fecha de corte con el formato de la aplicación (`format.ts`):
+     - si la línea usa `generar.linea.exacta`, el texto es `generar.confirmarToda.cuerpo`;
+     - si usa `generar.linea.hasta`, porque hay productos sin segmento que quedan fuera, es `generar.confirmarToda.cuerpoHasta`.
+  3. **Pie,** con dos botones:
+     - «Cancelar» (`common.cancel`), secundario;
+     - «Generar con toda la cartera» (`generar.confirmarToda.confirmar`), primario.
+- **Foco:**
+  - **Al abrir, el foco va a «Cancelar».** Es la opción que no cambia nada, como «Mantener la versión» en V-4 y «No registrar» en V-8.
+  - **Escape** equivale a «Cancelar».
+  - **Al cancelar,** el diálogo se cierra sin generar, y el foco vuelve a «Generar y descargar».
+  - **Al confirmar,** el diálogo se cierra y la generación empieza igual que con un clic directo: el botón con su spinner, «Cancelar» de la barra y el resultado, que recibe el foco al aparecer (§0.7).
+- **Accesibilidad:**
+  - `aria-labelledby` apunta al título y `aria-describedby` al texto;
+  - el foco queda atrapado en el diálogo mientras está abierto, como hace `showModal()`;
+  - el fondo queda inerte.
+- **A 360:** los dos botones van en una columna a todo el ancho. Primero va el primario, «Generar con toda la cartera», como en los demás diálogos a ese ancho. Ninguno se corta.
+- **Textos** (claves nuevas, es / en):
+
+  | Clave | es | en |
+  |---|---|---|
+  | `generar.confirmarToda.titulo` | ¿Generar con toda la cartera del día? | Generate with the whole day's portfolio? |
+  | `generar.confirmarToda.cuerpo` | No elegiste una selección guardada. El archivo llevará {n} filas de toda la cartera del {fecha}, sin filtros. | You didn't choose a saved selection. The file will have {n} rows from the whole portfolio of {fecha}, with no filters. |
+  | `generar.confirmarToda.cuerpoHasta` | No elegiste una selección guardada. El archivo llevará hasta {n} filas de toda la cartera del {fecha}, sin filtros; los productos sin segmento quedan fuera. | You didn't choose a saved selection. The file will have up to {n} rows from the whole portfolio of {fecha}, with no filters; products with no segment are left out. |
+  | `generar.confirmarToda.confirmar` | Generar con toda la cartera | Generate with the whole portfolio |
+
+  `{n}` va con el formato de número de la aplicación. Cuando `{n}` es 1, el texto usa la forma singular («1 fila» / «1 row»), con las claves `.uno` (§3.10 de `interfaz-comun.md`).
 
 ## 2. Estados
 
@@ -88,15 +118,13 @@ Este bloque se escribe con la opción A, la recomendada: generar con toda la car
 
 ## 3. Textos (es / en)
 
-**Introducción · pendiente de D-1.**
-- **Con D-1 A o B** (la pantalla de entrada pasa a llamarse «Sábanas»), la introducción deja de explicar el nombre y dice qué se hace aquí.
-- **Con D-1 C,** se queda el texto de hoy.
+**Introducción (D-1).** La pantalla de entrada se llama «Sábanas», así que la introducción deja de explicar el nombre y dice qué se hace aquí.
 
 | Clave | es | en | |
 |---|---|---|---|
-| `generar.intro` | Arma el archivo que sale hacia una plataforma con una selección guardada y una definición de columnas. Revisa la vista previa antes de generarlo. | Build the file that goes out to a platform from a saved selection and a column definition. Check the preview before generating it. | cambia si D-1 es A o B |
+| `generar.intro` | Arma el archivo que sale hacia una plataforma con una selección guardada y una definición de columnas. Revisa la vista previa antes de generarlo. | Build the file that goes out to a platform from a saved selection and a column definition. Check the preview before generating it. | cambia |
 
-**Selección y línea · pendiente de D-3** (§1, opción A).
+**Selección y línea (D-3, §1).** El diálogo tiene sus claves en §1.1.
 
 | Clave | es | en | |
 |---|---|---|---|
@@ -141,9 +169,15 @@ No cambian; se documentan aquí para tenerlos juntos:
 
 ## 7. Pruebas mínimas
 
-- **§1, con D-3 A:**
+- **§1 (D-3):**
   - en Generar carga, la opción vacía dice «Toda la cartera del día (sin filtros)», y en Cartera sigue diciendo «Nueva, sin guardar»;
   - la línea dice «toda la cartera del día» sin selección y «la selección «X»» con una;
+  - **sin selección**, «Generar y descargar» abre el diálogo de §1.1, con el foco en «Cancelar» y sin pedir nada a la API de generación;
+  - el texto del diálogo lleva el mismo `{n}` que la línea, y la variante «hasta» cuando la línea es `generar.linea.hasta`;
+  - Escape y «Cancelar» lo cierran sin generar, y el foco vuelve a «Generar y descargar»;
+  - «Generar con toda la cartera» genera, y el resultado recibe el foco;
+  - **con una selección guardada,** el clic genera sin diálogo;
+  - axe con el diálogo abierto, en claro y oscuro, a 360 y a 1280;
   - con `?seleccion=<id>` válido, la selección queda elegida al cargar;
   - con un id que no existe, aparece el aviso y la lista queda en la opción vacía.
 - **Sin definiciones guardadas:**
@@ -158,4 +192,5 @@ No cambian; se documentan aquí para tenerlos juntos:
   - sin definiciones;
   - con la vista previa y la barra fija a 1280;
   - el resultado de éxito;
+  - el diálogo de §1.1 abierto, con su foco en «Cancelar»;
   - en claro y oscuro, a 1280 y a 360, en es y en.
