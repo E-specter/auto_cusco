@@ -233,8 +233,9 @@ test.describe('lo que el servidor contesta', () => {
 
     await expect.poll(lecturas).toBeGreaterThan(antes);
     await expect(segmentos(page).locator('.wm-editor__aviso')).toContainText('No hay una definición por defecto');
-    // §17.7: the pill stays in the text for when a definition is chosen; the context no longer knows it, so it reads as an unknown variable.
-    await expect(pildora(page, /^MONTO_CUOTA/)).toBeVisible();
+    // §17.7 (T-WM-F6): the pill stays in the text for when a definition is chosen, with the name the page had read: never the technical one.
+    await expect(pildora(page, /^Monto de la cuota/)).toBeVisible();
+    await expect(pildora(page, /MONTO_CUOTA/i)).toHaveCount(0);
   });
 
   test('la definición no vale (400): se dicen sus problemas con el camino al constructor, y no se guarda', async ({ page }) => {

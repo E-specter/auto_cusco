@@ -441,8 +441,9 @@ test.describe('los errores del guardado (criterios 14 a 19)', () => {
     await expect(dialogo(page)).toBeHidden();
     await expect.poll(() => api.pedidos.filter((p) => p.metodo === 'GET' && p.ruta.startsWith(RUTA_CONFIGURACION)).length).toBeGreaterThan(lecturasAntes);
     await expect(segmentos(page).getByText('No hay una definición por defecto')).toBeVisible();
-    // Sin definición, el contexto ya no conoce la variable: la pastilla sigue en el texto con su nombre técnico.
-    await expect(pildora(page, NOMBRE_TECNICO_CUOTA)).toBeVisible();
+    // Sin definición, el contexto ya no conoce la variable: la pastilla conserva el nombre que tenía (§17.7), nunca el técnico.
+    await expect(pildora(page, ETIQUETA_CUOTA)).toBeVisible();
+    await expect(pildora(page, NOMBRE_TECNICO_CUOTA)).toHaveCount(NINGUNA);
     expect(mensajes.llamadas.guardar).toHaveLength(UNA);
   });
 

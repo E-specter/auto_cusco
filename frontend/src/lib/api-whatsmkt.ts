@@ -150,6 +150,16 @@ export function guardarConColumnas(textoId: number | null, entrada: PeticionGuar
   return request<ResumenGuardado>(ruta, conJson('POST', entrada));
 }
 
+export type UsoMacrosWhatsmkt = Esquemas['UsoMacrosWhatsmktRespuesta'];
+
+/**
+ * The messages that use each macro, by the `n` of `[$MACROn$]` (T-WM-F6): one entry per `n` some message uses, the lowest first, counting the current version of each
+ * message, enabled or not. An `n` is a position: it only means something against the definition the screen shows.
+ */
+export function obtenerUsoMacros(): Promise<UsoMacrosWhatsmkt> {
+  return request<UsoMacrosWhatsmkt>('/whatsmkt/mensajes/uso-macros');
+}
+
 // ---- Tracking (RF-WM-40 to RF-WM-42) ------------------------------------------------------------------
 
 export type ListaCampanas = Esquemas['ListaCampanasWhatsmktRespuesta'];

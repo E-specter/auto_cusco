@@ -87,6 +87,8 @@ export interface OpcionesMensajes {
   dialogoGuardado: HTMLDialogElement;
   /** The default definition is gone (a 409 says so): the page reads the configuration again and hands it back with `configuracionCambio`. */
   alReleerConfiguracion: () => Promise<void>;
+  /** A message was saved, created, renamed, enabled, disabled or deleted in either panel: who shows what the messages use (T-WM-F6) reads it again. */
+  alCambiarMensajes?: () => void;
 }
 
 export interface ControladorMensajes {
@@ -102,19 +104,33 @@ export interface ControladorMensajes {
 }
 
 /** A name in the quotes of the language («Preventivo» / “Preventivo”), never quotes written in a key. */
-const citado = (nombre: string): string => t('camposAdicionales.nombreCitado', { campo: nombre });
+export const citado = (nombre: string): string => t('camposAdicionales.nombreCitado', { campo: nombre });
 
 /** The names a pill has in the editor (§13.5 of the engine): the label of the variable and the name of each function. */
-interface NombresDelCatalogo {
+export interface NombresDelCatalogo {
   variable: (nombre: string) => string;
   funcion: (nombre: string) => string;
 }
 
-async function nombresDelCatalogo(): Promise<NombresDelCatalogo> {
+/**
+ * The variables of the portfolio the catalogue has told about, kept for the life of the page: with no default definition the catalogue of the context no
+ * longer carries them, and a pill of the message keeps the name it had (§17.7). Kept as the variable, not as its text, so a change of language names it again.
+ */
+const variablesLeidas = new Map<string, Parameters<typeof etiquetaVariable>[0]>();
+
+/** The name of a variable the catalogue once told about, or `null`. */
+const nombreRecordado = (nombre: string): string | null => {
+  const recordada = variablesLeidas.get(nombre);
+  return recordada ? etiquetaVariable(recordada) : null;
+};
+
+export async function nombresDelCatalogo(): Promise<NombresDelCatalogo> {
   const catalogo = await obtenerCatalogo(CONTEXTO_MENSAJE);
+  // A macro is named by the definition that has it and a macro that is gone must read as its marker, so only the variables of the portfolio are kept.
+  catalogo.contexto.variables.filter((v) => numeroDeMacro(v.nombre) === null).forEach((v) => variablesLeidas.set(v.nombre, v));
   const variable = (nombre: string): string => {
     const encontrada = catalogo.contexto.variables.find((v) => v.nombre === nombre);
-    return encontrada ? etiquetaVariable(encontrada) : nombre;
+    return encontrada ? etiquetaVariable(encontrada) : (nombreRecordado(nombre) ?? nombre);
   };
   const funcion = (nombre: string): string => {
     const encontrada = catalogo.funciones.find((f) => f.nombre === nombre);
@@ -261,7 +277,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
         vistaPrevia: false,
         resumen: 'ninguno',
         // A macro the definition does not have reads «MACRO4» as the marker says, and the engine gives the pill its error icon and its name.
-        nombreDesconocida: (nombre) => nombre.toUpperCase(),
+        nombreDesconocida: (nombre) => nombreRecordado(nombre) ?? nombre.toUpperCase(),
         decorarPieza: (pieza) => decorarPieza(pieza),
         // A column marked as required keeps its mark but nobody marks one here: an empty macro already excludes the product (§17.3).
         admiteObligatoria: false,
@@ -905,6 +921,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       const destino = otro();
       if (destino && !destino.hayCambios()) void destino.recargar();
       void cargarTextos();
+      opciones.alCambiarMensajes?.();
     });
     observador.observe(anuncio, { childList: true, characterData: true, subtree: true });
     alta.signal.addEventListener('abort', () => observador.disconnect());
