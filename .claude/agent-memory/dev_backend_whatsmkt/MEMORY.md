@@ -4,3 +4,4 @@
 - [sed -i quita CRLF](feedback_sed_i_quita_crlf.md) — editar .py del worktree con Python newline-aware, nunca sed -i
 - [Contexto del mensaje y fixture frontend](feedback_contexto_mensaje_rompe_fixture_frontend.md) — regenerar catalogo-whatsmkt-mensaje.json, avisar a F5, quitar claves i18n sobrantes
 - [openapi HEAD en utf-8](feedback_leer_json_head_como_utf8.md) — leer HEAD desde archivo utf-8; por pipe sale cp1252 y inventa cambios
+- [Turno sin punto y coma](feedback_turno_sin_punto_y_coma.md) — pytest en la misma cadena && que tomar; un `;` corre sin turno

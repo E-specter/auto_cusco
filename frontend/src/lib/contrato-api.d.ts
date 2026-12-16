@@ -1678,6 +1678,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/whatsmkt/mensajes/uso-macros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Que mensajes usan cada macro
+         * @description Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan
+         *     (habilitados o no), por nombre. Solo cuenta la version vigente de cada uno.
+         */
+        get: operations["uso_macros_whatsmkt_mensajes_uso_macros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/whatsmkt/mensajes/resumen-guardado": {
         parameters: {
             query?: never;
@@ -4564,6 +4585,15 @@ export interface components {
             /** Version Nueva */
             version_nueva: number;
         };
+        /** MensajeUsoMacroWhatsmktRespuesta */
+        MensajeUsoMacroWhatsmktRespuesta: {
+            /** Id */
+            id: number;
+            /** Nombre */
+            nombre: string;
+            /** Deshabilitado */
+            deshabilitado: boolean;
+        };
         /**
          * MensajeWhatsmktEntrada
          * @description Un mensaje: un texto guardado del contexto `whatsmkt.mensaje` y, sin version, la vigente.
@@ -5993,6 +6023,18 @@ export interface components {
             funcion: number | null;
             /** Parametro */
             parametro: string | null;
+        };
+        /** UsoMacroWhatsmktRespuesta */
+        UsoMacroWhatsmktRespuesta: {
+            /** N */
+            n: number;
+            /** Mensajes */
+            mensajes: components["schemas"]["MensajeUsoMacroWhatsmktRespuesta"][];
+        };
+        /** UsoMacrosWhatsmktRespuesta */
+        UsoMacrosWhatsmktRespuesta: {
+            /** Macros */
+            macros: components["schemas"]["UsoMacroWhatsmktRespuesta"][];
         };
         /**
          * ValidacionEntrada
@@ -10634,6 +10676,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uso_macros_whatsmkt_mensajes_uso_macros_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsoMacrosWhatsmktRespuesta"];
                 };
             };
         };

@@ -76,6 +76,8 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   OK del dueño el 2026-12-16. Corte: [cortes/T-WM-F5.md](cortes/T-WM-F5.md).
 - **Decisiones del dueño del 2026-12-15:** las macros del archivo van por orden de aparición en el mensaje (RF-WM-53, tarea B15), y el constructor no deja borrar ni mover una macro en uso (RF-WM-56, tarea B16).
 
+- **T-WM-B15 (2026-12-16):** las macros del archivo de cada campaña van por orden de aparición en el mensaje, y `macros_renumeradas` es verdadero también si solo cambia el orden (RF-WM-53). Suma el backend de F6: `GET /whatsmkt/mensajes/uso-macros` (`uso_macros.py`) dice qué mensajes usan cada número de macro, en su versión vigente, habilitados o no. Rama `feat-wm-b15`, sobre `entrega-integracion`. B16 espera un punto de extensión del constructor de herramientas. Corte: [cortes/T-WM-B15.md](cortes/T-WM-B15.md).
+
 ## Qué sigue
 
-La fase B sigue con F6, sobre `main` con el grupo B de F5. B15 y B16 no dependen de la fase B y pueden ir entre medio. Cierra C1. Detalle en [tareas.md](tareas.md).
+La fase B sigue con la pantalla de F6, desde `entrega-integracion` con B15 fusionado. B16 espera el punto de extensión del constructor que pide el informe de B15. Cierra C1. Detalle en [tareas.md](tareas.md).

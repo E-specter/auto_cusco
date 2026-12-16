@@ -6139,6 +6139,28 @@
         }
       }
     },
+    "/whatsmkt/mensajes/uso-macros": {
+      "get": {
+        "tags": [
+          "whatsmkt"
+        ],
+        "summary": "Que mensajes usan cada macro",
+        "description": "Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan\n(habilitados o no), por nombre. Solo cuenta la version vigente de cada uno.",
+        "operationId": "uso_macros_whatsmkt_mensajes_uso_macros_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoMacrosWhatsmktRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/whatsmkt/mensajes/resumen-guardado": {
       "post": {
         "tags": [
@@ -13401,6 +13423,29 @@
         ],
         "title": "MensajeResumenWhatsmktRespuesta"
       },
+      "MensajeUsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "deshabilitado": {
+            "type": "boolean",
+            "title": "Deshabilitado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "deshabilitado"
+        ],
+        "title": "MensajeUsoMacroWhatsmktRespuesta"
+      },
       "MensajeWhatsmktEntrada": {
         "properties": {
           "texto_guardado_id": {
@@ -16997,6 +17042,43 @@
           "parametro"
         ],
         "title": "UbicacionRespuesta"
+      },
+      "UsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeUsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Mensajes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "mensajes"
+        ],
+        "title": "UsoMacroWhatsmktRespuesta"
+      },
+      "UsoMacrosWhatsmktRespuesta": {
+        "properties": {
+          "macros": {
+            "items": {
+              "$ref": "#/components/schemas/UsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Macros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "macros"
+        ],
+        "title": "UsoMacrosWhatsmktRespuesta"
       },
       "ValidacionEntrada": {
         "properties": {

@@ -108,7 +108,8 @@ def validar_sin_emojis(texto: str) -> None:
 
 @dataclass(frozen=True)
 class MarcadoresDelMensaje:
-    """Los `[$MACROn$]` que usa (sin repetir, de menor a mayor) y si usa `[whatsapp]`."""
+    """Los `[$MACROn$]` que usa (sin repetir, en el orden en que aparecen por primera vez: el del
+    archivo de WhatsMKT, RF-WM-53) y si usa `[whatsapp]`."""
 
     macros: tuple[int, ...]
     usa_whatsapp: bool
@@ -116,7 +117,7 @@ class MarcadoresDelMensaje:
 
 def marcadores_del_texto(texto: str) -> MarcadoresDelMensaje:
     return MarcadoresDelMensaje(
-        macros=tuple(sorted({int(n) for n in _MACRO.findall(texto)})),
+        macros=tuple(dict.fromkeys(int(n) for n in _MACRO.findall(texto))),
         usa_whatsapp=MARCADOR_WHATSAPP in texto,
     )
 

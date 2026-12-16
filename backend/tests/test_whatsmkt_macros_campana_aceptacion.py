@@ -5,6 +5,11 @@ desde los criterios, sin leer la solucion. Pasa por la API (`TestClient`) sobre 
 `tests/ayudas`, asi que no depende de la firma interna de `armar`; el invariante del criterio 11
 se cubre con casos generados con `random` y semilla fija. El criterio 18 (la columna y la migracion
 en PostgreSQL) va en `test_whatsmkt_macros_campana_postgres_aceptacion.py`. Telefonos 900000xxx.
+
+T-WM-B15 (2026-12-15, D1): las macros van por orden de aparicion en el mensaje, no por el de la
+definicion. Las pruebas que codificaban el orden de la definicion se actualizaron, y los generadores
+de la invariante usan el orden del texto. Los casos nuevos del ejemplo del corte estan en
+`test_whatsmkt_macros_aparicion_aceptacion.py`, y aqui, los que cruzan HTTP.
 """
 
 import io
@@ -230,7 +235,9 @@ def caso_aleatorio(rng: random.Random):
     valores = ("", None, "Valor", "[$MACRO2$]", "[whatsapp]")
     filas = [tuple(rng.choice(valores) for _ in range(cantidad)) for _ in range(FILAS_POR_CASO)]
     numero = rng.choice((None, f"900000{rng.randint(0, 999):03d}"))
-    return texto, usadas, filas, numero
+    # El orden en que el texto nombra cada macro, que es el que da el archivo (T-WM-B15, RF-WM-53).
+    orden = list(dict.fromkeys(int(n) for n in re.findall(r"\[\$MACRO(\d+)\$\]", texto)))
+    return texto, orden, filas, numero
 
 
 def test_invariante_la_vista_con_las_macros_del_archivo_es_la_de_todas_las_columnas() -> None:
@@ -238,19 +245,19 @@ def test_invariante_la_vista_con_las_macros_del_archivo_es_la_de_todas_las_colum
     fallos = []
     con_salto = 0
     for indice in range(CASOS):
-        texto, usadas, filas, numero = caso_aleatorio(rng)
-        renumerado = reglas.renumerar(texto, usadas)
-        con_salto += usadas != list(range(1, len(usadas) + 1))
+        texto, orden, filas, numero = caso_aleatorio(rng)
+        renumerado = reglas.renumerar(texto, orden)
+        con_salto += orden != list(range(1, len(orden) + 1))
         for fila in filas:
-            del_archivo = [fila[n - 1] for n in usadas]
+            del_archivo = [fila[n - 1] for n in orden]
             esperado = reglas.vista(texto, fila, numero)
             obtenido = reglas.vista(renumerado, del_archivo, numero)
             if obtenido != esperado:
-                fallos.append((indice, texto, usadas, fila, obtenido, esperado))
+                fallos.append((indice, texto, orden, fila, obtenido, esperado))
 
     assert fallos == [], f"{len(fallos)} filas distintas; la primera: {fallos[:1]}"
-    # El generador tiene que cubrir el caso que importa: macros no consecutivas, que se renumeran.
-    assert con_salto > 0, "ningun caso salto una macro: el generador no ejercita la renumeracion"
+    # El generador tiene que cubrir el caso que importa: macros fuera de orden o saltadas.
+    assert con_salto > 0, "ningun caso salto ni desordeno una macro: no ejercita la renumeracion"
 
 
 # Las plantillas solo aceptan columnas del catalogo de cartera (CAMPOS_BASE): de texto, sin telefono
@@ -280,7 +287,7 @@ def test_invariante_sobre_el_archivo_que_arma_el_servicio_real() -> None:
     comparadas = 0
     con_salto = 0
     for indice in range(CASOS_ARCHIVO):
-        texto, usadas, filas, _ = caso_aleatorio(rng)
+        texto, orden, filas, _ = caso_aleatorio(rng)
         campos_macro = CAMPOS_MACRO[: len(filas[0])]
         productos = [
             {
@@ -294,7 +301,7 @@ def test_invariante_sobre_el_archivo_que_arma_el_servicio_real() -> None:
         resultado = armar_contactos(
             productos,
             definicion_=definicion_generica(campos_macro),
-            macros_de=lambda _c, u=usadas: u,
+            macros_de=lambda _c, u=orden: u,
         )
         if not resultado.archivos:
             # Todas las filas caen en macro_vacia (una macro usada vacia): no hay archivo que mirar.
@@ -302,8 +309,8 @@ def test_invariante_sobre_el_archivo_que_arma_el_servicio_real() -> None:
             assert len(resultado.exclusiones) == len(productos)
             continue
         [archivo] = resultado.archivos
-        con_salto += usadas != list(range(1, len(usadas) + 1))
-        assert archivo.macros == tuple(usadas)
+        con_salto += orden != list(range(1, len(orden) + 1))
+        assert archivo.macros == tuple(orden)
         renumerado = reglas.renumerar(texto, archivo.macros)
         por_telefono = {p["telefono"]: p for p in productos}
         filas_de_producto = archivo.tabla.filas[archivo.supervisores :]
@@ -317,10 +324,10 @@ def test_invariante_sobre_el_archivo_que_arma_el_servicio_real() -> None:
             )
             comparadas += 1
             if obtenido != esperado:
-                fallos.append((indice, texto, usadas, fila, obtenido, esperado))
+                fallos.append((indice, texto, orden, fila, obtenido, esperado))
 
     assert fallos == [], f"{len(fallos)} filas distintas; la primera: {fallos[:1]}"
-    # Sin filas comparadas o sin macros saltadas, la prueba no dice nada.
+    # Sin filas comparadas o sin macros fuera de orden o saltadas, la prueba no dice nada.
     assert comparadas > 0
     assert con_salto > 0, "ningun archivo salto una macro: no se renumero nada"
 
@@ -338,16 +345,17 @@ def test_el_archivo_global_lleva_numero_y_solo_las_macros_del_mensaje(cliente) -
     assert celdas[1:] == [p["titular"], p[VENCIMIENTO], p[SALDO]]
 
 
-def test_las_columnas_siguen_el_orden_de_la_definicion_y_no_el_del_texto(cliente) -> None:
+def test_las_columnas_siguen_el_orden_de_aparicion_y_no_el_de_la_definicion(cliente) -> None:
+    # T-WM-B15 (D1): el orden de aparicion en el mensaje, no el de la definicion (titular, saldo).
     client, e, _ = cliente
     e.textos.agregar(11, "Saldo [$MACRO4$] y titular [$MACRO1$]. INFO por [whatsapp]")
     p = producto(1)
     [campana] = previa(cliente, [p], mensaje={"texto_guardado_id": 11})["campanas"]
 
     assert nombres(campana["cabeceras"]) == ["número", ENC1, ENC2]
-    assert [c["etiqueta"] for c in campana["cabeceras"][1:]] == ["Titular", "Saldo"]
+    assert [c["etiqueta"] for c in campana["cabeceras"][1:]] == ["Saldo", "Titular"]
     [celdas] = filas_de_producto(campana)
-    assert celdas[1:] == [p["titular"], p[SALDO]]
+    assert celdas[1:] == [p[SALDO], p["titular"]]
 
 
 def test_un_mensaje_sin_macros_deja_solo_numero_tambien_en_la_supervision(cliente) -> None:
@@ -403,6 +411,39 @@ def test_macros_renumeradas_es_falso_cuando_el_mensaje_usa_todas(cliente) -> Non
     [campana] = previa(cliente, [producto(1)], mensaje={"texto_guardado_id": 11})["campanas"]
 
     assert campana["macros_renumeradas"] is False
+
+
+def test_el_ejemplo_del_corte_da_cuota_vencimiento_y_titular_por_http(cliente) -> None:
+    # T-WM-B15, criterios 1 y 2 por HTTP: la previsualizacion, y la ficha al crear.
+    client, e, _ = cliente
+    e.textos.agregar(11, "Tu cuota de [$MACRO3$] vence el [$MACRO2$], [$MACRO1$]")
+    p = producto(1)
+
+    [campana] = previa(cliente, [p], mensaje={"texto_guardado_id": 11})["campanas"]
+
+    assert nombres(campana["cabeceras"]) == ["número", ENC1, ENC2, ENC3]
+    assert [c["etiqueta"] for c in campana["cabeceras"][1:]] == ["Cuota", "Vencimiento", "Titular"]
+    [celdas] = filas_de_producto(campana)
+    assert celdas[1:] == [p[CUOTA], p[VENCIMIENTO], p["titular"]]
+
+    [creada] = crear(cliente, [p], mensaje={"texto_guardado_id": 11})
+    assert creada["ficha"]["mensaje"] == "Tu cuota de [$MACRO1$] vence el [$MACRO2$], [$MACRO3$]"
+
+
+def test_macros_renumeradas_es_verdadero_si_solo_cambia_el_orden_en_la_ficha_y_el_detalle(
+    cliente,
+) -> None:
+    # T-WM-B15, criterio 7: usa las cuatro macros, pero no en el orden 1, 2, 3, 4.
+    client, e, _ = cliente
+    e.textos.agregar(11, "[$MACRO2$] [$MACRO1$] [$MACRO3$] [$MACRO4$]")
+
+    [campana] = previa(cliente, [producto(1)], mensaje={"texto_guardado_id": 11})["campanas"]
+    assert campana["macros_renumeradas"] is True
+
+    [creada] = crear(cliente, [producto(1)], mensaje={"texto_guardado_id": 11})
+    detalle = client.get(f"{RUTA_CAMPANAS}/{creada['id']}").json()
+    assert creada["ficha"]["macros_renumeradas"] is True
+    assert detalle["ficha"]["macros_renumeradas"] is True
 
 
 def test_el_mensaje_ejemplo_de_la_previsualizacion_no_cambia_con_la_renumeracion(cliente) -> None:
