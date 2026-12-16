@@ -32,6 +32,7 @@
 | /docs/contrato-api.md | Doc | Contrato OpenAPI entre la API y el frontend | architec (arquitectura), designer (ui) | 2026-09-13 |
 | /docs/selecciones-guardadas.md | Doc | Selecciones de cartera guardadas y compartidas | architec (arquitectura) | 2026-09-12 |
 | /docs/design_ui/ | Carpeta | Guía de diseño de interfaz y marca | usuario; designer (ui) | 2026-09-07 |
+| /docs/design_ui/T-UX-1-propuesta.md | Doc | Propuesta de experiencia y estructura de todas las pantallas (T-UX-1): hallazgos por pantalla con prioridad, decisiones del dueño, piezas comunes y patrón común de canal, para la entrega de pulido | leader_designer (ui) | 2026-12-16 |
 | /docs/design_ui/brand_guide.json | Doc | Tokens y reglas de marca, fuente de verdad visual | usuario | 2026-09-07 |
 | /docs/design_ui/home_flecto.webp | Imagen | Referencia visual para la interfaz | usuario | 2026-09-07 |
 | /docs/design_ui/home_orderful.webp | Imagen | Referencia visual para la interfaz | usuario | 2026-09-07 |
