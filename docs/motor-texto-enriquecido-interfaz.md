@@ -943,6 +943,9 @@ La forma que pidió F5 vale, con estas reglas:
   - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
   - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
 - **`nombre`** reemplaza la etiqueta del catálogo en la píldora y en todo su panel: el título, con su «(2.ª vez)» de §13.4 si corresponde, y los nombres accesibles de «Cerrar» y de la lista de funciones. En el panel va entero, sin el recorte. La píldora y su panel nunca pueden llamarse distinto.
+  - **Vale en todo lugar donde el editor nombra una pieza ya puesta en la línea,** siempre entero y sin la insignia: el anuncio al insertarla («Se insertó {variable}.»), el nombre accesible del tramo que la sigue («Texto después de {variable}»), el lugar de un problema en el resumen y la nota «Con este producto, falta el dato de {variable}.».
+  - `repintarPiezas()` actualiza también los nombres de los tramos, que se quedan en pantalla. Un anuncio ya dicho no se repite.
+  - **No cambia** el buscador, que nombra la variable antes de insertarla, ni una variable usada como parámetro de una función: las dos siguen con la etiqueta del catálogo.
 - **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-danger-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
 - **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
 - **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
@@ -1004,7 +1007,7 @@ abrirTexto(id: number): Promise<void>;
   - la insignia queda fuera del recorte y `aria-hidden`, y con `error` cambia de color;
   - `accesible` reemplaza el nombre y conserva el sufijo del problema;
   - `notasPanel` y `sinFunciones` cambian el panel;
-  - con `nombre`, el título del panel y «Cerrar» dicen ese nombre, entero;
+  - con `nombre`, el título del panel, «Cerrar», el anuncio al insertar y el tramo que sigue dicen ese nombre, entero y sin la insignia;
   - con `sinFunciones` no hay «Agregar función», «Obligatoria» ni «Resultado», y al insertarla desde el botón el foco queda en el enlace o en «Cerrar», nunca en `body`;
   - con `null` no cambia nada.
 - **`medirLargo`:**
