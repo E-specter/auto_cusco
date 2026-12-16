@@ -6,3 +6,4 @@
 - [Migración nueva y cabeza de Alembic](migracion_nueva_y_cabeza_alembic.md) — rompe la prueba «única cabeza» de whatsmkt; confirmar cadena y escalar
 - [Casos de prueba de un corte de ganchos](corte_de_ganchos_casos_de_prueba.md) — casos parcial y de una sola pieza; grep del token antes de lanzar
 - [Token no es px](token_no_es_px.md) — --space-4 = 1.309rem (~21px), no 16; criterios con el token y pruebas que lo midan
+- [Tablero en un solo worktree](tablero_en_un_solo_worktree.md) — cortes paralelos: tareas.md y README en un worktree; «como hoy» se mira en HEAD

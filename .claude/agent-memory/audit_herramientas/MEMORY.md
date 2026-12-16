@@ -1,6 +1,9 @@
+- [Decoración de piezas y ganchos](feedback_decoracion_requiere_ganchos.md) — el hook de la página de prueba solo llega con &ganchos=; la decoración se recalcula al repintar, no al abrir
+- [Copia de mutación con cambios sin commit](feedback_copia_mutacion_con_cambios_sin_commit.md) — worktree desde HEAD + copiar lo modificado; aplicar exigiendo una sola coincidencia; restaurar desde el worktree del dev y cmp
 - [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
 - [Hook de patrones en specs](feedback_hook_patrones_ts_en_specs.md) — specs e2e nuevos: sin números mágicos, sin for crudos, regex comentadas; si no, el hook bloquea
 - [diff --no-index y fin de línea](feedback_diff_no_index_rc_y_eol.md) — rc=1 es normal con --no-index; revisar la salida y el eol del worktree
+- [Calamine entrega float](project_calamine_float_celdas_enteras.md) — una celda entera llega como 1234567.0 (float) por el lector real; comprobado con xlsx sintetico de openpyxl
 - [Mutación: copia y alturas](feedback_mutacion_copia_y_alturas.md) — resincronizar _mut tras retoques; alto que fija la fila no lo mide .btn; tolerancia de 1 px puede tapar una rotura
 - [Marcador postgres por prueba](feedback_marcador_postgres_por_prueba.md) — en archivos de aceptacion mixtos, @postgres y skipif por decorador, nunca pytestmark de modulo
 - [Turno: soltar solo el propio](feedback_turno_soltar_solo_el_propio.md) — soltar libera el turno de cualquiera con el mismo --quien; soltar solo tras tomar concedido
@@ -58,3 +61,9 @@
 - [Resumen exacto, no contiene](feedback_resumen_exacto_no_contiene.md) — toContainText no mata una insignia sumada en el resumen; toHaveText con lugar y mensaje exactos
 - [Repintar pierde el foco en el panel](project_repintar_panel_pierde_el_foco.md) — repintarPiezas reconstruye el panel y el foco cae a body; observación de T-HI-F22 r3
 - [Espera con reintento tapa la mutación](feedback_espera_con_reintento_tapa_la_mutacion.md) — toHaveCount espera 5 s y el producto repone a los 500 ms; leer el estado en el mismo paso que la acción
+- [Carrera con bloqueo retenido](feedback_carrera_con_bloqueo_retenido.md) — dos hilos no fuerzan el orden; retener el FOR UPDATE desde otra conexion y medir que la llamada espera
+- [Premisas desde HEAD, no worktree](feedback_premisas_desde_head_no_worktree.md) — con el dev en el mismo worktree, «hoy» se mira en git show HEAD o en la copia del HEAD, nunca en el archivo del worktree
+- [Página de prueba: ganchos al cargar](project_pagina_prueba_ganchos_al_cargar.md) — /pruebas/editor-texto lee ganchos una vez; un cambio de gancho en caliente no se puede probar sin un gancho nuevo
+- [Lista de mutaciones al cerrar fase 1](feedback_lista_mutaciones_al_cerrar_fase.md) — guardar M y P en el corte o memoria; en T-HI-B9 se perdió y hubo que reconstruirla
+- [Criterio «no escribe» y su espejo](feedback_criterio_no_escribe_y_su_espejo.md) — un «no cambia» en el fallo pide que el exito si mueva el campo; si no, sobrevive una mutacion de actualizado_en
+- [Scratch compartido y turno tras editar](feedback_scratch_compartido_y_turno_tras_editar.md) — el scratchpad lo comparten agentes: subcarpeta propia; una prueba editada se re-corre con turno
