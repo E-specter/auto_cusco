@@ -22,7 +22,7 @@ from app.api.textos_guardados import obtener_servicio_textos_guardados
 from app.core.entities import texto_enriquecido as entidades
 from app.core.entities.cartera import PaginaCartera, SinVersionVigente
 from app.core.entities.mapeo import CampoSalida, DefinicionCarga, TipoSalida
-from app.core.entities.plataformas import ColumnaFija, ReglasPlataforma
+from app.core.entities.plataformas import ColumnaFija, ProblemaDeCambio, ReglasPlataforma
 from app.core.entities.selecciones import SeleccionNoEncontrada
 from app.core.entities.texto_enriquecido import (
     CodigoTexto,
@@ -163,10 +163,13 @@ def _emitidos_por_las_plataformas() -> set[CodigoTexto]:
         ("abierta", [columna("otra", 0, "texto")]),
         ("abierta", [columna("otra", 0, "texto"), columna("destino", 1, "texto")]),
     ]
+    registro = RegistroPlataformas([estricta, abierta])
+    registro.registrar(  # el veto de una plataforma al guardar una version (B10)
+        ReglasPlataforma("vetadora", "Vetadora", (destino,), None, TipoSalida.TEXTO),
+        lambda cambio: [ProblemaDeCambio("no_se_puede", "No se puede")],
+    )
     servicio = DefinicionesColumnasService(
-        RepositorioEnMemoria(),
-        contexto_cartera(CatalogoCartera()),
-        RegistroPlataformas([estricta, abierta]),
+        RepositorioEnMemoria(), contexto_cartera(CatalogoCartera()), registro
     )
     emitidos: set[CodigoTexto] = set()
     for plataforma, columnas in pedidos:
@@ -174,6 +177,15 @@ def _emitidos_por_las_plataformas() -> set[CodigoTexto]:
             servicio.crear({"nombre": "n", "plataforma": plataforma, "columnas": columnas})
         except DefinicionInvalida as error:
             emitidos.update(p.problema.codigo for p in error.problemas)
+    vetada = servicio.crear(
+        {"nombre": "v", "plataforma": "vetadora", "columnas": [columna("destino", 0, "texto")]}
+    )
+    try:
+        servicio.agregar_version(
+            vetada.definicion.id, {"columnas": [columna("destino", 0, "texto")]}
+        )
+    except DefinicionInvalida as error:
+        emitidos.update(p.problema.codigo for p in error.problemas)
     return emitidos
 
 
@@ -356,6 +368,9 @@ def _pedir_a_la_api(cliente: TestClient, cartera: _CarteraVacia) -> set[CodigoTe
     buscar(
         desde_problemas, "/definiciones-columnas/999/versiones", guardada
     )  # definicion_no_encontrada
+    buscar(  # version_desactualizada
+        desde_problemas, "/definiciones-columnas/1/versiones", {**guardada, "version_base": 9}
+    )
     respuesta = cliente.get(
         "/definiciones-columnas/1", params={"version": 9}
     )  # version_no_encontrada

@@ -23,7 +23,9 @@ cambio, ubican la columna por su posicion en el pedido desde 0, como todos los d
 (RF-46).
 """
 
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from app.core.entities.mapeo import TipoSalida
 
@@ -80,3 +82,45 @@ class PlataformaDesconocida(Exception):
     def __init__(self, clave: str) -> None:
         super().__init__(f"La plataforma {clave!r} no esta registrada")
         self.clave = clave
+
+
+@dataclass(frozen=True)
+class CambioDeVersion:
+    """El paso de la version base de una definicion a la version nueva que se va a guardar (B10).
+
+    Lo recibe el `RevisarCambio` de la plataforma de la definicion, DENTRO del guardado y bajo el
+    bloqueo de la definicion: `base` es exactamente la version contra la que se comparo
+    `version_base`, no una lectura anterior.
+
+    - `base` y `nuevo`: el contenido guardado de cada version (`{"columnas": [...], ...}`), con las
+      columnas ordenadas por `orden`.
+    - `origenes`: uno por columna de `nuevo`, en su orden. El indice (desde 0) de esa columna en
+      `base["columnas"]`, o `None` si la columna es nueva.
+    """
+
+    definicion_id: int
+    version_base: int
+    base: Mapping[str, Any]
+    nuevo: Mapping[str, Any]
+    origenes: tuple[int | None, ...]
+
+
+@dataclass(frozen=True)
+class ProblemaDeCambio:
+    """Un veto de la plataforma al cambio. Sale como `regla_de_la_plataforma` (400).
+
+    `codigo_contexto` nombra la regla (`macro_en_uso_borrar`) y `parametros` trae los valores de su
+    mensaje; la interfaz de la plataforma los traduce con `<plataforma>.codigo.<codigo_contexto>`.
+    `columna` es el indice de la columna en `nuevo["columnas"]` (desde 0), o `None` si el veto es
+    de toda la definicion, o un indice que no existe (negativo o fuera de rango): se informa como
+    de la definicion, sin error. El servicio lo traduce a la posicion de la columna en el pedido,
+    como el de cualquier otro problema de una definicion.
+    """
+
+    codigo_contexto: str
+    detalle: str
+    columna: int | None = None
+    parametros: Mapping[str, str | int] | None = None
+
+
+RevisarCambio = Callable[[CambioDeVersion], Sequence[ProblemaDeCambio]]

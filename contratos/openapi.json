@@ -4676,7 +4676,7 @@
           "definiciones de columnas"
         ],
         "summary": "Agregar Version",
-        "description": "Guarda el cambio como una version nueva, que pasa a ser la vigente.\n\nEl nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).",
+        "description": "Guarda el cambio como una version nueva, que pasa a ser la vigente.\n\nEl nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).\n\nCon `version_base` guarda solo si sigue siendo la vigente; si no, `409 version_desactualizada`\ncon la `version_base` pedida y la `vigente` de ahora. `origen` de cada columna es su indice\nen la version base (`null` si es nueva); uno fuera de rango o repetido es un `400`, y la\nplataforma de la definicion puede vetar el cambio con problemas `regla_de_la_plataforma`.\nNinguno de los dos se guarda.",
         "operationId": "agregar_version_definiciones_columnas__definicion_id__versiones_post",
         "parameters": [
           {
@@ -4694,7 +4694,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinicionColumnasEntrada"
+                "$ref": "#/components/schemas/DefinicionVersionEntrada"
               }
             }
           }
@@ -4731,11 +4731,11 @@
             }
           },
           "409": {
-            "description": "Ya hay una definicion con ese nombre",
+            "description": "La version vigente cambio desde la `version_base` pedida (T-HI-B10)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetalleErrorTexto"
+                  "$ref": "#/components/schemas/DetalleVersionDesactualizadaColumnas"
                 }
               }
             }
@@ -8603,7 +8603,9 @@
           "contexto_guardado_desconocido",
           "regla_del_contexto",
           "proximos_fuera_de_rango",
-          "funcion_no_admitida"
+          "funcion_no_admitida",
+          "version_desactualizada",
+          "regla_de_la_plataforma"
         ],
         "title": "CodigoTexto",
         "description": "Catalogo de codigos que el frontend traducira como `textoEnriquecido.codigo.<codigo>`.\n\nUn codigo por linea, con la forma `NOMBRE = \"codigo\"`: la prueba espejo del\nfrontend lee esta clase. Los primeros se detectan al compilar (una expresion\ninvalida no procesa ninguna fila); los siguientes, al evaluar una fila concreta; al final,\nlos que solo informa la API del motor (B4a): lo que no se puede leer, el contexto o el\nproducto que no existen, y por que una expresion no tiene largo maximo."
@@ -9048,6 +9050,120 @@
           "etiqueta"
         ],
         "title": "ColumnaResumenWhatsmktRespuesta"
+      },
+      "ColumnaVersionEntrada": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "orden": {
+            "type": "integer",
+            "title": "Orden"
+          },
+          "expresion": {
+            "$ref": "#/components/schemas/ExpresionEntrada"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "formato_fecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formato Fecha"
+          },
+          "formato_financiero": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatoFinancieroColumnaEntrada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valor_por_defecto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Por Defecto"
+          },
+          "variantes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VarianteEntrada"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variantes"
+          },
+          "celda_texto": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Celda Texto"
+          },
+          "etiqueta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etiqueta"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "nombre",
+          "orden",
+          "expresion"
+        ],
+        "title": "ColumnaVersionEntrada",
+        "description": "Una columna al guardar una version: con su `origen` en la version base (T-HI-B10)."
       },
       "ComparacionCabecerasRespuesta": {
         "properties": {
@@ -10582,6 +10698,78 @@
         ],
         "title": "DefinicionResumenWhatsmktRespuesta"
       },
+      "DefinicionVersionEntrada": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "plataforma": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plataforma"
+          },
+          "columnas": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnaVersionEntrada"
+            },
+            "type": "array",
+            "title": "Columnas"
+          },
+          "segmentacion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentacionEntrada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proteger_formulas": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proteger Formulas"
+          },
+          "version_base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Base"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "columnas"
+        ],
+        "title": "DefinicionVersionEntrada",
+        "description": "La definicion de siempre y, solo al guardar una version, la base sobre la que se edito.\n\n`version_base` y `origen` no se guardan: el servicio los comprueba bajo el bloqueo de la\ndefinicion y los pasa al revisor de su plataforma."
+      },
       "DefinicionWhatsmktEntrada": {
         "properties": {
           "id": {
@@ -11235,6 +11423,34 @@
         ],
         "title": "DetalleErrorTextoGuardado",
         "description": "Un `400` al guardar: el motivo, el `codigo` y los problemas con su campo."
+      },
+      "DetalleVersionDesactualizadaColumnas": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoTexto"
+          },
+          "version_base": {
+            "type": "integer",
+            "title": "Version Base"
+          },
+          "vigente": {
+            "type": "integer",
+            "title": "Vigente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo",
+          "version_base",
+          "vigente"
+        ],
+        "title": "DetalleVersionDesactualizadaColumnas",
+        "description": "Un `409` al guardar una version: la `vigente` ya no es la `version_base` que se pidio."
       },
       "DiaNoLaborableRespuesta": {
         "properties": {

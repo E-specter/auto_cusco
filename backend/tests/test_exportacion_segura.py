@@ -431,7 +431,11 @@ def test_la_opcion_la_fija_la_definicion_y_no_las_opciones_de_archivos_carga() -
         n for n, e in esquemas.items() if "proteger_formulas" in e.get("properties", {})
     )
 
-    assert con_la_opcion == ["ContenidoGuardadoRespuesta", "DefinicionColumnasEntrada"]
+    assert con_la_opcion == [
+        "ContenidoGuardadoRespuesta",
+        "DefinicionColumnasEntrada",
+        "DefinicionVersionEntrada",  # la de guardar una version (B10): la misma definicion
+    ]
 
 
 def test_el_valor_por_defecto_es_proteger() -> None:

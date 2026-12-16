@@ -76,6 +76,27 @@
   gap: var(--space-2);
 }
 
+.cl-aviso__titulo {
+  display: block;
+}
+
+.cl-aviso__texto p {
+  margin: var(--space-1) 0 0;
+}
+
+/* T-HI-B10, §17.4: the two actions of the 409 notice go one under the other, full width, «Guardar los míos» first; side by side from a tablet up. */
+.cl-desactualizada .cl-aviso__acciones {
+  flex: 1 1 100%;
+  flex-direction: column;
+}
+
+@media (min-width: 48rem) {
+  .cl-desactualizada .cl-aviso__acciones {
+    flex: 0 0 auto;
+    flex-direction: row;
+  }
+}
+
 .cl-problemas {
   margin: var(--space-2) 0 0;
   padding: 0;
