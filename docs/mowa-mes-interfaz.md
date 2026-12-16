@@ -27,6 +27,7 @@ Sigue los pasos de `interfaz-comun.md` §4.2. El panel único «Plataforma» des
      - al menos un supervisor por defecto o personalizado;
      - una versión de speech habilitada.
    - **Sin selección,** el aviso es neutro (`interfaz-comun.md` §3.4) y su texto no habla del «selector compacto» (MC-8, `mowaMes.campana.guardia.sinCantidad`).
+   - **Sin fecha de corte,** el aviso `mowaMes.campana.guardia.sinFecha` pasa también a neutro (`notice--info`): falta elegir algo, no falló nada. Su texto deja de nombrar «el selector»: «Elige una fecha de corte con versión vigente para empezar.» / "Choose a cut-off date with a current version to start.". Va en el pulido, con M-1, y no antes.
 4. **Archivo de carga:** tipo de carga, salida y nombre de los archivos (la plantilla).
 5. **Mensaje:**
    - Contiene la versión de speech, con «Editar en la configuración», que lleva `?volver=` (`interfaz-comun.md` §3.8; MC-7).
@@ -92,14 +93,17 @@ Los títulos comunes de los pasos («Base», «Archivo de carga», «Mensaje», 
 
 | Clave | es | en |
 |---|---|---|
-| `mowaMes.campana.opciones` (nueva; reemplaza `mowaMes.campana.herramientas`) | Opciones de MES | MES options |
-| `mowaMes.campana.guardia.sinCantidad` (cambia) | Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera. | Choose a saved selection that has a quantity. Filters and quantity are changed in Cartera. |
+| `mowaMes.campana.opciones` (nueva; reemplaza a `mowaMes.campana.herramientas` solo como leyenda del grupo en la campaña) | Opciones de MES | MES options |
+| `mowaMes.campana.guardia.sinCantidad` (cambia) | Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera. | Choose a saved selection with a quantity. Filters and quantity are changed in Portfolio. |
 | `mowaMes.seguimiento.campanas.vacio` (cambia) | Todavía no hay campañas. Se crean en la pantalla de Campaña. | No campaigns yet. They are created on the Campaign screen. |
 | `mowaMes.seguimiento.formulario.title` (nueva) | Datos del formulario de MES | MES form data |
 | `mowaMes.config.limites.title` (nueva) | Límites y costo | Limits and cost |
 | `mowaMes.plataforma.bytes` (cambia) | Tamaño máximo por archivo (MB) | Maximum size per file (MB) |
 | `mowaMes.plataforma.bytes.hint` (cambia) | Entre {min} y {max} MB. Ahora: {actual}. | Between {min} and {max} MB. Now: {actual}. |
 | `mowaMes.plataforma.bytes.rango` (cambia) | El tamaño por archivo va de {min} a {max} MB. | Size per file ranges from {min} to {max} MB. |
+| `mowaMes.campana.guardia.sinFecha` (cambia, en el pulido con M-1) | Elige una fecha de corte con versión vigente para empezar. | Choose a cut-off date with a current version to start. |
+
+**`mowaMes.campana.herramientas` se queda.** Deja de ser la leyenda del grupo en la campaña, pero sigue como etiqueta del dato «Herramientas» del formulario de MES (§4.4): en «Para subir a MES» y en «Datos del formulario de MES» del seguimiento. Ese dato es el nombre del campo en el formulario de MES y no cambia.
 
 ---
 
