@@ -18,6 +18,7 @@ from app.core.entities.definiciones_columnas import (
     NombreDeDefinicionRepetido,
     ResumenDefinicion,
     VersionDefinicion,
+    VersionVigenteCambio,
 )
 from app.core.entities.nombres import normalizar_nombre
 from app.core.ports.repositorio_definiciones_port import RepositorioDefinicionesPort
@@ -143,23 +144,26 @@ class RepositorioDefinicionesPostgres(RepositorioDefinicionesPort):
         )
 
     def agregar_version(
-        self, definicion_id: int, contenido: Mapping[str, Any]
+        self, definicion_id: int, contenido: Mapping[str, Any], version_base: int | None = None
     ) -> VersionDefinicion | None:
         with self._engine.begin() as cx:
-            # Bloquea la definicion: dos versiones nuevas a la vez toman numeros distintos.
+            # Bloquea la definicion: dos versiones nuevas a la vez toman numeros distintos, y la
+            # version base se compara con la vigente ya bajo este bloqueo.
             existe = cx.execute(
                 select(_DEFINICION.c.id).where(_DEFINICION.c.id == definicion_id).with_for_update()
             ).one_or_none()
             if existe is None:
                 return None
-            siguiente = cx.execute(
-                select(func.coalesce(func.max(_VERSION.c.numero), 0) + 1).where(
+            vigente = cx.execute(
+                select(func.coalesce(func.max(_VERSION.c.numero), 0)).where(
                     _VERSION.c.definicion_id == definicion_id
                 )
             ).scalar_one()
+            if version_base is not None and version_base != vigente:
+                raise VersionVigenteCambio(definicion_id, version_base, vigente)
             fila = cx.execute(
                 insert(_VERSION)
-                .values(definicion_id=definicion_id, numero=siguiente, contenido=dict(contenido))
+                .values(definicion_id=definicion_id, numero=vigente + 1, contenido=dict(contenido))
                 .returning(*_VERSION.c)
             ).one()
             cx.execute(
