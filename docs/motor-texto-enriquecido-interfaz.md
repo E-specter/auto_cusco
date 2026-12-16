@@ -675,6 +675,7 @@ Un `.notice--info` bajo el encabezado de la página y antes de todo lo demás, c
 | Columnas de carga, definición nueva con plataforma | `herramientas.volver.columnasNueva` | `herramientas.volver.sinGuardar` |
 | Supervisores | `herramientas.volver.supervisores` | `herramientas.volver.volver` |
 | Calendario laboral | `herramientas.volver.alMomento` | `herramientas.volver.volver` |
+| Datos de contacto (T-HI-F28) | `herramientas.volver.contacto` | `herramientas.volver.volver` |
 
 - **Con cambios sin guardar,** «Volver a {canal} sin guardar» pasa por la confirmación de siempre del selector (`selector.descartar.*`, con «Seguir editando»). Nada se pierde sin aviso.
 - **«Volver sin guardar»** vuelve a `volver` tal como llegó, sin agregar nada.
@@ -710,6 +711,7 @@ Un `.notice--info` bajo el encabezado de la página y antes de todo lo demás, c
 | `herramientas.volver.columnasNueva` | Estás creando una definición de {plataforma}. Al guardarla, vuelves a {canal}. | You are creating a {plataforma} definition. Once you save it, you go back to {canal}. |
 | `herramientas.volver.alMomento` | Llegaste desde {canal}. Cada cambio se guarda al hacerlo; cuando termines, vuelve. | You came from {canal}. Each change is saved as you make it; when you are done, go back. |
 | `herramientas.volver.supervisores` | Llegaste desde {canal}. Guarda los supervisores antes de volver: lo que no guardes se pierde. | You came from {canal}. Save the supervisors before going back: anything you do not save is lost. |
+| `herramientas.volver.contacto` (nueva, T-HI-F28) | Llegaste desde {canal}. Guarda el WhatsApp de contacto antes de volver: lo que no guardes se pierde. | You came from {canal}. Save the contact WhatsApp before going back: anything you do not save is lost. |
 | `herramientas.volver.sinGuardar` | Volver a {canal} sin guardar | Back to {canal} without saving |
 | `herramientas.volver.volver` | Volver a {canal} | Back to {canal} |
 | `herramientas.volver.elegida` | Se eligió {nombre}, versión {n}. | {nombre}, version {n}, was chosen. |
