@@ -61,6 +61,7 @@ from app.core.entities.incidencias import calculados_de_detalle
 from app.core.entities.mapeador import CodigoErrorMapeador
 from app.core.entities.sabana import HOJA_DATOS_POR_DEFECTO, Incidencia, Severidad
 from app.core.services.ingesta_sabana.partes import normalizar_parte
+from app.core.services.ingesta_sabana.reglas import texto_de_valor_original
 from app.core.services.ingesta_sabana.servicio import IngestaSabanaService
 
 logger = logging.getLogger(__name__)
@@ -175,7 +176,6 @@ class IncidenciasRespuesta(ModeloRespuesta):
 
 
 def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
-    valor = incidencia.valor_original
     calculados = (
         calculados_de_detalle(incidencia.detalle)
         if incidencia.codigo == "dias_atraso_no_cuadra"
@@ -187,7 +187,7 @@ def _a_incidencia(incidencia: Incidencia) -> IncidenciaRespuesta:
         codigo=incidencia.codigo,
         severidad=incidencia.severidad,
         detalle=incidencia.detalle,
-        valor_original=None if valor is None else str(valor),
+        valor_original=texto_de_valor_original(incidencia.valor_original),
         parametros=None if calculados is None else {"calculados": calculados},
     )
 
