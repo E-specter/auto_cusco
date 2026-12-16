@@ -6,6 +6,56 @@ Responsable: leader_designer.
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de la pantalla. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.4), y las piezas comunes se citan por su sección en [interfaz-comun.md](interfaz-comun.md).
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1):
+   - el `h1` pasa de «Selección de cartera» a «Cartera», el mismo nombre que la barra (CA-4);
+   - la introducción dice qué hacer y que hay que guardar (CA-1).
+2. **Avisos de llegada:** `AvisoVolver`, si se llegó desde otra pantalla (`interfaz-comun.md` §3.8), y el de «la selección ya no existe». Siguen como hoy.
+3. **Desde 64rem, en dos columnas**, como hoy:
+   - **A la izquierda, «Selección»** (`SelectorSeleccion` en modo completo), en el orden de hoy:
+     - fecha de corte;
+     - selección guardada;
+     - filtros;
+     - orden y cantidad;
+     - indicadores propios;
+     - acciones de guardar.
+
+     El `select` «Ordenar por» toma el ancho de su campo y no se corta (CA-5).
+   - **Después de guardar,** bajo las acciones de guardar (CA-1 y CA-2), va la línea «Usar esta selección en:» (`cartera.usarEn`), con tres enlaces:
+     - «Generar carga» (`nav.generarCarga`);
+     - «MOWA MES: campaña» (`nav.mowaMes.campanaLargo`);
+     - «WhatsMKT: campaña» (`nav.whatsmkt.campanaLargo`).
+
+     Cada enlace lleva `?seleccion=<id>` (`interfaz-comun.md` §3.8). La línea aparece solo con una selección guardada y sin cambios pendientes. Con cambios, la reemplaza el hint «Guarda los cambios para usar esta selección en una carga o una campaña» (`cartera.usarEn.guardar`).
+   - **Si se llegó desde un canal,** `AvisoVolver` ya ofrece la vuelta, y la línea igual se muestra.
+   - **A la derecha:**
+     - «Métricas»;
+     - «Segmentación» (§1).
+4. **Bajo 64rem,** el mismo orden en una columna. La **barra de acción fija** (`interfaz-comun.md` §3.3) muestra «{n} cumplen · {m} van» (`cartera.resultado.barra`) y se actualiza con cada recálculo (CA-3). Cuando las cifras de «Métricas» están a la vista, la barra no se muestra.
+5. **«Productos de la selección»**, a todo el ancho (§2). Sigue como hoy.
+
+**Qué cambia frente a hoy:**
+- el `h1` y la introducción;
+- la línea «Usar esta selección en…»;
+- la barra del resultado bajo 64rem.
+
+El destino de los enlaces depende de que Generar carga lea `?seleccion=` (GC-1, en `generar-carga-interfaz.md`). Esa parte no depende de D-3.
+
+**Textos** (es / en):
+
+| Clave | es | en |
+|---|---|---|
+| `cartera.title` (cambia) | Cartera | Portfolio |
+| `cartera.intro` (cambia) | Arma la selección del día y guárdala para usarla en una carga o una campaña. | Build the day's selection and save it to use in a load or a campaign. |
+| `cartera.usarEn` (nueva) | Usar esta selección en: | Use this selection in: |
+| `cartera.usarEn.guardar` (nueva) | Guarda los cambios para usar esta selección en una carga o una campaña. | Save your changes to use this selection in a load or a campaign. |
+| `cartera.resultado.barra` (nueva) | {n} cumplen · {m} van | {n} match · {m} go |
+
+---
+
 ## 1. El segmento por días de atraso en la segmentación (T-NUC-F1, RF-26)
 
 ### 1.1 Qué cambia

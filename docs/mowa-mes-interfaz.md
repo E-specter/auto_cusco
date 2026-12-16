@@ -8,6 +8,105 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de las tres pantallas. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.9 y §5.11).
+
+Lo común a todos los canales está en [interfaz-comun.md](interfaz-comun.md) §4: los pasos de la campaña (§4.2), el seguimiento (§4.3) y la configuración (§4.4). Aquí va solo lo propio de MOWA MES.
+
+### 0.1 Campaña (`/mowa-mes/campana`)
+
+Sigue los pasos de `interfaz-comun.md` §4.2. El panel único «Plataforma» desaparece (MC-1 y MC-3): sus grupos se reparten en los pasos 4 a 7. Cada panel lleva `id` y `tabindex="-1"`, para «Ir al campo».
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1), con la etiqueta «Canales · MOWA MES».
+2. **Error de crear,** arriba de todo, en `role="alert"`. Hoy va bajo el botón (MC-6).
+3. **Base:**
+   - Contiene `SelectorSeleccion` en modo compacto (`interfaz-comun.md` §3.7) y «Antes de crear» (§3.5).
+   - **Los requisitos de MOWA MES:**
+     - una selección guardada con cantidad;
+     - al menos un supervisor por defecto o personalizado;
+     - una versión de speech habilitada.
+   - **Sin selección,** el aviso es neutro (`interfaz-comun.md` §3.4) y su texto no habla del «selector compacto» (MC-8, `mowaMes.campana.guardia.sinCantidad`).
+4. **Archivo de carga:** tipo de carga, salida y nombre de los archivos (la plantilla).
+5. **Mensaje:**
+   - Contiene la versión de speech, con «Editar en la configuración», que lleva `?volver=` (`interfaz-comun.md` §3.8; MC-7).
+   - Sin ninguna versión habilitada, va el aviso con su enlace, que también vuelve.
+   - Depende de la configuración (§0.3, panel 2).
+6. **Programación:** la programación del envío.
+7. **Opciones de MES:**
+   - Es el grupo que hoy se llama «Herramientas» (MC-2): keyword, Blacklist Indecopi, speech optimizado y respuesta automática.
+   - También trae la descripción, con «Copiar», y el WhatsApp de la campaña.
+   - El WhatsApp de la campaña toma por defecto el de la configuración de MOWA MES (pendiente de D-2).
+8. **Supervisión:** el panel de hoy, «Supervisores de la campaña», por defecto o personalizado. Su título pasa al común «Supervisión» (`interfaz-comun.md` §4.2).
+9. **Previsualización,** en el orden de `interfaz-comun.md` §4.2:
+   1. resumen y problemas;
+   2. **el consumo del mes,** que es lo propio de MOWA MES;
+   3. **la muestra.** Ya trae la columna «Mensaje», con el speech resuelto (`mowaMes.campana.muestra.col.mensaje`), así que hace de «Así lo verá el cliente» y no se agrega otro bloque (MC-4);
+   4. **exclusiones,** después de la muestra y no antes, como hoy (MC-5);
+   5. archivos previstos.
+
+   «Crear campaña» va en la barra de acción fija (`interfaz-comun.md` §3.3). El motivo de un «Crear» inactivo es un `field__hint` unido por `aria-describedby`, y no un `status` en mono (MC-6).
+10. **«Para subir a MES»** (§4.4). Reemplaza a la previsualización al crear, como hoy.
+
+### 0.2 Seguimiento (`/mowa-mes/seguimiento`)
+
+Sigue `interfaz-comun.md` §4.3:
+
+1. **Encabezado de página.**
+2. **«Límite mensual»** (§4.1). Es lo propio de MOWA MES y va arriba, como hoy.
+3. **«Campañas»:**
+   - Activas y Descartadas (§4.2).
+   - **Una fila de filtros que vale en las dos vistas,** con «Mes de gestión» (MS-2). Hoy el filtro está solo en Descartadas, y por eso §4.2 queda reemplazada en esa parte.
+   - La línea de pendientes, la tabla y el paginador.
+   - **Sin campañas,** el estado vacío lleva a la campaña (MS-4): «Todavía no hay campañas. Se crean en la pantalla de Campaña», con el enlace.
+4. **«Detalle de la campaña»,** siempre visible, con su estado vacío, como hoy (MS-3). El de WhatsMKT pasa a hacer lo mismo. En orden:
+   1. encabezado y estado;
+   2. aviso de pendiente (§4.3);
+   3. cifras;
+   4. archivos;
+   5. **«Datos del formulario de MES»** (MS-1): la misma `dl` con «Copiar» de «Para subir a MES» (§4.4), con los datos guardados con la campaña. Depende de que la API los devuelva, cosa que verifica leader_architec con coordinator_mowa_mes. Si no los devuelve, el panel no se muestra hasta su corte de backend;
+   6. reporte de enviados;
+   7. conciliación;
+   8. exclusiones.
+
+### 0.3 Configuración (`/mowa-mes/configuracion`)
+
+Sigue `interfaz-comun.md` §4.4. Hoy el speech va segundo, bajo un «Plataforma» que junta cuatro cosas con un solo «Guardar» (MK-1 y MK-2). Pasa a ser así:
+
+1. **Arriba:**
+   - el encabezado de página;
+   - `AvisoVolver` (`interfaz-comun.md` §3.8);
+   - el aviso de las herramientas compartidas (MK-4): el mismo texto y enlaces que WhatsMKT, con la clave común de `interfaz-comun.md` §3.10;
+   - el índice de anclas (§3.6).
+2. **«Speech por segmento»** (`mowaMes.speech.title`), con «Versiones deshabilitadas (N)» al pie de su panel (§4.5).
+3. **«WhatsApp de contacto»** (`mowaMes.config.contacto.title`, nueva), en un panel propio con su «Guardar».
+   - Hoy es un valor de MOWA MES, separado del de WhatsMKT (pendiente de D-2).
+   - Mientras D-2 no se decida, el hint lo dice: «Lo usa MOWA MES. WhatsMKT tiene el suyo, en su configuración» (`mowaMes.config.contacto.hint`, nueva).
+4. **«Nombre de los archivos»** (`mowaMes.plataforma.plantilla`): la plantilla y sus fichas, en un panel propio con su «Guardar».
+5. **«Límites y costo»** (`mowaMes.config.limites.title`, nueva): límite mensual, filas por archivo, tamaño máximo por archivo y tarifa, con su «Guardar».
+   - **El tamaño máximo va en MB y no en bytes** (MK-5), en base decimal, como los topes de WhatsMKT (`whatsmkt-interfaz.md` §5, panel 7). La API lo sigue guardando en bytes.
+
+Cada panel se guarda por separado, con el pie de guardado fijo del panel que tiene cambios (`interfaz-comun.md` §3.2). El panel «Plataforma» (`mowaMes.plataforma.title`) desaparece.
+
+### 0.4 Textos (es / en)
+
+Los títulos comunes de los pasos («Base», «Archivo de carga», «Mensaje», «Programación», «Supervisión» y «Previsualización») son las claves comunes de `interfaz-comun.md` §4.2.
+
+| Clave | es | en |
+|---|---|---|
+| `mowaMes.campana.opciones` (nueva; reemplaza `mowaMes.campana.herramientas`) | Opciones de MES | MES options |
+| `mowaMes.campana.guardia.sinCantidad` (cambia) | Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera. | Choose a saved selection that has a quantity. Filters and quantity are changed in Cartera. |
+| `mowaMes.seguimiento.campanas.vacio` (cambia) | Todavía no hay campañas. Se crean en la pantalla de Campaña. | No campaigns yet. They are created on the Campaign screen. |
+| `mowaMes.seguimiento.formulario.title` (nueva) | Datos del formulario de MES | MES form data |
+| `mowaMes.config.contacto.title` (nueva) | WhatsApp de contacto | Contact WhatsApp |
+| `mowaMes.config.contacto.hint` (nueva; pendiente de D-2) | Lo usa MOWA MES. WhatsMKT tiene el suyo, en su configuración. | Used by MOWA MES. WhatsMKT has its own, in its settings. |
+| `mowaMes.config.limites.title` (nueva) | Límites y costo | Limits and cost |
+| `mowaMes.plataforma.bytes` (cambia) | Tamaño máximo por archivo (MB) | Maximum size per file (MB) |
+| `mowaMes.plataforma.bytes.hint` (cambia) | Entre {min} y {max} MB. Ahora: {actual}. | Between {min} and {max} MB. Now: {actual}. |
+| `mowaMes.plataforma.bytes.rango` (cambia) | El tamaño por archivo va de {min} a {max} MB. | Size per file ranges from {min} to {max} MB. |
+
+---
+
 ## 1. Principios
 
 1. **Un concepto, un icono, en todo el módulo.** El mismo dato o la misma acción llevan el mismo icono en la campaña, el seguimiento y la configuración. Nada se elige por gusto: sale del catálogo de §3.
@@ -123,6 +222,8 @@ Siguen como en el resto del sitio: `info` en `.notice--info`, `triangle-alert` e
 - **A 360 px,** la barra ocupa el ancho del panel, bajo las cifras apiladas.
 
 ### 4.2 Campañas descartadas (RF-MM-31 y RF-MM-32)
+
+> En parte reemplazado por §0 (T-UX-1, 2026-12-16): el filtro por mes ya no es solo de Descartadas. Vale en las dos vistas, en la fila de filtros de `interfaz-comun.md` §4.3. Lo demás sigue valiendo.
 
 - **Arriba de la lista de campañas del seguimiento,** un `.segmented`: «Activas (N) · Descartadas (M)». Es el mismo patrón del filtro del mapeador. Una sola lista que cambia de vista, en lugar de un segundo bloque al pie que nadie ve.
   - «Descartadas (0)» se muestra igual, y su vista dice «No hay campañas descartadas».

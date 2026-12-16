@@ -1,6 +1,8 @@
 # Reglas comunes de interfaz
 
-Reglas vinculantes de lo que comparten todas las pantallas: la cabecera con su barra de navegación y los criterios a 360 px que valen en cualquier módulo. Las de cada pantalla están en su propio `docs/*-interfaz.md`; esta las complementa y no las repite.
+Reglas vinculantes de lo que comparten todas las pantallas: la cabecera con su barra de navegación, los criterios a 360 px que valen en cualquier módulo, las piezas comunes (§3) y el patrón común de un canal (§4). Las de cada pantalla están en su propio `docs/*-interfaz.md`; esta las complementa y no las repite. Una regla de pantalla cita la pieza por su sección y dice solo lo propio.
+
+Las §1.5, §3 y §4 salen de la propuesta T-UX-1 (`docs/design_ui/T-UX-1-propuesta.md`). Se implementan en la entrega de pulido (26 al 30 de diciembre), salvo lo marcado **[antes del 26]**. Lo que depende de una decisión del dueño va marcado «pendiente de D-n».
 
 Responsable: leader_designer. Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas (`.claude/skills/operacion-multiagente/SKILL.md`, §1). El primer corte que las aplica es T-HI-F17.
 
@@ -10,8 +12,8 @@ Responsable: leader_designer. Lo implementa dev_frontend_herramientas, por medio
 
 ### 1.1 Lo que no cambia
 
-- **La estructura** es la de `frontend/src/lib/navegacion.ts`: el flujo diario (Cargas · Cartera · Generar carga), los canales con sus desplegables (MOWA MES ▾, WhatsMKT ▾) y Herramientas (Columnas de carga · Supervisores · Calendario laboral).
-- **Las secciones no muestran su nombre.** Las agrupa el divisor y las nombra el `aria-label` de cada lista. Por eso ningún texto manda al usuario «a Herramientas».
+- **La estructura** es la de `frontend/src/lib/navegacion.ts`: el flujo diario (Cargas · Cartera · Generar carga), los canales con sus desplegables (MOWA MES ▾, WhatsMKT ▾) y Herramientas (Columnas de carga · Supervisores · Calendario laboral). Cambia con T-UX-1: ver §1.5.
+- **Las secciones de enlaces sueltos no muestran su nombre.** Las agrupa el divisor y las nombra el `aria-label` de cada lista. Una sección que es un desplegable sí lo muestra, porque su botón lo lleva (§1.5).
 - **Los desplegables** siguen el patrón de divulgación: un `<button>` con `aria-expanded` y una lista de enlaces. Escape lo cierra y devuelve el foco al botón; un clic fuera también lo cierra.
 - **A 48rem o más, todo queda como hoy:** las secciones en línea, separadas por «|», las entradas por «·», y el desplegable flotando bajo su botón.
 - **A 48rem o más la cabecera sigue fija, y nada queda debajo de ella** (WCAG 2.4.11, foco no tapado). La página reserva arriba el alto real de la cabecera más `var(--space-3)` con `scroll-padding-block-start` en `html`, así el foco por teclado, `scrollIntoView` y los anclajes dejan el destino a la vista y no bajo la cabecera. El alto se mide, no se fija a mano, porque la cabecera puede pasar a dos renglones según el ancho y el idioma: un `ResizeObserver` sobre `.chrome` escribe `--chrome-alto` en `html`. Debajo de 48rem no hace falta, porque la cabecera ya no es fija (§1.2), y `--chrome-alto` vale 0 (revisión de T-NUC-F5, 2026-12-11).
@@ -43,6 +45,32 @@ No hay textos nuevos.
 - **axe** en claro y oscuro, a 360 y a 1280, con el desplegable cerrado y abierto.
 - **Capturas para leader_designer:** la cabecera a 360, en claro y oscuro, en es y en, con el desplegable cerrado y con el de WhatsMKT abierto; y una a 1280, para comprobar que no cambió.
 
+### 1.5 La estructura desde T-UX-1 (NA-1, NA-2, NA-3)
+
+**[antes del 26]** la estructura, para que las reglas de Konnexia, Reportes y el Buscador sepan dónde van. Se implementa en el pulido, o con la primera de esas pantallas que llegue.
+
+```
+Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾ · Konnexia ▾  |  Reportes · Buscador de gestiones  |  Herramientas ▾
+```
+
+- **Flujo diario**, como hoy. «Cargas» queda pendiente de D-1, porque puede pasar a «Sábanas».
+- **Canales:** cada canal es un desplegable con Campaña, Seguimiento y Configuración (§4.1). Konnexia entra cuando exista su primera pantalla.
+- **Consultas:** enlaces sueltos, sin nombre visible, con `aria-label` «Consultas» / «Lookups» (clave nueva `nav.seccion.consultas`).
+  - Cada entrada aparece cuando su pantalla existe: la barra nunca lleva a una ruta vacía.
+  - Si Reportes trae subpáginas, pasa a «Reportes ▾».
+  - La sección no se llama «Seguimiento», porque ese nombre ya es el de una página de cada canal.
+- **Herramientas ▾:** pasa de enlaces sueltos a desplegable, con Columnas de carga, Supervisores y Calendario laboral.
+  - El botón lleva el texto «Herramientas» / «Tools» (clave nueva `nav.herramientas`).
+  - Va a la derecha, al final, porque es lo que se configura una vez.
+- **El desplegable de Herramientas no tiene un prefijo de ruta común.** Queda activo, con el botón marcado como los de los canales, cuando la ruta actual es una de sus entradas. En `navegacion.ts`, `ModuloNav.prefijo` pasa a ser opcional. Sin prefijo, el módulo está activo si alguno de sus enlaces lo está.
+- **Debajo de 48rem** vale §1.2 sin cambios: cada sección en su fila, y el desplegable abierto en el flujo.
+- **Pruebas mínimas,** además de las de §1.4:
+  - en `/supervisores`, el botón «Herramientas» está marcado como activo y, abierto, el enlace lleva `aria-current="page"`;
+  - una entrada de Consultas sin pantalla no se dibuja;
+  - axe con Herramientas abierto, a 360 y 1280.
+
+---
+
 ## 2. Criterios comunes a 360 px
 
 Valen en todas las pantallas. Una regla de pantalla puede pedir algo más, nunca menos.
@@ -65,3 +93,283 @@ Valen en todas las pantallas. Una regla de pantalla puede pedir algo más, nunca
 - Las tablas se apilan (`.table--apilable`), y ninguna página se desplaza de lado.
 - Un `.segmented` que no cabe se desplaza de lado dentro de su caja, sin partir sus etiquetas, con el elegido a la vista.
 - Ningún renglón de un texto o de una línea del editor queda con un solo signo de puntuación.
+
+---
+
+## 3. Piezas comunes
+
+Cada pieza se define una vez aquí, y la implementa dev_frontend_herramientas en `ui.css`, en `components/` o en `lib/`. Una pantalla la usa tal cual. Si necesita otra cosa, se pide un cambio a esta regla; no se crea una variante local.
+
+### 3.1 Encabezado de página (C-1)
+
+- **Todas las pantallas abren con `.page__head`:**
+  - un `h1` `.page__title`, que es el nombre de la pantalla, el mismo de la barra y de la pestaña del navegador;
+  - un `.page__intro` de una línea, que dice qué se hace ahí con verbos de la tarea, no qué es la pantalla.
+- **En los canales,** antes del `h1` va la etiqueta «Canales · X», como hoy.
+- **Nada reemplaza al `h1`.** Un listón, un panel o un estado vacío van debajo. Hoy Cargas no tiene encabezado: su `h1` es «Fechas de corte» (CG-2).
+- **La intro no explica un nombre.** Si hace falta explicarlo, el problema es el nombre (D-1, GC-2).
+- **Pruebas:** cada ruta de `rutasDeNavegacion()` tiene exactamente un `h1`, dentro de `.page__head`, y su texto coincide con el de su enlace en la barra.
+
+### 3.2 Pie de guardado fijo (C-2)
+
+Para formularios que se guardan con un botón y miden más de una pantalla: Columnas, Supervisores y cada panel de la configuración de un canal.
+
+- **Lo que lleva:**
+  - «Guardar», como `btn--primary`;
+  - «Descartar cambios»;
+  - el estado: «Sin cambios», «Cambios sin guardar» o «Guardado {hora}»;
+  - el hint que diga qué crea el guardado, si crea algo («Al guardar se crea la versión 4»).
+- **Sin cambios,** el pie queda en su lugar, al final del formulario, como hoy, y «Guardar» queda inactivo.
+- **Con cambios,** el pie se pega al borde inferior de la pantalla (`position: sticky; inset-block-end: 0`) mientras el formulario esté a la vista, con fondo opaco y un borde superior. Al llegar al final del formulario, vuelve a su lugar. Clase `.pie-guardado`, con `data-cambios` en el contenedor.
+- **En una configuración con varios paneles,** cada panel conserva su «Guardar». El pie que se pega es el del panel con cambios. Si dos paneles tienen cambios, se pega el del primero, y su estado dice «Hay otro panel con cambios sin guardar», con un enlace a ese panel.
+- **Salir con cambios** de la página usa `beforeunload`, como hoy donde ya existe.
+- **Accesibilidad:**
+  - el estado va en `role="status"`;
+  - el pie fijo no tapa el foco: el formulario reserva abajo el alto del pie (`scroll-padding-block-end`), como §1.1 con la cabecera.
+- **A 360,** los botones van en una fila, del mismo alto (2.75rem), y el estado debajo en un renglón. El hint se oculta en el pie fijo y se ve en el pie en su lugar.
+- **Pruebas:**
+  - con cambios y el formulario desplazado, «Guardar» está a la vista;
+  - al tabular por el formulario, ningún campo enfocado queda bajo el pie;
+  - sin cambios, el pie no está fijo.
+
+### 3.3 Barra de acción fija (C-3)
+
+Para pantallas cuya acción o cuyo resultado quedan lejos de lo que se edita.
+
+- **Generar carga:** la línea de lo que se generará y «Generar y descargar».
+- **Campaña de un canal:** el motivo, si «Crear» está inactivo, y «Crear campaña».
+- **Cartera, bajo 64rem:** «{n} cumplen · {m} van» (`cartera.resultado.barra`, nueva, en `cartera-interfaz.md` §0). Sin acción, solo la lectura del resultado.
+- Se comporta como §3.2: pegada al pie mientras su panel esté fuera de la vista, y en su lugar cuando se llega a él. Clase `.acciones--fijas`.
+- **Desde 48rem**, en Generar carga y en las campañas. **Bajo 64rem**, en Cartera, porque arriba de eso las métricas van al lado.
+- **El motivo de una acción inactiva** es su `field__hint`, unido por `aria-describedby`. Nunca va solo en un `status` en mono.
+- **Pruebas:** con la página arriba del todo, el botón y su línea están a la vista; ningún foco queda tapado.
+
+### 3.4 Estados iniciales neutros y severidades (C-4)
+
+- **Lo que aún falta elegir o completar** es un estado normal: va en `notice--info`, o en `.empty` con su acción. Nunca en `notice--danger`.
+  - Los casos de hoy:
+    - la campaña de MOWA MES sin selección (MC-8), **[antes del 26]**;
+    - la campaña de WhatsMKT sin selección (WC-3);
+    - Supervisores vacío (SU-3).
+  - El texto dice qué hacer y dónde, sin nombres de componentes («selector compacto»).
+  - El texto de MC-8 queda así:
+    - `mowaMes.campana.guardia.sinCantidad`, que ya existe y cambia de texto: «Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera.» / «Choose a saved selection with a quantity. Filters and quantity are changed in Portfolio.»
+    - Lleva al lado el enlace «Editar en Cartera» de §3.7.
+- **`notice--danger`** queda para lo que falló (un error de la API, un archivo rechazado) o para lo que bloquea por un error de datos.
+- **`notice--warning`** es para lo que se puede seguir, pero conviene revisar.
+- **El tono de advertencia se distingue del de error (CG-12).** Hoy `--color-warning-*` y `--color-danger-*` salen del mismo tono `secondary`, y la etiqueta «Advertencia» se ve casi igual que «Error».
+  - Advertencia pasa a un tono ámbar propio: `--color-warning-text` y `--color-warning-wash`, en claro y en oscuro.
+  - Debe pasar AA de contraste (4.5:1) en los dos temas, en `.tag` y en `.notice`.
+  - Los valores los fija el corte, contra `docs/design_ui/brand_guide.json`, y los apruebo en la ronda de la entrega.
+- **La severidad nunca va solo por color.** Cada `.tag` lleva su texto, como hoy, y cada `.notice` su icono: info `info`, advertencia `triangle-alert`, error `circle-x`, éxito `check`.
+- **Pruebas:**
+  - en las tres pantallas citadas, el estado inicial no tiene `notice--danger`;
+  - el contraste de `.tag--advertencia` y `.notice--warning` es al menos 4.5:1 en claro y oscuro;
+  - el color de fondo de `.tag--advertencia` es distinto del de `.tag--error`.
+
+### 3.5 «Antes de crear» (C-5)
+
+Una lista corta, en el panel Base de cada campaña (§4.2), con los requisitos para poder crear.
+
+- **Cada fila tiene:**
+  - el requisito;
+  - su estado: un icono más el texto «Listo» o «Falta»;
+  - si falta, un enlace con vuelta (§3.8) a donde se resuelve.
+- **Requisitos comunes:**
+  - una selección guardada, con cantidad si el canal la exige;
+  - al menos un supervisor;
+  - un mensaje o speech habilitado para los segmentos de la selección.
+- **Requisitos propios de un canal:** la definición de columnas por defecto en WhatsMKT, y los que diga su regla.
+- **Cuando todo está listo,** la lista se pliega a una línea «Todo listo para crear», que se puede abrir.
+- **Se recalcula** al volver de otra pantalla (`pageshow`) y al cambiar la selección.
+- **Accesibilidad:** es una `ul` con título `h3` «Antes de crear». El estado de cada fila va en texto, no solo en el icono. Un cambio de estado se anuncia en una `role="status"` del panel.
+- **Claves nuevas,** en es / en:
+  - `canal.antes.titulo`: «Antes de crear» / «Before creating»;
+  - `canal.antes.listo`: «Listo» / «Ready»;
+  - `canal.antes.falta`: «Falta» / «Missing»;
+  - `canal.antes.todoListo`: «Todo listo para crear» / «Ready to create»;
+  - `canal.antes.seleccion`: «Selección guardada» / «Saved selection»;
+  - `canal.antes.supervisores`: «Supervisores» / «Supervisors»;
+  - `canal.antes.mensaje`: «Mensaje de cada segmento» / «Message for each segment».
+- **Pruebas:**
+  - sin supervisores, la fila dice «Falta» y enlaza a `/supervisores?volver=…`;
+  - al volver con uno creado, dice «Listo» sin recargar.
+
+### 3.6 Índice de anclas (C-6)
+
+Para las pantallas con cuatro o más paneles que se recorren por partes: la configuración de cada canal y, si crece, Columnas.
+
+- **Una `nav` con `aria-label`** «En esta página» / «On this page» (clave nueva `common.enEstaPagina`), bajo los avisos y antes del primer panel. Lleva una lista de enlaces a los `id` de cada panel, con el mismo texto que el `h2` del panel.
+- **Un panel con cambios sin guardar** se marca en el índice con un punto y el texto oculto «(cambios sin guardar)».
+- **A 48rem o más,** el índice va en una fila que se parte en renglones. **Debajo**, en un `<details>` cerrado «En esta página».
+- **Al seguir un enlace,** el foco va al `h2` del panel (`tabindex="-1"`), que no queda bajo la cabecera (§1.1).
+- **Pruebas:** cada enlace lleva a su panel, y el foco queda en su título, a la vista.
+
+### 3.7 `SelectorSeleccion` en modo compacto (C-7)
+
+Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se elige una selección sin editarla.
+
+- **La opción vacía.** Pendiente de D-3; se escribe con la opción A, recomendada.
+  - En modo compacto ya no dice «Nueva, sin guardar». Dice «Toda la cartera del día (sin filtros)» / «The whole day's portfolio (no filters)» (clave nueva `selector.guardada.todaLaCartera`).
+  - En modo completo, en Cartera, sigue «Nueva, sin guardar».
+  - Si un canal exige una selección guardada, la opción no aparece.
+- **Una línea con lo que trae la selección,** bajo el `select`, en `field__hint`:
+  - «{n} filtros · primeros {cantidad} por {orden}»;
+  - «Sin filtros · todos los productos», o la variante que corresponda.
+
+  Claves nuevas `selector.resumen.*`. Sin esta línea, «Cantidad a generar sigue a la selección» no se entiende (GC-6).
+- **El enlace «Editar en Cartera» pasa a ser del componente.** Lleva `?seleccion=<id>&volver=<ruta actual>`. Reemplaza a `mowaMes.accion.editarEnCartera` y `whatsmkt.base.editarEnCartera`, que se borran al migrar, y pasa a la clave `selector.editarEnCartera`, con el mismo texto.
+- **La página que lo usa lee `?seleccion=`** y la deja elegida al cargar. Esto incluye a Generar carga, que hoy no lo hace (GC-1).
+- **Pruebas:**
+  - en Generar carga, sin selección, la opción dice «Toda la cartera del día (sin filtros)»;
+  - `?seleccion=<id>` la deja elegida;
+  - «Editar en Cartera» lleva la vuelta.
+
+### 3.8 Ir y volver (C-8)
+
+- **Toda ida a otra pantalla para resolver algo y volver lleva `?volver=<ruta>`.** Esto incluye Cartera, Columnas, Supervisores, Calendario y la configuración de un canal. Al llegar, la pantalla muestra `AvisoVolver`, como hoy en los canales.
+- **`lib/volver.ts` suma a su lista** `/generar-carga` y las configuraciones de los canales. Faltaba, por ejemplo, la ida de la campaña de MOWA MES a su configuración (MC-7).
+- **Cartera, después de guardar (CA-1, [antes del 26]):** bajo las acciones de guardar va la línea «Usar esta selección en: Generar carga · MOWA MES · WhatsMKT».
+  - Cada enlace lleva `?seleccion=<id>`.
+  - Si se llegó con `?volver=`, la línea se reemplaza por `AvisoVolver`, como hoy.
+  - Con cambios sin guardar, la línea se reemplaza por el hint «Guarda los cambios para usar esta selección en una carga o una campaña».
+  - Claves nuevas: `cartera.usarEn` y `cartera.usarEn.guardar`. Sus textos están en `cartera-interfaz.md` §0.
+  - Los nombres de los destinos son los de la barra.
+- **Pruebas:** guardar en Cartera muestra la línea, y el enlace a Generar carga llega con la selección elegida.
+
+### 3.9 Sin conexión (C-9)
+
+- **El bloque «sin API»** (título, texto y «Reintentar») está copiado hoy en Cargas, Cartera y Generar carga. Pasa a un componente `SinConexion.astro`, con las mismas claves.
+- **Toda pantalla que lee la API lo usa,** en el mismo lugar: bajo `.page__head`, en vez de los paneles.
+
+### 3.10 Textos comunes y comillas (C-10)
+
+- **Un texto que usan dos o más módulos va en `common.*`,** o en `canal.*` si es de los canales. Nunca va en la clave de un módulo.
+  - Se migran estas claves:
+    - `mowaMes.descartar` → `common.descartar`;
+    - `mowaMes.quitar` → `common.quitar`;
+    - `mowaMes.confirmar.cancelar` → `common.cancel`, que ya existe;
+    - `mowaMes.seguimiento.vista.etiqueta`, `mowaMes.seguimiento.reporte.elegir` y `mowaMes.seguimiento.reporte.sinArchivo` → `canal.seguimiento.*`.
+  - Las usan hoy Supervisores (SU-5) y el seguimiento de WhatsMKT (WS-1).
+  - Toca es.json, en.json y los espejos i18n del backend.
+- **Un nombre citado** va con las comillas del idioma, por `format.ts` (`camposAdicionales.nombreCitado`): «…» en es, “…” en en. Hoy `columnas.renombrar*`, `generar.linea.*` y `generar.exito.usada` usan “…” en es.
+- **Plurales.** Un texto con un número usa la forma del número, con sus claves `.uno` y `.otros`. Hoy falla «1 filas no se guardaron» (CG-10, **[antes del 26]**).
+
+### 3.11 Escala de subtítulos y grupos de los canales (C-12)
+
+- **`.mm-subtitulo` y `.wm-subtitulo` pasan a `.canal-subtitulo`,** en `ui.css`, con la escala de MOWA MES: `text-base`, peso 800. Hoy son el mismo nivel y se ven distintos.
+- **Las demás clases duplicadas** pasan a una sola:
+  - `.mm-grupo` y `.wm-grupo` → `.canal-grupo`;
+  - `.mm-form__foot` y `.wm-form__foot` → `.canal-form__foot`, que lleva el pie de §3.2.
+- **Konnexia** nace con las clases comunes.
+- **Pruebas:** un subtítulo de MOWA MES y uno de WhatsMKT tienen el mismo tamaño y peso calculados.
+
+---
+
+## 4. Patrón común de un canal (C-11)
+
+Vale para MOWA MES, WhatsMKT y Konnexia. La regla de cada canal cita esta sección y dice solo lo propio: los campos de cada paso y sus textos.
+
+### 4.1 Navegación y encabezado
+
+Ya rige:
+- en la barra, «X ▾» con Campaña, Seguimiento y Configuración, en ese orden;
+- la etiqueta «Canales · X»;
+- los títulos «Campaña de X», «Seguimiento de X» y «Configuración de X» (§3.1).
+
+### 4.2 Campaña
+
+**Un `.panel` por paso,** con `id` y `h2` con `tabindex="-1"`, para «Ir al campo». Los pasos van en este orden, y un canal omite el que no tiene:
+
+| # | Panel | Qué lleva |
+|---|---|---|
+| 1 | Base | La selección (§3.7) y «Antes de crear» (§3.5) |
+| 2 | Archivo de carga | Cómo sale el archivo: tipo, salida, definición y nombre de los archivos |
+| 3 | Mensaje | El texto que recibe el cliente, con «Editar en la configuración» y vuelta |
+| 4 | Programación | Fecha, hora u horarios del envío |
+| 5 | Opciones de la plataforma | Lo propio del formulario de la plataforma. En MOWA MES, «Opciones de MES» (MC-2), descripción y WhatsApp de la campaña. En WhatsMKT, tipo de envío, adjunto y vCard |
+| 6 | Supervisión | Qué supervisores van, por defecto o personalizados, con «Editar en Supervisores» y vuelta |
+| 7 | Nombre en la plataforma | Si el canal lo tiene aparte |
+| 8 | Previsualización | Ver abajo |
+| 9 | «Para subir a X» | Los pasos para subir a la plataforma, después de crear |
+
+- **El título de un panel nombra su paso,** nunca «Plataforma» ni «Herramientas», que ya nombran otras cosas (MC-1, MC-3).
+- **Los títulos de los pasos son claves comunes,** nuevas, que usan todos los canales. `{plataforma}` es el nombre del canal: «MES», «WhatsMKT»…
+
+  | Clave | es | en |
+  |---|---|---|
+  | `canal.paso.base` | Base | Base |
+  | `canal.paso.archivo` | Archivo de carga | Load file |
+  | `canal.paso.mensaje` | Mensaje | Message |
+  | `canal.paso.programacion` | Programación | Scheduling |
+  | `canal.paso.opciones` | Opciones de {plataforma} | {plataforma} options |
+  | `canal.paso.supervision` | Supervisión | Supervision |
+  | `canal.paso.nombre` | Nombre en {plataforma} | Name in {plataforma} |
+  | `canal.paso.previsualizacion` | Previsualización | Preview |
+  | `canal.paso.subir` | Para subir a {plataforma} | To upload to {plataforma} |
+
+  Las claves de título propias de cada canal que dicen lo mismo, como `mowaMes.campana.previsualizacion.title` o `mowaMes.campana.supervisores.title`, se dejan de usar al migrar.
+- **La previsualización** va en este orden:
+  1. resumen y problemas, cada uno con «Ir al campo»;
+  2. lo propio del canal, como el consumo del mes;
+  3. «Así lo verá el cliente», si el canal tiene mensaje;
+  4. muestra;
+  5. exclusiones;
+  6. fuera de la campaña;
+  7. «Crear campaña» en la barra fija (§3.3), con el motivo como hint.
+- **El error de crear** va arriba de los paneles, en `notice--danger` con `role="alert"`, y el foco va a él.
+
+### 4.3 Seguimiento
+
+1. **Lo propio del canal,** en un panel arriba, por ejemplo el límite del mes de MOWA MES.
+2. **La lista:**
+   - Activas y Descartadas, en `.segmented`;
+   - una fila de filtros que vale en las dos vistas: mes y, si el canal los tiene, campaña y segmento (MS-2);
+   - la línea de pendientes;
+   - la tabla apilable y el paginador.
+3. **El detalle, siempre visible.**
+   - Sin elegir, es un `.empty` que dice «Elige una campaña de la lista para ver sus archivos y su informe» (clave nueva `canal.seguimiento.elegir`).
+   - Con una elegida, en este orden:
+     1. encabezado y estado;
+     2. aviso de pendiente;
+     3. cifras;
+     4. Archivos;
+     5. «Datos del formulario de X», con «Copiar» (MS-1, que es **[antes del 26]** si la API los guarda);
+     6. informe o reporte y su importación;
+     7. Conciliación;
+     8. Exclusiones;
+     9. fuera de la campaña.
+- **La lista vacía** dice dónde se crean las campañas, con un enlace a la campaña del canal (MS-4).
+- **Mientras carga,** los controles se dibujan inactivos y con su texto, nunca vacíos (WS-2).
+
+### 4.4 Configuración
+
+- **Arriba,** en este orden:
+  1. `AvisoVolver`;
+  2. el aviso de herramientas compartidas, «Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla», con sus enlaces con vuelta, como hoy en WhatsMKT;
+  3. el índice de anclas (§3.6).
+- **Los paneles van primero por dependencia y después por uso:**
+  1. lo que otro panel necesita: la definición del archivo, si el mensaje toma de ella sus variables;
+  2. Mensajes;
+  3. Contacto;
+  4. Programación;
+  5. Archivo y nombre en la plataforma;
+  6. Límites, topes y costo;
+  7. Biblioteca;
+  8. lo deshabilitado o archivado, en `<details>`.
+- **Un panel nunca pide «elige más abajo».** Si necesita algo de otro panel, lo muestra en su lugar con el mismo control, o lleva al panel con un enlace que mueve el foco (WK-1).
+- **Cada panel se guarda por separado,** con el pie de §3.2. Un «Guardar» nunca junta datos sin relación (MK-2).
+- **El WhatsApp de contacto:** hoy cada canal guarda el suyo, por separado. Mientras no se decida D-2:
+  - su etiqueta nombra el canal: «WhatsApp de contacto de MOWA MES» / «MOWA MES contact WhatsApp», y lo mismo en WhatsMKT;
+  - su hint dice «Solo para las campañas de MOWA MES. WhatsMKT tiene el suyo.», con la variante de cada canal.
+
+  Pendiente de D-2.
+
+### 4.5 Pruebas mínimas del patrón
+
+En cada canal:
+- los `h2` de la campaña siguen el orden de §4.2, sin los pasos que el canal omite;
+- el error de crear queda arriba y recibe el foco;
+- el detalle del seguimiento existe sin elegir, con su texto;
+- la configuración tiene su índice, y ningún texto dice «más abajo» ni «más arriba»;
+- axe a 360 y a 1280, en claro y en oscuro, en las tres pantallas.

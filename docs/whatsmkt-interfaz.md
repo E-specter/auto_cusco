@@ -14,6 +14,92 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de las tres pantallas. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.10 y §5.11).
+
+Lo común a todos los canales está en [interfaz-comun.md](interfaz-comun.md) §4: los pasos de la campaña (§4.2), el seguimiento (§4.3) y la configuración (§4.4). Aquí va solo lo propio de WhatsMKT.
+
+### 0.1 Campaña (`/whatsmkt/campana`)
+
+Sigue los pasos de `interfaz-comun.md` §4.2. Frente a §3.1 cambia una cosa: se suma el panel **Supervisión** (WC-1), y «Antes de crear» se suma a la Base.
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1), con la etiqueta «Canales · WhatsMKT».
+2. **Error de crear,** arriba, en `role="alert"`. Ya es así hoy.
+3. **Base** (§3.2):
+   - Contiene `SelectorSeleccion` en modo compacto (`interfaz-comun.md` §3.7) y «Antes de crear» (§3.5).
+   - **Los requisitos de WhatsMKT:**
+     - una selección guardada;
+     - al menos un supervisor por defecto;
+     - una definición de archivo (la de la campaña o la de la configuración);
+     - un mensaje para cada segmento que entra, o el mensaje global;
+     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`.
+   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
+4. **Archivo de carga** (§3.3).
+5. **Mensaje** (§3.4).
+6. **Programación** (§3.5).
+7. **Envío** (§3.6). Es el paso «Opciones de la plataforma» del patrón, con su nombre propio.
+8. **Supervisión** (nuevo, WC-1): el bloque común de `interfaz-comun.md` §4.2. Lleva una línea con los supervisores que van («Van los 3 supervisores por defecto») y «Editar en Supervisores», que vuelve (§3.8). En WhatsMKT no se personalizan por campaña (§1, principio 5). La línea de supervisión de la previsualización se queda.
+9. **Nombre de la campaña** (§3.7).
+10. **Previsualización** (§3.8). Ya sigue el orden común:
+    1. resumen;
+    2. «Así lo verá el cliente»;
+    3. muestra;
+    4. exclusiones;
+    5. fuera de la campaña.
+
+    «Crear» (§3.9) pasa a la barra de acción fija (`interfaz-comun.md` §3.3), con el motivo como hint, como hoy.
+11. **«Para subir a WhatsMKT»** (§3.10). Reemplaza a la previsualización al crear, como hoy.
+
+### 0.2 Seguimiento (`/whatsmkt/seguimiento`)
+
+Sigue `interfaz-comun.md` §4.3:
+
+1. **Encabezado de página.**
+2. **«Cargas»** (§4.1 y §16.3):
+   - Activas y Descartadas, la fila de filtros (que ya vale en las dos vistas), pendientes, tabla y paginador.
+   - **Mientras carga,** los controles se muestran inactivos con su texto, no vacíos (WS-2): el `.segmented` con sus dos vistas sin conteo y los `select` con «Todos».
+3. **Detalle** (§4.2), **siempre visible,** con el estado vacío «Elige una carga de la lista para ver su detalle» (`whatsmkt.seguimiento.detalle.vacio`, nueva). Hoy está oculto hasta que se elige una fila; pasa a comportarse como en MOWA MES (MS-3). El orden de adentro no cambia: ya es el común.
+
+WS-1: las claves prestadas de MOWA MES (`mowaMes.seguimiento.vista.etiqueta`, `mowaMes.seguimiento.reporte.elegir`, `mowaMes.seguimiento.reporte.sinArchivo` y `mowaMes.confirmar.cancelar`) pasan a las claves comunes de `interfaz-comun.md` §3.10.
+
+WS-3, la vista por campaña en lugar de por carga, se decide cuando haya datos para verla. No cambia esta estructura.
+
+### 0.3 Configuración (`/whatsmkt/configuracion`)
+
+Sigue `interfaz-comun.md` §4.4. **Lo que cambia frente al orden de §5:** «Definición por defecto» (el panel 6, «Archivo de carga») sube al primer lugar, porque los mensajes toman de ella sus variables (WK-1). Hoy el mensaje dice «Elige una más abajo», cinco paneles antes de llegar a ella. Los demás paneles guardan su orden relativo.
+
+1. **Arriba:**
+   - `AvisoVolver`;
+   - el aviso de las herramientas compartidas, con la clave común de `interfaz-comun.md` §3.10;
+   - el **índice de anclas** (§3.6, WK-2).
+2. **«Definición por defecto»:** el panel 6 de §5, sin cambios en su contenido.
+3. **«Mensaje de cada segmento»:**
+   - Es el panel 1 de §5, con un título nuevo (WK-3), porque los segmentos no se editan aquí. Se va el `h3` «Mensaje de cada segmento» que hoy repite el título del panel.
+   - **Sin definición** (WK-1), el aviso `whatsmkt.mensaje.sinMacros` ya no manda «más abajo». Dice que falta la definición y lleva el enlace «Elegir la definición» (`whatsmkt.mensaje.irDefinicion`, nueva), que lleva el foco al título del panel 2.
+   - **Cuando el nombre del texto guardado es el del segmento** (WK-4), la línea dice «Usa el mensaje {nombreCitado}» (`whatsmkt.configuracion.mensajeElegido`, nueva) y no repite el segmento.
+4. **«Mensajes globales»:** el panel 2 de §5.
+5. **«WhatsApp de contacto»:** el panel 3 de §5. Hoy es un valor de WhatsMKT, separado del de MOWA MES (pendiente de D-2). Mientras D-2 no se decida, el hint suma «MOWA MES tiene el suyo, en su configuración» (`whatsmkt.configuracion.whatsapp.otroCanal`, nueva).
+6. **«Horarios de envío»:** el panel 4 de §5.
+7. **«Nombre de la campaña»:** el panel 5 de §5.
+8. **«Topes»:** el panel 7 de §5.
+9. **«Biblioteca de adjuntos»:** el panel 8 de §5, con los archivados en su `<details>`.
+
+Cada panel se guarda por separado, con el pie de guardado fijo del panel que tiene cambios (`interfaz-comun.md` §3.2).
+
+### 0.4 Textos (es / en)
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.configuracion.segmentos` (cambia) | Mensaje de cada segmento | Message for each segment |
+| `whatsmkt.mensaje.sinMacros` (cambia) | Falta la definición del archivo, que da las variables. El enlace de WhatsApp sí se puede insertar. | The file definition, which provides the variables, is missing. The WhatsApp link can still be inserted. |
+| `whatsmkt.mensaje.irDefinicion` (nueva) | Elegir la definición | Choose the definition |
+| `whatsmkt.configuracion.mensajeElegido` (nueva) | Usa el mensaje {nombreCitado} | Uses the message {nombreCitado} |
+| `whatsmkt.configuracion.whatsapp.otroCanal` (nueva; pendiente de D-2) | MOWA MES tiene el suyo, en su configuración. | MOWA MES has its own, in its settings. |
+| `whatsmkt.seguimiento.detalle.vacio` (nueva) | Elige una carga de la lista para ver su detalle. | Choose a load from the list to see its details. |
+
+---
+
 ## 1. Principios
 
 1. **Igual que MOWA MES donde el flujo es igual.** Campaña, Seguimiento y Configuración se leen como en MOWA: mismas secciones, mismos estados, mismos iconos, mismas confirmaciones. Lo distinto de WhatsMKT (macros por posición, lote por segmento, adjuntos y horarios) se nota por lo que dice, no por un estilo propio.
@@ -34,6 +120,8 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 ## 3. Campaña (`/whatsmkt/campana`)
 
 ### 3.1 Orden de las secciones
+
+> En parte reemplazado por §0.1 (T-UX-1, 2026-12-16): se suma el panel «Supervisión» entre «Envío» y «Nombre de la campaña», «Antes de crear» va en la Base y «Crear» pasa a la barra de acción fija. Lo demás sigue valiendo.
 
 Un `.panel` por sección, en el orden del flujo:
 
@@ -234,6 +322,8 @@ Cada bloque se guarda por separado, como en MOWA.
 - **Un `volver` inválido** se ignora: sin aviso, y `ir` sigue valiendo.
 
 Los paneles van en este orden:
+
+> El orden de esta lista está reemplazado por §0.3 (T-UX-1, 2026-12-16): «Definición por defecto» (el panel 6, «Archivo de carga») va primero, y el panel 1 se llama «Mensaje de cada segmento». El contenido de cada panel sigue valiendo.
 
 1. **Segmentos y mensajes** (RF-WM-20 y RF-WM-21):
    - **Sin tabla de segmentos (T-WM-F11).** Los rangos son los del Segmento Financiero y no se editan en WhatsMKT: se van la tabla con «Desde (días)» y «Hasta (días)», «Guardar segmentos» y los errores `segmentos_superpuestos` y `segmentos_con_hueco`. En su lugar, bajo el título del panel, un `.field__hint` con `whatsmkt.configuracion.segmentosHint` (§13.6).
