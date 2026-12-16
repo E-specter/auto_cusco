@@ -37,3 +37,24 @@
 - [Lote de mutación en un turno](feedback_lote_mutacion_un_turno.md) — un turno para línea base y todas las mutaciones; restaurar y verificar por git diff; logs en Temp
 - [Esperas con Monitor y ping](feedback_esperas_monitor_y_ping.md) — Monitor no bloquea y llena el contexto; esperar con bucle de Bash y ping -n 61
 - [Fecha en hueco hasta fin de línea](feedback_fecha_en_hueco_hasta_fin_de_linea.md) — el punto de «10 set. 2026» corta un después que es un punto; leer hasta el fin de línea
+- [evaluate sin referencias de módulo](feedback_evaluate_sin_referencias_de_modulo.md) — lo que va en page.evaluate se serializa: nada de constantes ni helpers del spec; el hook no lo ve
+- [jsdom y marcado Astro](feedback_jsdom_no_monta_componentes_astro.md) — jsdom monta el .astro con marcado-astro.ts; color, cajas y recorte siguen en Playwright
+- [Nodo y tramo vacío al insertar](feedback_nodo_tramo_vacio_al_insertar.md) — el tramo vacío delante de una variable no cuenta como nodo: el titular queda en el 2; leer aExpresion
+- [Como hoy: quitar el elemento](feedback_como_hoy_quitar_el_elemento.md) — «como hoy» se mide con el nodo quitado; un aviso vacío añade un gap de 12,94 px
+- [Rechazo sin capturar no es pageerror](feedback_rechazo_sin_capturar_no_es_pageerror.md) — escuchar unhandledrejection en la página, esperar un ciclo y confirmar con la mutación que relanza
+- [Mutación con criterio ya rojo](feedback_mutacion_linea_base_roja_no_cuenta.md) — un criterio rojo en la base no puede matar mutaciones; decirlo en la tabla, no leerlo como cubierto
+- [toHaveClass con regex y hook TS](feedback_toHaveClass_regex_y_hook_ts.md) — regex sin comentario bloquea el hook; leer classList por evaluate; el aviso puede ser viejo
+- [toHaveText ya coincide](feedback_tohavetext_ya_coincide_sondear_conteo.md) — una aserción de texto ya cumplida no espera el repintado; sondear el conteo con expect.poll
+- [Muerte por el motivo y orden](feedback_muerte_por_el_motivo_y_orden.md) — una aserción añadida tras otra que falla no se ejecuta; leer el mensaje del fallo, no solo el título
+- [Capturas por píxeles](feedback_comparar_png_por_pixeles.md) — el sha de un PNG no dice si se ve distinto; comparar píxeles con el decodificador de playwright-core
+- [Retener la red para «misma tecla»](feedback_retener_red_para_misma_tecla.md) — retener vista previa y validación con page.route y soltar con fallback; sin eso la respuesta repinta y la prueba pasa por la vía lenta
+- [Contador síncrono no es señal de red](feedback_contador_sincrono_no_es_senal_de_red.md) — con medirLargo el contador repinta antes que la vista previa; esperar la petición por su cuerpo (pausadasCon)
+- [Layout: probar también sin el elemento](feedback_layout_caso_sin_el_elemento.md) — una regla de apilado con y sin el contador extra; la prueba con los dos no mata un selector demasiado amplio
+- [Forma de nodo: corte vs contrato](feedback_forma_de_nodo_corte_vs_contrato.md) — un ejemplo de funcion/argumentos en el corte no es la forma del contrato (nombre/args); contrastar antes de afirmar
+- [Escribir specs en CRLF](feedback_write_lf_y_crlf_en_specs.md) — Write deja LF en los spec del worktree; volver a CRLF con sed y revisar con --check
+- [Copia de mutación desde el worktree](feedback_copia_mutacion_desde_el_worktree.md) — git worktree add desde la ruta del corte; desde el repo principal toma main y da una base falsa
+- [Eventos de teclear antes del Enter](feedback_eventos_de_teclear_antes_del_enter.md) — en [@ lo tecleado emite eventos propios; misma palabra en los dos casos y contar desde el Enter
+- [Tramo final es al final](feedback_tramo_final_es_al_final.md) — el tramo que cierra la línea es «Texto al final»; para el «después de» de una pieza hace falta otra pieza detrás
+- [Resumen exacto, no contiene](feedback_resumen_exacto_no_contiene.md) — toContainText no mata una insignia sumada en el resumen; toHaveText con lugar y mensaje exactos
+- [Repintar pierde el foco en el panel](project_repintar_panel_pierde_el_foco.md) — repintarPiezas reconstruye el panel y el foco cae a body; observación de T-HI-F22 r3
+- [Espera con reintento tapa la mutación](feedback_espera_con_reintento_tapa_la_mutacion.md) — toHaveCount espera 5 s y el producto repone a los 500 ms; leer el estado en el mismo paso que la acción
