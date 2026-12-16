@@ -115,6 +115,13 @@ export interface OpcionesTextos {
    * Without it, the list scrolls into view as it always did.
    */
   alRechazar?: (problemas: ProblemaTexto[]) => void;
+  /**
+   * Asked on «Guardar», after the component's own checks and before writing (interface rules §14.2). `true`: it saves as always;
+   * `false`: it neither saves nor says anything (the module saved by its own means, or the user cancelled). «Guardar» is busy
+   * while it waits. If it rejects, nothing is saved or shown: the module shows its own error. `contenido` is the expression as
+   * JSON for an expression context, or the text for a plain-text one; `id` is `null` for a text that is not saved yet.
+   */
+  antesDeGuardar?: (texto: { id: number | null; nombre: string; contenido: string }) => Promise<boolean>;
 }
 
 export interface ControladorTextos {
@@ -127,6 +134,11 @@ export interface ControladorTextos {
   recargar(): Promise<void>;
   /** Draws the panel again without asking the API: the module's `filtrar` is evaluated again. */
   repintar(): void;
+  /**
+   * Reads the lists again and opens that text in its current version, with nothing pending and without asking about changes
+   * (the module just saved it by its own means). The focus goes to the «Texto» select; the module says what happened.
+   */
+  abrirTexto(id: number): Promise<void>;
   destruir(): void;
 }
 
@@ -605,8 +617,32 @@ export async function montarTextosGuardados(raiz: HTMLElement, opciones: Opcione
     escucha,
   );
 
+  /** The module's say before writing: «Guardar» is busy meanwhile; a refusal or a failure means do not save (the module speaks). */
+  async function preguntarAntesDeGuardar(antes: NonNullable<OpcionesTextos['antesDeGuardar']>): Promise<boolean> {
+    s.guardando = true;
+    el.guardar.setAttribute('aria-busy', 'true');
+    pintarPie();
+    try {
+      const contenido = contenidoActual();
+      return await antes({
+        id: s.texto?.id ?? null,
+        nombre: s.texto?.nombre ?? el.nombre.value,
+        contenido: s.contexto?.tipo === 'texto_plano' ? String(contenido.texto ?? '') : JSON.stringify(contenido.expresion),
+      });
+    } catch {
+      return false;
+    } finally {
+      s.guardando = false;
+      el.guardar.removeAttribute('aria-busy');
+      pintarPie();
+    }
+  }
+
   async function guardar(): Promise<void> {
     if (!puedeGuardar(s.modo, hayCambios(), s.guardando)) return;
+    // A new text with no name does not pass: the module is not asked, and the save goes on to the backend's own answer under the name.
+    const sinNombre = s.texto === null && el.nombre.value.trim() === '';
+    if (opciones.antesDeGuardar && !sinNombre && !(await preguntarAntesDeGuardar(opciones.antesDeGuardar))) return;
     s.guardando = true;
     s.problemas = { nombre: [], contenido: [] };
     s.nombreRepetido = false;
@@ -912,6 +948,12 @@ export async function montarTextosGuardados(raiz: HTMLElement, opciones: Opcione
       else pintar();
     },
     repintar: pintar,
+    async abrirTexto(id) {
+      await recargarListas().catch(() => undefined);
+      mostrarError('');
+      await abrirTexto(id);
+      el.select.focus();
+    },
     destruir() {
       alta.abort();
       editor?.destruir();
