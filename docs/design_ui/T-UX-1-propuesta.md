@@ -498,6 +498,14 @@ Lo que queda de §4 y §5 después de T-UX-2 (lo de antes del 26) y T-UX-3 (el W
 - **Después, una pantalla por corte.** Dos cortes del mismo archivo `.astro` van uno detrás del otro. Los de archivos distintos pueden ir a la vez si son de módulos distintos.
 - **Los textos comunes (C-10) no se migran de una vez.** P-2 agrega las claves `common.*` y `canal.*`. Cada corte de pantalla cambia a ellas en su pantalla, y el último que usa una clave vieja la borra. Así ningún corte toca una pantalla ajena.
 - **`es.json` y `en.json` los tocan todos.** Para que no choquen al fusionar, cada corte agrega sus claves junto a las de su módulo, nunca al final del archivo.
+- **Lo de T-UX-2 ya está hecho cuando empieza el pulido.** Los §0 de cada pantalla describen el orden completo, con lo de antes del 26 incluido, pero los cortes de pulido no lo repiten:
+  - Sábanas: CG-6 (el número de versiones) y CG-10 (el plural), y el nombre «Sábanas» (D-1);
+  - Cartera: CA-1 y CA-2 («Usar esta selección en»);
+  - Generar carga: §1 completo (GC-1 y el diálogo de D-3), GC-4 y la introducción de D-1;
+  - Columnas: CO-1 (§15 del motor);
+  - MOWA MES: MC-2, MC-8 y MS-1, este último si la API ya guarda los datos.
+
+  Si algo de eso no entró en T-UX-2, se suma al corte de su pantalla, y no a uno nuevo.
 - **Las capturas son una sola ronda, al final de la entrega,** con todas las pantallas (§6). Cada corte deja sus pruebas mínimas y su axe, y no espera mi veredicto para que empiece el siguiente.
 
 ### 8.2 Herramientas (coordinator_herramientas)
@@ -505,7 +513,7 @@ Lo que queda de §4 y §5 después de T-UX-2 (lo de antes del 26) y T-UX-3 (el W
 | Corte | Qué | Regla | Archivos principales | Tamaño | Depende de |
 |---|---|---|---|---|---|
 | **P-1 Marco** | `page__head` (C-1), `.pie-guardado` (C-2), `.acciones--fijas` (C-3), `.canal-subtitulo`, `.canal-grupo` y `.canal-form__foot` (C-12), `SinConexion.astro` (C-9), índice de anclas (C-6), la barra de §1.5 (Herramientas ▾, Consultas, `prefijo` opcional) y `/generar-carga` en `lib/volver.ts` (C-8) | `interfaz-comun.md` §1.5, §3.1 a §3.3, §3.6, §3.8, §3.9 y §3.11 | `ui.css`, `components/`, `lib/navegacion.ts`, `lib/volver.ts` | M | — |
-| **P-2 Piezas de canal** | «Antes de crear» (C-5), la línea de resumen y «Editar en Cartera» de `SelectorSeleccion` compacto (C-7, lo que T-UX-2 no hizo), las claves `common.*` y `canal.*` (C-10) y las comillas en `format.ts` | §3.5, §3.7 y §3.10 | `components/`, `scripts/selector-seleccion.ts`, `lib/format.ts`, i18n | M | P-1 |
+| **P-2 Piezas de canal** | «Antes de crear» (C-5; su fila del WhatsApp se activa con T-UX-3), la línea de resumen y «Editar en Cartera» de `SelectorSeleccion` compacto (C-7, lo que T-UX-2 no hizo), las claves `common.*` y `canal.*` (C-10) y las comillas en `format.ts` | §3.5, §3.7 y §3.10 | `components/`, `scripts/selector-seleccion.ts`, `lib/format.ts`, i18n | M | P-1 |
 | **P-3 Sábanas, bloques** | §0 de Sábanas: `page__head`, bloques «La fecha» y «Versión», «Viendo», «Ir a una fecha», «Campos adicionales» como enlace y sin conexión | `cargas-interfaz.md` §0, puntos 1 a 5, y el `h2` del bloque de la versión (punto 6) | `pages/cargas.astro`, `console.css` | M | P-1 |
 | **P-4 Sábanas, incidencias** | Resumen por tipo, conteos que filtran, sin la columna «Código» (CG-8, CG-9, CG-13) | `cargas-interfaz.md` §0, el resto del punto 6 | `pages/cargas.astro` | M | P-3 |
 | **P-5 Cartera** | `page__head`, barra del resultado fija bajo 64rem (CA-3), CA-4 y CA-5 | `cartera-interfaz.md` §0 | `pages/cartera.astro`, `cartera.css` | S | P-1 |
