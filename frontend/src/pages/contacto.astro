@@ -1,0 +1,255 @@
+---
+/**
+ * Contact details (D-2): the one WhatsApp every channel's messages carry. Shared by every connector,
+ * so it lives outside `/mowa-mes` and `/whatsmkt`.
+ *
+ * The number is validated on leaving the field and on saving (9 digits starting with 9); the API
+ * checks it again. Emptying the field and saving removes the number.
+ */
+import Shell from '../layouts/Shell.astro';
+import Icon from '../components/Icon.astro';
+import '../styles/contacto.css';
+
+const VOLVER = encodeURIComponent('/contacto');
+---
+
+<Shell
+  title="Datos de contacto — auto_cusco"
+  description="Los datos de contacto que ven los clientes en los mensajes de todos los canales."
+>
+  <div class="page">
+    <header class="page__head">
+      <h1 class="page__title" data-i18n="contacto.title">Datos de contacto</h1>
+      <p class="page__intro" data-i18n="contacto.intro">
+        Los datos de contacto que ven los clientes en los mensajes de todos los canales.
+      </p>
+    </header>
+
+    <section class="standIn" data-offline hidden aria-labelledby="ct-offline-title">
+      <h2 class="standIn__title" id="ct-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
+      <p class="standIn__body" data-i18n="console.offline.body">
+        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
+      </p>
+      <button type="button" class="btn btn--primary" data-reintentar>
+        <span class="btn__spinner" aria-hidden="true"></span>
+        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
+      </button>
+    </section>
+
+    <div class="contacto__contenido" data-contenido>
+      <section class="panel" aria-labelledby="ct-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="ct-title" data-i18n="contacto.whatsapp.title">WhatsApp de contacto</h2>
+        </div>
+        <form class="panel__body contacto-form" data-form novalidate>
+          <div class="field">
+            <label class="field__label" for="ct-numero" data-i18n="contacto.whatsapp.numero">Número</label>
+            <input
+              class="input"
+              id="ct-numero"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="20"
+              aria-describedby="ct-hint ct-error"
+              data-numero
+              disabled
+            />
+            <p class="field__hint" id="ct-hint" data-i18n="contacto.whatsapp.hint">
+              Número de 9 dígitos que empieza con 9. Donde un mensaje lleva el enlace de WhatsApp, se escribe https://wa.me/+51 y el número. Una campaña puede usar otro sin cambiar este.
+            </p>
+            <p class="field__error" id="ct-error" role="alert" data-error></p>
+          </div>
+
+          <div data-aviso></div>
+
+          <div class="pie-guardado" data-pie>
+            <button type="submit" class="btn btn--primary" data-guardar disabled>
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-i18n="common.guardar">Guardar</span>
+            </button>
+            <button type="button" class="btn" data-descartar disabled data-i18n="common.descartar">
+              Descartar cambios
+            </button>
+            <p class="mono muted" role="status" data-estado></p>
+          </div>
+        </form>
+      </section>
+
+      <p class="contacto__donde">
+        <span data-i18n="contacto.whatsapp.dondeSeUsa">Lo usan los mensajes de:</span>
+        <span class="contacto__donde-enlace">
+          <a href={`/mowa-mes/configuracion?volver=${VOLVER}`} data-i18n="nav.mowaMes">MOWA MES</a>
+          <span aria-hidden="true">·</span>
+        </span>
+        <a class="contacto__donde-enlace" href={`/whatsmkt/configuracion?volver=${VOLVER}`} data-i18n="nav.whatsmkt">WhatsMKT</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- The notice of a missing number: cloned in when there is none, so a number leaves no trace of it. -->
+  <template data-aviso-vacio>
+    <p class="notice notice--info">
+      <Icon name="info" size={20} />
+      <span data-i18n="contacto.whatsapp.vacio">
+        Todavía no hay un WhatsApp de contacto. Los mensajes que lo usan no se pueden enviar hasta que lo agregues.
+      </span>
+    </p>
+  </template>
+</Shell>
+
+<script>
+  import { ApiError, NetworkError, mensajeDeError } from '../lib/api';
+  import { guardarContacto, obtenerContacto } from '../lib/api-contacto';
+  import { $, ocupado } from '../lib/dom';
+  import { applyTranslations, locale, t } from '../lib/i18n';
+  import { whatsappAEnviar, whatsappValido } from '../lib/whatsmkt';
+
+  const campo = $<HTMLInputElement>('[data-numero]');
+  const error = $<HTMLElement>('[data-error]');
+  const estadoPie = $<HTMLElement>('[data-estado]');
+  const pie = $<HTMLElement>('[data-pie]');
+  const guardar = $<HTMLButtonElement>('[data-guardar]');
+  const descartar = $<HTMLButtonElement>('[data-descartar]');
+  const aviso = $<HTMLElement>('[data-aviso]');
+
+  const estado = {
+    cargado: false,
+    /** The number the API holds; `null` when there is none. */
+    guardado: null as string | null,
+    horaGuardado: null as string | null,
+  };
+
+  function hayCambios(): boolean {
+    return estado.cargado && campo.value.trim() !== (estado.guardado ?? '');
+  }
+
+  /** What the page shows, drawn from the state and the field alone. */
+  function pintar(): void {
+    const cambios = hayCambios();
+    campo.disabled = !estado.cargado;
+    guardar.disabled = !cambios;
+    descartar.disabled = !cambios;
+    if (cambios) pie.dataset.cambios = '';
+    else delete pie.dataset.cambios;
+
+    estadoPie.textContent = !estado.cargado
+      ? ''
+      : cambios
+        ? t('common.pie.cambios')
+        : estado.horaGuardado
+          ? t('common.pie.guardado', { hora: estado.horaGuardado })
+          : t('common.pie.sinCambios');
+
+    const sinNumero = estado.cargado && estado.guardado === null;
+    if (sinNumero && !aviso.firstElementChild) {
+      const plantilla = $<HTMLTemplateElement>('template[data-aviso-vacio]');
+      const copia = plantilla.content.cloneNode(true) as DocumentFragment;
+      applyTranslations(copia);
+      aviso.append(copia);
+    } else if (!sinNumero) {
+      aviso.replaceChildren();
+    }
+  }
+
+  function mostrarError(texto: string, conFoco = true): void {
+    error.textContent = texto;
+    campo.setAttribute('aria-invalid', 'true');
+    if (conFoco) campo.focus();
+  }
+
+  function limpiarError(): void {
+    error.textContent = '';
+    campo.removeAttribute('aria-invalid');
+  }
+
+  const textoDeTelefonoInvalido = () => t('textoEnriquecido.codigo.telefono_invalido');
+
+  campo.addEventListener('input', () => {
+    // An error on screen follows what is typed; a new one waits for leaving the field.
+    if (error.textContent && whatsappValido(campo.value)) limpiarError();
+    pintar();
+  });
+
+  campo.addEventListener('blur', () => {
+    if (!whatsappValido(campo.value)) mostrarError(textoDeTelefonoInvalido(), false);
+  });
+
+  // A press on the footer keeps the focus where it is: the error that leaving the field would show
+  // moves the button from under the pointer, and the click would be lost.
+  pie.addEventListener('mousedown', (evento) => evento.preventDefault());
+
+  descartar.addEventListener('click', () => {
+    campo.value = estado.guardado ?? '';
+    limpiarError();
+    pintar();
+  });
+
+  $<HTMLFormElement>('[data-form]').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (!hayCambios()) return;
+    if (!whatsappValido(campo.value)) {
+      mostrarError(textoDeTelefonoInvalido());
+      return;
+    }
+    limpiarError();
+    ocupado(guardar, true);
+    try {
+      const guardado = await guardarContacto({ whatsapp: whatsappAEnviar(campo.value) });
+      estado.guardado = guardado.whatsapp;
+      estado.horaGuardado = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(new Date());
+      campo.value = guardado.whatsapp ?? '';
+    } catch (caido) {
+      if (caido instanceof ApiError && caido.codigo === 'telefono_invalido') mostrarError(textoDeTelefonoInvalido());
+      else mostrarError(mensajeDeError(caido));
+    } finally {
+      ocupado(guardar, false);
+      pintar();
+    }
+  });
+
+  window.addEventListener('beforeunload', (evento) => {
+    if (hayCambios()) evento.preventDefault();
+  });
+
+  // ---- Boot --------------------------------------------------------------------
+
+  function sinConexion(si: boolean): void {
+    $<HTMLElement>('[data-offline]').hidden = !si;
+    $<HTMLElement>('[data-contenido]').hidden = si;
+    document.dispatchEvent(new CustomEvent('healthchanged'));
+  }
+
+  async function arrancar(): Promise<void> {
+    try {
+      const contacto = await obtenerContacto();
+      estado.guardado = contacto.whatsapp;
+      estado.cargado = true;
+      campo.value = contacto.whatsapp ?? '';
+      sinConexion(false);
+    } catch (caido) {
+      if (caido instanceof NetworkError) sinConexion(true);
+      else mostrarError(mensajeDeError(caido), false);
+    }
+    pintar();
+  }
+
+  const reintentar = $<HTMLButtonElement>('[data-reintentar]');
+  reintentar.addEventListener('click', async () => {
+    ocupado(reintentar, true);
+    try {
+      await arrancar();
+    } finally {
+      ocupado(reintentar, false);
+    }
+  });
+
+  // A language switch repaints the status and keeps what was typed; a shown error is re-said.
+  document.addEventListener('languagechange', () => {
+    applyTranslations();
+    if (error.textContent && !whatsappValido(campo.value)) error.textContent = textoDeTelefonoInvalido();
+    pintar();
+  });
+
+  void arrancar();
+</script>

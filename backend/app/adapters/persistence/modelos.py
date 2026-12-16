@@ -513,6 +513,26 @@ class SupervisorDigital(Base):
     )
 
 
+# --- Datos de contacto compartidos por todos los canales (D-2) -----------
+
+
+class Contacto(Base):
+    """El WhatsApp de contacto, uno solo para todos los canales: una sola fila."""
+
+    __tablename__ = "contacto"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
+
+    __table_args__ = (
+        CheckConstraint("id = 1", name="fila_unica"),
+        CheckConstraint(
+            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
+            name="whatsapp_valido",
+        ),
+    )
+
+
 # --- Conector MOWA MES (docs/requerimientos-mowa-mes.md) -----------------
 
 

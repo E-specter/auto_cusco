@@ -94,6 +94,7 @@ test.describe('sin el aviso de las pantallas que se mudaron', () => {
     await abrir(page);
 
     const menu = page.getByRole('navigation', { name: 'Secciones' });
+    await menu.getByRole('button', { name: 'Herramientas' }).click();
     await expect(menu.getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', '/supervisores');
     await expect(menu.getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('href', '/calendario');
 

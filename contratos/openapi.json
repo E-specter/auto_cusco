@@ -2691,6 +2691,76 @@
         }
       }
     },
+    "/contacto": {
+      "get": {
+        "tags": [
+          "contacto"
+        ],
+        "summary": "Obtener Contacto",
+        "operationId": "obtener_contacto_contacto_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "contacto"
+        ],
+        "summary": "Guardar Contacto",
+        "operationId": "guardar_contacto_contacto_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "La peticion no se puede atender tal como viene; el motivo esta en detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleErrorConCodigo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/supervisores": {
       "get": {
         "tags": [
@@ -9615,6 +9685,46 @@
           "costo_total"
         ],
         "title": "ConsumoLimiteRespuesta"
+      },
+      "ContactoEntrada": {
+        "properties": {
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "whatsapp"
+        ],
+        "title": "ContactoEntrada"
+      },
+      "ContactoRespuesta": {
+        "properties": {
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "whatsapp"
+        ],
+        "title": "ContactoRespuesta"
       },
       "ContenidoEntrada": {
         "properties": {

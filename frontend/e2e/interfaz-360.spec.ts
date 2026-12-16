@@ -181,7 +181,7 @@ async function sinViolaciones(page: Page): Promise<void> {
       // El orden se comprueba por contenido, no por nombre: así sirve en es y en en.
       await expect(lista.nth(0).locator('a[href="/generar-carga"]')).toBeVisible();
       await expect(lista.nth(1).getByRole('button', { name: 'MOWA MES' })).toBeVisible();
-      await expect(lista.nth(N_SECCIONES - 1).locator('a[href="/supervisores"]')).toBeVisible();
+      await expect(lista.nth(N_SECCIONES - 1).locator('[data-modulo="herramientas"]')).toBeVisible();
 
       const cajas = await Promise.all((await lista.all()).map(cajaDe));
       cajas.slice(1).forEach((caja, i) => {
