@@ -815,8 +815,8 @@ test.describe('B-9 el guardado por antesDeGuardar', () => {
     await guardar(page).click();
 
     // El componente no llama a `antesDeGuardar` con el nombre vacío: la página no pide el resumen (la llamada se cuenta).
-    // El texto es el del componente al guardar (`textoEnriquecido.codigo.texto_guardado_invalido`), no el de renombrar («Escribe un nombre…»).
-    await expect(segmentos(page).locator('[data-textos-nombre-error]'), 'el error sale bajo el nombre').toContainText('Revisa el nombre');
+    // Desde T-HI-F25, el nombre vacío muestra `textosGuardados.nombreInvalido`, no la frase general de `texto_guardado_invalido`.
+    await expect(segmentos(page).locator('[data-textos-nombre-error]'), 'el error sale bajo el nombre').toContainText('Escribe un nombre de 1 a 120 caracteres.');
     expect(mensajes.llamadas.resumen, 'no se pide el resumen').toHaveLength(0);
     expect(await aperturas(), 'no se abre el diálogo').toBe(0);
     expect(mensajes.textos.textos.length, 'no se crea ningún texto').toBe(textosAntes);

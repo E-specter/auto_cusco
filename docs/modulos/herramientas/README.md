@@ -37,6 +37,15 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 - **Núcleo, T-NUC-B3 + T-NUC-P2 (2026-12-14, frontend):** el botón «Campos adicionales» de `/cargas` (el del listón y el suplente) sale en el idioma de la interfaz. Sin conteo, o si la API falla, va sin número. Repinta al cambiar de idioma, porque la página llama a `gestion.repintar()` después de `applyTranslations()`. El espacio del listón lo da `.ruler__rail`, con `--space-4`. Lo aprobaron el audit, leader_designer (r1) y el dueño. Ver [cortes/T-NUC-B3.md](cortes/T-NUC-B3.md).
 - **Núcleo, T-NUC-M1 (2026-12-14, solo pruebas):** se mutaron las pruebas de aceptación de F8 que habían quedado sin mutar (2c, 6b, 15 a 22). Murieron las 20 mutaciones (dos, al fortalecer la prueba 18), y el producto no cambió. Se cierra la observación del veredicto de F8. Ver [cortes/T-NUC-M1.md](cortes/T-NUC-M1.md).
 - **T-HI-F22 (2026-12-15, frontend):** los ganchos del editor común para un canal (§14 del motor). `EditorTexto` suma `decorarPieza`, `medirLargo`, `repintarPiezas`, `fijarAviso`, `fijarContadorExtra` e `irAPieza`, y `TextosGuardados` suma `antesDeGuardar` y `abrirTexto`. Sin ganchos, todo queda como antes. La ronda 3 suma `admiteObligatoria`, `piezaAlInsertar` y el `nombre` de la página en todo lugar donde el editor nombra una pieza puesta. El audit aprobó los criterios 1 a 64 y leader_designer, r1 a r3. OK del dueño el 2026-12-16. Lo usa T-WM-F5 en su grupo B. Ver [cortes/T-HI-F22.md](cortes/T-HI-F22.md).
+- **Entrega de integración (2026-12-16):** cuatro cortes con el audit aprobado, sin commitear todavía.
+  - **T-HI-B9** (rama `hi-b9`): `agregar_version` con `version_base` opcional, que da `VersionVigenteCambio` si la vigente cambió, comprobado dentro del bloqueo, y `validar_version`, público. La API HTTP no cambia. Faltan las `@postgres`.
+  - **T-HI-F23, F24 y F25** (rama `hi-f23-f25`):
+    - Columnas traduce los problemas por su código.
+    - `repintarPiezas()` conserva el foco en el panel.
+    - La línea del editor topa en `max(10 líneas, 50dvh)` y lleva lo insertado a la vista.
+    - El nombre vacío de un texto nuevo dice «Escribe un nombre…».
+  - **T-NUC-B4** (rama `nuc-b4`): el valor original de una incidencia sin `.0`, con `texto_de_valor_original`.
+  - **Esperan:** T-HI-F26, por una regla de leader_designer, y T-HI-B10, porque necesita B9 en la entrega.
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue
