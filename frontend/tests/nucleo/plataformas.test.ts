@@ -144,12 +144,15 @@ describe('las palabras de las reglas', () => {
     expect(frase).toBe('Sintética: la 1.ª columna, «destino», es fija; la 2.ª columna, «canal», es fija.');
   });
 
-  it('un código de la plataforma se dice con el nombre de la columna; cualquier otro, con su detalle', () => {
+  it('un código de la plataforma se dice con el nombre de la columna; otro con clave, con su texto; sin clave, con su detalle', () => {
     const base = { detalle: 'Del backend', nombre: 'destino' };
     expect(textoDeProblema({ ...base, codigo: 'plataforma_columna_fija_ausente' })).toBe(
       'Falta la columna fija «destino» de la plataforma. Agrégala en su posición.',
     );
-    expect(textoDeProblema({ ...base, codigo: 'nombre_repetido' })).toBe('Del backend');
+    expect(textoDeProblema({ ...base, codigo: 'nombre_repetido' })).toBe(
+      'Ya hay una definición con ese nombre. Elige otro.',
+    );
+    expect(textoDeProblema({ ...base, codigo: 'codigo_sin_clave' as never })).toBe('Del backend');
     // Un código de plataforma que esta versión no conoce cae al detalle, nunca a la clave.
     expect(textoDeProblema({ ...base, codigo: 'plataforma_que_no_existe' as never })).toBe('Del backend');
   });
