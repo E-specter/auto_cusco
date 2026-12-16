@@ -41,6 +41,7 @@ El núcleo (ingesta y versionado, cartera, selección y generación) no tiene co
 | T-ORG-3 | Control de cambios y versiones: candado de commits, acta por corte, ramas y PR con `main` protegido, versiones y `CHANGELOG.md` (`docs/control-de-cambios.md`) | leader_architec | — | hecho | Decisión del usuario del 2026-12-10. `main` protegido en GitHub el 2026-12-11, con OK del dueño: PR con los cinco checks, sin push directo ni force-push, también para administradores; solo merge commit |
 | T-ORG-2 | Hook que impida a cada rol escribir fuera de su alcance (`.claude/hooks/alcance.py`) | leader_architec | — | hecho | Aprobado por el usuario el 2026-12-10. Cubre Edit, Write y NotebookEdit; lo escrito por Bash lo revisa el leader antes del commit |
 | T-ORG-4 | Push por leader_architec y commits y PR solo en nombre del dueño: sin `Co-Authored-By` de Claude, sin `Claude-Session` ni el pie «Generated with Claude Code». El candado rechaza esas líneas | leader_architec | — | hecho | Decisión del usuario del 2026-12-11. `Agente:` se mantiene |
+| T-ORG-5 | Los dos leaders en sesiones propias: el rol lo da el nombre de la sesión (`leader_architec_auto_cusco`, `leader_designer_auto_cusco`), en `CLAUDE.md` y `roles.md` | leader_architec | — | hecho | Decisión del usuario del 2026-12-16 (opción A: commit aparte en el PR de T-HI-F22 y T-WM-F5) |
 
 ## Historial
 
