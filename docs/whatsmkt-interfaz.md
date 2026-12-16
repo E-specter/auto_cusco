@@ -1381,10 +1381,12 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **Dónde:** en el panel «Archivo de carga» (§5, panel 6), bajo el `select` de la definición por defecto y «Editar en Columnas de carga». Un bloque con su `h3`, `whatsmkt.uso.titulo`, «Macros de «Contactos WhatsMKT»», y un `ul` con una fila por columna de macro de la definición **guardada**, en su orden.
 - **Cada fila:**
   - el nombre, con `whatsmkt.mensaje.macro` («MACRO1 · Nombres del titular»), con la numeración de la definición, la del constructor;
+  - **sin etiqueta** (D2 de T-WM-F6, confirmado el 2026-12-16): en una columna reutilizable, «MACROn · {nombre de la pieza}»; en una compuesta, «MACROn» sola. La compuesta no tiene otro nombre que mostrar: su encabezado en el archivo ya es «MACROn». En el pulido (W-3), esa fila suma un hint: «Ponle una etiqueta en Columnas de carga para reconocerla.» (`whatsmkt.uso.sinEtiqueta`);
   - debajo, en `.field__hint`, `whatsmkt.uso.mensajes`: «La usan: «Preventivo» y «Tramo 1 a 8».» (`Intl.ListFormat`). Un mensaje deshabilitado se nombra con `uso.deshabilitado`, «…(deshabilitado)»;
   - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.» El constructor lo controla (§17.12, D2-1).
 - **Qué se cuenta:** la versión vigente de cada mensaje del contexto `whatsmkt.mensaje`, los de segmento y los globales, habilitados o no. No se cuentan las versiones anteriores: cada campaña creada congela su versión de definición, así que un cambio en la definición no la toca.
 - **Sin definición por defecto,** el bloque no se muestra.
+- **Mientras carga y si falla la lectura del uso** (`GET /whatsmkt/mensajes/uso-macros`), el bloque no se muestra (D4 de T-WM-F6, confirmado el 2026-12-16). No es un dato que bloquee: el constructor protege igual las macros en uso (§17.12). En el pulido (W-3), si la lectura falla, en lugar del bloque va una línea `.field__hint`: «No se pudo ver qué mensajes usan cada macro.» (`whatsmkt.uso.error`), con «Reintentar» (`whatsmkt.uso.reintentar`, `.btn--sm`), que vuelve a pedirlo. Al reintentar, el foco queda en el botón hasta que el bloque aparece.
 - **Se actualiza** al guardar un mensaje con columnas nuevas, sin recargar.
 - **A 360 px,** las filas se apilan, y los nombres se parten con `overflow-wrap: anywhere`.
 
@@ -1430,6 +1432,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.uso.mensajes` | La usan: {lista}. | Used by: {lista}. |
 | `whatsmkt.uso.deshabilitado` | {nombreCitado} (deshabilitado) | {nombreCitado} (disabled) |
 | `whatsmkt.uso.ninguno` | Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa. | No message uses it. You can delete it in Load columns if that does not change the number of one that is used. |
+| `whatsmkt.uso.sinEtiqueta` (nueva, pulido W-3) | Ponle una etiqueta en Columnas de carga para reconocerla. | Give it a label in Load columns to recognise it. |
+| `whatsmkt.uso.error` (nueva, pulido W-3) | No se pudo ver qué mensajes usan cada macro. | Could not see which messages use each macro. |
+| `whatsmkt.uso.reintentar` (nueva, pulido W-3) | Reintentar | Retry |
 | `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
 | `whatsmkt.codigo.macro_en_uso_mover` | No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be moved: it would change the macros of {lista}. Edit those messages first. |
 
