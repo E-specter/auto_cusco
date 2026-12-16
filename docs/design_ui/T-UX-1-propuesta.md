@@ -528,7 +528,7 @@ Orden dentro del módulo: P-1, P-2, y después P-3, P-5, P-6 y P-7 en el orden q
 
 | Corte | Qué | Regla | Archivos principales | Tamaño | Depende de |
 |---|---|---|---|---|---|
-| **M-1 Campaña** | Un panel por paso (MC-1, MC-3), «Antes de crear», el bloque del WhatsApp de la campaña (§4.2.1), «Así lo verá el cliente» con la muestra (MC-4), el orden de la previsualización (MC-5), el error arriba y el motivo unido al botón en la barra fija (MC-6), y la ida a la configuración con vuelta (MC-7) | `mowa-mes-interfaz.md` §0.1, `interfaz-comun.md` §4.2 y §4.2.1 | `pages/mowa-mes/campana.astro`, `mowa-mes.css` | L | P-1, P-2, T-UX-3 (backend) |
+| **M-1 Campaña** | Un panel por paso (MC-1, MC-3), «Antes de crear», el bloque del WhatsApp de la campaña (§4.2.1), «Así lo verá el cliente» con la muestra (MC-4), el orden de la previsualización (MC-5), el error arriba y el motivo unido al botón en la barra fija (MC-6), la ida a la configuración con vuelta (MC-7), y el aviso sin fecha de corte en tono neutro (`mowaMes.campana.guardia.sinFecha`) | `mowa-mes-interfaz.md` §0.1, `interfaz-comun.md` §4.2 y §4.2.1 | `pages/mowa-mes/campana.astro`, `mowa-mes.css` | L | P-1, P-2, T-UX-3 (backend) |
 | **M-2 Seguimiento** | Filtro de mes en las dos vistas (MS-2), el detalle siempre visible (MS-3) y el estado vacío con enlace (MS-4) | §0.2 y §4.3 | `pages/mowa-mes/seguimiento.astro` | S | P-1, P-2 |
 | **M-3 Configuración** | El orden de §4.4 (MK-1), un «Guardar» por panel (MK-2), el aviso de herramientas y `AvisoVolver` (MK-4), MB en lugar de bytes (MK-5), el índice y el pie fijo, y sin el panel del WhatsApp | §0.3 y §4.4 | `pages/mowa-mes/configuracion.astro` | M | P-1, T-UX-3 (pantalla `/contacto`) |
 
