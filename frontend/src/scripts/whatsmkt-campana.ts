@@ -1,6 +1,7 @@
 /**
- * The WhatsMKT campaign screen (T-WM-F2a1, docs/whatsmkt-interfaz.md §3): it holds the form, asks the API for the preview of
- * the lot it would give every time something changes, and draws the answer. «Crear» is there but off (T-WM-F2a2 turns it on).
+ * The WhatsMKT campaign screen (T-WM-F2a1, docs/whatsmkt-interfaz.md §0.1 and §3, W-1): it holds the form, asks the API for the preview of
+ * the lot it would give every time something changes, draws the answer, and creates the lot. It also draws what the step pattern of the channels
+ * adds: «Antes de crear», the WhatsApp of the campaign (a block of its own, `whatsapp-campana.ts`) and the supervision line.
  *
  * The rules that need no browser are in `lib/whatsmkt-campana.ts`; this binds them to the markup of `pages/whatsmkt/campana.astro`
  * by data attributes. A failure of a list (the texts, the library, the definitions) is said in its section and never takes the
@@ -8,7 +9,9 @@
  */
 
 import { ApiError, NetworkError, mensajeDeError } from '../lib/api';
+import { obtenerContacto } from '../lib/api-contacto';
 import { listarDefiniciones, obtenerDefinicion, type ResumenDefinicion } from '../lib/api-definiciones';
+import { obtenerSupervision } from '../lib/api-supervision';
 import { obtenerCatalogo } from '../lib/api-texto-enriquecido';
 import { listarTextos, obtenerTexto, type ResumenTexto } from '../lib/api-textos-guardados';
 import { etiquetaVariable } from '../lib/campos';
@@ -48,9 +51,11 @@ import {
   entradaDePrevisualizacion,
   etiquetaDeAdjunto,
   filasDeColumnas,
-  motivoDeCrear,
+  mensajesQueEntran,
+  motivoDeLaBarra,
   nombresDeLote,
   problemasLocales,
+  requisitosDeCampana,
   seccionDeProblema,
   textoDeProblema,
   textoDeProblemaConSegmento,
@@ -60,7 +65,9 @@ import {
   type SeleccionBase,
 } from '../lib/whatsmkt-campana';
 import { FECHA_DE_EJEMPLO, LARGO_MAXIMO_NOMBRE, definicionesDeWhatsmkt, errorDeModulo, etiquetaDeSegmento, etiquetaDeSegmentos, textoDeCodigo } from '../lib/whatsmkt';
+import { pintarAntesDeCrear } from './antes-de-crear';
 import { EVENTO_SELECCION, montarSelector, type ControladorSelector, type EstadoSeleccion } from './selector-seleccion';
+import { montarWhatsappCampana } from './whatsapp-campana';
 
 /** Long enough that a typed template or a click on a box does not ask the API for each change. */
 const ESPERA_PREVIA = 400;
@@ -105,6 +112,12 @@ const estado = {
   errorProgramacion: '',
   /** The lot is being created: «Crear» waits. */
   creando: false,
+  /** The WhatsApp every channel shares (`GET /contacto`), or `null` when there is none. */
+  contacto: null as string | null,
+  /** How many default supervisors there are (`GET /supervisores`). */
+  supervisores: 0,
+  /** A message that enters the lot carries `[whatsapp]`: the block of the campaign's number and its row of «Antes de crear» depend on it. */
+  usaWhatsapp: false,
 };
 
 const raiz = $<HTMLElement>('[data-selector]');
@@ -116,6 +129,14 @@ let temporizador = 0;
 let controlPrevia: AbortController | null = null;
 
 const borrador = (): BorradorCampana => estado.borrador!;
+
+/** The titles that carry the platform's name (`canal.paso.nombre`, `.subir`): `data-i18n` takes no parameters, so they are written here, and again on a language change. */
+function pintarTitulos(): void {
+  document.querySelectorAll<HTMLElement>('[data-titulo]').forEach((titulo) => {
+    titulo.textContent = t(titulo.dataset.titulo!, { plataforma: t('nav.whatsmkt') });
+  });
+}
+pintarTitulos();
 
 // ---- Shared helpers --------------------------------------------------------------------------------------------
 
@@ -279,8 +300,16 @@ function pintarSelectGlobal(): void {
 
 /** The latest version of each text read once: the block under a select shows what the message says, which a longer name cannot. */
 const textosLeidos = new Map<number, Promise<string>>();
+/** The same texts once they arrived: what has to be decided at once (does a message carry the link?) reads them here, with no wait. */
+const textosResueltos = new Map<number, string>();
 const textoDe = (id: number): Promise<string> => {
-  const leido = textosLeidos.get(id) ?? obtenerTexto(id).then((texto) => String(texto.version.contenido.texto ?? ''));
+  const leido =
+    textosLeidos.get(id) ??
+    obtenerTexto(id).then((texto) => {
+      const contenido = String(texto.version.contenido.texto ?? '');
+      textosResueltos.set(id, contenido);
+      return contenido;
+    });
   textosLeidos.set(id, leido);
   // A failed read is forgotten so the next paint asks again.
   leido.catch(() => textosLeidos.delete(id));
@@ -370,6 +399,8 @@ function pintarEnlacesDeConfiguracion(): void {
   document.querySelectorAll<HTMLAnchorElement>('a[data-enlace-problema]').forEach((enlace) => {
     enlace.href = enlaceConVolver(enlace.dataset.enlaceProblema === 'supervisores' ? '/supervisores' : '/contacto', volverActual());
   });
+  $<HTMLAnchorElement>('[data-supervision-editar]').href = enlaceConVolver('/supervisores', volverActual());
+  pintarWhatsapp();
 }
 
 /** The name of a segment of the configuration in the language of the screen (§13.1). */
@@ -381,7 +412,7 @@ function pintarMensajesPorSegmento(): void {
     'wm-mensajes',
     [
       [t('whatsmkt.seguimiento.col.segmento'), false],
-      [t('whatsmkt.seccion.mensaje'), false],
+      [t('canal.paso.mensaje'), false],
     ],
     { apilable: true },
   );
@@ -390,7 +421,7 @@ function pintarMensajesPorSegmento(): void {
     fila.dataset.segmento = segmento.clave;
     const identificador = `wm-mensaje-${segmento.clave}`;
 
-    const celdaMensaje = celda('td', '', '', t('whatsmkt.seccion.mensaje'));
+    const celdaMensaje = celda('td', '', '', t('canal.paso.mensaje'));
     const select = document.createElement('select');
     select.className = 'input';
     select.id = identificador;
@@ -418,7 +449,7 @@ function pintarMensajesPorSegmento(): void {
     problemas.setAttribute('role', 'alert');
     // A segment with no products in the selection makes no campaign, which is why it has no error without a message.
     const sinProductos = document.createElement('p');
-    sinProductos.className = 'field__hint';
+    sinProductos.className = 'field__hint wm-sin-productos';
     sinProductos.id = `${identificador}-sin-productos`;
     sinProductos.dataset.sinProductos = segmento.clave;
     sinProductos.hidden = true;
@@ -489,6 +520,84 @@ function pintarProblemasDeMensaje(): void {
       aviso.hidden = !(previa !== null && clave !== 'global' && propios.length === 0 && !previa.campanas.some((c) => c.segmentos.some((s) => s.clave === clave)));
     }
   });
+}
+
+// ---- The WhatsApp of the campaign, the supervision and «Antes de crear» (W-1) -----------------------------------------------
+
+/** The preview when it is the one of the form as it is now; while a new one is being asked for it is stale, and the form is what says. */
+const previaVigente = (): PrevisualizacionCampanas | null => (panelPrevia.dataset.calculando === 'true' ? null : estado.previa);
+
+const whatsapp = montarWhatsappCampana($<HTMLElement>('[data-whatsapp-campana]'), {
+  alCambiar: ({ numero, valido }) => {
+    borrador().whatsappInvalido = !valido;
+    if (!valido) {
+      // The preview stays with the last number that was valid: what is typed now only stops creating.
+      pintarProblemas();
+      pintarRequisitos();
+      return;
+    }
+    borrador().whatsapp = numero;
+    cambioDelFormulario();
+  },
+});
+
+function pintarWhatsapp(): void {
+  whatsapp.pintar({ visible: estado.usaWhatsapp, compartido: estado.contacto, href: enlaceConVolver('/contacto', volverActual()) });
+}
+
+/** The latest question about the texts wins: one that arrives late is dropped. */
+let lecturaDelEnlace = 0;
+
+/**
+ * Whether a message that enters the lot carries `[whatsapp]`. The texts are read once and kept, so most of the time the answer is at hand; a text
+ * not read yet makes the answer wait for it, and a newer question makes the older one stale (it never paints over it).
+ */
+function refrescarWhatsapp(): void {
+  const lectura = ++lecturaDelEnlace;
+  const ids = mensajesQueEntran(borrador(), previaVigente());
+  const decidir = (): void => {
+    const usa = ids.some((id) => textosResueltos.get(id)?.includes(MARCADOR_WHATSAPP));
+    const cambio = usa !== estado.usaWhatsapp;
+    estado.usaWhatsapp = usa;
+    borrador().whatsappVisible = usa;
+    pintarWhatsapp();
+    pintarRequisitos();
+    if (!cambio) return;
+    // The number typed counts as a problem, and travels, only while its block is on screen.
+    pintarProblemas();
+    if (borrador().whatsapp !== null) programarPrevia();
+  };
+  if (ids.every((id) => textosResueltos.has(id))) return decidir();
+  void Promise.all(ids.map((id) => textoDe(id).catch(() => ''))).then(() => {
+    if (lectura === lecturaDelEnlace) decidir();
+  });
+}
+
+/** «Van los 3 supervisores por defecto», or the sentence of `sin_supervisores`: what goes in the lot is not chosen here, it is the default list. */
+function pintarSupervision(): void {
+  const n = estado.supervisores;
+  $<HTMLElement>('[data-supervision-linea]').textContent =
+    n === 0 ? t('whatsmkt.codigo.sin_supervisores') : n === 1 ? t('canal.supervision.defecto.uno') : t('canal.supervision.defecto', { n });
+}
+
+/** «Antes de crear»: informative only (what stops creating is the list of problems). It waits for the selector, so its first paint is the real one. */
+function pintarRequisitos(): void {
+  if (!montado || !estado.borrador) return;
+  const { modo, mensajeGlobal, mensajesPorSegmento, definicionId } = borrador();
+  pintarAntesDeCrear(
+    $<HTMLElement>('[data-antes-de-crear]'),
+    requisitosDeCampana({
+      seleccion: { lista: baseDeSeleccion() !== null, id: estado.seleccion?.guardada?.id ?? null },
+      supervisores: estado.supervisores,
+      definicion: { id: definicionId, hayDefiniciones: estado.definiciones.length > 0 },
+      mensajes: { modo, mensajeGlobal, mensajesPorSegmento, claves: estado.segmentos.map((s) => s.clave), disponibles: new Set(estado.textos.map((x) => x.id)) },
+      previa: previaVigente(),
+      pideWhatsapp: estado.usaWhatsapp,
+      whatsapp: whatsapp.valor(),
+      compartido: estado.contacto,
+      volver: volverActual(),
+    }),
+  );
 }
 
 // ---- 4. Programming ------------------------------------------------------------------------------------------------
@@ -742,11 +851,17 @@ const CAMPO_DE_CODIGO: Record<string, string> = {
 /** Take the focus to the field a problem is about: the select of its segment's message, or the field its code names. */
 function irAlCampo(seccion: SeccionDeProblema, codigo: string, segmento: string | null = null): void {
   const sec = document.getElementById(idDeSeccion(seccion));
+  // The number of this campaign is the block's own: it knows which control is the field.
+  if (codigo === 'telefono_invalido') {
+    whatsapp.enfocar();
+    sec?.querySelector<HTMLElement>('[data-whatsapp-campana]')?.scrollIntoView({ block: 'center' });
+    return;
+  }
   const destino =
     seccion === 'mensaje'
       ? `#wm-mensaje-${segmento ?? 'global'}`
       : (CAMPO_DE_CODIGO[codigo] ?? 'select, input, button');
-  const campo = sec?.querySelector<HTMLElement>(destino) ?? sec?.querySelector<HTMLElement>('select, input, button') ?? sec;
+  const campo = sec?.querySelector<HTMLElement>(destino) ?? sec?.querySelector<HTMLElement>('select, input, button') ?? sec?.querySelector<HTMLElement>('h2');
   campo?.focus();
   (campo ?? sec)?.scrollIntoView({ block: 'center' });
 }
@@ -809,6 +924,7 @@ function itemDeProblema(texto: string, seccion: SeccionDeProblema | null, codigo
 }
 
 const botonCrear = $<HTMLButtonElement>('[data-crear]');
+const barraCrear = $<HTMLElement>('[data-barra]');
 const alertaCrear = $<HTMLElement>('[data-crear-error]');
 const avisoFechaVencida = $<HTMLElement>('[data-fecha-vencida]');
 const ficha = montarFicha();
@@ -823,7 +939,19 @@ function pintarCrear(problemas = problemasActuales): void {
   const cantidad = estado.previa?.campanas.length ?? 0;
   const calculando = panelPrevia.dataset.calculando === 'true';
   botonCrear.disabled = problemas > 0 || cantidad === 0 || calculando || estado.creando;
-  $<HTMLElement>('[data-crear-motivo]').textContent = problemas > 0 ? motivoDeCrear(problemas) : '';
+  // The bar says why it is off (§3.3): the problems, the failure of the preview, or that the preview has no campaign at all.
+  $<HTMLElement>('[data-crear-motivo]').textContent = motivoDeLaBarra({
+    ocupado: calculando || estado.creando,
+    problemas,
+    errorDePrevia: $<HTMLElement>('[data-previa-error]').textContent ?? '',
+    sinCargas: estado.previa !== null && cantidad === 0 ? textoSinProductos(estado.previa) : '',
+  });
+}
+
+/** The sentence of a preview with no campaign: the API's own problem, or the key of this build. */
+function textoSinProductos(previa: PrevisualizacionCampanas): string {
+  const problema = previa.problemas.find((p) => p.codigo === 'sin_productos');
+  return problema ? textoDeProblema(problema) : t('whatsmkt.codigo.sin_productos');
 }
 
 function limpiarFalloDeCrear(): void {
@@ -911,6 +1039,7 @@ botonCrear.addEventListener('click', () => void crear());
  */
 function cerrarFormulario(): void {
   panelPrevia.hidden = true;
+  barraCrear.hidden = true;
   document.querySelectorAll<HTMLElement>('[data-formulario] > section.panel:not(#wm-sec-ficha)').forEach((seccion) => (seccion.inert = true));
   raiz.inert = true;
 }
@@ -1078,10 +1207,7 @@ function pintarPrevia(): void {
   const sinCampanas = previa !== null && previa.campanas.length === 0;
   const aviso = $<HTMLElement>('[data-sin-campanas]');
   aviso.hidden = !sinCampanas;
-  if (sinCampanas) {
-    const problema = previa.problemas.find((p) => p.codigo === 'sin_productos');
-    $<HTMLElement>('[data-sin-campanas-texto]').textContent = problema ? textoDeProblema(problema) : t('whatsmkt.codigo.sin_productos');
-  }
+  if (sinCampanas) $<HTMLElement>('[data-sin-campanas-texto]').textContent = textoSinProductos(previa);
   if (previa && estado.campanaElegida >= previa.campanas.length) estado.campanaElegida = 0;
   pintarSelectorDeCampanas();
   pintarCampana();
@@ -1090,21 +1216,32 @@ function pintarPrevia(): void {
   pintarFecha();
   pintarProblemas();
   pintarNombre();
+  // The campaigns of the preview are the messages that enter: the block of the WhatsApp and its row follow them.
+  refrescarWhatsapp();
 }
 
-/** What the selection says, if it is enough to ask for a preview; the reason it is not shows in the guard notice. */
+/** What the selection says, if it is enough to ask for a preview. */
 function baseDeSeleccion(): SeleccionBase | null {
   const seleccion = estado.seleccion;
-  const guardia = $<HTMLElement>('[data-guardia]');
-  const decir = (clave: string | null): null => {
-    guardia.hidden = clave === null;
-    if (clave !== null) $<HTMLElement>('[data-guardia-texto]').textContent = t(clave);
-    return null;
-  };
-  if (!seleccion || !seleccion.fechaCorte || !seleccion.guardada || !seleccion.aplicable) return decir(seleccion?.guardada ? null : 'whatsmkt.campana.sinSeleccion');
-  if (seleccion.consulta.cantidad === null) return decir('whatsmkt.campana.sinCantidad');
-  decir(null);
+  if (!seleccion || !seleccion.fechaCorte || !seleccion.guardada || !seleccion.aplicable || seleccion.consulta.cantidad === null) return null;
   return { fechaCorte: seleccion.fechaCorte, consulta: seleccion.consulta, guardadaId: seleccion.guardada.id };
+}
+
+/**
+ * Why the form is not there, in the guard notice (neutral: not having chosen yet is a normal state): none chosen, or one without a quantity. A saved
+ * selection that does not apply says so in the selector itself.
+ */
+function pintarGuardia(): void {
+  const seleccion = estado.seleccion;
+  const clave = !seleccion?.guardada
+    ? 'whatsmkt.campana.sinSeleccion'
+    : !seleccion.fechaCorte || !seleccion.aplicable
+      ? null
+      : seleccion.consulta.cantidad === null
+        ? 'whatsmkt.campana.sinCantidad'
+        : null;
+  $<HTMLElement>('[data-guardia]').hidden = clave === null;
+  if (clave !== null) $<HTMLElement>('[data-guardia-texto]').textContent = t(clave);
 }
 
 /** Ask for the preview of what the form holds now; a newer ask cancels the older one. */
@@ -1113,6 +1250,8 @@ function programarPrevia(espera = ESPERA_PREVIA): void {
   controlPrevia?.abort();
   const base = baseDeSeleccion();
   formulario.hidden = base === null;
+  pintarGuardia();
+  pintarRequisitos();
   const entrada = base ? entradaDePrevisualizacion(base, borrador()) : null;
   $<HTMLElement>('[data-previa-error]').textContent = '';
   if (!entrada) {
@@ -1143,6 +1282,7 @@ function programarPrevia(espera = ESPERA_PREVIA): void {
 function cambioDelFormulario(): void {
   pintarProblemas();
   pintarNombre();
+  refrescarWhatsapp();
   programarPrevia();
 }
 
@@ -1172,6 +1312,7 @@ raiz.addEventListener(EVENTO_SELECCION, (evento) => {
   // The way back of the other tools carries the selection saved.
   if (estado.borrador) pintarEnlaceColumnas();
   pintarEnlacesDeConfiguracion();
+  pintarSupervision();
   estado.campanaElegida = 0;
   programarPrevia(0);
 });
@@ -1204,7 +1345,9 @@ async function leer<T>(pedido: Promise<T>, vacio: T, alFallar: (texto: string) =
 }
 
 function repintarTodo(): void {
+  pintarTitulos();
   if (!estado.configuracion || !estado.borrador) return;
+  pintarSupervision();
   pintarDefinicion();
   pintarColumnas();
   pintarMensajes();
@@ -1213,12 +1356,59 @@ function repintarTodo(): void {
   pintarEnvio();
   pintarNombre();
   pintarPrevia();
+  pintarWhatsapp();
+  pintarRequisitos();
   ficha.repintar();
 }
 
+/** The two lists of the other screens that this one reads at once: the shared WhatsApp and the supervisors. */
+async function leerContactoYSupervision(): Promise<void> {
+  const [contacto, supervision] = await Promise.all([obtenerContacto(), obtenerSupervision()]);
+  estado.contacto = contacto.whatsapp ?? null;
+  estado.supervisores = supervision.supervisores.length;
+}
+
+/**
+ * Back with the browser's button the page may come from its cache: Contacto, Supervisores, Columnas or the configuration may have changed what
+ * this screen shows. The draft stays; what it reads is read again, and a choice that no longer exists is dropped.
+ */
+async function releerAlVolver(): Promise<void> {
+  if (!estado.configuracion || !estado.borrador) return;
+  textosLeidos.clear();
+  textosResueltos.clear();
+  // A list that reads again is not still carrying the failure of the last read.
+  estado.errorMensajes = '';
+  estado.errorDefinicion = '';
+  try {
+    const [segmentos] = await Promise.all([listarSegmentos(), leerContactoYSupervision()]);
+    const [textos, definiciones] = await Promise.all([
+      leer(listarTextos('whatsmkt.mensaje'), estado.textos, (texto) => (estado.errorMensajes = texto)),
+      leer(listarDefiniciones(), estado.definiciones as ResumenDefinicion[], (texto) => (estado.errorDefinicion = texto)),
+    ]);
+    estado.segmentos = segmentos;
+    estado.textos = textos;
+    estado.definiciones = definicionesDeWhatsmkt(definiciones);
+    if (!estado.definiciones.some((d) => d.id === borrador().definicionId)) borrador().definicionId = null;
+    // A segment with no message chosen takes the one the configuration has now.
+    segmentos.forEach((segmento) => {
+      if (borrador().mensajesPorSegmento[segmento.clave] == null) borrador().mensajesPorSegmento[segmento.clave] = segmento.texto_guardado_id;
+    });
+    repintarTodo();
+    void cargarColumnas();
+    programarPrevia(0);
+  } catch (caido) {
+    if (caido instanceof NetworkError) sinConexion(true);
+    else mostrarError(caido);
+  }
+}
+
+window.addEventListener('pageshow', (evento) => {
+  if (evento.persisted) void releerAlVolver();
+});
+
 async function arrancar(): Promise<void> {
   try {
-    const [configuracion, segmentos] = await Promise.all([obtenerConfiguracion(), listarSegmentos()]);
+    const [configuracion, segmentos] = await Promise.all([obtenerConfiguracion(), listarSegmentos(), leerContactoYSupervision()]);
     estado.configuracion = configuracion;
     estado.segmentos = segmentos;
     estado.borrador = borradorInicial(configuracion, segmentos);
@@ -1253,7 +1443,9 @@ async function arrancar(): Promise<void> {
     pintarFecha();
     pintarEnvio();
     montarNombre();
+    pintarSupervision();
     pintarProblemas();
+    refrescarWhatsapp();
     void cargarColumnas();
 
     if (!montado) {

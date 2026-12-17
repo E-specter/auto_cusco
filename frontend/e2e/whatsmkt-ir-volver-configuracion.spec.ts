@@ -84,6 +84,8 @@ const seleccionesFalsas = () =>
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = DEFINICION_POR_DEFECTO;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos.find((s) => s.clave === 'preventiva')!.texto_guardado_id = TEXTO_PREVENTIVO;
   api.segmentos.find((s) => s.clave === '1_a_8')!.texto_guardado_id = TEXTO_TRAMO_2;
   return api;

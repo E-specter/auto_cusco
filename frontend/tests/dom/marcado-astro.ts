@@ -11,8 +11,8 @@ const CUERPO_TRAS_FRONTMATTER = 2;
 const CERCA = /^---\s*$/m;
 // An icon of the component: `<Icon name="plus" size={16} />` matches, `<svg></svg>` does not.
 const ICONO = /<Icon\b[^>]*?name="([^"]+)"[^>]*\/>/g;
-// An attribute built from the id: `id={`${id}-linea`}` matches, `id="fijo"` does not.
-const ATRIBUTO_CON_ID = /\{`\$\{id\}([^`]*)`\}/g;
+// An attribute built from the id, whatever the number of times it appears: `id={`${id}-linea`}` and `{`${id}-a ${id}-b`}` match, `id="fijo"` does not.
+const ATRIBUTO_CON_ID = /\{`([^`]*\$\{id\}[^`]*)`\}/g;
 // The id as a whole attribute value: `id={id}` matches, `id={`${id}-x`}` does not.
 const ID_SUELTO = /=\{id\}/g;
 // The label key the page passes: ` data-i18n={claveEtiqueta}` matches, ` data-i18n="clave"` does not.
@@ -25,7 +25,7 @@ export function marcadoDe(rutaDesdeTests: string, id: string): string {
   const cuerpo = fuente.split(CERCA).slice(CUERPO_TRAS_FRONTMATTER).join('---');
   return cuerpo
     .replace(ICONO, '<svg data-icono-prueba="$1"></svg>')
-    .replace(ATRIBUTO_CON_ID, `"${id}$1"`)
+    .replace(ATRIBUTO_CON_ID, (_, texto: string) => `"${texto.replaceAll('${id}', id)}"`)
     .replace(ID_SUELTO, `="${id}"`)
     .replace(CLAVE_ETIQUETA, '')
     .replace(ETIQUETA, 'Texto de prueba');

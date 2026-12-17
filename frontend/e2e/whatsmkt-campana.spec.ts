@@ -15,6 +15,8 @@ const RUTA = '/whatsmkt/campana';
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = 11;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos[0].texto_guardado_id = 101;
   api.segmentos[1].texto_guardado_id = 102;
   return api;
@@ -57,11 +59,14 @@ test.describe('la base', () => {
 
     await expect(page.locator('[data-guardia]')).toBeHidden();
     await expect(page.locator('h2.panel__title')).toHaveText([
+      'Base',
+      // The selector's own head: inside Base it is out of sight, but it keeps naming its region.
       'Selección',
       'Archivo de carga',
       'Mensaje',
       'Programación',
       'Envío',
+      'Supervisión',
       'Nombre en WhatsMKT',
       'Previsualización',
       // The card of the lot, hidden until one is created.

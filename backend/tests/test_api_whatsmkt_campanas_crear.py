@@ -374,3 +374,27 @@ def test_el_contrato_declara_la_creacion_y_la_descarga() -> None:
     descarga = esquema["paths"][f"{RUTA}/{{campana_id}}/archivo"]["get"]["responses"]
     assert {"200", "404"} <= set(descarga)
     assert "Content-Disposition" in descarga["200"]["headers"]
+
+
+# --- El WhatsApp propio de la campana (T-WM-B18) -----------------------------------------------
+
+
+def test_crear_con_whatsapp_propio_lo_congela_en_la_ficha_y_no_toca_datos_de_contacto(
+    cliente,
+) -> None:
+    _, e = cliente
+
+    [campana] = crear(cliente, whatsapp="900000456").json()
+
+    assert campana["ficha"]["mensaje"].endswith("INFO por https://wa.me/+51900000456")
+    assert e.contacto.numero == "900000123"
+
+
+def test_crear_con_whatsapp_propio_invalido_responde_400_y_no_guarda_nada(cliente) -> None:
+    _, e = cliente
+
+    respuesta = crear(cliente, whatsapp="12345")
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["codigo"] == "telefono_invalido"
+    assert e.campanas.lotes == []

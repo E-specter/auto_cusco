@@ -10217,6 +10217,19 @@
             "title": "Mensajes",
             "description": "En modo `por_segmento`, el mensaje de cada segmento por su clave. El segmento que no se nombra usa el de la configuracion (RF-WM-22); sin ese tampoco, va sin mensaje"
           },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "Sin numero se usa el de Datos de contacto"
+          },
           "horarios": {
             "items": {
               "type": "string",
@@ -15343,6 +15356,19 @@
             ],
             "title": "Mensajes",
             "description": "En modo `por_segmento`, el mensaje de cada segmento por su clave. El segmento que no se nombra usa el de la configuracion (RF-WM-22); sin ese tampoco, va sin mensaje"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "Sin numero se usa el de Datos de contacto"
           }
         },
         "type": "object",

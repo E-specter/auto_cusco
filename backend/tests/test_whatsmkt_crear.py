@@ -12,6 +12,7 @@ from datetime import date, time
 import pytest
 from openpyxl import load_workbook
 
+from app.core.entities.contacto import WhatsappContactoInvalido
 from app.core.entities.textos_guardados import TextoNoEncontrado
 from app.core.entities.whatsmkt import (
     AdjuntoNoEncontrado,
@@ -51,6 +52,7 @@ def pedido(
     mensaje=MensajePedido(10),
     mensajes=None,
     fecha_envio=CORTE,
+    whatsapp=None,
     **creacion,
 ) -> PeticionCreacion:
     creacion.setdefault("horarios", ("horario_1",))
@@ -62,6 +64,7 @@ def pedido(
             modo,
             mensaje=mensaje,
             mensajes_por_segmento=mensajes or {},
+            whatsapp=whatsapp,
         ),
         filtros=("dias_atraso:mayor_igual:0",),
         orden="-dias_atraso",
@@ -256,6 +259,47 @@ def test_un_mensaje_que_no_existe_lanza_su_error_y_no_se_crea_nada() -> None:
         e.servicio().crear(pedido(mensaje=MensajePedido(99)))
 
     assert e.campanas.lotes == []
+
+
+def test_con_un_numero_propio_cada_campana_congela_ese_y_datos_de_contacto_no_cambia() -> None:
+    e = entorno()
+
+    lote = e.servicio().crear(
+        pedido(POR_SEGMENTO, mensajes=todos_los_segmentos(), whatsapp=" 900000456 ")
+    )
+
+    assert {c.whatsapp_contacto for c in lote.campanas} == {"900000456"}
+    assert e.contacto.numero == "900000123"
+
+
+def test_el_numero_propio_congelado_no_sigue_al_compartido_si_cambia_despues() -> None:
+    e = entorno()
+    e.contacto.numero = None
+
+    [c] = e.servicio().crear(pedido(whatsapp="900000456")).campanas
+    e.contacto.numero = "900000789"
+
+    assert c.whatsapp_contacto == "900000456"
+
+
+@pytest.mark.parametrize("usa_enlace", [True, False])
+def test_un_numero_propio_invalido_lanza_su_error_y_no_se_crea_nada(usa_enlace) -> None:
+    e = entorno()
+    e.textos.agregar(11, "Hola [$MACRO1$]")
+
+    with pytest.raises(WhatsappContactoInvalido):
+        e.servicio().crear(pedido(mensaje=MensajePedido(10 if usa_enlace else 11), whatsapp="123"))
+
+    assert e.campanas.lotes == []
+
+
+def test_con_numero_propio_valido_sin_compartido_ya_no_falta_el_whatsapp() -> None:
+    e = entorno()
+    e.contacto.numero = None
+
+    assert problemas_de(e, pedido()) == [CodigoWhatsmkt.SIN_WHATSAPP]
+    [c] = e.servicio().crear(pedido(whatsapp="900000456")).campanas
+    assert c.whatsapp_contacto == "900000456"
 
 
 def test_si_el_guardado_falla_no_queda_ningun_lote() -> None:

@@ -10,6 +10,7 @@ import { apiWhatsmkt, errorWhatsmkt, montarApiWhatsmkt } from './api-falsa-whats
 import { mensajeFalso, mensajesFalsos, montarMensajesWhatsmkt } from './api-falsa-whatsmkt-mensajes';
 import { campanaFalsa, montarCampanaWhatsmkt, texto } from './api-falsa-whatsmkt-campana';
 import { informeFalso, montarSeguimientoWhatsmkt, seguimientoFalso } from './api-falsa-whatsmkt-seguimiento';
+import { json } from './apoyo';
 import { montarSeleccion } from './apoyo-seleccion';
 
 const REGLAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -77,6 +78,8 @@ for (const tema of ['light', 'dark'] as const) {
       });
 
       test('campaña, con la ficha del lote creado, con su aviso y la subida de un archivo archivado', async ({ page }) => {
+        // A message with the link needs the shared WhatsApp to be created (W-1); the card's notice is the one the fake scripts.
+        await page.route('**/api/contacto', (route) => json(route, 200, { whatsapp: '900000123' }));
         await montarCampanaWhatsmkt(page, campanaFalsa({ avisosFicha: ['sin_whatsapp'] }));
         await montarSeleccion(page);
         await page.goto('/whatsmkt/campana');
@@ -102,6 +105,7 @@ for (const tema of ['light', 'dark'] as const) {
       // Back from Columnas de carga (T-WM-F2b): the announcement of the definition chosen, the notice of one that is gone, the error of one that is not WhatsMKT's.
       // T-WM-F12: a campaign whose file was renumbered, in the preview and on its card.
       test('campaña, con la previsualización de un archivo renumerado y la ficha con su aviso', async ({ page }) => {
+        await page.route('**/api/contacto', (route) => json(route, 200, { whatsapp: '900000123' }));
         await montarCampanaWhatsmkt(
           page,
           campanaFalsa({ definicion: 4, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 4], 102: [1, 2, 3, 4] } }),

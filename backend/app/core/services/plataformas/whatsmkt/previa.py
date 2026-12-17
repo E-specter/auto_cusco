@@ -25,6 +25,8 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
+from app.core.entities.contacto import WhatsappContactoInvalido
+from app.core.entities.telefono import numero_valido
 from app.core.entities.textos_guardados import (
     TextoGuardado,
     TextoNoEncontrado,
@@ -79,6 +81,8 @@ class PeticionPrevia:
     # En modo por segmento, el mensaje de cada segmento por su clave; el que no se nombre usa el
     # de la configuracion del segmento (RF-WM-22), y sin ese tampoco, va sin mensaje.
     mensajes_por_segmento: Mapping[str, MensajePedido] = field(default_factory=dict)
+    # El WhatsApp de esta campana (D-2): sin el, o en blanco, vale el de Datos de contacto.
+    whatsapp: str | None = None
 
 
 @dataclass(frozen=True)
@@ -201,7 +205,11 @@ class PrevisualizacionWhatsmktService:
     def previsualizar(self, peticion: PeticionPrevia) -> PreviaCampanas:
         """Lanza `DefinicionNoEncontrada` o `VersionNoEncontrada` si la definicion no existe, y
         `TextoNoEncontrado` o `VersionDeTextoNoEncontrada` si un mensaje elegido no existe (o no es
-        un mensaje de WhatsMKT)."""
+        un mensaje de WhatsMKT), y `WhatsappContactoInvalido` si el WhatsApp propio no es un
+        telefono de RF-02 (se valida primero, lo use el mensaje o no)."""
+        propio = (peticion.whatsapp or "").strip()
+        if propio and not numero_valido(propio):
+            raise WhatsappContactoInvalido
         vista = self._definiciones.obtener(peticion.definicion_id, peticion.version)
         if vista.definicion.plataforma != CLAVE:
             return PreviaCampanas(
@@ -274,7 +282,7 @@ class PrevisualizacionWhatsmktService:
             key=lambda e: e.fila,
         )
         configuracion = self._repositorio.obtener_configuracion()
-        whatsapp = self._contacto.obtener_whatsapp()
+        whatsapp = propio or self._contacto.obtener_whatsapp()
         campanas = []
         problemas_del_mensaje: list[ProblemaCampana] = []
         for a in armado.archivos:

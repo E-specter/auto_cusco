@@ -100,6 +100,12 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - El montaje de los mensajes no cambia el texto si el analista ya lo editó. Queda un límite, en T-WM-F16.
 
   Corte: [cortes/T-WM-F14.md](cortes/T-WM-F14.md).
+- **W-1, con T-WM-B18 y T-WM-P1 (2026-12-17):** la campaña en el patrón común de los canales y con su propio WhatsApp. En la rama `feat-wm-w1`.
+  - `POST /whatsmkt/campanas/previsualizacion` y `POST /whatsmkt/campanas` aceptan `whatsapp`; sin él vale el de Datos de contacto, y la campaña congela el que usó.
+  - El bloque del número es compartido: `WhatsappCampana.astro` y `scripts/whatsapp-campana.ts`, con las reglas en `lib/contacto.ts`. El corte dice cómo lo adopta otro canal.
+  - «Antes de crear» solo informa; lo que impide crear sigue siendo la lista de problemas. Sus filas salen de `requisitosDeCampana` (`lib/whatsmkt-campana.ts`).
+
+  Corte: [cortes/W-1.md](cortes/W-1.md).
 
 ## Qué sigue
 

@@ -1,0 +1,46 @@
+---
+/**
+ * The WhatsApp of a campaign (docs/interfaz-comun.md 4.2.1, D-2): the markup only, in the step «Mensaje» of any channel. It shows the
+ * number every channel shares (the one of Datos de contacto) and lets a campaign use another one. `montarWhatsappCampana`
+ * (`scripts/whatsapp-campana.ts`) gives it behaviour; the page tells it when to show and what the shared number is.
+ *
+ * It comes hidden until the first paint. The line, the notice and the label of the button are written by the script (they depend on
+ * its state), so they carry no `data-i18n`; the label, the tag and the hint of the field are fixed and do.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  id?: string;
+}
+
+const { id = 'whatsapp-campana' } = Astro.props;
+---
+
+<div class="whatsapp-campana" id={id} data-whatsapp-campana hidden>
+  <p class="whatsapp-campana__linea" data-wc-linea></p>
+  <p class="notice notice--info" data-wc-falta>
+    <Icon name="info" size={20} />
+    <span data-wc-falta-texto></span>
+  </p>
+  <button type="button" class="btn btn--sm" data-wc-alternar aria-expanded="false" aria-controls={`${id}-campo`}>Usar otro en esta campaña</button>
+  <div class="field whatsapp-campana__campo" id={`${id}-campo`} data-wc-campo hidden>
+    <div class="whatsapp-campana__cabecera">
+      <label class="field__label" for={`${id}-numero`} data-i18n="canal.contacto.campo">WhatsApp para esta campaña</label>
+      <span class="tag tag--info" data-i18n="canal.contacto.soloEsta">Solo esta campaña</span>
+    </div>
+    <input
+      class="input"
+      id={`${id}-numero`}
+      type="tel"
+      inputmode="numeric"
+      autocomplete="off"
+      maxlength="20"
+      aria-describedby={`${id}-hint ${id}-error`}
+      data-wc-numero
+    />
+    <p class="field__hint" id={`${id}-hint`} data-i18n="canal.contacto.hint">
+      Número de 9 dígitos que empieza con 9. Solo cambia esta campaña; el de Datos de contacto sigue igual.
+    </p>
+    <p class="field__error" id={`${id}-error`} role="alert" data-wc-error></p>
+  </div>
+</div>
