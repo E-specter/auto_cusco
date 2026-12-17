@@ -921,6 +921,12 @@
   color: var(--color-text);
 }
 
+/* A link in a notice takes the notice's color (the global link green fails AA on the warning wash) and is underlined. A `.btn` stays a button. */
+.notice a:not(.btn) {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* ---- Empty and loading states ------------------------------------------ */
 
 .empty {
