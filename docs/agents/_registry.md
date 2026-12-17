@@ -20,6 +20,7 @@
 | /docs/sabana-schema.md | Doc | Esquema formal de la sábana diaria y reglas de normalización | architec (requisitos) | 2026-09-11 |
 | /docs/versionado-sabanas.md | Doc | Versionado de sábanas por fecha de corte | architec (arquitectura) | 2026-09-11 |
 | /docs/consulta-cartera.md | Doc | Contrato de selección, filtros, métricas y resumen del top n | architec (arquitectura) | 2026-09-12 |
+| /docs/gestiones.md | Doc | Historial de gestiones de todos los canales: la vista `gestion`, sus estados, quién la usa y sus cortes (T-GES-0; RF-07, buscador y Fase 5) | leader_architec | 2026-12-16 |
 | /docs/mapeo-campos.md | Doc | Motor de reglas de mapeo y expresión de campos (RF-12) | architec (arquitectura) | 2026-09-12 |
 | /docs/mapeador-encabezados.md | Doc | Diseño técnico del mapeador de encabezados reutilizable (RF-57 a RF-63): formatos, estados, similitud, validación, mapeos recordados, API, componente y cortes | architec (arquitectura) | 2026-10-24 |
 | /docs/mapeador-encabezados-interfaz.md | Doc | Reglas de interfaz vinculantes del mapeador de encabezados (T-MAP-F1): montaje del componente `MapeadorEncabezados`, resumen y filtro, estados, campo de carga, problemas, opciones de lectura, pantalla de cargas, accesibilidad, textos y pruebas mínimas | designer (ui) | 2026-10-27 |
