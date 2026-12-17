@@ -46,7 +46,11 @@ const HERRAMIENTAS = NAVEGACION.flatMap((s) => s.entradas).find(
 
 describe('estructura de la navegación', () => {
   it('agrupa el flujo diario, los canales y las herramientas en secciones separadas', () => {
-    expect(NAVEGACION.map((s) => s.id)).toEqual(['flujo', 'canales', 'herramientas']);
+    expect(NAVEGACION.map((s) => s.id)).toEqual(['flujo', 'canales', 'consultas', 'herramientas']);
+  });
+
+  it('la sección de consultas existe y está vacía, así que la barra no la dibuja', () => {
+    expect(NAVEGACION.find((s) => s.id === 'consultas')!.entradas).toEqual([]);
   });
 
   it('las herramientas son un desplegable con las columnas, los supervisores, el calendario y los datos de contacto, en ese orden', () => {

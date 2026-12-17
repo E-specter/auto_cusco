@@ -156,6 +156,18 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
       // Every table that scrolls, on every screen, stays reachable by keyboard.
       observarDesplazables();
 
+      // The real height of the pinned header, for the scroll padding (interfaz-comun 1.1).
+      // Below 48rem the header scrolls away, so it reserves nothing.
+      const cabecera = document.querySelector<HTMLElement>('.chrome');
+      const fija = window.matchMedia('(min-width: 48rem)');
+      const medirCabecera = () => {
+        const alto = cabecera && fija.matches ? cabecera.getBoundingClientRect().height : 0;
+        document.documentElement.style.setProperty('--chrome-alto', `${alto}px`);
+      };
+      if (cabecera) new ResizeObserver(medirCabecera).observe(cabecera);
+      fija.addEventListener('change', medirCabecera);
+      medirCabecera();
+
       type Theme = 'light' | 'dark' | 'system';
       interface Appearance {
         theme: Theme;
@@ -333,9 +345,10 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
         margin-inline-end: auto;
       }
 
-      /* Anchored jumps land below the pinned header, not under it. */
+      /* Anchored jumps land below the pinned header, not under it. --chrome-alto is
+         measured by this layout's script; without it the padding is the margin alone. */
       :global(html) {
-        scroll-padding-block-start: var(--space-7);
+        scroll-padding-block-start: calc(var(--chrome-alto, 0px) + var(--space-3));
       }
 
       .chrome__health {

@@ -30,6 +30,10 @@ const rutasDePrueba = {
         entrypoint: './src/pruebas/mapeador.astro',
       });
       injectRoute({
+        pattern: '/pruebas/marco',
+        entrypoint: './src/pruebas/marco.astro',
+      });
+      injectRoute({
         pattern: '/pruebas/textos-guardados',
         entrypoint: './src/pruebas/textos-guardados.astro',
       });

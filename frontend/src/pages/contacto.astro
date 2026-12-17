@@ -9,6 +9,7 @@
 import Shell from '../layouts/Shell.astro';
 import AvisoVolver from '../components/AvisoVolver.astro';
 import Icon from '../components/Icon.astro';
+import SinConexion from '../components/SinConexion.astro';
 import '../styles/contacto.css';
 
 const VOLVER = encodeURIComponent('/contacto');
@@ -29,16 +30,7 @@ const VOLVER = encodeURIComponent('/contacto');
     <!-- Sent here by a channel's configuration (T-HI-F28, §12.2): the way back, only with a valid `volver` of a channel. -->
     <AvisoVolver />
 
-    <section class="standIn" data-offline hidden aria-labelledby="ct-offline-title">
-      <h2 class="standIn__title" id="ct-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <SinConexion />
 
     <div class="contacto__contenido" data-contenido>
       <section class="panel" aria-labelledby="ct-title">
@@ -124,11 +116,11 @@ const VOLVER = encodeURIComponent('/contacto');
   import { volverValido } from '../lib/volver';
   import { whatsappAEnviar, whatsappValido } from '../lib/whatsmkt';
   import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
+  import { pintarPies } from '../scripts/pie-guardado';
   import { confirmarDescartar } from '../scripts/confirmar-descartar';
 
   const campo = $<HTMLInputElement>('[data-numero]');
   const error = $<HTMLElement>('[data-error]');
-  const estadoPie = $<HTMLElement>('[data-estado]');
   const pie = $<HTMLElement>('[data-pie]');
   const guardar = $<HTMLButtonElement>('[data-guardar]');
   const descartar = $<HTMLButtonElement>('[data-descartar]');
@@ -151,16 +143,7 @@ const VOLVER = encodeURIComponent('/contacto');
     campo.disabled = !estado.cargado;
     guardar.disabled = !cambios;
     descartar.disabled = !cambios;
-    if (cambios) pie.dataset.cambios = '';
-    else delete pie.dataset.cambios;
-
-    estadoPie.textContent = !estado.cargado
-      ? ''
-      : cambios
-        ? t('common.pie.cambios')
-        : estado.horaGuardado
-          ? t('common.pie.guardado', { hora: estado.horaGuardado })
-          : t('common.pie.sinCambios');
+    pintarPies([{ pie, titulo: 'ct-title', cambios, hora: estado.horaGuardado, cargado: estado.cargado }]);
 
     const sinNumero = estado.cargado && estado.guardado === null;
     if (sinNumero && !aviso.firstElementChild) {
