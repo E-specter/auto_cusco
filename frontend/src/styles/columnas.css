@@ -182,14 +182,6 @@
   flex: none;
 }
 
-/* The row's tone (hover, open) is a little darker than the page: the action colour alone is 4.3:1 on it, so it
-   takes a share of the text colour there to stay at AA. */
-.cl-tabla tr:hover .cl-contenido--agregar,
-.cl-tabla tr:hover .cl-contenido--agregar:hover:not(:disabled),
-.cl-tabla tr:has(+ tr.table__detalle:not([hidden])) .cl-contenido--agregar {
-  color: color-mix(in srgb, var(--color-accent-text) 80%, var(--color-text));
-}
-
 /* On a phone every button of the row is at least 44 px tall and wide (§15.4). */
 @media (max-width: 63.99rem) {
   .cl-acciones {

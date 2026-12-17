@@ -1952,13 +1952,34 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     pintarPanel();
   }
 
+  // The panel is rebuilt, so a focus inside it would fall to body: remember the control and give it back.
+  // `porPosicion`: the accessible name changes with the language, so the same control is found by its place.
+  function recordarFocoDelPanel(): (porPosicion: boolean) => void {
+    const controlesDelPanel = () =>
+      [...el.panelHueco.querySelectorAll<HTMLElement>('a[href], button, select, input, textarea')].filter(
+        (c) => !(c as HTMLButtonElement).disabled,
+      );
+    const enfocado = el.panelHueco.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    if (!enfocado) return () => {};
+    const rol = enfocado.tagName;
+    const nombre = nombreAccesible(enfocado);
+    const posicion = controlesDelPanel().indexOf(enfocado);
+    return (porPosicion) => {
+      const controles = controlesDelPanel();
+      const igual = porPosicion ? controles[posicion] : controles.find((c) => c.tagName === rol && nombreAccesible(c) === nombre);
+      (igual ?? controles[0])?.focus();
+    };
+  }
+
   function alCambiarIdioma(): void {
+    const devolverFoco = recordarFocoDelPanel();
     cerrarBuscador();
     pintarDirecta();
     pintarLinea();
     pintarPanel();
     pintarResumen();
     pintarVista();
+    devolverFoco(true);
   }
   document.addEventListener('languagechange', alCambiarIdioma);
 
@@ -2020,10 +2041,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       if (cambio) el.notaAnuncio.textContent = nueva;
     },
     repintarPiezas() {
-      // The panel is rebuilt, so a focus inside it would fall to body: remember the control and give it back.
-      const enfocado = el.panelHueco.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
-      const rol = enfocado?.tagName;
-      const nombre = enfocado ? nombreAccesible(enfocado) : '';
+      const devolverFoco = recordarFocoDelPanel();
       decoradas = null;
       actualizarPildoras();
       // The names that are on screen and stay there: the runs, the place of each problem and the «falta el dato» notes.
@@ -2032,12 +2050,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       pintarPistas();
       pintarPanel();
       if (opciones.medirLargo) pintarLargo();
-      if (enfocado) {
-        const controles = [...el.panelHueco.querySelectorAll<HTMLElement>('a[href], button, select, input, textarea')].filter(
-          (c) => !(c as HTMLButtonElement).disabled,
-        );
-        (controles.find((c) => c.tagName === rol && nombreAccesible(c) === nombre) ?? controles[0])?.focus();
-      }
+      devolverFoco(false);
     },
     fijarAviso(aviso) {
       const texto = document.createElement('p');
