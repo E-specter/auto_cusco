@@ -91,3 +91,6 @@
 - [Valores de tabla con sed en la copia](feedback_valores_de_tabla_sed_en_copia.md) — para medir razones sin tocar el worktree: console.log inyectado en la copia de mutación, restaurado después
 - [git archive y CRLF al comparar](feedback_git_archive_crlf_al_comparar.md) — la copia de git archive tiene CRLF y git show no; comparar quitando los \r o sale diferencia falsa
 - [Premisa de datos con documento compartido](feedback_premisa_de_datos_documento_compartido.md) — un caso que afirma que un dato no sale debe probar que ninguna carga vigente lo trae
+- [locator.evaluate, un argumento](feedback_locator_evaluate_un_argumento.md) — más datos van en un objeto; «Too many arguments» es de firma, no de la app
+- [Bajo la cabecera es lo que se ve](feedback_bajo_la_cabecera_es_lo_que_se_ve.md) — tapado = elementFromPoint en puntos del foco; un skip-link con z-index por encima no cuenta
+- [Localizador antes que el código](feedback_localizador_antes_de_culpar_al_codigo.md) — «element(s) not found» suele ser premisa mía de la estructura; mirar el marcado antes

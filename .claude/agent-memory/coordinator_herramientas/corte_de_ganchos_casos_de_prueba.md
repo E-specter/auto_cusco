@@ -20,3 +20,5 @@ Corregirlos a mitad del corte costó un mensaje al dev y una vuelta de criterios
 - Si un token no existe, pídelo a leader_designer antes de lanzar al dev y al audit.
 
 Relacionado: [[token-no-es-px]].
+
+**También en P-1 (2026-12-17):** si el corte describe una página de prueba, fija el anidado exacto (qué va dentro del `form` y qué fuera). Decía «cada panel es un `form`», el dev puso el `h2` fuera y 29 pruebas del audit fallaron por su localizador, no por el código.
