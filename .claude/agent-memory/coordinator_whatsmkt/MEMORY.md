@@ -7,3 +7,4 @@
 - [Criterio que invierte otro corte](feedback_criterio_que_invierte_otro_corte.md) — nombrar en el corte las pruebas de aceptación viejas que cambian; las actualiza el audit
 - [@postgres sin correr](feedback_postgres_sin_correr_revisar_a_ojo.md) — revisar a ojo estados y conteos, y pedir al audit el ensayo en memoria
 - [El audit entrega sin terminar](feedback_audit_entrega_sin_terminar.md) — pedir corridas en primer plano; un turno ocupado no es motivo para entregar
+- [Relevo: M solo por fin de línea](feedback_relevo_m_solo_por_fin_de_linea.md) — comparar el contenido antes de contar como hecho lo de un dev que se cortó

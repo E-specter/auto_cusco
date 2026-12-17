@@ -14,3 +14,5 @@
 - [Captura de elemento alta](feedback_captura_de_elemento_mas_alto_que_el_viewport.md) — locator.screenshot corta «Guardar» si el bloque pasa el viewport; 1300 de alto, el diálogo a 900
 - [Fake registrado después no deja rastro](feedback_fake_registrado_despues_no_deja_rastro_en_pedidos.md) — api.pedidos no ve lo que atiende el fake de mensajes; contar con page.on('request')
 - [sed -i quita CR](feedback_sed_i_en_git_bash_quita_cr.md) — sed -i en Git Bash pasa CRLF a LF; editar con Python y contar \r\n al final
+- [Falsa con regla nueva rompe specs](feedback_fake_con_regla_nueva_rompe_specs_viejos.md) — correr todos los specs que usan montarCampanaWhatsmkt; contacto por page.route solo en campaña
+- [Panel anidado y h2 en specs](feedback_panel_anidado_y_h2_en_specs.md) — Base + Selección oculto en la lista de h2; raiz.inert se conserva

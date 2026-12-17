@@ -1,4 +1,6 @@
 - [Probar la base con worktree en curso](feedback_probar_base_con_worktree_en_curso.md) — copia git archive de main para correr mis pruebas antes del arreglo
+- [Guarda de evento se prueba por la petición](feedback_guarda_de_evento_prueba_la_peticion.md) — guarda que impide enviar: mirar las peticiones que salen; Vitest sobre estado la dejó viva (W-1 F5)
+- [Falsa de campaña y número de contacto](feedback_falsa_campana_numero_de_contacto.md) — la falsa toma el número de GET /contacto (null de base); fijar api.contacto en pruebas con enlace (W-1 fase 2)
 - [Hook de patrones en specs](feedback_specs_hook_patrones.md) — números mágicos en constantes, sin for crudos, regex con comentario y enlace
 - [Cruce presencia, no formato](feedback_cruce_presencia_no_formato.md) — un cruce de parámetros no prueba el formato; añadir aserción de formato o confiar en el e2e
 - [Explorar sin abrir archivos del dev](feedback_explorar_sin_abrir_archivos_del_dev.md) — listar nombres en el worktree del dev; nunca abrir sus archivos sin seguimiento (T-WM-F8)
