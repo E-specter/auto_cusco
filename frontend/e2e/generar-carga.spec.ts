@@ -72,6 +72,16 @@ const descargas = (cargas: ApiFalsaArchivosCarga) =>
 /** The body of the latest preview, or undefined while none has been asked. */
 const ultimaPrevia = (cargas: ApiFalsaArchivosCarga) => previas(cargas).at(-1)?.cuerpo;
 
+/**
+ * Generates as a direct click does. With no saved selection the button asks first (D-3), so this confirms
+ * the dialog; the tests of the dialog itself click the button on their own.
+ */
+async function pulsarGenerar(page: Page) {
+  await generar(page).click();
+  const confirmar = page.locator('[data-confirmar]');
+  if (await confirmar.isVisible()) await confirmar.getByRole('button', { name: 'Generar con toda la cartera' }).click();
+}
+
 async function elegirDefinicion(page: Page, nombre = 'SMS preventivo') {
   await page.getByLabel('Definición guardada').selectOption({ label: nombre });
   await expect(page.getByLabel('Versión', { exact: true })).toBeVisible();
@@ -104,7 +114,7 @@ test.describe('carga inicial', () => {
   test('explica qué es y deja la salida inactiva diciendo por qué', async ({ page }) => {
     const { cargas } = await abrir(page);
 
-    await expect(page.getByText('«Cargas» es lo que entra', { exact: false })).toBeVisible();
+    await expect(page.getByText('Arma el archivo que sale hacia una plataforma', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Selección guardada')).toBeVisible();
     // The compact picker has no editor of filters: this screen consumes a selection, it does not build one.
     await expect(page.getByText('Sin filtros: se considera toda la cartera del día.')).toBeHidden();
@@ -166,11 +176,11 @@ test.describe('definición y versión', () => {
 
     await page.getByLabel('Versión', { exact: true }).selectOption('2');
     await expect.poll(() => ultimaPrevia(cargas)?.definicion_guardada).toEqual({ id: 7, version: 2 });
-    await expect(linea(page)).toContainText('con la versión 2 de “SMS preventivo”');
+    await expect(linea(page)).toContainText('con la versión 2 de «SMS preventivo»');
 
     await page.getByLabel('Versión', { exact: true }).selectOption('4');
     await expect.poll(() => ultimaPrevia(cargas)?.definicion_guardada).toEqual({ id: 7 });
-    await expect(linea(page)).toContainText('con la versión 4 de “SMS preventivo”');
+    await expect(linea(page)).toContainText('con la versión 4 de «SMS preventivo»');
   });
 
   test('cambiar de definición suelta la versión elegida en la anterior', async ({ page }) => {
@@ -411,7 +421,7 @@ test.describe('vista previa', () => {
     await expect(page.locator('[data-aviso-errores]')).toBeHidden();
     await expect(page.locator('[data-problemas]')).toBeHidden();
     await expect(linea(page)).toHaveText(
-      /^Se generarán 500 filas en XLSX con la versión 4 de “SMS preventivo”, para enviar el .+ \d{4}\.$/,
+      /^Se generarán 500 filas de la selección «Preventiva top 500» en XLSX con la versión 4 de «SMS preventivo», para enviar el .+ \d{4}\.$/,
     );
     expect(cargas.pedidos.some((p) => p.ruta === '/archivos-carga' && p.metodo === 'POST')).toBe(false);
   });
@@ -596,7 +606,7 @@ test.describe('generar', () => {
     await formato(page, 'CSV').click();
     await conPreviaLista(page);
 
-    const [descarga] = await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    const [descarga] = await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
 
     expect(descarga.suggestedFilename()).toBe('sms_preventivo.csv');
     const aviso = page.locator('[data-resultado-exito]');
@@ -605,7 +615,7 @@ test.describe('generar', () => {
     expect(descargas(cargas)).toHaveLength(1);
     expect(descargas(cargas)[0].cuerpo).toEqual(ultimaPrevia(cargas));
     await expect(generar(page)).toBeEnabled();
-    await expect(generar(page)).toBeFocused();
+    await expect(aviso).toBeFocused();
   });
 
   test('con 0 excluidas el aviso de éxito no menciona exclusiones', async ({ page }) => {
@@ -613,7 +623,7 @@ test.describe('generar', () => {
     await elegirDefinicion(page);
     await conPreviaLista(page);
 
-    await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
 
     const aviso = page.locator('[data-resultado-exito]');
     await expect(aviso).toContainText('Se descargó «sms_preventivo.xlsx»: 300 filas generadas.');
@@ -626,7 +636,7 @@ test.describe('generar', () => {
     await elegirDefinicion(page);
     await conPreviaLista(page);
 
-    await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
 
     const aviso = page.locator('[data-resultado-exito]');
     await expect(aviso).toContainText('Había 300 productos y se pidieron 500.');
@@ -646,14 +656,14 @@ test.describe('generar', () => {
     await expect(page.locator('[data-resumen-segmentacion]')).toHaveText(
       'Con segmentación: los productos sin segmento quedan fuera',
     );
-    await expect(linea(page)).toContainText('Se generarán hasta 1000 filas');
+    await expect(linea(page)).toContainText('Se generarán hasta 1,000 filas');
     await expect(linea(page)).toContainText('los productos sin segmento quedan fuera');
 
     await elegirDefinicion(page, 'Correo segmentado');
     await expect(page.locator('[data-resumen-segmentacion]')).toHaveText(
       'Con segmentación: los productos sin segmento usan el contenido por defecto',
     );
-    await expect(linea(page)).toContainText('Se generarán 1000 filas');
+    await expect(linea(page)).toContainText('Se generarán 1,000 filas');
     await expect(linea(page)).not.toContainText('hasta');
   });
 
@@ -664,7 +674,7 @@ test.describe('generar', () => {
     await elegirDefinicion(page);
     await conPreviaLista(page);
 
-    await generar(page).click();
+    await pulsarGenerar(page);
 
     await expect(cancelar(page)).toBeVisible();
     await expect(cancelar(page)).toBeFocused();
@@ -680,13 +690,13 @@ test.describe('generar', () => {
     expect(descargas(cargas)).toHaveLength(1);
   });
 
-  test('Cancelar libera la pantalla, devuelve el foco y avisa sin prometer lo que no sabe', async ({ page }) => {
+  test('Cancelar libera la pantalla, lleva el foco al aviso y avisa sin prometer lo que no sabe', async ({ page }) => {
     const { cargas } = await abrir(page);
     const { compuerta, liberar } = crearCompuerta();
     cargas.compuerta = compuerta;
     await elegirDefinicion(page);
     await conPreviaLista(page);
-    await generar(page).click();
+    await pulsarGenerar(page);
     await expect(cancelar(page)).toBeFocused();
 
     await cancelar(page).click();
@@ -697,18 +707,18 @@ test.describe('generar', () => {
     await expect(page.locator('[data-resultado-error]')).toBeHidden();
     await expect(cancelar(page)).toBeHidden();
     await expect(generar(page)).toBeEnabled();
-    await expect(generar(page)).toBeFocused();
+    await expect(aviso).toBeFocused();
     await expect(page.locator('[data-selector]')).toHaveJSProperty('inert', false);
 
     // The server is free to finish; the screen does not wait for it and can ask again.
     liberar();
     cargas.compuerta = null;
-    const [descarga] = await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    const [descarga] = await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
     expect(descarga.suggestedFilename()).toBe('sms_preventivo.xlsx');
     await expect(page.locator('[data-resultado-cancelado]')).toBeHidden();
   });
 
-  test('un rechazo muestra el motivo del catálogo, deja lo escrito y devuelve el foco', async ({ page }) => {
+  test('un rechazo muestra el motivo del catálogo, deja lo escrito y lleva el foco al aviso', async ({ page }) => {
     const { cargas } = await abrir(page, ({ cargas: c }) => {
       c.respuestas.generar = [{ estado: 404, cuerpo: { detail: 'No hay cartera vigente', codigo: 'sin_version_vigente' } }];
     });
@@ -717,7 +727,7 @@ test.describe('generar', () => {
     await cantidad(page).fill('250');
     await conPreviaLista(page);
 
-    await generar(page).click();
+    await pulsarGenerar(page);
 
     const aviso = page.locator('[data-resultado-error]');
     await expect(aviso).toContainText('No se pudo generar el archivo');
@@ -725,7 +735,7 @@ test.describe('generar', () => {
     await expect(cantidad(page)).toHaveValue('250');
     await expect(page.getByLabel('Definición guardada')).toHaveValue('7');
     await expect(generar(page)).toBeEnabled();
-    await expect(generar(page)).toBeFocused();
+    await expect(aviso).toBeFocused();
     expect(descargas(cargas)).toHaveLength(1);
   });
 
@@ -736,7 +746,7 @@ test.describe('generar', () => {
     await elegirDefinicion(page);
     await conPreviaLista(page);
 
-    await generar(page).click();
+    await pulsarGenerar(page);
 
     await expect(page.locator('[data-resultado-error]')).toContainText('La codificación «utf-99» no existe');
   });
@@ -747,12 +757,12 @@ test.describe('generar', () => {
     await conPreviaLista(page);
     cargas.sinRed = true;
 
-    await generar(page).click();
+    await pulsarGenerar(page);
 
     await expect(page.locator('[data-resultado-error]')).toContainText('No se pudo contactar con el backend');
     await expect(generar(page)).toBeEnabled();
     cargas.sinRed = false;
-    const [descarga] = await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    const [descarga] = await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
     expect(descarga.suggestedFilename()).toBe('sms_preventivo.xlsx');
   });
 });
@@ -803,7 +813,7 @@ test.describe('fecha de envío (RF-55)', () => {
     await conPreviaLista(page);
 
     expect(ultimaPrevia(cargas)!.fecha_envio).toBe('2026-10-19');
-    await Promise.all([page.waitForEvent('download'), generar(page).click()]);
+    await Promise.all([page.waitForEvent('download'), pulsarGenerar(page)]);
     expect(descargas(cargas)[0].cuerpo).toEqual(ultimaPrevia(cargas));
   });
 
@@ -900,7 +910,7 @@ test.describe('fecha de envío (RF-55)', () => {
     await elegirDefinicion(page);
     await conPreviaLista(page);
 
-    await generar(page).click();
+    await pulsarGenerar(page);
 
     await expect(errorDeFecha(page)).toContainText('es anterior a la fecha de corte');
     await expect(page.locator('[data-resultado-error]')).toBeHidden();

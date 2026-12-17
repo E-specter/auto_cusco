@@ -52,7 +52,7 @@ export const NAVEGACION: SeccionNav[] = [
     i18n: 'nav.seccion.flujo',
     texto: 'Flujo diario',
     entradas: [
-      { tipo: 'enlace', enlace: { ruta: '/cargas', i18n: 'nav.cargas', texto: 'Cargas' } },
+      { tipo: 'enlace', enlace: { ruta: '/cargas', i18n: 'nav.cargas', texto: 'Sábanas' } },
       { tipo: 'enlace', enlace: { ruta: '/cartera', i18n: 'nav.cartera', texto: 'Cartera' } },
       // The file that goes out to a platform: the daily step after the selection.
       { tipo: 'enlace', enlace: { ruta: '/generar-carga', i18n: 'nav.generarCarga', texto: 'Generar carga' } },

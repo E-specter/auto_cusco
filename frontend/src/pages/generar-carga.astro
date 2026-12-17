@@ -22,7 +22,7 @@ import '../styles/generar-carga.css';
     <header class="page__head">
       <h1 class="page__title" data-i18n="generar.title">Generar carga</h1>
       <p class="page__intro" data-i18n="generar.intro">
-        «Cargas» es lo que entra, las sábanas diarias; «Generar carga» es el archivo que sale hacia una plataforma, armado con una selección y una definición de columnas.
+        Arma el archivo que sale hacia una plataforma con una selección guardada y una definición de columnas. Revisa la vista previa antes de generarlo.
       </p>
     </header>
 
@@ -38,7 +38,23 @@ import '../styles/generar-carga.css';
     </section>
 
     <div class="gc__contenido" data-contenido hidden>
+      <!-- `?seleccion=` names one that is gone: the list stays on its empty option, with this notice (same as Cartera). -->
+      <p class="notice notice--warning" data-seleccion-no-existe role="status" hidden>
+        <Icon name="triangle-alert" size={20} />
+        <span data-i18n="cartera.volver.noExiste">
+          La selección que abriste ya no existe. Arma una nueva o elige otra de la lista.
+        </span>
+      </p>
+
       <SelectorSeleccion modo="compacto" id="seleccion" />
+
+      <!-- Under the picker, before the send date; the script moves it into the «Selección» panel (the picker is shared). -->
+      <div class="field gc-editar-cartera" data-editar-cartera-campo>
+        <a class="btn btn--sm" href="/cartera?volver=%2Fgenerar-carga" data-editar-cartera>
+          <Icon name="square-pen" size={16} />
+          <span data-i18n="selector.editarEnCartera">Editar en Cartera</span>
+        </a>
+      </div>
 
       <!-- RF-55: read together with the cut-off date, so it lives in the «Selección» panel; the script
            moves it in, because the picker is a shared component. -->
@@ -214,7 +230,7 @@ import '../styles/generar-carga.css';
         </div>
       </section>
 
-      <section class="panel gc-generar" aria-label="Generar">
+      <section class="panel gc-generar" aria-label="Generar y descargar" data-i18n-attr="aria-label:generar.generar">
         <div class="panel__body gc-form">
           <p class="gc-linea" data-linea></p>
           <div class="gc-acciones">
@@ -246,6 +262,22 @@ import '../styles/generar-carga.css';
         </div>
       </section>
     </div>
+
+    <!-- D-3: generating with no saved selection asks first. The common dialog, as V-4 and V-8 of Sábanas. -->
+    <dialog class="dialog gc-confirmar" data-confirmar aria-labelledby="gc-confirmar-title" aria-describedby="gc-confirmar-cuerpo">
+      <div class="dialog__head">
+        <h2 id="gc-confirmar-title" data-i18n="generar.confirmarToda.titulo">¿Generar con toda la cartera del día?</h2>
+      </div>
+      <div class="dialog__body">
+        <p id="gc-confirmar-cuerpo" data-confirmar-cuerpo></p>
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" data-confirmar-cancelar autofocus data-i18n="common.cancel">Cancelar</button>
+        <button type="button" class="btn btn--primary" data-confirmar-ok data-i18n="generar.confirmarToda.confirmar">
+          Generar con toda la cartera
+        </button>
+      </div>
+    </dialog>
 
     <template data-icono-abrir><Icon name="chevron-down" size={16} /></template>
   </div>

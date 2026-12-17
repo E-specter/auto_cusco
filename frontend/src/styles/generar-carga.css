@@ -280,6 +280,13 @@
 
 /* ---- Send date (RF-55): inside the «Selección» panel, after the picker's own fields ------------------ */
 
+/* «Editar en Cartera» goes under the picker, at its natural width and at the start. */
+.gc-editar-cartera {
+  align-items: flex-start;
+  padding-inline: var(--space-4);
+  padding-block-start: var(--space-4);
+}
+
 .gc-envio {
   padding: var(--space-4);
   max-inline-size: 42rem;
@@ -295,4 +302,17 @@
 
 .gc-envio-linea:empty {
   display: none;
+}
+
+/* ---- Confirmation before generating with the whole portfolio (D-3) ------------------------------------ */
+
+/* At 360 the two buttons go in a column at full width, the primary first (the markup has Cancel first). */
+@media (max-width: 30rem) {
+  .gc-confirmar .dialog__foot {
+    flex-direction: column-reverse;
+  }
+
+  .gc-confirmar .dialog__foot .btn {
+    inline-size: 100%;
+  }
 }

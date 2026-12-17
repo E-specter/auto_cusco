@@ -149,7 +149,7 @@ for (const tema of ['light', 'dark'] as const) {
     test('bienvenida', async ({ page }) => {
       await montarApi(page, apiConDatos());
       await page.goto('/');
-      await expect(page.getByRole('link', { name: 'Abrir la consola de cargas' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Ir a Sábanas' })).toBeVisible();
       await sinViolaciones(page);
     });
 

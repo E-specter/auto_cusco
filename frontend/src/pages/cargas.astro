@@ -14,7 +14,7 @@ import '../styles/console.css';
 ---
 
 <Shell
-  title="Consola de cargas — auto_cusco"
+  title="Sábanas — auto_cusco"
   description="Sube sábanas diarias, sigue su procesamiento y elige qué versión se considera para cada fecha de corte."
 >
   <div class="page">
@@ -794,9 +794,15 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
       year.className = 'dateNode__year';
       year.textContent = String(parseApiDate(fecha).getFullYear());
 
+      // The figure alone is what is seen (CG-6); its name says what it counts.
       const count = document.createElement('span');
       count.className = 'dateNode__count';
-      count.textContent = `${delDia.length}v`;
+      count.setAttribute('role', 'img');
+      count.setAttribute(
+        'aria-label',
+        delDia.length === 1 ? t('cargas.fecha.versiones.uno') : t('cargas.fecha.versiones.otros', { n: delDia.length }),
+      );
+      count.textContent = String(delDia.length);
 
       node.append(dot, day, year, count);
       node.addEventListener('click', () => selectFecha(fecha));
@@ -1063,7 +1069,10 @@ import { celda, tabla, vacio } from '../lib/tabla-dom';
     note.className = 'summary__note';
     if (total > stored) {
       note.classList.add('summary__note--warn');
-      note.textContent = t('console.summary.discarded', { n: formatNumber(total - stored) });
+      note.textContent =
+        total - stored === 1
+          ? t('console.summary.discarded.uno')
+          : t('console.summary.discarded.otros', { n: formatNumber(total - stored) });
     } else {
       note.textContent = t('console.summary.allSaved');
     }

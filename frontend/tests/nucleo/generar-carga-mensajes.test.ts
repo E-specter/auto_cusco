@@ -20,6 +20,7 @@ import {
   lineaDeEnvio,
   lineaDeSalida,
   mensajeDeError,
+  textoConfirmarToda,
   textoDeCodigo,
   textoDeFechaEnvioAnterior,
   textoMotivo,
@@ -91,11 +92,27 @@ describe('textoMotivo', () => {
 });
 
 describe('lineaDeSalida', () => {
-  const base = { filas: 500, formato: 'xlsx' as const, version: 4, nombre: 'SMS preventivo', fechaEnvio: '2026-10-21' };
+  const base = { filas: 500, formato: 'xlsx' as const, version: 4, nombre: 'SMS preventivo', fechaEnvio: '2026-10-21', seleccion: null };
 
   it('exacta cuando el archivo no puede perder productos', () => {
     expect(lineaDeSalida({ ...base, esTope: false })).toBe(
-      `Se generarán 500 filas en XLSX con la versión 4 de “SMS preventivo”, para enviar el ${formatDate('2026-10-21')}.`,
+      `Se generarán 500 filas de toda la cartera del día, sin filtros en XLSX con la versión 4 de «SMS preventivo», para enviar el ${formatDate('2026-10-21')}.`,
+    );
+  });
+
+  it('nombra la selección guardada cuando hay una', () => {
+    expect(lineaDeSalida({ ...base, seleccion: 'Mora temprana', esTope: false })).toContain(
+      'de la selección «Mora temprana» en XLSX',
+    );
+  });
+
+  it('en inglés, el origen lleva comillas inglesas', () => {
+    setLanguageForTests('en');
+    expect(lineaDeSalida({ ...base, seleccion: 'Mora temprana', esTope: false })).toContain(
+      'of the selection “Mora temprana” will be generated in XLSX',
+    );
+    expect(lineaDeSalida({ ...base, esTope: false })).toContain(
+      "of the whole day's portfolio, with no filters will be generated in XLSX",
     );
   });
 
@@ -110,9 +127,10 @@ describe('lineaDeSalida', () => {
     expect(lineaDeSalida({ ...base, esTope: false })).not.toContain('2026-10-21');
   });
 
-  it('usa comillas inglesas dobles dentro, nunca «» anidadas', () => {
-    const linea = lineaDeSalida({ ...base, esTope: false });
-    expect(linea).not.toMatch(/«.*»/);
+  it('las comillas del idioma, sin anidar una dentro de otra', () => {
+    const linea = lineaDeSalida({ ...base, seleccion: 'Mora', esTope: false });
+    expect(linea).not.toMatch(/«[^»]*«/);
+    expect(linea).not.toContain('“');
   });
 
   it('sin versión conocida no inventa un número', () => {
@@ -122,6 +140,33 @@ describe('lineaDeSalida', () => {
   it('el formato va en mayúsculas', () => {
     expect(etiquetaDeFormato('csv')).toBe('CSV');
     expect(lineaDeSalida({ ...base, formato: 'json', esTope: false })).toContain('en JSON');
+  });
+});
+
+describe('textoConfirmarToda', () => {
+  const base = { filas: 500, esTope: false, fechaCorte: '2026-10-19' };
+  const fecha = formatDate('2026-10-19');
+
+  it('lleva las filas y la fecha de corte con el formato de la aplicación', () => {
+    expect(textoConfirmarToda(base)).toBe(
+      `No elegiste una selección guardada. El archivo llevará 500 filas de toda la cartera del ${fecha}, sin filtros.`,
+    );
+  });
+
+  it('«hasta» cuando la línea de la barra es «hasta»', () => {
+    expect(textoConfirmarToda({ ...base, esTope: true })).toContain('llevará hasta 500 filas');
+    expect(textoConfirmarToda({ ...base, esTope: true })).toContain('los productos sin segmento quedan fuera');
+  });
+
+  it('con 1 fila, la forma singular', () => {
+    expect(textoConfirmarToda({ ...base, filas: 1 })).toContain('llevará 1 fila de toda');
+    expect(textoConfirmarToda({ ...base, filas: 1, esTope: true })).toContain('llevará hasta 1 fila de toda');
+  });
+
+  it('en inglés, la forma singular y la plural', () => {
+    setLanguageForTests('en');
+    expect(textoConfirmarToda({ ...base, filas: 1 })).toContain('will have 1 row from');
+    expect(textoConfirmarToda(base)).toContain('will have 500 rows from');
   });
 });
 

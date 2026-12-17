@@ -84,6 +84,8 @@ export interface EstadoSeleccion {
   /** Parts still being written; they are left out of `consulta`. */
   incompletas: number;
   guardada: SeleccionGuardada | null;
+  /** The draft differs from the saved one (or from an empty one): there are changes to save. */
+  sucio: boolean;
   campos: Campos;
 }
 
@@ -187,6 +189,7 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
       aplicable: s.problemas.length === 0,
       incompletas: incompletas(),
       guardada: s.guardada,
+      sucio: sucio(),
       campos: s.campos,
     };
   }
@@ -393,7 +396,8 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     el.guardada.replaceChildren();
     const nueva = document.createElement('option');
     nueva.value = '';
-    nueva.textContent = t('selector.guardada.nueva');
+    // Where the selection is only picked (compact), «none» means the whole day's portfolio; where it is edited, a new one.
+    nueva.textContent = t(el.editor ? 'selector.guardada.nueva' : 'selector.guardada.todaLaCartera');
     el.guardada.append(nueva);
     s.selecciones.forEach((seleccion) => {
       const opcion = document.createElement('option');
