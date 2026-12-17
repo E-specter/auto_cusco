@@ -359,7 +359,7 @@
   "op.no_vacio": "is not empty",
   "selector.orden": "Order and count",
   "selector.orden.campo": "Sort by",
-  "selector.orden.ninguno": "No order (by promissory note)",
+  "selector.orden.ninguno": "None (by promissory note)",
   "selector.orden.direccion": "Sort direction",
   "selector.orden.desc": "Largest first",
   "selector.orden.asc": "Smallest first",

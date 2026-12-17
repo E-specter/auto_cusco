@@ -245,13 +245,6 @@ textarea.input {
   gap: var(--space-3);
 }
 
-/* Under 30rem the longest English option ("No order (by promissory note)") needs the width the side padding takes. */
-@media (max-width: 29.99rem) {
-  .selector__orden .input {
-    padding-inline: var(--space-2);
-  }
-}
-
 .selector__direccion {
   justify-self: start;
 }
