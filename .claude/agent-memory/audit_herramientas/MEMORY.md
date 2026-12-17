@@ -89,3 +89,5 @@
 - [Leer DOM sin reintento](feedback_leer_dom_sin_reintento.md) — all(), textContent() y boundingBox() no esperan; afirmar el estado (toHaveCount, tag) antes de leer
 - [Mutación equivalente: subrayado de a](feedback_mutacion_equivalente_subrayado_ua.md) — quitar un subrayado que el navegador ya pone no mata nada; la rotura real es text-decoration none
 - [Valores de tabla con sed en la copia](feedback_valores_de_tabla_sed_en_copia.md) — para medir razones sin tocar el worktree: console.log inyectado en la copia de mutación, restaurado después
+- [git archive y CRLF al comparar](feedback_git_archive_crlf_al_comparar.md) — la copia de git archive tiene CRLF y git show no; comparar quitando los \r o sale diferencia falsa
+- [Premisa de datos con documento compartido](feedback_premisa_de_datos_documento_compartido.md) — un caso que afirma que un dato no sale debe probar que ninguna carga vigente lo trae

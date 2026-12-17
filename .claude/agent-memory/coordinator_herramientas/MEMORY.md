@@ -8,3 +8,4 @@
 - [Token no es px](token_no_es_px.md) — --space-4 = 1.309rem (~21px), no 16; criterios con el token y pruebas que lo midan
 - [Tablero en un solo worktree](tablero_en_un_solo_worktree.md) — cortes paralelos: tareas.md y README en un worktree; «como hoy» se mira en HEAD
 - [Regla de migración también en --sql](regla_de_migracion_tambien_en_sql.md) — la rama offline puede saltarse la regla que sí aplica la subida con conexión
+- [Criterios y corridas](criterios_y_corridas_lecciones.md) — criterio contra «Fuera del corte»; corrida buena solo con su resultado; contraste en :hover; turno huérfano
