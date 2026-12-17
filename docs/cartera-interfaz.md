@@ -30,7 +30,7 @@ El orden completo de la pantalla. Manda sobre el orden de las secciones que sigu
      - «WhatsMKT: campaña» (`nav.whatsmkt.campanaLargo`).
 
      Cada enlace lleva `?seleccion=<id>` (`interfaz-comun.md` §3.8). La línea aparece solo con una selección guardada y sin cambios pendientes. Con cambios, la reemplaza el hint «Guarda los cambios para usar esta selección en una carga o una campaña» (`cartera.usarEn.guardar`).
-   - **Si se llegó desde un canal,** `AvisoVolver` ya ofrece la vuelta, y la línea igual se muestra.
+   - **Si se llegó desde un canal** (`?volver=`), la línea no se muestra: la reemplaza `AvisoVolver`, como dice `interfaz-comun.md` §3.8 (corregido tras T-UX-2; antes decía que se veían las dos). Quien llega desde una campaña viene a elegir o ajustar la selección de esa campaña, y la única salida es volver a ella; tres enlaces a otros destinos lo distraen y lo sacan del camino. Va en el pulido. **Prueba:** con `?volver=`, una selección guardada y sin cambios, se ve `AvisoVolver` y no `cartera.usarEn`.
    - **A la derecha:**
      - «Métricas»;
      - «Segmentación» (§1).
