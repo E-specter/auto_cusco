@@ -147,7 +147,7 @@ test.describe('«Al enviar se borran: …» bajo el editor', () => {
     const guardar = page.locator('[data-speech-guardar]');
     await expect(async () => {
       await guardar.click();
-      await expect(page.getByText('Versión guardada.').first()).toBeVisible({ timeout: 1500 });
+      await expect(page.getByText(/^Guardado \d{1,2}:\d{2}$/).first()).toBeVisible({ timeout: 1500 });
     }).toPass();
     // The version goes as it was written: the emoji is in what was sent, not stripped by the screen.
     const [edicion] = v2.pedidos.filter((p) => p.metodo === 'PUT' && p.ruta === '/mowa-mes/speech/20');

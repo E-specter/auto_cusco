@@ -28,9 +28,11 @@ El conector está completo en main. El speech usa el editor común desde la fase
 
 ## Qué sigue
 
+**M-3 y T-MM-F21 (2026-12-17, T-UX-1):** la configuración tiene un panel por tema, cada uno con su «Guardar», índice, pie fijo y aviso antes de salir con cambios ([corte](cortes/M-3.md)). El panel «Plataforma» ya no existe y el tamaño máximo se escribe en MB. Verificado; faltan las capturas y el OK del dueño, que van con la entrega. **Sigue M-1, la campaña,** que enlaza a la configuración con `?volver=/mowa-mes/campana`: la configuración ya lo recibe. El bloque del WhatsApp de la campaña lo hace WhatsMKT en W-1, como pieza compartida. Después, M-2.
+
 **T-GES-B1 (2026-12-16):** cada fila cargada guarda si se envió (`mowa_mes_fila_cargada.enviado`, migración `a7d3e1c8f025`), base del historial de gestiones ([corte](cortes/T-GES-B1.md)). Verificado, con las `@postgres`. La vista `gestion` es T-GES-B2, de herramientas.
 
-**T-MM-B19 y F20 (2026-12-16, T-UX-3):** MOWA MES lee el WhatsApp de contacto de Herramientas › Datos de contacto y pierde su columna (migración `c5a9d2e7f418`, [corte](cortes/T-MM-B19.md)). La configuración ya no tiene el campo: avisa cuando falta el número, con un enlace de ida y vuelta ([corte](cortes/T-MM-F20.md)). Los dos están verificados; faltan las capturas y el OK del dueño, que van con la entrega. Sigue T-MM-F21, en el pulido.
+**T-MM-B19 y F20 (2026-12-16, T-UX-3):** MOWA MES lee el WhatsApp de contacto de Herramientas › Datos de contacto y pierde su columna (migración `c5a9d2e7f418`, [corte](cortes/T-MM-B19.md)). La configuración ya no tiene el campo: avisa cuando falta el número, con un enlace de ida y vuelta ([corte](cortes/T-MM-F20.md)). Los dos están verificados; faltan las capturas y el OK del dueño, que van con la entrega.
 
 **T-MM-F17 a F19 (2026-12-16, T-UX-2):** en la campaña, «Opciones de MES» en vez de «Herramientas» y la guardia sin cantidad en `notice--info` con texto nuevo; en el seguimiento, «Datos del formulario de MES» con «Copiar», que la campaña y el seguimiento arman con `src/scripts/mowa-mes-datos-copiables.ts` ([corte](cortes/T-MM-F17.md)). Después sigue la entrega de pulido (§0 de `mowa-mes-interfaz.md`).
 

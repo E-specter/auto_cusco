@@ -291,13 +291,13 @@ for (const tema of ['light', 'dark'] as const) {
       await expect(page.locator('[data-plantilla-ejemplo]')).toContainText('Nombre del primer archivo:');
       await sinViolaciones(page);
 
-      await page.getByLabel('Nombre de los archivos').fill('carga_{banco}');
+      await page.locator('#mm-plantilla').fill('carga_{banco}');
       await expect(page.locator('[data-plantilla-error]')).toContainText('No es una variable de la plantilla: {banco}');
       await sinViolaciones(page);
 
-      await page.getByLabel('Nombre de los archivos').fill('carga_{campana}');
+      await page.locator('#mm-plantilla').fill('carga_{campana}');
       await page.getByLabel('Tarifa por SMS (S/)').fill('abc');
-      await page.getByRole('button', { name: 'Guardar plataforma' }).click();
+      await page.locator('[data-limites-guardar]').click();
       await expect(page.locator('[data-tarifa-error]')).toContainText('La tarifa debe ser un decimal');
       await sinViolaciones(page);
     });
@@ -1016,10 +1016,10 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
-    test('configuración de MOWA MES, con el panel de plataforma', async ({ page }) => {
+    test('configuración de MOWA MES, con sus tres paneles', async ({ page }) => {
       await montarConfiguracion(page, apiMowaMes());
       await page.goto('/mowa-mes/configuracion');
-      await expect(page.getByRole('heading', { name: 'Plataforma' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Límites y costo' })).toBeVisible();
       await expect(page.locator('#mm-speech-v2 [data-segmento-botones] button')).toHaveCount(6);
       await sinViolaciones(page);
     });

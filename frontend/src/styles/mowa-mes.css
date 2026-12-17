@@ -18,12 +18,11 @@
   font-size: var(--text-xs);
 }
 
-/* ---- Platform ----------------------------------------------------------------
-   The settings sit in a grid that fills the row: three columns at 1280 px, one at 360. The file-name
-   template, with its chips and its two previews, takes the whole row; so do the notices and the save
-   button, which goes under everything. */
+/* ---- Limits and cost ----------------------------------------------------------
+   The four settings sit in a grid that fills the row: three columns at 1280 px, one at 360. The notice and
+   the save footer take the whole row, under everything. */
 
-.mm-plataforma {
+.mm-limites {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   align-items: start;
@@ -31,12 +30,11 @@
   min-inline-size: 0;
 }
 
-.mm-plataforma > :not(.field),
-.mm-plataforma__plantilla {
+.mm-limites > :not(.field) {
   grid-column: 1 / -1;
 }
 
-.mm-plataforma > .field {
+.mm-limites > .field {
   min-inline-size: 0;
 }
 
@@ -97,32 +95,8 @@
   line-height: var(--leading-data);
 }
 
-.mm-speech__foot {
-  align-items: flex-end;
-}
-
 .mm-speech__nombre {
-  flex: 1 1 16rem;
   max-inline-size: 28rem;
-}
-
-/* Side by side, the hint hangs under the field and does not take part in the row height, so the buttons line up
-   with the input. Stacked (phone) it stays in flow. */
-@media (min-width: 48rem) {
-  .mm-speech__nombre {
-    position: relative;
-  }
-
-  .mm-speech__nombre .field__hint {
-    position: absolute;
-    inset-block-start: 100%;
-    margin-block-start: var(--space-2); /* same gap as .field in ui.css */
-    inset-inline: 0;
-  }
-
-  .mm-speech__foot:has(.mm-speech__nombre .field__hint:not([hidden])) {
-    padding-block-end: calc(var(--space-5) + var(--space-2));
-  }
 }
 
 .mm-problemas {
@@ -701,4 +675,20 @@
 .mm-archivos__tabla td.mm-nombre {
   overflow-wrap: anywhere;
   min-inline-size: 16ch;
+}
+
+/* Speech footer below 48rem (docs/interfaz-comun.md 3.2): the two buttons share the row at the same height, and a long
+   label (es «Guardar como versión nueva») wraps inside its button instead of pushing the footer to three lines. */
+@media (max-width: 47.99rem) {
+  .pie-guardado[data-speech-pie] {
+    align-items: stretch;
+  }
+
+  .pie-guardado[data-speech-pie] .btn {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: var(--space-2);
+    white-space: normal;
+    text-align: center;
+  }
 }
