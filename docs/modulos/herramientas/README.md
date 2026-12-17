@@ -45,7 +45,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
     - La línea del editor topa en `max(10 líneas, 50dvh)` y lleva lo insertado a la vista.
     - El nombre vacío de un texto nuevo dice «Escribe un nombre…».
   - **T-NUC-B4** (rama `nuc-b4`): el valor original de una incidencia sin `.0`, con `texto_de_valor_original`.
-  - **T-HI-B11 y T-HI-F27** (rama `hi-b11-f27`): el WhatsApp de contacto compartido, con su tabla, `GET` y `PUT /contacto`, la pantalla `/contacto` y el desplegable Herramientas. MOWA MES y WhatsMKT todavía leen el número de su propia configuración, hasta que lo adopten (T-UX-3).
+  - **T-HI-B11 y T-HI-F27** (rama `hi-b11-f27`): el WhatsApp de contacto compartido, con su tabla, `GET` y `PUT /contacto`, la pantalla `/contacto` y el desplegable Herramientas. MOWA MES (T-MM-B19) y WhatsMKT (T-WM-B17) ya leen ese número.
   - **T-HI-B10** (rama `hi-b10`): `POST /definiciones-columnas/{id}/versiones` con `version_base` y `origen`, 409 `version_desactualizada`, y el gancho `revisar_cambio` por plataforma, que ninguna usa todavía.
   - **T-HI-F26** (rama `hi-f26`): un parámetro muestra la variable guardada aunque ya no sirva.
   - **T-HI-F28** (rama `hi-f28`): `/contacto` muestra cómo volver al canal que lo abrió, y también vale como destino de vuelta, con sus propios textos. `lib/texto-con-enlace.ts` pone el enlace `{enlace}` dentro de una frase; lo usan MOWA MES y WhatsMKT.
