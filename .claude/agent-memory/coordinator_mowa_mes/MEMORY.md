@@ -1,3 +1,4 @@
 - [Fugas de dependency_overrides](fugas_dependency_overrides.md) — se arreglan en conftest.py; parchear archivo por archivo no alcanzó en T-MM-B17
 - [Estados viejos del tablero archivado](tablero_archivado_estados_viejos.md) — «sin commit» en filas T-MM de septiembre es texto viejo; verificar con git log
 - [Mutación en copia, no en worktree](mutacion_en_copia_no_en_worktree.md) — encargar la fase 2 del audit con copia desechable y tabla de mutaciones detallada
+- [La regla de interfaz describe el futuro](regla_de_interfaz_describe_el_futuro.md) — dar al audit los nombres de panel y botón de hoy, no los del pulido
