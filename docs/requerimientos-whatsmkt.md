@@ -60,6 +60,7 @@ El cambio de RF-MM-08 a lunes a sábado (D-A) lo escribe `coordinador_modulo_mow
   * el tope de largo del mensaje (RF-WM-26);
   * los topes de tamaño de los adjuntos (RF-WM-31);
   * la biblioteca de adjuntos (RF-WM-30).
+  * El WhatsApp de contacto no va aquí: es el de Herramientas › Datos de contacto, y cada campaña puede usar otro (RF-WM-21).
 
 ## 2. Base y programación de la campaña
 
@@ -199,8 +200,9 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * **Con el Segmento Financiero (2026-12-13):** Preventiva usa el mensaje de Preventivo; 1 a 8 días, el de Tramo 2; y 9 a 30 días, el de Tramos mayores al 2, con su historial de versiones. 31 a 60, 61 a 90 y 91 a 120 días empiezan con una copia de ese mensaje, llamada «{nombre} (31 a 60 días)» con su rango, que después se edita por separado (decisión del usuario, 2026-12-13).
   * `[whatsapp]` reemplaza aquí el enlace `https://wa.me/+51…` con el número de WhatsApp de contacto que trae el speech original. El número real no se escribe en el repositorio (regla de datos sintéticos, `AGENTS.md`), ni en este documento ni en la siembra. Cómo entra a los mensajes lo decidió el usuario (DU-WM-11, opción (a)):
     * el número de WhatsApp de contacto es uno solo para todos los canales y se guarda en Herramientas › Datos de contacto (decisión del dueño, 2026-12-16; antes, en la configuración de WhatsMKT). El sistema reemplaza `[whatsapp]` por `https://wa.me/+51<número>` al mostrar y copiar el mensaje (RF-WM-36);
-    * cada campaña congela el número vigente al crearla: si después cambia el de Datos de contacto, la ficha de la campaña sigue mostrando el que usó;
-    * sin número configurado, no se crea una campaña cuyo mensaje use `[whatsapp]`;
+    * cada campaña puede usar otro número, que se escribe al armarla y vale solo para ella: no cambia el de Datos de contacto. Sin él, vale el compartido. Es un teléfono de RF-02, de 9 dígitos que empieza con 9 (decisión del dueño, 2026-12-16);
+    * cada campaña congela el número que valía al crearla, el suyo o el compartido: si después cambia el de Datos de contacto, la ficha de la campaña sigue mostrando el que usó;
+    * sin ninguno de los dos números, no se crea una campaña cuyo mensaje use `[whatsapp]`;
     * el mensaje se guarda y se sube con el marcador literal `[whatsapp]`, también con el editor de la fase B (RF-WM-51).
 * **RF-WM-22 — Mensaje de la campaña:** Elegir al crear la campaña el mensaje guardado que usa: en modo global, un mensaje global o el de un segmento; en modo por segmento, el de cada segmento, que por defecto es su mensaje de la configuración.
   * Una versión deshabilitada no se ofrece, y crear o previsualizar una campaña con ella se rechaza con el motivo.
@@ -499,3 +501,6 @@ No están en el plan v2 ni en las decisiones del 2026-11-02. Mientras no se resp
 
 **2026-12-16**
 - **RF existentes modificados:** RF-WM-04 y RF-WM-21: el WhatsApp de contacto sale de la configuración de WhatsMKT y pasa a Herramientas › Datos de contacto, uno solo para todos los canales (decisión del dueño, T-WM-B17).
+
+**2026-12-17**
+- **RF existentes modificados:** RF-WM-04 y RF-WM-21: cada campaña puede usar un WhatsApp de contacto distinto del compartido, solo para ella, y congela el que valía al crearla (decisión del dueño, 2026-12-16; T-WM-B18, en el corte W-1).

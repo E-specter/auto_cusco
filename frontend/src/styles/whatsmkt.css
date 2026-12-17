@@ -741,3 +741,27 @@ a[data-editar-config] {
 .field__hint[data-vinculo-texto] {
   overflow-wrap: anywhere;
 }
+
+/* ---- The campaign on the channel pattern (W-1) ------------------------------------------------------------------------ */
+
+/* Base holds the selector, which brings its own panel and its own head: inside Base it goes without border and without the head in view (the
+   `h2` stays for assistive technology). Its separator is the one of its own fields. */
+#wm-sec-base > .selector {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+#wm-sec-base > .selector > .panel__head {
+  display: none;
+}
+
+/* The fixed bar of «Crear» must not cover what «Ir al campo» scrolls to. */
+html:has([data-barra]:not([hidden])) {
+  scroll-padding-block-end: 7rem;
+}
+
+/* T-WM-P1: the note of a segment without products has air above and below. */
+.wm-sin-productos {
+  margin-block: var(--space-2);
+}

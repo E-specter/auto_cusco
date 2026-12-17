@@ -50,6 +50,8 @@ const ANCHO_MOVIL = { width: MOVIL, height: ALTO };
 function apiDelLote(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = DEFINICION_WHATSMKT;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos = api.segmentos.map((segmento) => ({ ...segmento, texto_guardado_id: TEXTO_POR_RANGO[segmento.clave] ?? segmento.texto_guardado_id }));
   return api;
 }

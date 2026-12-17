@@ -16,6 +16,8 @@ const RUTA = '/whatsmkt/campana';
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = 11;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos[0].texto_guardado_id = 101;
   api.segmentos[1].texto_guardado_id = 102;
   return api;
@@ -382,5 +384,23 @@ test.describe('subir desde la campaña', () => {
 
     await expect(page.locator('#wm-adjunto')).toBeEnabled();
     await expect(page.locator('#wm-adjunto option:checked')).toContainText('primero.pdf');
+  });
+});
+
+test.describe('volver con la caché de páginas (pageshow persisted)', () => {
+  test('si la lista de definiciones falla al volver, la definición elegida se conserva', async ({ page }) => {
+    await conSeleccion(page);
+    await expect(page.locator('#wm-definicion')).toHaveValue('11');
+
+    // The list answers 500 from now on; the last route registered is the first to answer.
+    await page.route(
+      (url) => url.pathname === '/api/definiciones-columnas',
+      (ruta) => ruta.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"error"}' }),
+    );
+    const releida = page.waitForResponse((r) => r.url().endsWith('/api/definiciones-columnas'));
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await releida;
+
+    await expect(page.locator('#wm-definicion')).toHaveValue('11');
   });
 });

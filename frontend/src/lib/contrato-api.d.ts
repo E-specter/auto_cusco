@@ -3291,6 +3291,11 @@ export interface components {
                 [key: string]: components["schemas"]["MensajeWhatsmktEntrada"];
             } | null;
             /**
+             * Whatsapp
+             * @description Sin numero se usa el de Datos de contacto
+             */
+            whatsapp?: string | null;
+            /**
              * Horarios
              * @description Los horarios de envio elegidos (RF-WM-07). Vacio responde 422 con `sin_horario`
              * @default []
@@ -5363,6 +5368,11 @@ export interface components {
             mensajes?: {
                 [key: string]: components["schemas"]["MensajeWhatsmktEntrada"];
             } | null;
+            /**
+             * Whatsapp
+             * @description Sin numero se usa el de Datos de contacto
+             */
+            whatsapp?: string | null;
         };
         /** PrevisualizacionCampanasWhatsmktRespuesta */
         PrevisualizacionCampanasWhatsmktRespuesta: {

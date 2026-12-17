@@ -15,6 +15,8 @@ const AVISO = 'Este archivo lleva solo las macros que usa su mensaje, numeradas 
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = 11;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos[0].texto_guardado_id = 101;
   api.segmentos[1].texto_guardado_id = 102;
   return api;

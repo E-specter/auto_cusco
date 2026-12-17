@@ -3,6 +3,7 @@
  * screen of origin finds in its own URL when it is back. Pure on purpose: the pages hand in the list of definitions and the query, and these decide.
  */
 
+import { citar } from './format';
 import { t } from './i18n';
 import { definicionDeLaUrl, enlaceCrearDefinicion, enlaceEditarDefinicion } from './volver';
 
@@ -48,7 +49,7 @@ export function textoDeVuelta(vuelta: VueltaDeDefinicion, sinGuardar = false): s
     case 'ninguna':
       return '';
     case 'elegida': {
-      const nombre = t('camposAdicionales.nombreCitado', { campo: vuelta.nombre });
+      const nombre = citar(vuelta.nombre);
       return sinGuardar
         ? t('whatsmkt.configuracion.definicion.elegidaSinGuardar', { nombreCitado: nombre, n: vuelta.version })
         : t('herramientas.volver.elegida', { nombre, n: vuelta.version });

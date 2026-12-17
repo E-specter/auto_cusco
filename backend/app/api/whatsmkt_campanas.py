@@ -45,6 +45,7 @@ from app.api.supervisores import obtener_servicio_supervision
 from app.api.whatsmkt import PARAMETROS, ErrorWhatsmktRespuesta
 from app.api.whatsmkt_programacion import obtener_servicio_programacion_whatsmkt
 from app.core.entities.cartera import ConsultaInvalida, SinVersionVigente
+from app.core.entities.contacto import WhatsappContactoInvalido
 from app.core.entities.definiciones_columnas import DefinicionNoEncontrada, VersionNoEncontrada
 from app.core.entities.exportacion import TIPOS_MIME, FormatoArchivo
 from app.core.entities.mapeo import PlantillaInvalida
@@ -176,6 +177,9 @@ class PrevisualizacionCampanasWhatsmktEntrada(BaseModel):
             "se nombra usa el de la configuracion (RF-WM-22); sin ese tampoco, va sin mensaje"
         ),
     )
+    whatsapp: str | None = Field(
+        default=None, max_length=20, description="Sin numero se usa el de Datos de contacto"
+    )
 
     @field_validator("mensajes")
     @classmethod
@@ -193,6 +197,7 @@ class PrevisualizacionCampanasWhatsmktEntrada(BaseModel):
             modo=self.modo,
             mensaje=None if self.mensaje is None else self.mensaje.pedido(),
             mensajes_por_segmento={clave: m.pedido() for clave, m in (self.mensajes or {}).items()},
+            whatsapp=self.whatsapp,
         )
 
     def seleccion(self, catalogo: CatalogoCartera) -> SeleccionCampana:
@@ -415,6 +420,8 @@ def _error(exc: Exception) -> ErrorConCodigo:
         return ErrorConCodigo(404, str(exc), CodigoTexto.SIN_VERSION_VIGENTE)
     if isinstance(exc, FechaEnvioAnterior):
         return error_de_fecha_envio(exc)
+    if isinstance(exc, WhatsappContactoInvalido):
+        return ErrorConCodigo(400, str(exc), CodigoTexto.TELEFONO_INVALIDO)
     return ErrorConCodigo(400, str(exc), None)
 
 
@@ -448,6 +455,7 @@ def previsualizar_campanas(
         TextoNoEncontrado,
         VersionDeTextoNoEncontrada,
         FechaEnvioAnterior,
+        WhatsappContactoInvalido,
     ) as exc:
         raise _error(exc) from exc
     return _respuesta(previa)
@@ -751,6 +759,7 @@ def crear_campanas(
         TextoNoEncontrado,
         VersionDeTextoNoEncontrada,
         FechaEnvioAnterior,
+        WhatsappContactoInvalido,
     ) as exc:
         raise _error(exc) from exc
     return [_campana_creada(c) for c in lote.campanas]

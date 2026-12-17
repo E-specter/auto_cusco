@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from app.core.entities.contacto import WhatsappContactoInvalido
 from app.core.entities.textos_guardados import TextoNoEncontrado, VersionDeTextoNoEncontrada
 from app.core.entities.whatsmkt import CodigoWhatsmkt, ConfiguracionWhatsmkt, ModoCampana
 from app.core.services.plataformas.whatsmkt.archivo_contactos import SeleccionCampana
@@ -35,6 +36,7 @@ def previa(
     textos=None,
     whatsmkt=None,
     whatsapp=None,
+    propio=None,
     **servicio,
 ):
     peticion = PeticionPrevia(
@@ -44,6 +46,7 @@ def previa(
         modo,
         mensaje=mensaje,
         mensajes_por_segmento=mensajes or {},
+        whatsapp=propio,
     )
     return servicio_de_previa(
         productos,
@@ -536,3 +539,95 @@ def test_la_previa_senala_demasiadas_macros_y_con_cinco_no() -> None:
     [problema] = [p for p in seis.problemas if p.codigo is CodigoWhatsmkt.DEMASIADAS_MACROS]
     assert dict(problema.parametros) == {"n": 6, "maximo": 5}
     assert CodigoWhatsmkt.DEMASIADAS_MACROS not in codigos(cinco)
+
+
+# --- El WhatsApp propio de la campana (T-WM-B18) -----------------------------------------------
+
+PROPIO = "900000456"
+
+
+def con_enlace():
+    textos = TextosFalsos()
+    textos.agregar(10, "INFO por [whatsapp]")
+    return textos
+
+
+@pytest.mark.parametrize("compartido", [NUMERO, None])
+def test_con_un_numero_propio_valido_el_ejemplo_y_la_previa_usan_ese_aunque_haya_otro(
+    compartido,
+) -> None:
+    resultado = previa(
+        [producto(1)],
+        mensaje=MensajePedido(10),
+        textos=con_enlace(),
+        whatsapp=compartido,
+        propio=f" {PROPIO} ",
+    )
+
+    assert resultado.whatsapp_contacto == PROPIO
+    assert resultado.campanas[0].mensaje.ejemplo == "INFO por https://wa.me/+51900000456"
+    assert resultado.problemas == ()
+
+
+@pytest.mark.parametrize("propio", [None, "", "   "])
+def test_sin_numero_propio_vale_el_compartido(propio) -> None:
+    resultado = previa(
+        [producto(1)],
+        mensaje=MensajePedido(10),
+        textos=con_enlace(),
+        whatsapp=NUMERO,
+        propio=propio,
+    )
+
+    assert resultado.whatsapp_contacto == NUMERO
+    assert resultado.campanas[0].mensaje.ejemplo == "INFO por https://wa.me/+51900000123"
+
+
+@pytest.mark.parametrize("propio", [None, "", "   "])
+def test_sin_numero_propio_ni_compartido_y_un_mensaje_con_enlace_es_sin_whatsapp(propio) -> None:
+    resultado = previa([producto(1)], mensaje=MensajePedido(10), textos=con_enlace(), propio=propio)
+
+    assert resultado.whatsapp_contacto is None
+    assert codigos(resultado) == [CodigoWhatsmkt.SIN_WHATSAPP]
+
+
+@pytest.mark.parametrize("propio", ["12345", "800000123", "9000001234", "90000012a", "9000 0123"])
+@pytest.mark.parametrize("usa_enlace", [True, False])
+def test_un_numero_propio_invalido_lanza_whatsapp_contacto_invalido_use_o_no_el_enlace(
+    propio, usa_enlace
+) -> None:
+    textos = con_enlace() if usa_enlace else TextosFalsos()
+    if not usa_enlace:
+        textos.agregar(10, "Hola [$MACRO1$]")
+
+    with pytest.raises(WhatsappContactoInvalido):
+        previa(
+            [producto(1)],
+            mensaje=MensajePedido(10),
+            textos=textos,
+            whatsapp=NUMERO,
+            propio=propio,
+        )
+
+
+def test_el_numero_propio_se_valida_antes_de_buscar_el_mensaje() -> None:
+    with pytest.raises(WhatsappContactoInvalido):
+        previa([producto(1)], mensaje=MensajePedido(99), textos=TextosFalsos(), propio="123")
+
+
+def test_usar_un_numero_propio_no_toca_datos_de_contacto() -> None:
+    contacto = RepositorioContactoFalso(NUMERO)
+    servicio = servicio_de_previa(
+        [producto(1)], definicion(), textos=con_enlace(), contacto=contacto
+    )
+    peticion = PeticionPrevia(
+        SeleccionCampana(fecha_corte=CORTE, fecha_envio=CORTE, cantidad=1000),
+        DEFINICION_ID,
+        None,
+        mensaje=MensajePedido(10),
+        whatsapp=PROPIO,
+    )
+
+    servicio.previsualizar(peticion)
+
+    assert contacto.numero == NUMERO
