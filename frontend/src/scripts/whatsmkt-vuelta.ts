@@ -25,6 +25,9 @@ export function olvidarLaVuelta(): void {
   $<HTMLElement>('[data-definicion-noexiste]').hidden = true;
 }
 
+/** Where Columnas, Supervisores, Calendario and Datos de contacto send the analyst back to: the settings with their own query (the `volver` of the campaign), without what Columnas brought. */
+export const vueltaDeConfiguracion = (): string => destinoSinDefinicion(`/whatsmkt/configuracion${window.location.search}`);
+
 /** Once read, `definicion` and `version` leave the URL; whatever else it carries (the selection of the campaign) stays. */
 export function limpiarLaUrl(): void {
   window.history.replaceState(null, '', destinoSinDefinicion(`${window.location.pathname}${window.location.search}`));

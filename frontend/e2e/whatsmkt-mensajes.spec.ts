@@ -57,6 +57,33 @@ const pedidosA = (api: ApiFalsaWhatsmkt, metodo: string, ruta: string) =>
 /** The options of a select, in order, as text. */
 const opciones = (select: ReturnType<typeof selectDe>) => select.locator('option').allTextContents();
 
+test.describe('el montaje de los mensajes', () => {
+  test('lo que se escribe antes de que termine el montaje no se pisa ni pregunta', async ({ page }) => {
+    // The message of the first segment is not the first text of the list, so finishing the assembly would open another one over what is typed.
+    const api = apiConfigurada();
+    api.segmentos[0].texto_guardado_id = 102;
+    await montarApiWhatsmkt(page, api);
+    await montarMensajesWhatsmkt(page, mensajesFalsos(), api);
+    // The first list is the panel's own; the ones after it (the other panel's, the page's for the names) finish the assembly late.
+    let pedidas = 0;
+    await page.route('**/api/textos-guardados?*', async (route) => {
+      pedidas += 1;
+      if (pedidas > 1) await new Promise((resolver) => setTimeout(resolver, 1500));
+      await route.fallback();
+    });
+    await page.goto(RUTA);
+    // The list is alphabetical: the panel opens «Aviso de pago» by itself.
+    await expect(tramo(page, 2)).toHaveValue(/recuerda pagar/);
+
+    await tramo(page, 0).fill('Escrito a mano');
+
+    await expect(vinculo(page)).toHaveText('Mensaje de Preventiva: «Tramo 2 inicial»');
+    await expect(selectDe(segmentos(page))).toHaveValue('104');
+    await expect(tramo(page, 0)).toHaveValue('Escrito a mano');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+});
+
 test.describe('los dos paneles', () => {
   test('el panel 1 trae un botón por rango, y el del rango elegido abre su mensaje', async ({ page }) => {
     await abrir(page);

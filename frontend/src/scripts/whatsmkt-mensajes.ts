@@ -46,6 +46,7 @@ import {
   type NodoVariable,
 } from '../lib/whatsmkt-mensaje-macros';
 import { destinoDeColumnas } from '../lib/whatsmkt-vuelta';
+import { vueltaDeConfiguracion } from './whatsmkt-vuelta';
 import {
   EVENTO_EXPRESION,
   mensajeProblema,
@@ -60,8 +61,6 @@ import { EVENTO_TEXTOS, montarTextosGuardados, type ControladorTextos, type Esta
 import { pedirGuardado } from './whatsmkt-mensajes-guardado';
 
 export const CONTEXTO_MENSAJE = 'whatsmkt.mensaje';
-/** Where Columnas de carga sends the analyst back to from the panel of functions: these settings. */
-const VUELTA = '/whatsmkt/configuracion';
 /** The rows of the preview: the first three of the example of the context, one per segment of the engine. */
 const FILAS_DE_EJEMPLO = 3;
 
@@ -213,7 +212,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
   /** Where «Editar en Columnas de carga» goes, from the dialog of the summary: the default definition, with the way back to these settings. */
   function destinoColumnas(): { href: string; texto: string } {
     const id = configuracion.definicion_defecto_id;
-    const { href, clave } = destinoDeColumnas(id, id !== null, VUELTA);
+    const { href, clave } = destinoDeColumnas(id, id !== null, vueltaDeConfiguracion());
     return { href, texto: t(clave) };
   }
 
@@ -848,9 +847,11 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
   }
 
   /** Opens the text that is the segment's message in the component: it is its own `select`, driven as a person would. */
-  async function elegirSegmento(clave: string): Promise<void> {
+  async function elegirSegmento(clave: string, sinPisar = false): Promise<void> {
     activo = clave;
     pintarSegmentos();
+    // The assembly and `?ir=` must not replace what the analyst already typed in the panel; a person's own choice still lets the component ask.
+    if (sinPisar && controladores.segmentos?.hayCambios()) return;
     const id = segmentoActivo()?.texto_guardado_id;
     const select = selectDelComponente();
     if (id === null || id === undefined || !select || select.value === String(id)) return;
@@ -934,7 +935,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
 
   pintarSegmentos();
   void cargarDatos();
-  void cargarTextos().then(() => void elegirSegmento(activo));
+  void cargarTextos().then(() => void elegirSegmento(activo, true));
 
   return {
     configuracionCambio(nueva) {
@@ -947,7 +948,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
     },
     hayCambios: () => Boolean(controladores.segmentos?.hayCambios() || controladores.globales?.hayCambios()),
     irASegmento: (clave) => {
-      void elegirSegmento(clave);
+      void elegirSegmento(clave, true);
       llevarElAbiertoALaVista();
     },
     enfocarGuardar: () => guardarDelResumen?.focus(),

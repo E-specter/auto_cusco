@@ -490,7 +490,7 @@ import '../../styles/whatsmkt.css';
   import { MARCADOR_WHATSAPP } from '../../lib/whatsmkt-mensaje';
   import { montarAvisoVolver } from '../../scripts/aviso-volver';
   import { confirmarDescartar } from '../../scripts/confirmar-descartar';
-  import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta } from '../../scripts/whatsmkt-vuelta';
+  import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta, vueltaDeConfiguracion } from '../../scripts/whatsmkt-vuelta';
   import { montarBiblioteca } from '../../scripts/whatsmkt-biblioteca';
   import { CONTEXTO_MENSAJE, montarMensajes, type ControladorMensajes } from '../../scripts/whatsmkt-mensajes';
   import { montarUsoMacros } from '../../scripts/whatsmkt-uso-macros';
@@ -876,8 +876,6 @@ import '../../styles/whatsmkt.css';
   const selectDefinicion = $<HTMLSelectElement>('#wm-definicion');
   const botonDefinicion = $<HTMLButtonElement>('[data-definicion-guardar]');
   const errorDefinicion = $<HTMLElement>('[data-definicion-error]');
-  /** Where Columnas, Supervisores and Calendario send the analyst back: this screen. It keeps nothing in its URL. */
-  const VUELTA = '/whatsmkt/configuracion';
   /** What each macro of the saved definition is used by: it follows the SAVED definition (the page's configuration), never the `select` (T-WM-F6). */
   const usoMacros = montarUsoMacros({
     raiz: $<HTMLElement>('[data-uso-macros]'),
@@ -923,7 +921,7 @@ import '../../styles/whatsmkt.css';
 
   /** Edits the definition on the select, or creates one of the platform when none is; either way Columnas brings the analyst back here. */
   function pintarEnlaceColumnas(): void {
-    const { href, clave } = destinoDeColumnas(aNumeroODefinicion(selectDefinicion.value), definicionesDeWhatsmkt(estado.definiciones ?? []).length > 0, VUELTA);
+    const { href, clave } = destinoDeColumnas(aNumeroODefinicion(selectDefinicion.value), definicionesDeWhatsmkt(estado.definiciones ?? []).length > 0, vueltaDeConfiguracion());
     $<HTMLAnchorElement>('[data-columnas]').href = href;
     const textoEnlace = $<HTMLElement>('[data-columnas-texto]');
     textoEnlace.dataset.i18n = clave;
@@ -973,7 +971,7 @@ import '../../styles/whatsmkt.css';
 
   // The tools of the notice at the top bring the analyst back here (Columnas, Supervisores and Calendario laboral).
   document.querySelectorAll<HTMLAnchorElement>('[data-herramientas] a').forEach((enlace) => {
-    enlace.href = enlaceConVolver(enlace.getAttribute('href')!, VUELTA);
+    enlace.href = enlaceConVolver(enlace.getAttribute('href')!, vueltaDeConfiguracion());
   });
 
   function sinConexion(si: boolean): void {
@@ -990,12 +988,9 @@ import '../../styles/whatsmkt.css';
     mensajes?.configuracionCambio(estado.configuracion);
   }
 
-  /** Where the link of the notice goes: Datos de contacto, coming back here (T-WM-B17). */
-  const ENLACE_CONTACTO_HREF = '/contacto?volver=/whatsmkt/configuracion';
-
   /** The sentence carries `{enlace}` and `pintarConEnlace` puts a real link there, so it is not `data-i18n`. Shown only with no shared number and an enabled message that carries the link. */
   function pintarAvisoWhatsapp(): void {
-    pintarConEnlace($<HTMLElement>('[data-sin-whatsapp-texto]'), t('whatsmkt.configuracion.sinWhatsapp'), { texto: t('canal.contacto.enlace'), href: ENLACE_CONTACTO_HREF });
+    pintarConEnlace($<HTMLElement>('[data-sin-whatsapp-texto]'), t('whatsmkt.configuracion.sinWhatsapp'), { texto: t('canal.contacto.enlace'), href: enlaceConVolver('/contacto', vueltaDeConfiguracion()) });
     $<HTMLElement>('[data-sin-whatsapp]').hidden = estado.contacto === null || Boolean(estado.contacto.whatsapp) || !estado.usaWhatsapp;
   }
 
@@ -1144,24 +1139,44 @@ import '../../styles/whatsmkt.css';
     linea: () => ({ clave: 'whatsmkt.configuracion.volver.aviso' }),
     enlace: 'volver',
     claveEnlace: 'whatsmkt.configuracion.volver.enlace',
-    antesDeVolver: async () => !hayCambiosSinGuardar() || confirmarDescartar(dialogoDescartar),
+    antesDeVolver: async () => {
+      const seguir = !hayCambiosSinGuardar() || (await confirmarDescartar(dialogoDescartar));
+      if (seguir) saliendo = true;
+      return seguir;
+    },
   });
 
-  // «Editar en Columnas de carga» leaves the page, and what is not saved is lost (§17.13): the three links ask what «Volver a la campaña» asks. A click with a
+  // Reloading or closing asks too; `saliendo` is a way out already decided (asked, or with nothing to lose), so the browser does not ask a second time. `pageshow` takes it away from a page restored from the cache.
+  let saliendo = false;
+  window.addEventListener('beforeunload', (evento) => {
+    if (!saliendo && hayCambiosSinGuardar()) evento.preventDefault();
+  });
+  window.addEventListener('pageshow', () => {
+    saliendo = false;
+  });
+
+  // The own links of the page leave it, and what is not saved is lost (§17.13): they ask what «Volver a la campaña» asks. A click with a
   // modifier opens another tab and loses nothing. No hook of the editor says that its link was pressed, so the page listens for the three by what they are.
-  const ENLACES_A_COLUMNAS = 'a[data-columnas], a[data-guardado-editar], [data-panel-hueco] a[data-foco="enlace"]';
+  const ENLACES_PROPIOS = 'a[data-columnas], a[data-guardado-editar], [data-panel-hueco] a[data-foco="enlace"], [data-herramientas] a, [data-sin-whatsapp] a';
   document.addEventListener('click', (evento) => {
-    const enlace = evento.target instanceof Element ? evento.target.closest<HTMLAnchorElement>(ENLACES_A_COLUMNAS) : null;
+    const enlace = evento.target instanceof Element ? evento.target.closest<HTMLAnchorElement>(ENLACES_PROPIOS) : null;
     if (!enlace || evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
     // The definition chosen in its own `select` is the one this link opens: it is no change for it, and any other is.
     const salvo = enlace.matches('[data-columnas]') ? selectDefinicion : null;
-    if (!hayCambiosSinGuardar(salvo)) return;
+    if (!hayCambiosSinGuardar(salvo)) {
+      // It leaves without asking, but the page would still see the definition chosen as a change.
+      saliendo = true;
+      return;
+    }
     evento.preventDefault();
     void (async () => {
       // Two dialogs are not open at once: the summary of the save closes first.
       const delResumen = enlace.closest('dialog') === dialogoGuardado;
       if (delResumen) dialogoGuardado.close();
-      if (await confirmarDescartar(dialogoDescartar)) window.location.assign(enlace.href);
+      if (await confirmarDescartar(dialogoDescartar)) {
+        saliendo = true;
+        window.location.assign(enlace.href);
+      }
       else if (delResumen) mensajes?.enfocarGuardar();
       else if (enlace.isConnected) enlace.focus();
     })();
