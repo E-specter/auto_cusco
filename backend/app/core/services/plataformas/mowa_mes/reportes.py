@@ -29,14 +29,14 @@ from app.core.services.plataformas.mowa_mes import costos
 from app.core.services.plataformas.mowa_mes.conciliacion import conciliar
 
 
-def enviados_de(cargadas: Sequence[FilaCarga], reportes: Sequence[FilaReporte]) -> int:
-    """Los enviados de la conciliacion (E-1), supervision incluida.
+def enviados_de(cargadas: Sequence[FilaCarga], reportes: Sequence[FilaReporte]) -> Sequence[bool]:
+    """Una marca de enviado (E-1) por fila cargada, supervision incluida.
 
-    Es lo que el repositorio guarda como `enviados_conciliados` dentro de la transaccion
-    que importa o reemplaza un reporte, con la misma funcion que arma las cifras de la
-    conciliacion: no hay una segunda definicion de "enviado".
+    El repositorio guarda las marcas en las filas y su suma en `enviados_conciliados`, dentro
+    de la transaccion que importa o reemplaza un reporte, con la misma funcion que arma las
+    cifras de la conciliacion: no hay una segunda definicion de "enviado".
     """
-    return conciliar(cargadas, reportes).total.enviados
+    return conciliar(cargadas, reportes).enviadas
 
 
 @dataclass(frozen=True)

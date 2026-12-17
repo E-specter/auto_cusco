@@ -12,7 +12,7 @@ from decimal import Decimal
 from itertools import islice
 from typing import Any
 
-from sqlalchemy import Engine, delete, func, insert, select, update
+from sqlalchemy import ARRAY, Engine, Integer, any_, bindparam, delete, func, insert, select, update
 from sqlalchemy.engine import Connection, Row
 
 from app.adapters.persistence.modelos import (
@@ -49,7 +49,7 @@ from app.core.entities.mowa_mes_campana import (
 from app.core.entities.mowa_mes_costo import CostoMes
 from app.core.entities.mowa_mes_reporte import FilaReporte, ReporteImportado
 from app.core.ports.repositorio_campanas_mowa_mes_port import (
-    ContadorDeEnviados,
+    MarcadorDeEnviados,
     NombradorDeArchivos,
     RepositorioCampanasMowaMesPort,
 )
@@ -448,7 +448,7 @@ class RepositorioCampanasMowaMesPostgres(RepositorioCampanasMowaMesPort):
         campana_id: int,
         nombre_archivo: str,
         filas_por_id: Mapping[int, Sequence[FilaReporte]],
-        contar_enviados: ContadorDeEnviados,
+        marcar_enviados: MarcadorDeEnviados,
     ) -> None:
         with self._engine.begin() as cx:
             # Una importacion a la vez: el conteo de enviados se recalcula sobre lo que esta
@@ -491,16 +491,29 @@ class RepositorioCampanasMowaMesPostgres(RepositorioCampanasMowaMesPort):
                 )
             for id_afectada in afectadas:
                 # NULL sin reporte (pendiente); nunca 0, que es "se importo y no se envio nada".
+                enviado = total = None
                 filas_reporte = self._leer_filas_reporte(cx, id_afectada)
-                enviados = (
-                    contar_enviados(self._leer_filas_cargadas(cx, id_afectada), filas_reporte)
-                    if filas_reporte
-                    else None
+                if filas_reporte:
+                    cargadas = self._leer_filas_cargadas(cx, id_afectada)
+                    marcas = list(marcar_enviados(cargadas, filas_reporte))
+                    posiciones = cx.execute(
+                        select(_FILA.c.posicion)
+                        .where(_FILA.c.campana_id == id_afectada)
+                        .order_by(_FILA.c.posicion)
+                    ).scalars()
+                    # strict: si el marcador devuelve otra cantidad de marcas que de filas, falla.
+                    enviadas = [p for p, m in zip(posiciones, marcas, strict=True) if m]
+                    # La lista va como un solo arreglo, no como un parametro por posicion.
+                    enviado = _FILA.c.posicion == any_(bindparam("e", enviadas, ARRAY(Integer)))
+                    total = len(enviadas)
+                # Un UPDATE por campana (hay campanas de decenas de miles de filas).
+                cx.execute(
+                    update(_FILA).where(_FILA.c.campana_id == id_afectada).values(enviado=enviado)
                 )
                 cx.execute(
                     update(_CAMPANA)
                     .where(_CAMPANA.c.id == id_afectada)
-                    .values(enviados_conciliados=enviados)
+                    .values(enviados_conciliados=total)
                 )
 
     def reportes(self, campana_id: int) -> list[ReporteImportado]:

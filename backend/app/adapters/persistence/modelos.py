@@ -727,6 +727,9 @@ class MowaMesFilaCargada(Base):
     pagare: Mapped[str | None] = mapped_column(Text)
     segmento: Mapped[str | None] = mapped_column(String(12))
     advertencias: Mapped[list[str]] = mapped_column(JSONB(none_as_null=True), server_default="[]")
+    # DERIVADO, como `enviados_conciliados`: lo escribe la transaccion del reporte con la misma
+    # conciliacion. NULL = la campana no tiene reporte; FALSE = hay reporte y no figura enviada.
+    enviado: Mapped[bool | None] = mapped_column(Boolean)
 
     __table_args__ = (
         CheckConstraint("jsonb_typeof(advertencias) = 'array'", name="advertencias_es_una_lista"),

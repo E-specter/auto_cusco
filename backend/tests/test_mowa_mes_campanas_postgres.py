@@ -893,7 +893,7 @@ def test_enviados_conciliados_siempre_coincide_con_la_conciliacion(cliente) -> N
     assert costo_real(a["id"]) == (None, "pendiente")
 
 
-def test_si_la_importacion_falla_no_queda_ni_el_reporte_ni_el_conteo_a_medias(cliente) -> None:
+def test_si_la_importacion_falla_no_queda_ni_el_reporte_ni_el_total_a_medias(cliente) -> None:
     client, engine = cliente
     campana = _crear_campana(client)
     repositorio = RepositorioCampanasMowaMesPostgres(engine)
@@ -903,7 +903,7 @@ def test_si_la_importacion_falla_no_queda_ni_el_reporte_ni_el_conteo_a_medias(cl
     antes = _guardado(engine, campana["id"])["enviados_conciliados"]
     assert antes == 11
 
-    def contar_y_fallar(cargadas, reportes):
+    def marcar_y_fallar(cargadas, reportes):
         raise RuntimeError("falla despues de guardar las filas del reporte")
 
     nuevas = {
@@ -914,7 +914,7 @@ def test_si_la_importacion_falla_no_queda_ni_el_reporte_ni_el_conteo_a_medias(cl
         ]
     }
     with pytest.raises(RuntimeError):
-        repositorio.guardar_reportes(campana["id"], "roto.xlsx", nuevas, contar_y_fallar)
+        repositorio.guardar_reportes(campana["id"], "roto.xlsx", nuevas, marcar_y_fallar)
 
     assert _guardado(engine, campana["id"])["enviados_conciliados"] == antes
     assert [r.nombre_archivo for r in repositorio.reportes(campana["id"])] == ["reporte.xlsx"]
