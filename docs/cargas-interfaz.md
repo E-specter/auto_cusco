@@ -207,7 +207,7 @@ El diálogo con dos versiones idénticas, una de ellas vigente, sobre el diálog
 | `console.movimientos.entraron` | Entraron ({n}) | Came in ({n}) |
 | `console.movimientos.salieron` | Salieron ({n}) | Left ({n}) |
 | `console.movimientos.entraron.hint` | Están en este corte y no estaban en el anterior. Los datos son los de este corte. | In this cut-off and not in the previous one. The data is from this cut-off. |
-| `console.movimientos.salieron.hint` | Estaban en el corte anterior y ya no están. Los datos son los del corte del {anterior}. La sábana no dice por qué salieron. | In the previous cut-off and no longer here. The data is from the {anterior} cut-off. The source file does not say why they left. |
+| `console.movimientos.salieron.hint` | Estaban en el corte anterior y ya no están. Los datos son los del corte del {anterior}. La sábana no dice por qué salieron. | In the previous cut-off and no longer here. The data is from the {anterior} cut-off. The sheet does not say why they left. |
 | `console.movimientos.ningunoEntro` | Ningún pagaré entró en este corte. | No promissory note came in with this cut-off. |
 | `console.movimientos.ningunoSalio` | Ningún pagaré salió en este corte. | No promissory note left with this cut-off. |
 | `console.movimientos.sinVigente` | Esta fecha no tiene versión vigente, así que no hay entradas ni salidas que calcular. | This date has no current version, so there is nothing to compare. |

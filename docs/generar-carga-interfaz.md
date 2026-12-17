@@ -23,6 +23,11 @@ En este orden, en una sola columna:
    2. la selección guardada, con la opción vacía de §1;
    3. la línea de lo que trae la selección (§3.7);
    4. «Editar en Cartera», con `?volver=/generar-carga` (§3.7 y §3.8);
+      - **La vuelta conserva lo elegido** (tras P-5 y P-6), también la de Columnas de carga (panel 4). `volver` lleva, codificado, lo que esté elegido: `/generar-carga?fecha=<AAAA-MM-DD>&seleccion=<id>&definicion=<id>&version=<n>`.
+        - `definicion` y `version` van siempre juntas: Generar carga solo recupera la definición con las dos, y el analista pudo elegir una versión que no es la última.
+        - **Generar carga lee `?fecha=`** (nuevo): volver sin aviso a otra fecha podría terminar en un archivo del día equivocado. Si esa fecha ya no tiene sábana, queda la de por defecto, como al abrir. La fecha solo viaja en esta vuelta: Cartera y Columnas no la leen, y las campañas no cambian.
+        - **Al guardar** en la otra pantalla, lo que trae (la selección guardada en Cartera, o `definicion` y `version` de Columnas) reemplaza a su par, y lo demás queda como estaba.
+        - **«Volver sin guardar» también conserva:** deja todo como estaba al salir. Con Generar carga, los avisos de Cartera y de Columnas no quitan del destino `seleccion`, ni `definicion` y `version`.
    5. **la fecha de envío,** como hoy dentro del panel, con su hint `generar.envio.hint`. **Debajo del campo,** la línea `generar.envio.linea.*` («Fecha de envío: 26 set. 2026, 2 días después del corte.»), que hoy está en la vista previa y se mueve aquí (GC-7). Así la fecha se lee siempre con el formato de la aplicación, sea cual sea el idioma del control nativo.
 4. **Panel «Definición de columnas»** (`generar.definicion.title`):
    - **Con definiciones guardadas,** como hoy:
@@ -110,6 +115,7 @@ Decisión del dueño del 2026-12-16: generar con toda la cartera del día se per
 | Cargando | El contenido oculto, como hoy |
 | Sin conexión | §3.9 |
 | Sin definiciones guardadas | Panel 3 y el estado vacío del panel 4, nada más (§0.4) |
+| Sin ninguna sábana | La fecha de corte dice `selector.fecha.ninguna`, como hoy. Bajo ella, el hint `generar.fecha.sinSabanas`, «Sube una sábana en {enlace}.» / "Upload a sheet in {enlace}.", con `{enlace}` = enlace a `/cargas` con el texto `nav.cargas`, sin vuelta. La barra muestra el motivo `generar.motivo.sin_sabanas`, «No hay sábanas cargadas: sube una para poder generar.» / "There are no sheets loaded: upload one to be able to generate.", y no `sin_fecha`. |
 | Sin definición elegida | Los paneles 5 y 6. La vista previa dice `generar.previa.pendiente`, y la barra muestra el motivo `generar.motivo.sin_definicion`. |
 | Pedido incompleto o inválido | La vista previa dice `generar.previa.pendiente.otro`, y la barra muestra el motivo que toca: `sin_fecha`, `sin_fecha_envio`, `cantidad_invalida`, `opcion_invalida`, `seleccion_no_aplica` o `fecha_envio_rechazada` |
 | Calculando la vista previa | `generar.previa.calculando`, en `aria-live="polite"`, como hoy |
