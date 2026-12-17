@@ -7,6 +7,7 @@
  * checks it again. Emptying the field and saving removes the number.
  */
 import Shell from '../layouts/Shell.astro';
+import AvisoVolver from '../components/AvisoVolver.astro';
 import Icon from '../components/Icon.astro';
 import '../styles/contacto.css';
 
@@ -24,6 +25,9 @@ const VOLVER = encodeURIComponent('/contacto');
         Los datos de contacto que ven los clientes en los mensajes de todos los canales.
       </p>
     </header>
+
+    <!-- Sent here by a channel's configuration (T-HI-F28, §12.2): the way back, only with a valid `volver` of a channel. -->
+    <AvisoVolver />
 
     <section class="standIn" data-offline hidden aria-labelledby="ct-offline-title">
       <h2 class="standIn__title" id="ct-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
@@ -87,6 +91,20 @@ const VOLVER = encodeURIComponent('/contacto');
     </div>
   </div>
 
+  <!-- Going back to a channel with a number not saved (T-HI-F28): the selector's own question. -->
+  <dialog class="dialog" data-dialog="descartar" aria-labelledby="ct-descartar-title">
+    <div class="dialog__head">
+      <h2 id="ct-descartar-title" data-i18n="selector.descartar.titulo">Hay cambios sin guardar</h2>
+    </div>
+    <div class="dialog__body">
+      <p data-i18n="selector.descartar.cuerpo">Los cambios que no guardaste se pierden.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-descartar-no data-i18n="selector.descartar.mantener">Seguir editando</button>
+      <button type="button" class="btn btn--primary" data-descartar-si data-i18n="selector.descartar.confirmar">Descartar cambios</button>
+    </div>
+  </dialog>
+
   <!-- The notice of a missing number: cloned in when there is none, so a number leaves no trace of it. -->
   <template data-aviso-vacio>
     <p class="notice notice--info">
@@ -103,7 +121,10 @@ const VOLVER = encodeURIComponent('/contacto');
   import { guardarContacto, obtenerContacto } from '../lib/api-contacto';
   import { $, ocupado } from '../lib/dom';
   import { applyTranslations, locale, t } from '../lib/i18n';
+  import { volverValido } from '../lib/volver';
   import { whatsappAEnviar, whatsappValido } from '../lib/whatsmkt';
+  import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
+  import { confirmarDescartar } from '../scripts/confirmar-descartar';
 
   const campo = $<HTMLInputElement>('[data-numero]');
   const error = $<HTMLElement>('[data-error]');
@@ -208,8 +229,26 @@ const VOLVER = encodeURIComponent('/contacto');
     }
   });
 
+  /** Set when the analyst confirmed discarding and goes back, so the browser does not ask a second time. */
+  let saliendo = false;
   window.addEventListener('beforeunload', (evento) => {
-    if (hayCambios()) evento.preventDefault();
+    if (!saliendo && hayCambios()) evento.preventDefault();
+  });
+
+  // The way back, from a channel's configuration (T-HI-F28): saving does not go back on its own. With a number not saved the link
+  // asks first, with the selector's own dialog; without one it goes straight. Only a channel's path: `/contacto` itself shows nothing.
+  const volverPedido = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volver = volverPedido !== null && canalDeVolver(volverPedido) !== null ? volverPedido : null;
+  montarAvisoVolver(document, {
+    volver,
+    destino: volver ?? '/',
+    linea: () => ({ clave: 'herramientas.volver.contacto' }),
+    enlace: 'volver',
+    antesDeVolver: async () => {
+      const seguir = !hayCambios() || (await confirmarDescartar($<HTMLDialogElement>('[data-dialog="descartar"]')));
+      if (seguir) saliendo = true;
+      return seguir;
+    },
   });
 
   // ---- Boot --------------------------------------------------------------------
