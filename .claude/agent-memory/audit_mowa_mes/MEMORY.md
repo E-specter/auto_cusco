@@ -10,3 +10,6 @@
 - [Mutador acumula cambios](feedback_mutador_varios_cambios_por_archivo.md) — varios cambios al mismo archivo se acumulan; cada mutacion imprime su motivo
 - [No mirar el worktree del dev](feedback_no_mirar_worktree_del_dev.md) — al escribir la prueba desde el corte, helpers y dobles se buscan en el worktree «antes», no en el del dev
 - [Textos por idioma en helpers](feedback_textos_por_idioma_en_helpers.md) — un helper que abre en inglés no espera encabezados ni regiones en español; usar TEXTOS[idioma]
+- [Fixture de otra prueba](feedback_fixture_de_otra_prueba.md) — reusar cliente con cliente = base.cliente; importarlo da F811 en cada test
+- [Mutante que depende del plan](feedback_mutante_que_depende_del_plan.md) — un ORDER BY quitado puede sobrevivir con indice; marcarlo y pedir la corrida con base
+- [posicion empieza en 1](feedback_posicion_empieza_en_uno.md) — posicion de fila cargada es 1-based; indice de lista + 1 al armar SQL
