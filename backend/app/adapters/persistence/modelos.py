@@ -280,6 +280,7 @@ class CargaFila(Base):
         ),
         # Historial de un pagare a traves de las fechas (RF-22) y presencia (RF-23).
         Index(None, "pagare", "carga_id"),
+        Index(None, "documento_numero"),  # el buscador de gestiones resuelve documento a pagares
     )
 
 
@@ -733,6 +734,7 @@ class MowaMesFilaCargada(Base):
 
     __table_args__ = (
         CheckConstraint("jsonb_typeof(advertencias) = 'array'", name="advertencias_es_una_lista"),
+        Index(None, "pagare"),  # la vista `gestion` (T-GES-B2)
     )
 
 
@@ -1004,6 +1006,7 @@ class WhatsmktFilaCargada(Base):
         CheckConstraint("posicion >= 1", name="posicion_positiva"),
         CheckConstraint("supervision = (pagare IS NULL)", name="pagare_segun_supervision"),
         CheckConstraint("jsonb_typeof(macros) = 'array'", name="macros_es_una_lista"),
+        Index(None, "pagare"),  # la vista `gestion` (T-GES-B2)
     )
 
 
@@ -1081,4 +1084,5 @@ class WhatsmktReporteFila(Base):
     __table_args__ = (
         CheckConstraint("posicion >= 1", name="posicion_positiva"),
         CheckConstraint("numero ~ '^[0-9]+$'", name="numero_de_digitos"),
+        Index(None, "reporte_id", "numero"),  # la vista `gestion` (T-GES-B2)
     )

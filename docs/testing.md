@@ -73,6 +73,8 @@ El script equivale a correr, en orden:
 
 Con `-ConBase` el script nunca usa la base de `/.env`: fija `DB_NAME` en `auto_cusco_test` (o en `$env:AUTO_CUSCO_DB_PRUEBAS`, que también debe terminar en `_test`) solo mientras corre y lo restituye al terminar. La base se crea una vez con `init_db.sql` ([setup.md](setup.md), sección 6). Así puedes seguir usando la app en el navegador mientras un agente verifica.
 
+**Si una corrida falla con «las tablas pueden tener a lo más 1600 columnas»,** la base de pruebas está gastada: PostgreSQL cuenta también las columnas borradas, y cada prueba de migraciones quita y pone varias. Se renueva con `uv run alembic downgrade base` y `uv run alembic upgrade head`, con `DB_NAME=auto_cusco_test`. Si la bajada se detiene por filas que dejó una corrida cortada, antes se vacía la tabla `carga` de esa base.
+
 Desde `frontend/`, cuando la tarea tocó la interfaz:
 
 ```powershell
