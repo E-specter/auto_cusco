@@ -50,7 +50,8 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - **T-HI-F26** (rama `hi-f26`): un parámetro muestra la variable guardada aunque ya no sirva.
   - **T-HI-F28** (rama `hi-f28`): `/contacto` muestra cómo volver al canal que lo abrió, y también vale como destino de vuelta, con sus propios textos. `lib/texto-con-enlace.ts` pone el enlace `{enlace}` dentro de una frase; lo usan MOWA MES y WhatsMKT.
   - **T-UX-2** (rama `hi-ux2`): «Sábanas» en la barra, «Usar esta selección en» en Cartera, y en Generar carga la selección nombrada y la confirmación de toda la cartera (D-3). leader_designer confirmó los textos en singular; lo que cambió de la pantalla va en T-HI-F29.
-  - **Sigue:** CO-1. «Editar en Cartera» desde Generar carga no muestra cómo volver hasta que `volver.ts` acepte `/generar-carga` (P-1, del pulido).
+  - **CO-1** (rama `hi-co1`): en Columnas, la fila se abre por su contenido, y «Editar», «Cerrar» y «Ver» llevan texto.
+  - **Sigue:** T-HI-F30. «Editar en Cartera» desde Generar carga no muestra cómo volver hasta que `volver.ts` acepte `/generar-carga` (P-1, del pulido).
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue
