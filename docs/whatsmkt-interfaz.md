@@ -29,11 +29,13 @@ Sigue los pasos de `interfaz-comun.md` §4.2. Frente a §3.1 cambia una cosa: se
 3. **Base** (§3.2):
    - Contiene `SelectorSeleccion` en modo compacto (`interfaz-comun.md` §3.7) y «Antes de crear» (§3.5).
    - **Los requisitos de WhatsMKT:**
-     - una selección guardada;
+     - una selección guardada con cantidad (`canal.antes.seleccionConCantidad`, como MOWA MES): sin cantidad, la fila dice «Falta» y el aviso es `whatsmkt.campana.sinCantidad`;
      - al menos un supervisor por defecto;
      - una definición de archivo (la de la campaña o la de la configuración);
-     - un mensaje para cada segmento que entra, o el mensaje global;
-     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`: el de Datos de contacto o el de la campaña (D-2, `interfaz-comun.md` §4.2.1).   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
+     - un mensaje para cada segmento que entra, o el mensaje global. En modo global, la fila dice `whatsmkt.mensaje.global` «Mensaje»;
+     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`: el de Datos de contacto o el de la campaña (D-2, `interfaz-comun.md` §4.2.1).
+   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
+   - **Si al abrir falla la lectura** de Datos de contacto o de los supervisores, sale el diálogo de error, como en la configuración (§5, panel 3), y «Antes de crear» no se pinta con un estado que no se sabe.
 4. **Archivo de carga** (§3.3).
 5. **Mensaje** (§3.4). Si algún mensaje usa `[whatsapp]`, lleva al final el WhatsApp de la campaña, con el bloque común de `interfaz-comun.md` §4.2.1 (D-2).
 6. **Programación** (§3.5).

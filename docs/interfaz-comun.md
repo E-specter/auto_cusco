@@ -218,10 +218,10 @@ Una lista corta, en el panel Base de cada campaña (§4.2), con los requisitos p
   - `canal.antes.listo`: «Listo» / «Ready»;
   - `canal.antes.falta`: «Falta» / «Missing»;
   - `canal.antes.todoListo`: «Todo listo para crear» / «Ready to create»;
-  - `canal.antes.seleccion`: «Selección guardada» / «Saved selection»;
+  - `canal.antes.seleccion`: «Selección guardada» / «Saved selection». Se borra en W-3: los dos canales exigen cantidad y usan `canal.antes.seleccionConCantidad`;
   - `canal.antes.supervisores`: «Supervisores» / «Supervisors»;
   - `canal.antes.mensaje`: «Mensaje de cada segmento» / «Message for each segment»;
-  - `canal.antes.seleccionConCantidad`: «Selección guardada con cantidad» / «Saved selection with a quantity». La usa MOWA MES en lugar de `canal.antes.seleccion`;
+  - `canal.antes.seleccionConCantidad`: «Selección guardada con cantidad» / «Saved selection with a quantity». La usan MOWA MES y WhatsMKT (W-3), así la fila dice qué falta cuando la selección está elegida pero no fija cantidad;
   - `canal.antes.definicion`: «Definición de columnas» / «Column definition». La usa WhatsMKT;
   - `canal.antes.ir`: «Ir a {destino}» / «Go to {destino}», el enlace de una fila que falta. `{destino}` es el nombre de la barra.
 - **Pruebas:**
@@ -405,6 +405,7 @@ Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herram
 
 - **Por defecto,** una línea: «WhatsApp de contacto: 900000123, el de Datos de contacto» (`canal.contacto.usa`). «Datos de contacto» es un enlace con vuelta (§3.8). Debajo va el botón `btn--sm` «Usar otro en esta campaña» (`canal.contacto.otro`).
 - **Al pulsarlo,** aparece el campo «WhatsApp para esta campaña» (`canal.contacto.campo`). Es un `input type="tel"`, con la misma validación de 9 dígitos que Datos de contacto, el hint `canal.contacto.hint` y el tag `.tag--info` «Solo esta campaña» (`canal.contacto.soloEsta`). El foco va al campo. El botón pasa a «Usar el de Datos de contacto» (`canal.contacto.volver`), que vacía el campo, lo quita y devuelve el foco al botón.
+- **Con el campo abierto,** la línea «WhatsApp de contacto: …» y el aviso `canal.contacto.sinNumero` no se ven: el número que vale es el del campo. Vuelven al cerrarlo.
 - **Sin número en Datos de contacto y sin excepción,** la línea pasa a `notice--info`: «Todavía no hay un WhatsApp de contacto. Agrégalo en Datos de contacto o usa otro en esta campaña» (`canal.contacto.sinNumero`). Además, la fila de «Antes de crear» queda en «Falta» (§3.5).
 - **El número que vale** es el de la excepción o, si no hay, el de Datos de contacto. Es el que usan «Así lo verá el cliente», la muestra, los «Datos del formulario» del seguimiento y los archivos.
 - **La campaña guarda el número con el que se creó,** como hoy guarda la tarifa. Cambiar después Datos de contacto no cambia una campaña ya creada. El corte de backend lo confirma.
