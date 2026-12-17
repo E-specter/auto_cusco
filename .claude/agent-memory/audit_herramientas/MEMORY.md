@@ -94,3 +94,6 @@
 - [locator.evaluate, un argumento](feedback_locator_evaluate_un_argumento.md) — más datos van en un objeto; «Too many arguments» es de firma, no de la app
 - [Bajo la cabecera es lo que se ve](feedback_bajo_la_cabecera_es_lo_que_se_ve.md) — tapado = elementFromPoint en puntos del foco; un skip-link con z-index por encima no cuenta
 - [Localizador antes que el código](feedback_localizador_antes_de_culpar_al_codigo.md) — «element(s) not found» suele ser premisa mía de la estructura; mirar el marcado antes
+- [Anuncios por texto de región viva](feedback_anuncios_region_viva_por_texto.md) — un anuncio es un cambio de texto no vacío; repintar igual exige innerHTML igual; «X o Y» se acepta una y se exige una sola vez
+- [Selector de vista previa montado al elegir](feedback_selector_vista_previa_se_monta_al_elegir.md) — en Columnas el enlace existe oculto hasta elegir muestra real; afirmar ausencia tras montar
+- [getByText ambiguo con región viva](feedback_getbytext_ambiguo_con_region_viva.md) — un anuncio repetido en summary y role=status da strict mode; usar el locator del elemento

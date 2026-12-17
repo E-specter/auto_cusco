@@ -9,3 +9,5 @@
 - [Vitest DOM: import.meta.url no es file](feedback_vitest_dom_import_meta_url_no_es_file.md) — leer CSS/fuentes con ruta relativa a frontend/, no con new URL
 - [AvisoVolver siempre en el DOM](feedback_aviso_volver_siempre_en_el_dom.md) — suma un .notice--info oculto: grep de .notice--info y [data-volver] en e2e/ antes de montarlo
 - [data-* chocan con la barra](feedback_atributos_data_chocan_con_la_barra.md) — [data-panel] ya es del desplegable de la barra; usar nombres propios; sed -i quita CRLF
+- [pytest en worktree importa app del principal](feedback_pytest_en_worktree_importa_app_del_principal.md) — PYTHONPATH al backend del worktree y sin -I, o falla la colección
+- [Option disabled inicial](feedback_option_disabled_primera_no_se_elige_sola.md) — marcarla selected a mano o el select arranca en otra
