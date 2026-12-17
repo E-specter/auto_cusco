@@ -34,7 +34,8 @@ const TEMAS: Tema[] = ['light', 'dark'];
 
 const RUTA = '/mowa-mes/configuracion';
 const RUTA_CAMPANA = '/mowa-mes/campana';
-const HREF_CONTACTO = '/contacto?volver=/mowa-mes/configuracion';
+// M-3: la vuelta va codificada dentro de `volver`.
+const HREF_CONTACTO = `/contacto?volver=${encodeURIComponent(RUTA)}`;
 const SITIO_AJENO = 'https://evil.example';
 
 const NUMERO_COMPARTIDO = '900000999';
@@ -169,13 +170,13 @@ test.describe('criterio 1: la configuración no tiene campo de WhatsApp de conta
     await expect(page.getByRole('textbox', { name: 'WhatsApp' })).toHaveCount(NINGUNO);
   });
 
-  test('«Guardar plataforma» no envía whatsapp_contacto', async ({ page }) => {
+  test('«Guardar» de Límites y costo no envía whatsapp_contacto', async ({ page }) => {
     const api = await abrir(page);
-    const plataforma = page.getByRole('region', { name: 'Plataforma', exact: true });
-    await expect(plataforma).toBeVisible();
+    const limites = page.locator('[data-form-limites]');
+    await expect(limites).toBeVisible();
 
-    await plataforma.getByLabel('Límite mensual de SMS', { exact: true }).fill(NUEVO_LIMITE);
-    await plataforma.getByRole('button', { name: 'Guardar plataforma', exact: true }).click();
+    await limites.locator('#mm-limite').fill(NUEVO_LIMITE);
+    await limites.locator('[data-limites-guardar]').click();
 
     const guardados = () => api.pedidos.filter((p) => p.metodo === 'PUT' && p.ruta === RUTA);
     await expect.poll(() => guardados().length).toBeGreaterThan(NINGUNO);
@@ -257,10 +258,20 @@ test.describe('criterio 4: el aviso de vuelta desde Datos de contacto', () => {
     await expect(page.locator('[data-volver-enlace]')).toHaveAttribute('href', '/contacto');
   });
 
+  // M-3: la campaña también tiene su aviso de vuelta (criterio 27 de M-3), así que sale de estos casos.
+  test('con volver=/mowa-mes/campana se ve el aviso de la campaña, y su enlace lleva a la campaña', async ({ page }) => {
+    await abrir(page, { ruta: `${RUTA}?volver=/mowa-mes/campana` });
+
+    await expect(page.locator('[data-volver]')).toContainText(
+      'Llegaste desde la campaña. Guarda cada bloque que cambies antes de volver: lo que no guardes se pierde.',
+    );
+    await expect(page.locator('[data-volver-enlace]')).toHaveText('Volver a la campaña');
+    await expect(page.locator('[data-volver-enlace]')).toHaveAttribute('href', '/mowa-mes/campana');
+  });
+
   const CASOS_SIN_AVISO = [
     { nombre: 'sin volver', ruta: RUTA },
     { nombre: 'con un volver que no es válido', ruta: `${RUTA}?volver=${SITIO_AJENO}/contacto` },
-    { nombre: 'con la ruta de un canal', ruta: `${RUTA}?volver=/mowa-mes/campana` },
   ];
 
   CASOS_SIN_AVISO.forEach(({ nombre, ruta }) => {

@@ -9,12 +9,14 @@ import type { VersionSpeech } from '../../src/lib/api-mowa-mes';
 import {
   CAMPOS_DE_ERROR,
   campoDeError,
+  bytesDeMb,
   insertarVariable,
   modoGuardado,
   presentarCosto,
   problemasConfiguracion,
   RANGOS_CONFIGURACION,
   tarifaEditable,
+  textoDeBytes,
   textoDeRango,
   tarifaNormalizada,
   variablesDesconocidas,
@@ -75,21 +77,21 @@ describe('traducción de códigos', () => {
 });
 
 describe('configuración del conector (RF-MM-11)', () => {
-  const validos = { limite_mensual: '2500000', registros_por_archivo: '50000', bytes_por_archivo: '2000000' };
+  const validos = { limite_mensual: '2500000', registros_por_archivo: '50000', bytes_por_archivo: '2' };
 
   it('los valores de la plataforma son válidos', () => {
     expect(problemasConfiguracion(validos)).toEqual([]);
   });
 
-  it('los límites por archivo solo bajan: pasar de 50 000 filas o 2 000 000 bytes no se acepta', () => {
+  it('los límites por archivo solo bajan: pasar de 50 000 filas o 2 MB no se acepta', () => {
     expect(
-      problemasConfiguracion({ ...validos, registros_por_archivo: '50001', bytes_por_archivo: '2000001' }),
+      problemasConfiguracion({ ...validos, registros_por_archivo: '50001', bytes_por_archivo: '2.000001' }),
     ).toEqual(['registros_por_archivo', 'bytes_por_archivo']);
   });
 
   it('respeta los mínimos en los bordes', () => {
-    expect(problemasConfiguracion({ ...validos, registros_por_archivo: '1', bytes_por_archivo: '100000' })).toEqual([]);
-    expect(problemasConfiguracion({ ...validos, registros_por_archivo: '0', bytes_por_archivo: '99999' })).toEqual([
+    expect(problemasConfiguracion({ ...validos, registros_por_archivo: '1', bytes_por_archivo: '0.1' })).toEqual([]);
+    expect(problemasConfiguracion({ ...validos, registros_por_archivo: '0', bytes_por_archivo: '0.099999' })).toEqual([
       'registros_por_archivo',
       'bytes_por_archivo',
     ]);
@@ -103,6 +105,42 @@ describe('configuración del conector (RF-MM-11)', () => {
 
   it('tolera espacios alrededor', () => {
     expect(problemasConfiguracion({ ...validos, registros_por_archivo: ' 40000 ' })).toEqual([]);
+  });
+
+  it('el tamaño se escribe en MB: lo que no es MB no pasa', () => {
+    expect(problemasConfiguracion({ ...validos, bytes_por_archivo: '2000000' })).toEqual(['bytes_por_archivo']);
+    expect(problemasConfiguracion({ ...validos, bytes_por_archivo: '1,5' })).toEqual([]);
+  });
+});
+
+describe('tamaño por archivo en MB (RF-MM-11, MK-5)', () => {
+  it('muestra el valor exacto, con punto', () => {
+    expect(textoDeBytes(2_000_000)).toBe('2');
+    expect(textoDeBytes(100_000)).toBe('0.1');
+    expect(textoDeBytes(1_999_999)).toBe('1.999999');
+  });
+
+  it('1.5 y 1,5 son 1 500 000 bytes; 0.1 y 2 pasan', () => {
+    expect(bytesDeMb('1.5')).toBe(1_500_000);
+    expect(bytesDeMb('1,5')).toBe(1_500_000);
+    expect(bytesDeMb(' 0.1 ')).toBe(100_000);
+    expect(bytesDeMb('2')).toBe(2_000_000);
+  });
+
+  it.each(['0.099999', '2.000001', '', 'abc', '-1', '1e6', '1.2.3', '1.0000001', '1.', '.5', '0'])(
+    'no deja pasar %j',
+    (texto) => {
+      expect(bytesDeMb(texto)).toBeNull();
+    },
+  );
+
+  it('ida y vuelta de todos los enteros del rango: lo que se muestra vuelve al mismo número', () => {
+    const { minimo, maximo } = RANGOS_CONFIGURACION.bytes_por_archivo;
+    const rotos: number[] = [];
+    for (let bytes = minimo; bytes <= maximo; bytes++) {
+      if (bytesDeMb(textoDeBytes(bytes)) !== bytes) rotos.push(bytes);
+    }
+    expect(rotos).toEqual([]);
   });
 });
 
@@ -364,14 +402,14 @@ describe('textoDeRango (los límites salen de RANGOS_CONFIGURACION, formateados)
     setLanguageForTests('es');
     expect(textoDeRango('limite_mensual')).toBe('Escribe un número entero entre 1 y 1,000,000,000.');
     expect(textoDeRango('registros_por_archivo')).toBe('Las filas por archivo van de 1 a 50,000.');
-    expect(textoDeRango('bytes_por_archivo')).toBe('El tamaño por archivo va de 100,000 a 2,000,000 bytes.');
+    expect(textoDeRango('bytes_por_archivo')).toBe('El tamaño por archivo va de 0.1 a 2 MB.');
   });
 
   it('en inglés, con el mismo formato', () => {
     setLanguageForTests('en');
     expect(textoDeRango('limite_mensual')).toBe('Enter a whole number between 1 and 1,000,000,000.');
     expect(textoDeRango('registros_por_archivo')).toBe('Rows per file range from 1 to 50,000.');
-    expect(textoDeRango('bytes_por_archivo')).toBe('Size per file ranges from 100,000 to 2,000,000 bytes.');
+    expect(textoDeRango('bytes_por_archivo')).toBe('Size per file ranges from 0.1 to 2 MB.');
     setLanguageForTests('es');
   });
 
@@ -380,8 +418,9 @@ describe('textoDeRango (los límites salen de RANGOS_CONFIGURACION, formateados)
     for (const campo of CAMPOS) {
       const { minimo, maximo } = RANGOS_CONFIGURACION[campo];
       const texto = textoDeRango(campo);
-      expect(texto).toContain(formatNumber(minimo));
-      expect(texto).toContain(formatNumber(maximo));
+      // The size is shown in MB, in the base the field is written in: 100 000 and 2 000 000 bytes are 0.1 and 2.
+      expect(texto).toContain(campo === 'bytes_por_archivo' ? textoDeBytes(minimo) : formatNumber(minimo));
+      expect(texto).toContain(campo === 'bytes_por_archivo' ? textoDeBytes(maximo) : formatNumber(maximo));
       // No grouping written by hand: a space or a non-breaking space between digits.
       expect(texto).not.toMatch(/\d[\s\u00a0\u202f]\d/);
     }

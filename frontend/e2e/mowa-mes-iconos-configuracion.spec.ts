@@ -138,7 +138,7 @@ test.describe('las acciones y lo que el catálogo no pide', () => {
   test('«Guardar» no gana icono, ni los títulos de panel, ni las cifras', async ({ page }) => {
     await abrir(page);
 
-    await expect(page.locator('[data-plataforma-guardar] svg')).toHaveCount(0);
+    await expect(page.locator('[data-limites-guardar] svg, [data-plantilla-guardar] svg')).toHaveCount(0);
     await expect(page.locator('[data-speech-guardar] svg')).toHaveCount(0);
     await expect(page.locator('.panel__title svg')).toHaveCount(0);
     await expect(page.locator('.stat__label svg')).toHaveCount(0);

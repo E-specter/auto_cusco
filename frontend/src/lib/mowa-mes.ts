@@ -14,6 +14,7 @@ import type {
 } from './api-mowa-mes';
 import { formatNumber } from './format';
 import { t, traducirPorPrefijo } from './i18n';
+import { bytesAMb, mbABytes } from './whatsmkt';
 
 /** Segment order of RF-MM-15, the order the speech editor reads in. */
 export const ORDEN_SEGMENTOS: readonly Segmento[] = [
@@ -65,18 +66,39 @@ const CLAVE_DEL_RANGO: Record<CampoConfiguracion, string> = {
 };
 
 /**
+ * The size per file is written in MB (1 MB = 1 000 000 bytes, MK-5) and the API keeps bytes. What the field shows is the exact
+ * value, never rounded: 1 999 999 bytes are `1.999999`, and `bytesDeMb` reads it back to the same 1 999 999.
+ */
+export const textoDeBytes = (bytes: number): string => String(bytesAMb(bytes));
+
+/**
+ * The bytes a typed size means, or `null` when it is not a size in range: a point or a comma and up to six decimals, nothing
+ * else (no sign, no exponent), between the API's own minimum and maximum. Six decimals are whole bytes, so nothing is rounded.
+ */
+export function bytesDeMb(texto: string): number | null {
+  const limpio = texto.trim();
+  if (!/^\d+([.,]\d{1,6})?$/.test(limpio)) return null;
+  const bytes = mbABytes(Number(limpio.replace(',', '.')));
+  const { minimo, maximo } = RANGOS_CONFIGURACION.bytes_por_archivo;
+  return bytes >= minimo && bytes <= maximo ? bytes : null;
+}
+
+/**
  * The sentence that says what range a field accepts, with its bounds read from
  * `RANGOS_CONFIGURACION` — the table `problemasConfiguracion` validates against — and
- * formatted like every other number on the screen, not written into the dictionary.
+ * formatted like every other number on the screen, not written into the dictionary
+ * (the size, in MB with a point, as the field is written).
  */
 export function textoDeRango(campo: CampoConfiguracion): string {
   const { minimo, maximo } = RANGOS_CONFIGURACION[campo];
+  if (campo === 'bytes_por_archivo') return t(CLAVE_DEL_RANGO[campo], { min: textoDeBytes(minimo), max: textoDeBytes(maximo) });
   return t(CLAVE_DEL_RANGO[campo], { min: formatNumber(minimo), max: formatNumber(maximo) });
 }
 
-/** The fields whose typed value is not a whole number inside its range, in form order. */
+/** The fields whose typed value is not a whole number inside its range (the size, a size in MB), in form order. */
 export function problemasConfiguracion(valores: Record<CampoConfiguracion, string>): CampoConfiguracion[] {
   return (Object.keys(RANGOS_CONFIGURACION) as CampoConfiguracion[]).filter((campo) => {
+    if (campo === 'bytes_por_archivo') return bytesDeMb(valores[campo]) === null;
     const texto = valores[campo].trim();
     if (!/^\d+$/.test(texto)) return true;
     const valor = Number(texto);
