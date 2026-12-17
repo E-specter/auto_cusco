@@ -61,6 +61,19 @@ import '../styles/columnas.css';
         <p data-i18n="columnas.vacio.cuerpo">Arma la primera: escribe un nombre, agrega las columnas y guárdala.</p>
       </div>
 
+      <!-- T-HI-B10, §17.1: another version was saved while this one was being edited (409). The only alert while it is here. -->
+      <div class="notice notice--warning cl-aviso cl-desactualizada" data-desactualizada tabindex="-1" hidden>
+        <Icon name="triangle-alert" size={20} />
+        <div class="cl-aviso__texto">
+          <strong class="cl-aviso__titulo" data-i18n="columnas.desactualizada.titulo">Alguien guardó otra versión mientras editabas</strong>
+          <p data-desactualizada-cuerpo></p>
+        </div>
+        <span class="cl-aviso__acciones">
+          <button type="button" class="btn btn--primary btn--sm" data-desactualizada-guardar></button>
+          <button type="button" class="btn btn--sm" data-desactualizada-descartar></button>
+        </span>
+      </div>
+
       <section class="panel" aria-labelledby="cl-definicion-title">
         <div class="panel__head">
           <h2 class="panel__title" id="cl-definicion-title" data-i18n="columnas.definicion.title">Definición</h2>
@@ -410,6 +423,7 @@ import '../styles/columnas.css';
     obtenerDefinicion,
     problemasDeError,
     renombrarDefinicionGuardada,
+    versionDesactualizada,
     type DefinicionGuardadaRespuesta,
     type ProblemaDefinicion,
     type ResumenDefinicion,
@@ -471,6 +485,7 @@ import '../styles/columnas.css';
   } from '../lib/constructor-segmentacion';
   import {
     aviso,
+    baseDelGuardado,
     descartar,
     esEditable,
     hayContenido,
@@ -525,6 +540,10 @@ import '../styles/columnas.css';
     problemas: [] as ProblemaDefinicion[],
     /** Set after a 409 `nombre_repetido`, which names no column. */
     nombreRepetido: false,
+    /** T-HI-B10: what the last 409 `version_desactualizada` said; the next save builds on its `vigente`. Until another definition is opened. */
+    desactualizada: null as { base: number; vigente: number } | null,
+    /** Whether its notice is on screen (§17.1): a save, a veto or discarding takes it away. */
+    avisoDesactualizada: false,
     guardando: false,
     foco: null as string | null,
     mensaje: '',
@@ -551,7 +570,8 @@ import '../styles/columnas.css';
   };
 
   /** Where a channel sent the analyst from (T-HI-F3); `null` unless it is a screen of a channel of this very site. */
-  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volverPedido = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volver = volverPedido !== null && canalDeVolver(volverPedido) !== null ? volverPedido : null; // `/contacto` is no channel: saving here would go back on its own
   /** Set when the page is on its way out by its own doing (saved, or discarded and gone back), so the browser does not ask again. */
   let saliendo = false;
   let avisoVolver: AvisoVolver | null = null;
@@ -579,6 +599,10 @@ import '../styles/columnas.css';
     previaEnvio: $<HTMLElement>('[data-previa-envio]'),
     lectura: $<HTMLElement>('[data-lectura]'),
     lecturaTexto: $<HTMLElement>('[data-lectura-texto]'),
+    desactualizada: $<HTMLElement>('[data-desactualizada]'),
+    desactualizadaCuerpo: $<HTMLElement>('[data-desactualizada-cuerpo]'),
+    desactualizadaGuardar: $<HTMLButtonElement>('[data-desactualizada-guardar]'),
+    desactualizadaDescartar: $<HTMLButtonElement>('[data-desactualizada-descartar]'),
     base: $<HTMLElement>('[data-base]'),
     baseTexto: $<HTMLElement>('[data-base-texto]'),
     proteger: $<HTMLInputElement>('[data-proteger]'),
@@ -1061,7 +1085,7 @@ import '../styles/columnas.css';
     errorEtiqueta.id = `${idEtiqueta}-error`;
     errorEtiqueta.textContent = (agruparProblemas(estado.problemas, estado.borrador).porColumna.get(columna.id) ?? [])
       .filter((p) => p.campo === 'etiqueta')
-      .map(textoDeProblema)
+      .map((p) => textoDeProblema(p))
       .join(' ');
     if (errorEtiqueta.textContent) entradaEtiqueta.setAttribute('aria-invalid', 'true');
     entradaEtiqueta.setAttribute('aria-describedby', `${ayudaEtiqueta.id} ${errorEtiqueta.id}`);
@@ -1309,6 +1333,8 @@ import '../styles/columnas.css';
     // What the platform's rules of today find in a saved version (RF-72): shown as any other problem.
     estado.problemas = respuesta?.problemas ?? [];
     estado.nombreRepetido = false;
+    estado.desactualizada = null;
+    estado.avisoDesactualizada = false;
     estado.mensaje = '';
     estado.valoresExtra = [];
   }
@@ -1403,6 +1429,17 @@ import '../styles/columnas.css';
     pintarPlataforma();
     el.definicionNoExiste.hidden = !estado.definicionNoExiste;
     avisoVolver?.pintar();
+
+    const conflicto = estado.avisoDesactualizada ? estado.desactualizada : null;
+    el.desactualizada.hidden = conflicto === null;
+    // The alert is only there while the notice is: nothing else on the screen is an alert at the same time (§9.4).
+    if (conflicto) el.desactualizada.setAttribute('role', 'alert');
+    else el.desactualizada.removeAttribute('role');
+    if (conflicto) {
+      el.desactualizadaCuerpo.textContent = t('columnas.desactualizada.cuerpo', { vigente: conflicto.vigente, base: conflicto.base });
+      el.desactualizadaGuardar.textContent = t('columnas.desactualizada.guardar', { siguiente: conflicto.vigente + 1 });
+      el.desactualizadaDescartar.textContent = t('columnas.desactualizada.descartar', { vigente: conflicto.vigente });
+    }
 
     const avisoVista = aviso(estado.modo, estado.respuesta);
     el.lectura.hidden = avisoVista.tipo !== 'lectura';
@@ -1741,7 +1778,7 @@ import '../styles/columnas.css';
         const propio = propios.find(
           (p) => destinoDeProblema(p, estado.borrador).tipo === 'columna' && (p.campo ?? 'expresion') === campo,
         );
-        return propio ? textoDeProblema(propio) : '';
+        return propio ? textoDeProblema(propio, estado.borrador.plataforma) : '';
       };
 
       celdaDe(fila, t('columnas.col.orden'), 'num mono').textContent = String(indice + 1);
@@ -2027,13 +2064,13 @@ import '../styles/columnas.css';
       agregarItem(t('columnas.problemas.enDefinicion'), t('columnas.error.nombreRepetido'), () => el.nombre.focus());
     }
     for (const problema of grupos.definicion) {
-      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema), () => el.nombre.focus());
+      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), () => el.nombre.focus());
     }
     estado.borrador.columnas.forEach((columna, indice) => {
       for (const problema of grupos.porColumna.get(columna.id) ?? []) {
         agregarItem(
           t('columnas.problemas.enColumna', { numero: indice + 1, nombre: nombreVisible(indice) }),
-          textoDeProblema(problema),
+          textoDeProblema(problema, estado.borrador.plataforma),
           () => void irAlProblema(columna.id, problema),
         );
       }
@@ -2081,16 +2118,19 @@ import '../styles/columnas.css';
     const sePuedeGuardar = puedeGuardar(estado.modo, cambios, estado.guardando);
     el.guardar.disabled = !sePuedeGuardar;
     el.guardar.dataset.loading = estado.guardando ? 'true' : 'false';
+    el.desactualizadaGuardar.disabled = !sePuedeGuardar;
     el.descartar.disabled = estado.guardando || estado.modo === 'lectura' || (!cambios && estado.modo !== 'base');
     el.estado.textContent = estado.guardando ? t('columnas.guardando') : estado.mensaje;
     el.guardarHint.textContent =
       estado.modo === 'lectura'
         ? ''
-        : estado.modo === 'base'
-          ? t('columnas.guardar.hintBase', { nueva: reglas.nueva })
-          : estado.respuesta === null
-            ? t('columnas.guardar.hintNueva')
-            : t('columnas.guardar.hint', { nueva: reglas.nueva, actual: estado.respuesta.version_vigente });
+        : estado.desactualizada
+          ? t('columnas.guardar.hint', { nueva: estado.desactualizada.vigente + 1, actual: estado.desactualizada.vigente })
+          : estado.modo === 'base'
+            ? t('columnas.guardar.hintBase', { nueva: reglas.nueva })
+            : estado.respuesta === null
+              ? t('columnas.guardar.hintNueva')
+              : t('columnas.guardar.hint', { nueva: reglas.nueva, actual: estado.respuesta.version_vigente });
   }
 
   function pintar(): void {
@@ -2493,11 +2533,32 @@ import '../styles/columnas.css';
     estado.borrador = estado.guardada ? desdeDefinicion(estado.guardada) : definicionNueva(reglasActuales());
     estado.problemas = [];
     estado.nombreRepetido = false;
+    // What was edited is gone, and with it what the 409 was about: the draft is again the version it was opened from.
+    estado.desactualizada = null;
+    estado.avisoDesactualizada = false;
     estado.mensaje = '';
     estado.valoresExtra = [];
     pintar();
     programarPrevia(0);
     if (abierta) void abrirFila(abierta);
+  });
+
+  el.desactualizadaGuardar.addEventListener('click', () => void guardar());
+
+  // «Descartar los míos»: the usual confirmation, and then the latest there is now, editable (§17.1).
+  el.desactualizadaDescartar.addEventListener('click', async () => {
+    const id = estado.respuesta?.id;
+    if (id === undefined) return;
+    const seguir = await confirmar({
+      titulo: t('selector.descartar.titulo'),
+      cuerpo: t('selector.descartar.cuerpo'),
+      si: t('selector.descartar.confirmar'),
+      no: t('selector.descartar.mantener'),
+    });
+    if (!seguir) return;
+    await abrir(id);
+    programarPrevia(0);
+    el.definiciones.focus();
   });
 
   async function guardar(): Promise<void> {
@@ -2520,7 +2581,9 @@ import '../styles/columnas.css';
     estado.mensaje = '';
     pintarEstado();
     try {
-      const respuesta = await guardarBorrador(estado.borrador, estado.respuesta?.id ?? null);
+      // The version it was edited from, and what each column descends from (§17): after a 409 it is the latest it named.
+      const base = baseDelGuardado(estado.modo, estado.respuesta, estado.desactualizada?.vigente ?? null);
+      const respuesta = await guardarBorrador(estado.borrador, estado.respuesta?.id ?? null, base);
       estado.guardando = false;
       await recargarLista().catch(() => undefined);
       poner(respuesta);
@@ -2533,7 +2596,14 @@ import '../styles/columnas.css';
       }
     } catch (error) {
       estado.guardando = false;
-      if (error instanceof ApiError && error.status === 400) {
+      const desactualizada = versionDesactualizada(error);
+      if (desactualizada) {
+        // Someone saved in between (§17.1): what was edited stays; the notice says what to do with it.
+        estado.desactualizada = desactualizada;
+        estado.avisoDesactualizada = true;
+      } else if (error instanceof ApiError && error.status === 400) {
+        // A problem of the save (a platform's veto included) takes the notice's place: one alert at a time.
+        estado.avisoDesactualizada = false;
         estado.problemas = problemasDeError(error);
         if (estado.problemas.length === 0) mostrarError(error);
       } else if (error instanceof ApiError && error.status === 409 && error.codigo === 'nombre_repetido') {
@@ -2546,7 +2616,9 @@ import '../styles/columnas.css';
         mostrarError(error);
       }
       pintar();
-      if (estado.problemas.length || estado.nombreRepetido) {
+      if (desactualizada) {
+        el.desactualizada.focus();
+      } else if (estado.problemas.length || estado.nombreRepetido) {
         // The summary becomes the alert and the focus goes to the first problem (§4).
         el.resumen.setAttribute('role', 'alert');
         el.resumen.querySelector<HTMLButtonElement>('button')?.focus();

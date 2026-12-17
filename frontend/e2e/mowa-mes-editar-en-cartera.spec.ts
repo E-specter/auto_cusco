@@ -219,7 +219,7 @@ test.describe('cartera, llegando desde una campaña', () => {
     await page.waitForURL(/\/whatsmkt\/campana\?seleccion=1$/);
   });
 
-  for (const invalido of ['//evil.com', 'https://evil.com/mowa-mes/', '/mowa-mes/../cartera', 'javascript:alert(1)', '/cartera', '/\\evil.com']) {
+  for (const invalido of ['//evil.com', 'https://evil.com/mowa-mes/', '/mowa-mes/../cartera', 'javascript:alert(1)', '/cartera', '/contacto', '/\\evil.com']) {
     test(`un volver inválido (${invalido}) se ignora: sin aviso y sin navegar al guardar`, async ({ page }) => {
       await montarAmbas(page, mundo());
       await page.goto(`/cartera?seleccion=1&volver=${encodeURIComponent(invalido)}`);

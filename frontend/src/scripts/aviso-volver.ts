@@ -8,6 +8,8 @@
  *
  * With no valid `volver` nothing is shown and nothing is changed: the tool is what it was. The channel's name comes from the
  * prefix of `volver`, with the keys of the bar (`nav.mowaMes`, `nav.whatsmkt`), so a new channel is a new prefix and its key.
+ * `/contacto` (Datos de contacto, T-HI-F28) is not a channel: it says its own texts (`contacto.volver.*`) in place of the
+ * line and the link the page hands in, so the pages do not change.
  */
 
 import { t } from '../lib/i18n';
@@ -33,10 +35,10 @@ export interface AvisoVolver {
   pintar(): void;
 }
 
-/** The name of the channel a valid `volver` belongs to, in the language of the screen; `null` if it is not one of a channel. */
+/** The name of the channel a valid `volver` belongs to, in the language of the screen; `null` if it is not one of a channel (Datos de contacto is not). */
 export function canalDeVolver(volver: string): string | null {
   const origen = origenDeVolver(volver);
-  return origen === null ? null : t(origen === 'whatsmkt' ? 'nav.whatsmkt' : 'nav.mowaMes');
+  return origen === null || origen === 'contacto' ? null : t(origen === 'whatsmkt' ? 'nav.whatsmkt' : 'nav.mowaMes');
 }
 
 export function montarAvisoVolver(raiz: ParentNode, opciones: OpcionesAvisoVolver): AvisoVolver {
@@ -45,17 +47,23 @@ export function montarAvisoVolver(raiz: ParentNode, opciones: OpcionesAvisoVolve
   const linea = raiz.querySelector<HTMLElement>('[data-volver-linea]');
   const texto = raiz.querySelector<HTMLElement>('[data-volver-enlace-texto]');
   const { volver } = opciones;
-  // Not a path of a channel (it did not go through `volverValido`): nothing is shown, as if no `volver` had come.
-  if (!aviso || !enlace || !linea || !texto || volver === null || canalDeVolver(volver) === null) return { pintar: () => undefined };
+  // Not a path of a channel or of Datos de contacto (it did not go through `volverValido`): nothing is shown, as if no `volver` had come.
+  if (!aviso || !enlace || !linea || !texto || volver === null || origenDeVolver(volver) === null) return { pintar: () => undefined };
+  const deContacto = origenDeVolver(volver) === 'contacto';
 
   function pintar(): void {
-    const canal = canalDeVolver(volver!)!;
-    const { clave, valores } = opciones.linea();
-    linea!.textContent = t(clave, { canal, ...valores });
-    texto!.textContent = t(
-      opciones.claveEnlace ?? (opciones.enlace === 'sinGuardar' ? 'herramientas.volver.sinGuardar' : 'herramientas.volver.volver'),
-      { canal },
-    );
+    if (deContacto) {
+      linea!.textContent = t('contacto.volver.aviso');
+      texto!.textContent = t('contacto.volver.enlace');
+    } else {
+      const canal = canalDeVolver(volver!)!;
+      const { clave, valores } = opciones.linea();
+      linea!.textContent = t(clave, { canal, ...valores });
+      texto!.textContent = t(
+        opciones.claveEnlace ?? (opciones.enlace === 'sinGuardar' ? 'herramientas.volver.sinGuardar' : 'herramientas.volver.volver'),
+        { canal },
+      );
+    }
     enlace!.href = opciones.destino;
   }
 

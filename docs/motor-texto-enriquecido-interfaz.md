@@ -109,10 +109,12 @@ Pasa en tres casos:
   - **de otro tipo:** «{variable} · es {tipoVariable}, no sirve aquí» (`editorTexto.parametro.incompatible`), con la etiqueta del catálogo (`etiquetaVariable`) y el tipo con `editorTexto.tipo.*`;
   - **que ya no existe:** «{nombre} · ya no existe» (`editorTexto.parametro.noExiste`), con el nombre guardado tal cual.
 - **Debajo de la lista,** un `field__hint` con el tono de advertencia (`--color-warning-text`): «Este valor pide una variable de tipo {tipoPedido}. Elige otra o usa un valor fijo.» (`editorTexto.parametro.incompatible.hint`). Se une al `select` por `aria-describedby`, junto con el error.
-- **Si el guardado o la previsualización ya trae un problema** de ese parámetro (`parametro_invalido`), su texto va en el error del campo, como hoy, y el hint no se muestra, para no decir lo mismo dos veces.
+- **Si el guardado ya trae un problema** de ese parámetro (`parametro_invalido`), su texto va en el error del campo, como hoy, y el hint no se muestra, para no decir lo mismo dos veces. **El de la previsualización** sigue donde está hoy, en los problemas de la fila, y en el campo se ve el hint (confirmado tras T-HI-F26). Los dos dicen lo mismo con palabras distintas, en lugares distintos, así que no se apilan.
 - **Las compatibles** siguen debajo, en el orden de hoy.
 - **Al elegir una compatible,** la opción de la variable guardada desaparece y el hint se va.
 - **Al pasar a «Valor fijo»,** igual que hoy. Si después vuelve a «Otra variable», entra la primera compatible, como hoy, y no la que no servía.
+
+**Un parámetro que no pide un tipo fijo** acepta cualquier variable, así que nunca hay una «de otro tipo» y los hints, que nombran `{tipoPedido}`, no se muestran. Si la variable guardada ya no existe, basta la opción «{nombre} · ya no existe», elegida y con `disabled`: dice qué pasa, y las demás variables están debajo para elegir otra (confirmado tras T-HI-F26). No lleva texto propio.
 
 **Sin ninguna variable compatible:** la lista solo lleva la opción de la guardada, si la hay, y el hint dice «No hay variables de tipo {tipoPedido}. Usa un valor fijo.» (`editorTexto.parametro.sinCompatibles`). En modo «Otra variable» sin variable guardada, la lista queda vacía y con `disabled`, con ese mismo hint. Hoy queda vacía sin explicación.
 
@@ -1332,6 +1334,7 @@ El resumen nombra la columna como hoy, «Columna {numero} ({nombre})». Para un 
 | Clave | es | en | |
 |---|---|---|---|
 | `columnas.desactualizada.titulo` | Alguien guardó otra versión mientras editabas | Someone saved another version while you were editing | nueva |
+| `textoEnriquecido.codigo.version_desactualizada` | Alguien guardó otra versión mientras editabas | Someone saved another version while you were editing | nueva; la piden los espejos de códigos. Repite el título: la pantalla muestra el aviso, y este texto solo sale si el código llega a otro lugar (confirmado tras T-HI-B10) |
 | `columnas.desactualizada.cuerpo` | La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}. | The current one is now version {vigente}. Your changes are still here, unsaved, and start from version {base}. | nueva |
 | `columnas.desactualizada.guardar` | Guardar los míos como versión {siguiente} | Save mine as version {siguiente} | nueva |
 | `columnas.desactualizada.descartar` | Descartar los míos y abrir la versión {vigente} | Discard mine and open version {vigente} | nueva |

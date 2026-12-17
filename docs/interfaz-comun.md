@@ -122,7 +122,7 @@ Para formularios que se guardan con un botón y miden más de una pantalla: Colu
 - **Sin cambios,** el pie queda en su lugar, al final del formulario, como hoy, y «Guardar» queda inactivo.
 - **Con cambios,** el pie se pega al borde inferior de la pantalla (`position: sticky; inset-block-end: 0`) mientras el formulario esté a la vista, con fondo opaco y un borde superior. Al llegar al final del formulario, vuelve a su lugar. Clase `.pie-guardado`, con `data-cambios` en el contenedor.
 - **En una configuración con varios paneles,** cada panel conserva su «Guardar». El pie que se pega es el del panel con cambios. Si dos paneles tienen cambios, se pega el del primero, y su estado dice «Hay otro panel con cambios sin guardar», con un enlace a ese panel.
-- **Salir con cambios** de la página usa `beforeunload`, como hoy donde ya existe.
+- **Salir con cambios** de la página: ver §3.8, «Salir con cambios sin guardar».
 - **Claves comunes** (confirmadas en T-HI-F27; P-2 las reusa en todas las pantallas):
 
   | Clave | es | en |
@@ -253,6 +253,14 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
   - Claves nuevas: `cartera.usarEn` y `cartera.usarEn.guardar`. Sus textos están en `cartera-interfaz.md` §0.
   - Los nombres de los destinos son los de la barra.
 - **Pruebas:** guardar en Cartera muestra la línea, y el enlace a Generar carga llega con la selección elegida.
+
+- **Salir con cambios sin guardar** (confirmado el 2026-12-16, para el pulido del 26 al 30). Vale para toda pantalla con «Guardar» que enlaza a otra: hoy `/contacto` (T-HI-F28) y las configuraciones de MOWA MES y WhatsMKT (T-WM-F14 y su par de MOWA MES).
+  - **Un enlace propio de la pantalla** (`AvisoVolver`, «Agrégalo en {enlace}», «Editar en…») pregunta antes con el diálogo de siempre, `selector.descartar.*`: «Seguir editando» se queda, «Descartar cambios» sale. Sin cambios, sale sin preguntar.
+  - **Recargar, cerrar la pestaña o usar la barra** queda en manos del navegador, con `beforeunload`.
+  - **Con varios paneles,** cuenta cualquier panel con cambios.
+  - **Un solo diálogo:** al confirmar «Descartar cambios», la pantalla quita su `beforeunload` antes de salir, para que el navegador no pregunte otra vez. Al guardar, igual.
+  - Sin textos nuevos.
+  - **Pruebas:** con cambios, el enlace abre el diálogo y «Seguir editando» no sale; «Descartar cambios» sale sin un segundo diálogo; sin cambios, el enlace sale directo.
 
 ### 3.9 Sin conexión (C-9)
 
