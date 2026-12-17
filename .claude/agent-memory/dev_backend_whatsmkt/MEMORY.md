@@ -5,3 +5,4 @@
 - [Contexto del mensaje y fixture frontend](feedback_contexto_mensaje_rompe_fixture_frontend.md) — regenerar catalogo-whatsmkt-mensaje.json, avisar a F5, quitar claves i18n sobrantes
 - [openapi HEAD en utf-8](feedback_leer_json_head_como_utf8.md) — leer HEAD desde archivo utf-8; por pipe sale cp1252 y inventa cambios
 - [Turno sin punto y coma](feedback_turno_sin_punto_y_coma.md) — pytest en la misma cadena && que tomar; un `;` corre sin turno
+- [Carrera con version_base](feedback_carrera_con_version_base_ganador_de_hilos.md) — sin candado el ganador es de los hilos: un solo ganador y Lock en el doble

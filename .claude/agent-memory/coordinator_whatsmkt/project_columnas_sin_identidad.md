@@ -1,12 +1,12 @@
 ---
 name: columnas-sin-identidad-entre-versiones
-description: una version nueva de una definicion de columnas no dice de donde viene cada columna; una regla que compare versiones (B16) no distingue borrar de editar
+description: sin origen, una columna se reconoce por su contenido (sin nombre ni orden) y solo al final por nombre y posicion; el encabezado por defecto es la posicion, no la identidad
 metadata:
   type: project
 ---
 
-Las columnas de una definicion no tienen id estable: la version nueva es solo una lista con `orden`, y el encabezado por defecto `[$MARCROn$]` se renumera solo. Comparar por contenido marca como «borrada» una columna editada en su lugar (cambiar el formato de la macro 2), que es justo el uso de RF-WM-52.
+Las columnas de una definicion no tienen id estable. Desde T-HI-B10 el constructor manda el `origen` de cada una. «Guardar los míos» tras un 409 y «Usar como base» mandan todo en `null`.
 
-**Why:** por eso T-WM-B16 (RF-WM-56) quedo bloqueada el 2026-12-16 esperando un punto de extension del constructor de herramientas.
+**Why:** `[$MARCROn$]` se renumera solo, asi que «mismo nombre y posicion» no veia un borrado intermedio. leader_architec lo cambio el 2026-12-16 por la regla D1 de T-WM-B16: contenido en su lugar, contenido movido, nombre y posicion, nueva.
 
-**How to apply:** antes de partir una regla que compare la version anterior con la nueva, confirmar que herramientas ya manda el origen de cada columna (o las operaciones) junto a `version_base`; si no, pedirlo por leader_architec en vez de inferirlo por contenido. El uso de cada macro ya existe en `uso_macros.py` (T-WM-B15).
+**How to apply:** `orden` es la posicion y queda fuera de la comparacion. El orden de la lista `variantes` si cuenta: dos columnas iguales con variantes reordenadas no comparan igual. No normalizarlo sin preguntar a leader_architec.
