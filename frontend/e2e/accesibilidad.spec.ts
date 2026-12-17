@@ -788,10 +788,10 @@ for (const tema of ['light', 'dark'] as const) {
       await sinViolaciones(page);
     });
 
-    test('con la línea de la fecha de envío sobre la tabla', async ({ page }) => {
+    test('con la línea de la fecha de envío bajo el campo', async ({ page }) => {
       await abrirGenerarCarga(page);
       await page.getByLabel('Fecha de envío').fill('2026-09-12');
-      await expect(page.locator('[data-previa-envio]')).toContainText('2 días después del corte');
+      await expect(page.locator('[data-envio-linea]')).toContainText('2 días después del corte');
       await sinViolaciones(page);
     });
 
