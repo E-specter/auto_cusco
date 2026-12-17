@@ -8,9 +8,8 @@ describe('enlaceAConfiguracion', () => {
     );
   });
 
-  it('nombra los destinos sin clave', () => {
+  it('nombra el destino sin clave', () => {
     expect(enlaceAConfiguracion('/whatsmkt/campana', { tipo: 'globales' })).toBe('/whatsmkt/configuracion?volver=%2Fwhatsmkt%2Fcampana&ir=globales');
-    expect(enlaceAConfiguracion('/whatsmkt/campana', { tipo: 'whatsapp' })).toBe('/whatsmkt/configuracion?volver=%2Fwhatsmkt%2Fcampana&ir=whatsapp');
   });
 
   it('ida y vuelta con destinoDeLaUrl', () => {
@@ -21,13 +20,12 @@ describe('enlaceAConfiguracion', () => {
 });
 
 describe('destinoDeLaUrl', () => {
-  it('lee los tres destinos', () => {
+  it('lee los dos destinos', () => {
     expect(destinoDeLaUrl('?ir=segmento:preventivo')).toEqual({ tipo: 'segmento', clave: 'preventivo' });
     expect(destinoDeLaUrl('?volver=%2Fwhatsmkt%2Fcampana&ir=globales')).toEqual({ tipo: 'globales' });
-    expect(destinoDeLaUrl('?ir=whatsapp')).toEqual({ tipo: 'whatsapp' });
   });
 
-  it.each(['', '?', '?ir=', '?ir=otro', '?ir=segmento:', '?ir=segmento', '?ir=globales:x', '?ir=WhatsApp', '?volver=/whatsmkt/campana'])(
+  it.each(['', '?', '?ir=', '?ir=otro', '?ir=segmento:', '?ir=segmento', '?ir=globales:x', '?ir=WhatsApp', '?ir=whatsapp', '?volver=/whatsmkt/campana'])(
     'ignora %j',
     (busqueda) => {
       expect(destinoDeLaUrl(busqueda)).toBeNull();

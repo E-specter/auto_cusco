@@ -8639,7 +8639,6 @@
           "horario_invalido",
           "sin_dias_atraso",
           "sin_supervisores",
-          "whatsapp_invalido",
           "sin_whatsapp",
           "sin_mensaje",
           "demasiadas_macros",
@@ -9548,19 +9547,6 @@
             "exclusiveMinimum": 0.0,
             "title": "Tope Pdf",
             "description": "Bytes, mayor que 0 (RF-WM-31)"
-          },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto",
-            "description": "WhatsApp de contacto que reemplaza a [whatsapp] en el mensaje (DU-WM-11): 9 digitos que empiezan con 9; mal escrito responde `whatsapp_invalido`. Sin el campo se conserva el actual; null (o vacio) lo borra"
           }
         },
         "type": "object",
@@ -9618,17 +9604,6 @@
             ],
             "title": "Actualizado En"
           },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto"
-          },
           "variables_plantilla": {
             "items": {
               "type": "string"
@@ -9649,7 +9624,6 @@
           "tope_audio",
           "tope_pdf",
           "actualizado_en",
-          "whatsapp_contacto",
           "variables_plantilla"
         ],
         "title": "ConfiguracionWhatsmktRespuesta"

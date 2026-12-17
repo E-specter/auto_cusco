@@ -191,18 +191,15 @@ def test_borrar_el_texto_de_un_segmento_deja_al_segmento_sin_mensaje(estado) -> 
     assert por_clave["preventiva"] is not None and por_clave["9_a_30"] is not None
 
 
-def test_el_whatsapp_de_contacto_se_guarda_y_la_base_rechaza_uno_mal_escrito(estado) -> None:
-    engine, repo = estado
-    actual = repo.obtener_configuracion()
+def test_la_configuracion_ya_no_guarda_el_whatsapp_de_contacto(estado) -> None:
+    # T-WM-B17: es el de Datos de contacto. La columna de la campana si se queda.
+    engine, _ = estado
 
-    guardada = repo.guardar_configuracion(replace(actual, whatsapp_contacto="900000123"))
-    sin_numero = repo.guardar_configuracion(replace(actual, whatsapp_contacto=None))
+    configuracion = {c["name"] for c in inspect(engine).get_columns("whatsmkt_configuracion")}
+    campana = {c["name"] for c in inspect(engine).get_columns("whatsmkt_campana")}
 
-    assert guardada.whatsapp_contacto == "900000123"
-    assert sin_numero.whatsapp_contacto is None
-    for malo in ("812345678", "90000012", "abc"):
-        with pytest.raises(IntegrityError):
-            repo.guardar_configuracion(replace(actual, whatsapp_contacto=malo))
+    assert "whatsapp_contacto" not in configuracion
+    assert "whatsapp_contacto" in campana
 
 
 def test_un_segmento_apunta_a_un_texto_que_existe_o_a_ninguno(estado) -> None:

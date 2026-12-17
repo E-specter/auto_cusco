@@ -818,15 +818,9 @@ class WhatsmktConfiguracion(Base):
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    # DU-WM-11 (a): el numero de contacto que reemplaza a `[whatsapp]` en el mensaje.
-    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
 
     __table_args__ = (
         CheckConstraint("id = 1", name="fila_unica"),
-        CheckConstraint(
-            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
-            name="whatsapp_valido",
-        ),
         CheckConstraint("horario_1_inicio < horario_1_fin", name="horario_1_valido"),
         CheckConstraint("horario_2_inicio < horario_2_fin", name="horario_2_valido"),
         CheckConstraint("length(btrim(plantilla_nombre)) > 0", name="plantilla_no_vacia"),

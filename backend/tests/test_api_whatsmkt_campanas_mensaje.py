@@ -16,6 +16,7 @@ from app.main import app
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
     MOMENTO,
+    RepositorioContactoFalso,
     RepositorioWhatsmktFalso,
     TextosFalsos,
     servicio_de_previa,
@@ -31,16 +32,16 @@ def cliente():
         "productos": [],
         "textos": TextosFalsos(),
         "whatsmkt": RepositorioWhatsmktFalso(
-            configuracion=ConfiguracionWhatsmkt(
-                actualizado_en=MOMENTO, whatsapp_contacto="900000123"
-            )
+            configuracion=ConfiguracionWhatsmkt(actualizado_en=MOMENTO)
         ),
+        "contacto": RepositorioContactoFalso("900000123"),  # el de Datos de contacto
     }
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: servicio_de_previa(
         estado["productos"],
         definicion(),
         textos=estado["textos"],
         whatsmkt=estado["whatsmkt"],
+        contacto=estado["contacto"],
     )
     try:
         yield TestClient(app), estado
@@ -152,9 +153,7 @@ def test_el_largo_usa_el_tope_vigente_de_la_configuracion(cliente) -> None:
 
 def test_whatsapp_sin_numero_de_contacto_es_sin_whatsapp_y_el_marcador_queda(cliente) -> None:
     _, estado = cliente
-    estado["whatsmkt"].configuracion = replace(
-        estado["whatsmkt"].configuracion, whatsapp_contacto=None
-    )
+    estado["contacto"].numero = None
     estado["textos"].agregar(10, "INFO por [whatsapp]")
 
     respuesta = pedir(cliente, [producto(1)], mensaje={"texto_guardado_id": 10})

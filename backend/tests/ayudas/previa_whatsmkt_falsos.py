@@ -33,6 +33,19 @@ IDS_POR_SEGMENTO = {s.clave: 20 + i for i, s in enumerate(SEGMENTOS_POR_DEFECTO)
 MENSAJES_POR_SEGMENTO = {c: {"texto_guardado_id": i} for c, i in IDS_POR_SEGMENTO.items()}
 
 
+class RepositorioContactoFalso:
+    """El WhatsApp compartido de Datos de contacto, en memoria; sin numero por defecto."""
+
+    def __init__(self, numero: str | None = None) -> None:
+        self.numero = numero
+
+    def obtener_whatsapp(self) -> str | None:
+        return self.numero
+
+    def guardar_whatsapp(self, numero: str | None) -> None:
+        self.numero = numero
+
+
 class DefinicionesGuardadasFalsas:
     """Una sola definicion guardada (id 5, version 1) con la plataforma que se le diga."""
 
@@ -140,12 +153,14 @@ def servicio_de_previa(
     supervisores: tuple[Supervisor, ...] = SUPERVISORES,
     textos: TextosFalsos | None = None,
     whatsmkt: RepositorioWhatsmktFalso | None = None,
+    contacto: RepositorioContactoFalso | None = None,
     programacion: ProgramacionWhatsmktService | None = None,
 ) -> PrevisualizacionWhatsmktService:
     generacion = GeneracionCargasService(ConsultaCarteraService(RepositorioCartera(productos)))
     return PrevisualizacionWhatsmktService(
         ArchivoContactosService(generacion),
         whatsmkt or RepositorioWhatsmktFalso(),
+        contacto or RepositorioContactoFalso(),
         DefinicionesGuardadasFalsas(definicion, plataforma),
         SupervisionFalsa(supervisores),
         textos or TextosFalsos(),

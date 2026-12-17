@@ -87,6 +87,14 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
   Corte: [cortes/T-WM-B16.md](cortes/T-WM-B16.md).
 
+- **T-WM-B17 (2026-12-17):** WhatsMKT lee el WhatsApp de contacto de Herramientas › Datos de contacto (`RepositorioContactoPort`, `GET /contacto`).
+  - La configuración ya no tiene el campo. Si falta el número y un mensaje habilitado lleva el enlace, el bloque «Mensaje de cada segmento» lo avisa.
+  - La migración `d4f8b1e6a273` quita la columna, y se detiene sin cambiar nada si su número no es el compartido.
+  - `whatsmkt_campana.whatsapp_contacto` sigue: una campaña creada conserva su número.
+  - Si falla `GET /contacto` al abrir la configuración, sale el diálogo de error y no se pinta nada a medias, como en MOWA MES.
+
+  Corte: [cortes/T-WM-B17.md](cortes/T-WM-B17.md).
+
 ## Qué sigue
 
-T-WM-B17, el WhatsApp de contacto compartido: backend y pantalla van en la rama `feat-wm-b17`. La fase B queda completa, y la cierra C1. Detalle en [tareas.md](tareas.md).
+La fase B queda completa, y la cierra C1. Detalle en [tareas.md](tareas.md).

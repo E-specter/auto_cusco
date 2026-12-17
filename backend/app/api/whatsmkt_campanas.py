@@ -25,6 +25,7 @@ from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.repositorio_campanas_whatsmkt_postgres import (
     RepositorioCampanasWhatsmktPostgres,
 )
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_textos_guardados_postgres import (
     RepositorioTextosGuardadosPostgres,
 )
@@ -116,6 +117,7 @@ def obtener_servicio_previa_whatsmkt(
     return PrevisualizacionWhatsmktService(
         ArchivoContactosService(generacion),
         RepositorioWhatsmktPostgres(get_engine()),
+        RepositorioContactoPostgres(get_engine()),
         definiciones,
         supervision,
         RepositorioTextosGuardadosPostgres(get_engine()),

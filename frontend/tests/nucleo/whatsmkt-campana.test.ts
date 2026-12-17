@@ -37,7 +37,6 @@ const CONFIGURACION: ConfiguracionWhatsmkt = {
   horario_2: { inicio: '14:00', fin: '20:00' },
   plantilla_nombre: 'CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}',
   definicion_defecto_id: 11,
-  whatsapp_contacto: null,
   tope_mensaje: 4096,
   tope_video: 16_000_000,
   tope_audio: 16_000_000,

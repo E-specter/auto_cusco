@@ -14,7 +14,6 @@ const RUTA_CONFIGURACION = '/whatsmkt/configuracion';
 
 const SEGMENTO = { tipo: 'segmento', clave: 'tramo_2' } as const;
 const GLOBALES = { tipo: 'globales' } as const;
-const WHATSAPP = { tipo: 'whatsapp' } as const;
 
 /** The query of a link, read the way the browser reads it. */
 const consultaDe = (enlace: string) => new URL(enlace, ORIGEN).searchParams;
@@ -31,12 +30,11 @@ describe('enlaceAConfiguracion', () => {
   it.each([
     [SEGMENTO, 'segmento:tramo_2'],
     [GLOBALES, 'globales'],
-    [WHATSAPP, 'whatsapp'],
   ])('el destino %j se escribe como ir=%s', (destino, esperado) => {
     expect(consultaDe(enlaceAConfiguracion(VOLVER, destino)).get('ir'), 'ir del enlace').toBe(esperado);
   });
 
-  it.each([SEGMENTO, GLOBALES, WHATSAPP])('lo que arma se lee de vuelta con destinoDeLaUrl: %j', (destino) => {
+  it.each([SEGMENTO, GLOBALES])('lo que arma se lee de vuelta con destinoDeLaUrl: %j', (destino) => {
     const enlace = enlaceAConfiguracion(VOLVER, destino);
 
     expect(destinoDeLaUrl(new URL(enlace, ORIGEN).search), 'ida y vuelta del destino').toEqual(destino);
@@ -47,7 +45,6 @@ describe('destinoDeLaUrl', () => {
   it.each([
     ['?ir=segmento:preventivo', { tipo: 'segmento', clave: 'preventivo' }],
     ['?volver=%2Fwhatsmkt%2Fcampana&ir=globales', GLOBALES],
-    ['?ir=whatsapp', WHATSAPP],
     // La clave de un segmento que no existe la decide la página contra la API: aquí se lee tal cual.
     ['?ir=segmento:no_existe', { tipo: 'segmento', clave: 'no_existe' }],
   ])('lee el destino de %s', (busqueda, esperado) => {
@@ -61,6 +58,8 @@ describe('destinoDeLaUrl', () => {
     '?ir=otro',
     '?ir=segmento:',
     '?ir=WhatsApp',
+    // Datos de contacto es otra pantalla (T-WM-B17): `?ir=whatsapp` ya no es un destino de esta.
+    '?ir=whatsapp',
     '?volver=%2Fwhatsmkt%2Fcampana',
   ])('lo que no reconoce no es un destino: %j', (busqueda) => {
     expect(destinoDeLaUrl(busqueda), `destino de ${busqueda}`).toBeNull();

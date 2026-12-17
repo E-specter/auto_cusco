@@ -142,15 +142,6 @@ class ConfiguracionWhatsmktEntrada(BaseModel):
     tope_pdf: int = Field(
         default=None, gt=0, le=_MAXIMO_TOPE, description="Bytes, mayor que 0 (RF-WM-31)"
     )
-    whatsapp_contacto: str | None = Field(
-        default=None,
-        max_length=20,
-        description=(
-            "WhatsApp de contacto que reemplaza a [whatsapp] en el mensaje (DU-WM-11): 9 digitos "
-            "que empiezan con 9; mal escrito responde `whatsapp_invalido`. Sin el campo se "
-            "conserva el actual; null (o vacio) lo borra"
-        ),
-    )
 
     def sobre(self, actual: ConfiguracionWhatsmkt) -> ConfiguracionWhatsmkt:
         """La configuracion guardada con los campos que vinieron."""
@@ -172,7 +163,6 @@ class ConfiguracionWhatsmktRespuesta(ModeloRespuesta):
     tope_audio: int
     tope_pdf: int
     actualizado_en: datetime | None
-    whatsapp_contacto: str | None
     variables_plantilla: list[str] = Field(description="Las variables validas de la plantilla")
 
 
@@ -195,7 +185,6 @@ def _configuracion(c: ConfiguracionWhatsmkt) -> ConfiguracionWhatsmktRespuesta:
         tope_audio=c.tope_audio,
         tope_pdf=c.tope_pdf,
         actualizado_en=c.actualizado_en,
-        whatsapp_contacto=c.whatsapp_contacto,
         variables_plantilla=list(VARIABLES_PLANTILLA),
     )
 

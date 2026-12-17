@@ -50,7 +50,6 @@ def _configuracion(fila: Row) -> ConfiguracionWhatsmkt:
         tope_audio=fila.tope_audio,
         tope_pdf=fila.tope_pdf,
         actualizado_en=fila.actualizado_en,
-        whatsapp_contacto=fila.whatsapp_contacto,
     )
 
 
@@ -107,7 +106,6 @@ class RepositorioWhatsmktPostgres(RepositorioWhatsmktPort):
                 tope_video=configuracion.tope_video,
                 tope_audio=configuracion.tope_audio,
                 tope_pdf=configuracion.tope_pdf,
-                whatsapp_contacto=configuracion.whatsapp_contacto,
                 actualizado_en=func.clock_timestamp(),
             )
             .returning(*_CONFIGURACION.c)

@@ -36,7 +36,7 @@ def cliente():
     e = Entorno([producto(1, titular="Ana"), producto(2, titular="Bea")])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
     textos_por_segmento(e.textos, HOLA, "Cobranza")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     try:
@@ -235,7 +235,7 @@ def test_sin_supervisores_responde_422(cliente) -> None:
 
 def test_un_mensaje_que_usa_whatsapp_sin_numero_de_contacto_responde_422(cliente) -> None:
     _, e = cliente
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=None)
+    e.contacto.numero = None
 
     assert crear(cliente).json()["codigo"] == "sin_whatsapp"
 
@@ -315,10 +315,10 @@ def test_la_descarga_da_los_bytes_guardados_aunque_cambien_la_configuracion_y_el
 
     # Cambia la configuracion (horarios, WhatsApp, tope, plantilla) Y el mensaje (version nueva y
     # el texto de la anterior).
+    e.contacto.numero = "900000999"
     e.whatsmkt.configuracion = replace(
         e.whatsmkt.configuracion,
         horario_1=Horario(time(9), time(10)),
-        whatsapp_contacto="900000999",
         tope_mensaje=5,
         plantilla_nombre="Otra {fecha_corte}",
     )

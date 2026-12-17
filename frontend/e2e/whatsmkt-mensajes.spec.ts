@@ -435,7 +435,7 @@ test.describe('la vista previa', () => {
 
   test('con el WhatsApp configurado, [whatsapp] sale como el enlace', async ({ page }) => {
     const api = apiConfigurada();
-    api.configuracion.whatsapp_contacto = '900000123';
+    api.contacto.whatsapp = '900000123';
     await abrir(page, api);
 
     await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 480.00. INFO por https://wa.me/+51900000123');

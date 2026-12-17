@@ -67,6 +67,7 @@ from tests.ayudas.previa_whatsmkt_falsos import (
     servicio_de_previa,
     textos_por_segmento,
 )
+from tests.test_whatsmkt_contacto_servicios_aceptacion import RepositorioContactoEnMemoria
 from tests.test_whatsmkt_contactos import CORTE, RepositorioCartera, definicion, producto
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -371,7 +372,7 @@ def lote():
     e = Entorno([])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
     textos_por_segmento(e.textos, HOLA, nombre="Cobranza")  # un texto por rango
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto = RepositorioContactoEnMemoria("900000123")  # el compartido (T-WM-B17)
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: _previa_de(e)
@@ -390,6 +391,7 @@ def _previa_de(e: Entorno) -> PrevisualizacionWhatsmktService:
     return PrevisualizacionWhatsmktService(
         ArchivoContactosService(generacion),
         e.whatsmkt,
+        e.contacto,
         DefinicionesGuardadasFalsas(definicion(), "whatsmkt"),
         SupervisionFalsa(e.supervisores),
         e.textos,

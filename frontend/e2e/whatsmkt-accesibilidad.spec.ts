@@ -247,22 +247,21 @@ for (const tema of ['light', 'dark'] as const) {
         await sinViolaciones(page);
       });
 
-      test('configuración, con todos sus paneles', async ({ page }) => {
+      test('configuración, con todos sus paneles y el aviso del WhatsApp de contacto a la vista', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('[data-contenido]')).toBeVisible();
+        // Without a shared number and with enabled messages that carry the link, the notice with its link shows (T-WM-B17).
+        await expect(page.locator('[data-sin-whatsapp]')).toBeVisible();
+        await expect(page.locator('[data-sin-whatsapp] a')).toHaveText('Datos de contacto');
         await sinViolaciones(page);
       });
 
-      test('configuración, con los archivados abiertos y los errores del WhatsApp y de la subida', async ({ page }) => {
+      test('configuración, con los archivados abiertos y el error de la subida', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('[data-contenido]')).toBeVisible();
         // The library fold open, with its table of archived attachments.
         await page.locator('[data-biblioteca-archivados] summary').click();
         await expect(page.getByRole('table', { name: 'Adjuntos archivados' })).toBeVisible();
-
-        await page.locator('#wm-whatsapp').fill('812345678');
-        await page.locator('#wm-whatsapp').blur();
-        await expect(page.locator('[data-whatsapp-error]')).not.toBeEmpty();
 
         await page.locator('#wm-adjunto').setInputFiles({ name: 'datos.txt', mimeType: 'text/plain', buffer: Buffer.from('sintetico') });
         await page.getByRole('button', { name: 'Subir un archivo' }).click();
@@ -296,7 +295,7 @@ for (const tema of ['light', 'dark'] as const) {
         const api = apiWhatsmkt();
         api.configuracion.definicion_defecto_id = 11;
         api.configuracion.tope_mensaje = 30;
-        api.configuracion.whatsapp_contacto = '900000123';
+        api.contacto.whatsapp = '900000123';
         api.segmentos[0].texto_guardado_id = 101;
         api.segmentos[1].texto_guardado_id = 102;
         const mensajes = mensajesFalsos();
