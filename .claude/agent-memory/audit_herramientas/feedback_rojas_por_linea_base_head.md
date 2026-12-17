@@ -14,3 +14,5 @@ Las pruebas de aceptacion que escribo en fase 1 se corren en el mismo worktree d
 **How to apply:** un criterio que pasa en la linea base es una prueba de paso: decirlo en el informe. Una prueba de negativo (no emite) sin control positivo en la misma version pasa en vacio: poner una fila que si debe emitir en el mismo archivo.
 
 **Tambien:** no asumir en las aserciones lo que el corte dice de hoy («ya lleva su propia incidencia») sin verlo; las celdas vacias no emitian incidencia de columna en el codigo base. Asertar solo lo que el criterio exige.
+
+**Tambien (T-HI-F28, 2026-12-16):** un grep de usos de una funcion en el worktree del corte trae tambien los tests que el dev ya escribio (`volver.test.ts` modificado), o sea su solucion. Para firmas y usos, usar el corte y la interfaz publica, no el worktree vivo. Y la corrida en el worktree deja de ser linea base en cuanto el dev toca archivos: en T-HI-F28, la primera corrida dio 27 pasan con el `volver.ts` del dev; contra la copia del HEAD, los criterios 1 y 2 fallan por el motivo correcto. Comprobar `git status` antes de llamar base a una corrida.

@@ -7,3 +7,4 @@
 - [Python de Windows no ve /tmp de bash](feedback_python_windows_no_ve_tmp_de_bash.md) — mutación a mano: guardar el original en memoria y restaurar con try/finally
 - [Región viva vacía fuera del layout](feedback_region_viva_vacia_fuera_del_layout.md) — `:empty{position:absolute}`; ni margen negativo ni display:none
 - [Vitest DOM: import.meta.url no es file](feedback_vitest_dom_import_meta_url_no_es_file.md) — leer CSS/fuentes con ruta relativa a frontend/, no con new URL
+- [AvisoVolver siempre en el DOM](feedback_aviso_volver_siempre_en_el_dom.md) — suma un .notice--info oculto: grep de .notice--info y [data-volver] en e2e/ antes de montarlo

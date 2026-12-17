@@ -1,3 +1,4 @@
+- [Cambio de idioma por DOM](feedback_cambio_idioma_click_dom_conserva_foco.md) — para probar el foco al cambiar de idioma, click() por DOM en [data-lang]; el clic del ratón mueve el foco antes del evento
 - [Decoración de piezas y ganchos](feedback_decoracion_requiere_ganchos.md) — el hook de la página de prueba solo llega con &ganchos=; la decoración se recalcula al repintar, no al abrir
 - [Copia de mutación con cambios sin commit](feedback_copia_mutacion_con_cambios_sin_commit.md) — worktree desde HEAD + copiar lo modificado; aplicar exigiendo una sola coincidencia; restaurar desde el worktree del dev y cmp
 - [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
@@ -67,3 +68,24 @@
 - [Lista de mutaciones al cerrar fase 1](feedback_lista_mutaciones_al_cerrar_fase.md) — guardar M y P en el corte o memoria; en T-HI-B9 se perdió y hubo que reconstruirla
 - [Criterio «no escribe» y su espejo](feedback_criterio_no_escribe_y_su_espejo.md) — un «no cambia» en el fallo pide que el exito si mueva el campo; si no, sobrevive una mutacion de actualizado_en
 - [Scratch compartido y turno tras editar](feedback_scratch_compartido_y_turno_tras_editar.md) — el scratchpad lo comparten agentes: subcarpeta propia; una prueba editada se re-corre con turno
+- [HEAD con git archive y tsc de specs](feedback_copia_head_archive_y_tsc_scratch.md) — rojas: copia con git archive fuera del worktree; tsc de specs en scratchpad con typeRoots del frontend
+- [CRLF con file, no grep](feedback_crlf_con_file_no_grep.md) — comprobar fin de línea con file -b u od -c; grep -c $'\\r' en esta shell da falso positivo
+- [Aviso sin compatibles gana al tipo](feedback_aviso_sin_compatibles_gana_al_tipo.md) — sin compatibles el aviso es «No hay variables de tipo…» aunque haya guardada; el «pide» necesita una compatible
+- [Vista previa no pinta el error del campo](project_previsualizacion_no_pinta_error_del_campo.md) — en HEAD el error de un parámetro sale solo de la validación; la regla 2.6 dice «como hoy» para la previsualización
+- [Lista Postgres de T-HI-B10](project_b10_lista_mutaciones_postgres.md) — P1–P7 y D1–D2 con la prueba que las mata; D2 sin correr, la corre leader_architec
+- [Selección por defecto salta deshabilitadas](feedback_seleccion_por_defecto_salta_deshabilitadas.md) — la primera opción deshabilitada no queda elegida sola; quitar selected mata la prueba
+- [Puerto Playwright ocupado](feedback_puerto_playwright_ocupado_ajeno.md) — PLAYWRIGHT_PUERTO con proceso ajeno aborta con already used; elegir puerto libre, no matar
+- [Copia de mutación y contrato fuera de backend](feedback_copia_mutacion_incluye_lo_que_lee_fuera_de_backend.md) — la copia también necesita contratos/ y contrato-api.d.ts; sin eso la línea base sale roja
+- [Restaurar configs antes de subir a head](feedback_restaurar_configs_antes_de_subir_head.md) — en el finally de un fixture de migración, las configuraciones antes del upgrade de cierre
+- [SQL offline con tabla temporal](feedback_sql_offline_se_prueba_con_tabla_temporal.md) — probar la rama --sql contra PG: INSERT extraído, TEMP que sombrea, rollback, SQLSTATE 21000
+- [Guardar inactivo sin cambios](feedback_guardar_inactivo_sin_cambios.md) — pie de guardado: Guardar queda inactivo sin cambios (interfaz-comun §3.2); la prueba edita antes
+- [Valor ignorado, prueba vacía](feedback_valor_ignorado_prueba_vacia.md) — ?volver= inválido se descarta y la prueba pasa en vacío; elegir un valor que el código acepte
+- [Texto con parámetros completo](feedback_texto_con_parametros_completo.md) — comparar el texto entero con los parámetros de la clave, no el prefijo; el nombre sale de es.json
+- [Aviso oculto siempre en el DOM](feedback_aviso_siempre_montado_oculto.md) — un aviso montado con hidden: ausencia con toBeHidden, no toHaveCount(0); selectores de otros avisos acotados por contenedor
+- [Log vacío mientras espera turno](feedback_log_vacio_mientras_espera_turno.md) — con_turno no escribe en el log hasta arrancar; 0 bytes no es corrida muerta, mirar la tarea o turno.py estado
+- [Icono lucide por primer trazo](feedback_icono_lucide_por_primer_trazo.md) — el svg inlineado no dice su nombre; comparar el primer d con node_modules/lucide-static/icons/X.svg
+- [Control que cambia de nombre](feedback_control_que_cambia_de_nombre.md) — Editar→Cerrar y Editar→Ver: getByRole exacto con .or(); buscar clics por el nombre viejo en HEAD
+- [Spec del dev en worktree de corte](project_spec_de_dev_en_worktree_de_corte.md) — un spec de aceptación sin commit que escribió el dev aparece en hi-co1; avisar al coordinator, no tocar
+- [Leer DOM sin reintento](feedback_leer_dom_sin_reintento.md) — all(), textContent() y boundingBox() no esperan; afirmar el estado (toHaveCount, tag) antes de leer
+- [Mutación equivalente: subrayado de a](feedback_mutacion_equivalente_subrayado_ua.md) — quitar un subrayado que el navegador ya pone no mata nada; la rotura real es text-decoration none
+- [Valores de tabla con sed en la copia](feedback_valores_de_tabla_sed_en_copia.md) — para medir razones sin tocar el worktree: console.log inyectado en la copia de mutación, restaurado después
