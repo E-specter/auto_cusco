@@ -339,7 +339,10 @@ import '../styles/columnas.css';
   <template data-icono-abajo><Icon name="arrow-down" size={16} /></template>
   <template data-icono-duplicar><Icon name="copy" size={16} /></template>
   <template data-icono-quitar><Icon name="trash-2" size={16} /></template>
-  <template data-icono-abrir><Icon name="chevron-down" size={16} /></template>
+  <template data-icono-editar><Icon name="pencil" size={16} /></template>
+  <template data-icono-ver><Icon name="eye" size={16} /></template>
+  <template data-icono-cerrar><Icon name="chevron-up" size={16} /></template>
+  <template data-icono-agregar><Icon name="plus" size={16} /></template>
   <template data-icono-candado><Icon name="lock" size={16} /></template>
 
   <!-- The editor of the open row is cloned from here: one instance at a time, so the ids hold. -->
@@ -1683,6 +1686,40 @@ import '../styles/columnas.css';
 
   const actualizarTodasLasFilas = refrescarResumenes;
 
+  /** The «Contenido» button of a row: the summary, or «Agregar contenido» when there is nothing to read and it can be written. */
+  function pintarBotonContenido(
+    b: HTMLButtonElement,
+    columna: Borrador['columnas'][number],
+    contenido: { texto: string; vacio: boolean },
+    indice: number,
+  ): void {
+    const nombre = nombreVisible(indice);
+    const agregar = contenido.vacio && columna.variantes.length === 0 && esEditable(estado.modo) && !contenidoBloqueado(columna.id);
+    b.classList.toggle('cl-contenido--agregar', agregar);
+    b.classList.toggle('cl-contenido--vacio', contenido.vacio && !agregar);
+    // The summary carries the variants as « · {n} variantes»: that tail is the tag, inside the button.
+    const variantes = columna.variantes.length
+      ? t(columna.variantes.length === 1 ? 'columnas.variantes.uno' : 'columnas.variantes.otras', { n: columna.variantes.length })
+      : '';
+    const base = variantes ? contenido.texto.slice(0, -` · ${variantes}`.length) : contenido.texto;
+    const texto = document.createElement('span');
+    texto.textContent = agregar ? t('columnas.contenido.agregar') : base;
+    b.replaceChildren(texto);
+    if (variantes) {
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'tag tag--neutral';
+      etiqueta.textContent = variantes;
+      b.append(etiqueta);
+    }
+    if (agregar) b.prepend(document.querySelector<HTMLTemplateElement>('[data-icono-agregar]')!.content.cloneNode(true));
+    b.setAttribute(
+      'aria-label',
+      agregar
+        ? t('columnas.contenido.agregarA', { nombre })
+        : t('columnas.contenido.abrir', { resumen: variantes ? `${base} ${variantes}` : base, nombre }),
+    );
+  }
+
   /** Refresh the summary cells of one row without rebuilding the table (and the open editor). */
   function actualizarFila(id: string): void {
     const columna = estado.borrador.columnas.find((c) => c.id === id);
@@ -1690,9 +1727,9 @@ import '../styles/columnas.css';
     if (!columna || !fila) return;
     const contenido = resumenDeLaColumna(columna);
     const celdaContenido = fila.querySelector<HTMLElement>('[data-celda="contenido"]');
-    if (celdaContenido) {
-      if (celdaContenido.firstChild) celdaContenido.firstChild.textContent = contenido.texto;
-      celdaContenido.classList.toggle('cl-celda-resumen--vacio', contenido.vacio);
+    const botonContenido = celdaContenido?.querySelector<HTMLButtonElement>('.cl-contenido');
+    if (botonContenido) {
+      pintarBotonContenido(botonContenido, columna, contenido, estado.borrador.columnas.indexOf(columna));
     }
     const celdaFormato = fila.querySelector<HTMLElement>('[data-celda="formato"]');
     if (celdaFormato) celdaFormato.textContent = resumenDeFormato(columna);
@@ -1762,6 +1799,8 @@ import '../styles/columnas.css';
     // A platform's rows carry hints and notes: its table gives the action buttons a fixed size so they never shrink.
     el.filas.closest('table')?.classList.toggle('cl-tabla--plataforma', reglas !== null);
 
+    // The rows are rebuilt: the button that had the focus (opening or closing a row, §15.3) gets it back.
+    const conFoco = (document.activeElement as HTMLElement | null)?.dataset?.accion;
     // The open row's detail keeps its mounted editor: take it out and put it back.
     estado.detalle?.remove();
     if (estado.abierta && !columnas.some((c) => c.id === estado.abierta)) cerrarFila();
@@ -1898,17 +1937,26 @@ import '../styles/columnas.css';
       const celdaContenido = celdaDe(
         fila,
         t('columnas.col.contenido'),
-        `cl-celda-resumen${contenido.vacio ? ' cl-celda-resumen--vacio' : ''}`,
+        'cl-celda-resumen',
         'contenido',
       );
-      const textoContenido = document.createElement('span');
-      textoContenido.textContent = contenido.texto;
-      celdaContenido.append(textoContenido);
+      const abierta = estado.abierta === columna.id;
+      const botonContenido = document.createElement('button');
+      botonContenido.type = 'button';
+      botonContenido.className = 'btn btn--sm btn--quiet cl-contenido';
+      botonContenido.dataset.accion = `${columna.id}:contenido`;
+      botonContenido.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+      botonContenido.setAttribute('aria-controls', `cl-detalle-${columna.id}`);
+      botonContenido.addEventListener('click', () => void abrirFila(columna.id));
+      pintarBotonContenido(botonContenido, columna, contenido, indice);
+      celdaContenido.append(botonContenido);
       const errorContenido = detalleDe('expresion');
       if (errorContenido) {
         const p = document.createElement('p');
         p.className = 'field__error';
+        p.id = `cl-contenido-error-${columna.id}`;
         p.textContent = errorContenido;
+        botonContenido.setAttribute('aria-describedby', p.id);
         celdaContenido.append(p);
       }
 
@@ -1935,14 +1983,20 @@ import '../styles/columnas.css';
       const acciones = document.createElement('div');
       acciones.className = 'cl-acciones';
       const nombreFila = nombreVisible(indice);
-      const abierta = estado.abierta === columna.id;
-      const abrir = boton(
-        'data-icono-abrir',
-        t(abierta ? 'columnas.cerrar' : 'columnas.editar', { nombre: nombreFila }),
-        () => void abrirFila(columna.id),
-        false,
-        'table__abrir',
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'btn btn--sm cl-abrir';
+      abrir.append(
+        document.querySelector<HTMLTemplateElement>(
+          `[data-icono-${abierta ? 'cerrar' : editable ? 'editar' : 'ver'}]`,
+        )!.content.cloneNode(true),
+        t(abierta ? 'columnas.cerrar.corto' : editable ? 'columnas.editar.corto' : 'columnas.ver.corto'),
       );
+      abrir.setAttribute(
+        'aria-label',
+        t(abierta ? 'columnas.cerrar' : editable ? 'columnas.editar' : 'columnas.ver', { nombre: nombreFila }),
+      );
+      abrir.addEventListener('click', () => void abrirFila(columna.id));
       abrir.setAttribute('aria-expanded', abierta ? 'true' : 'false');
       abrir.setAttribute('aria-controls', `cl-detalle-${columna.id}`);
       abrir.dataset.accion = `${columna.id}:abrir`;
@@ -2029,6 +2083,7 @@ import '../styles/columnas.css';
     });
 
     el.agregar.disabled = !editable || (reglas !== null && !reglas.admite_mas_columnas);
+    if (conFoco) el.filas.querySelector<HTMLElement>(`[data-accion="${conFoco}"]:not(:disabled)`)?.focus();
   }
 
   function pintarResumen(): void {

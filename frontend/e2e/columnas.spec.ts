@@ -658,7 +658,7 @@ test.describe('una versión antigua con una fila abierta', () => {
     await abrir(page, api);
     await page.getByLabel('Definición guardada').selectOption('1');
     await page.getByLabel('Versión', { exact: true }).selectOption('2');
-    await page.getByRole('button', { name: 'Editar mensaje_v2' }).click();
+    await page.getByRole('button', { name: 'Ver mensaje_v2' }).click();
 
     await expect(editorAbierto(page).getByRole('textbox').last()).not.toBeEditable();
 
