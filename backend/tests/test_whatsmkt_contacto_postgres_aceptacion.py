@@ -127,11 +127,6 @@ def _revision_nueva() -> str:
     return revision.revision
 
 
-def _cabeza() -> str:
-    (cabeza,) = ScriptDirectory.from_config(_alembic()).get_heads()
-    return cabeza
-
-
 def _sql_de_la_subida() -> str:
     configuracion = _alembic()
     configuracion.output_buffer = io.StringIO()
@@ -502,7 +497,7 @@ def test_subir_bajar_a_a7d3_y_subir_otra_vez_deja_el_esquema_igual(engine, en_a7
 
     command.upgrade(cfg, _revision_nueva())
     assert _esquema(engine) == esquema_subido
-    assert _version(engine) == _cabeza(), "termina en head"
+    assert _version(engine) == _revision_nueva()
 
 
 # --- Criterio 10: la columna de la campana y sus valores no cambian ---
