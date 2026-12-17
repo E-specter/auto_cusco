@@ -44,7 +44,7 @@ test.describe('WhatsApp de contacto (el de Datos de contacto)', () => {
     await expect(aviso(page)).toBeVisible();
     await expect(aviso(page)).toHaveClass(/notice--warning/);
     await expect(aviso(page)).toHaveText('Sin WhatsApp de contacto, los mensajes que usan el enlace de WhatsApp no se pueden enviar. Agrégalo en Datos de contacto.');
-    await expect(aviso(page).getByRole('link', { name: 'Datos de contacto' })).toHaveAttribute('href', '/contacto?volver=/whatsmkt/configuracion');
+    await expect(aviso(page).getByRole('link', { name: 'Datos de contacto' })).toHaveAttribute('href', '/contacto?volver=%2Fwhatsmkt%2Fconfiguracion');
   });
 
   test('en inglés dice lo mismo, con su enlace', async ({ page }) => {
@@ -55,7 +55,7 @@ test.describe('WhatsApp de contacto (el de Datos de contacto)', () => {
     await expect(page.locator('[data-contenido]')).toBeVisible();
 
     await expect(aviso(page)).toHaveText('Without a contact WhatsApp, messages that use the WhatsApp link cannot be sent. Add it in Contact details.');
-    await expect(aviso(page).getByRole('link', { name: 'Contact details' })).toHaveAttribute('href', '/contacto?volver=/whatsmkt/configuracion');
+    await expect(aviso(page).getByRole('link', { name: 'Contact details' })).toHaveAttribute('href', '/contacto?volver=%2Fwhatsmkt%2Fconfiguracion');
   });
 
   test('con número en Datos de contacto, el aviso no se ve', async ({ page }) => {
