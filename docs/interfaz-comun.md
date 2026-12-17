@@ -156,6 +156,8 @@ Para pantallas cuya acción o cuyo resultado quedan lejos de lo que se edita.
 - Se comporta como §3.2: pegada al pie mientras su panel esté fuera de la vista, y en su lugar cuando se llega a él. Clase `.acciones--fijas`.
 - **Desde 48rem**, en Generar carga y en las campañas. **Bajo 64rem**, en Cartera, porque arriba de eso las métricas van al lado.
 - **El motivo de una acción inactiva** es su `field__hint`, unido por `aria-describedby`. Nunca va solo en un `status` en mono.
+- **El botón inactivo usa `aria-disabled="true"`, no `disabled`** (tras M-1), en todas las barras de acción: así se llega a él con el teclado y el lector de pantalla lee su motivo. Un clic en él no hace nada. Ya lo hacía «Generar y descargar» (`generar-carga-interfaz.md` §6); «Crear campaña» de MOWA MES lo adopta en M-1, y el de WhatsMKT en W-3.
+- **Mientras se recalcula la previsualización,** la acción queda inactiva, con el motivo `canal.previa.calculando`, «Calculando la previsualización…» / "Calculating the preview…": crear algo distinto de lo que se ve sería un envío equivocado. Vale para toda barra cuya acción sale de una previsualización. La clave es común (§3.10) y reemplaza a `mowaMes.campana.previsualizacion.calculando` y `whatsmkt.previa.calculando`.
 - **Pruebas:** con la página arriba del todo, el botón y su línea están a la vista; ningún foco queda tapado.
 
 ### 3.4 Estados iniciales neutros y severidades (C-4)
@@ -311,6 +313,15 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
 - **El aviso de herramientas compartidas** de la configuración de un canal (§4.4) es `canal.herramientas`: «Columnas de carga, Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla:» / "Load columns, Supervisors, Working calendar and Contact details have their own screens:". Después van los enlaces, con vuelta.
   - Nombra solo las herramientas que el canal usa. MOWA MES no usa Columnas de carga, así que tiene su propia clave, sin ella (`mowa-mes-interfaz.md` §0.3). Un canal nuevo que use todas, como WhatsMKT, toma `canal.herramientas`.
   - WhatsMKT pasa a `canal.herramientas` en W-3, y ahí se borra `whatsmkt.configuracion.herramientas`.
+- **Cuatro claves de WhatsMKT pasan a comunes** (tras M-1), con los textos de hoy. Las crea M-1, y WhatsMKT las adopta en W-3 y ahí borra las suyas:
+
+  | Clave | Reemplaza a | es | en |
+  |---|---|---|---|
+  | `canal.previa.irAlCampo` | `whatsmkt.previa.irAlCampo` | Ir al campo | Go to the field |
+  | `canal.crear.problemas` | `whatsmkt.crear.problemas` | Corrige {n} problemas para crear. | Fix {n} problems to create. |
+  | `canal.crear.problemas.uno` | `whatsmkt.crear.problemasUno` | Corrige 1 problema para crear. | Fix 1 problem to create. |
+  | `canal.mensaje.editar` | `whatsmkt.mensaje.editarEnConfiguracion` | Editar en la configuración | Edit in the settings |
+
 - **Los tamaños de archivo usan base decimal en toda la aplicación** (tras M-3): `formatBytes` divide entre 1 000 000, igual que la configuración de MOWA MES (MK-5) y los topes de WhatsMKT. Un archivo de 2 MB exactos dice «2.0 MB». Los máximos de subida del backend (64 y 32 MB) siguen en base binaria: un archivo de 64 a 67.1 MB decimales pasa, aunque su tamaño diga más que el máximo. Se acepta, porque nunca rechaza de más.
 - **Un nombre citado** va con las comillas del idioma, por `format.ts` (`camposAdicionales.nombreCitado`): «…» en es, “…” en en. Hoy `columnas.renombrar*`, `generar.linea.*` y `generar.exito.usada` usan “…” en es.
 - **Plurales.** Un texto con un número usa la forma del número, con sus claves `.uno` y `.otros`. Hoy falla «1 filas no se guardaron» (CG-10, **[antes del 26]**).

@@ -36,7 +36,7 @@ Sigue los pasos de `interfaz-comun.md` §4.2. El panel único «Plataforma» des
    - **El WhatsApp de la campaña** (D-2): es el bloque común de `interfaz-comun.md` §4.2.1, y se muestra si la versión de speech lleva el enlace de WhatsApp. Reemplaza al campo «WhatsApp de la campaña» de hoy (`mowaMes.campana.whatsapp`), que estaba en las opciones de MES. Por defecto vale el de Herramientas › Datos de contacto.
 6. **Programación:** la programación del envío.
 7. **Opciones de MES:**
-   - Es el grupo que hoy se llama «Herramientas» (MC-2): keyword, Blacklist Indecopi, speech optimizado y respuesta automática.
+   - Es el grupo que hoy se llama «Herramientas» (MC-2): keyword, Blacklist Indecopi y respuesta automática. «Speech optimizado» no va: se activa internamente (RF-MM-06) y no está en la pantalla.
    - También trae la descripción, con «Copiar». El WhatsApp de la campaña ya no va aquí: pasa al paso 5.
 8. **Supervisión:** el panel de hoy, «Supervisores de la campaña», por defecto o personalizado. Su título pasa al común «Supervisión» (`interfaz-comun.md` §4.2).
 9. **Previsualización,** en el orden de `interfaz-comun.md` §4.2:
