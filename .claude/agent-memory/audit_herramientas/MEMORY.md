@@ -97,3 +97,9 @@
 - [Anuncios por texto de región viva](feedback_anuncios_region_viva_por_texto.md) — un anuncio es un cambio de texto no vacío; repintar igual exige innerHTML igual; «X o Y» se acepta una y se exige una sola vez
 - [Selector de vista previa montado al elegir](feedback_selector_vista_previa_se_monta_al_elegir.md) — en Columnas el enlace existe oculto hasta elegir muestra real; afirmar ausencia tras montar
 - [getByText ambiguo con región viva](feedback_getbytext_ambiguo_con_region_viva.md) — un anuncio repetido en summary y role=status da strict mode; usar el locator del elemento
+- [Criterios literales y contar](feedback_criterios_literales_y_contar.md) — leer el texto de cada criterio y contar 1..N; P-5-6 perdió los criterios 13 a 15 de memoria
+- [Fecha de corte es un select](feedback_select_fecha_corte_y_defecto.md) — en Generar carga fill no vale; con dos vigentes el corte por defecto es el más nuevo; fijarlo con selectOption
+- [Desborde negativo](feedback_desborde_scrollwidth_negativo.md) — scrollWidth - clientWidth da -10 sin desborde; afirmar ≤ 0, no toBe(0)
+- [Tomar turno una sola vez](feedback_tomar_turno_una_sola_vez.md) — un tomar suelto concede el turno; el tomar encadenado después dice ocupado por mí
+- [Medir select con clon](feedback_medir_select_con_clon.md) — el ancho de una opción nativa se mide clonando el select con max-content; el canvas no descuenta flecha ni relleno
+- [Umbral de observer y banda de redondeo](feedback_umbral_observador_banda_redondeo.md) — umbral 0,99 vs 1 solo se distingue en [0,99, 1) sin pasar por 1; un caso a medias no lo separa

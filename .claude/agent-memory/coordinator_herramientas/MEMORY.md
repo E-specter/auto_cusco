@@ -10,3 +10,4 @@
 - [Regla de migración también en --sql](regla_de_migracion_tambien_en_sql.md) — la rama offline puede saltarse la regla que sí aplica la subida con conexión
 - [Criterios y corridas](criterios_y_corridas_lecciones.md) — criterio contra «Fuera del corte»; corrida buena solo con su resultado; contraste en :hover; turno huérfano
 - [Anuncios de listas dinámicas](anuncios_de_listas_dinamicas.md) — el criterio cubre filas que aparecen o se van, y la página de prueba las permite
+- [Texto entero en un select](criterio_de_texto_en_un_select.md) — comprobar que la etiqueta más larga cabe, en es y en, antes de exigirlo

@@ -11,3 +11,5 @@
 - [data-* chocan con la barra](feedback_atributos_data_chocan_con_la_barra.md) — [data-panel] ya es del desplegable de la barra; usar nombres propios; sed -i quita CRLF
 - [pytest en worktree importa app del principal](feedback_pytest_en_worktree_importa_app_del_principal.md) — PYTHONPATH al backend del worktree y sin -I, o falla la colección
 - [Option disabled inicial](feedback_option_disabled_primera_no_se_elige_sola.md) — marcarla selected a mano o el select arranca en otra
+- [Playwright no clica aria-disabled](feedback_playwright_no_clica_aria_disabled.md) — click() espera "enabled": probar el clic inactivo con force:true
+- [Turno en scripts: ruta absoluta](feedback_turno_en_script_con_rutas_absolutas.md) — un cd antes del trap deja el turno tomado; verificar con estado
