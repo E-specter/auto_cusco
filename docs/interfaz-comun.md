@@ -217,7 +217,10 @@ Una lista corta, en el panel Base de cada campaña (§4.2), con los requisitos p
   - `canal.antes.todoListo`: «Todo listo para crear» / «Ready to create»;
   - `canal.antes.seleccion`: «Selección guardada» / «Saved selection»;
   - `canal.antes.supervisores`: «Supervisores» / «Supervisors»;
-  - `canal.antes.mensaje`: «Mensaje de cada segmento» / «Message for each segment».
+  - `canal.antes.mensaje`: «Mensaje de cada segmento» / «Message for each segment»;
+  - `canal.antes.seleccionConCantidad`: «Selección guardada con cantidad» / «Saved selection with a quantity». La usa MOWA MES en lugar de `canal.antes.seleccion`;
+  - `canal.antes.definicion`: «Definición de columnas» / «Column definition». La usa WhatsMKT;
+  - `canal.antes.ir`: «Ir a {destino}» / «Go to {destino}», el enlace de una fila que falta. `{destino}` es el nombre de la barra.
 - **Pruebas:**
   - sin supervisores, la fila dice «Falta» y enlaza a `/supervisores?volver=…`;
   - al volver con uno creado, dice «Listo» sin recargar.
@@ -239,13 +242,23 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
 - **La opción vacía** (D-3, decisión del dueño). Generar carga además pide confirmar antes de generar sin selección (`generar-carga-interfaz.md` §1.1).
   - En modo compacto ya no dice «Nueva, sin guardar». Dice «Toda la cartera del día (sin filtros)» / «The whole day's portfolio (no filters)» (clave nueva `selector.guardada.todaLaCartera`).
   - En modo completo, en Cartera, sigue «Nueva, sin guardar».
-  - Si un canal exige una selección guardada, la opción no aparece.
-- **Una línea con lo que trae la selección,** bajo el `select`, en `field__hint`:
-  - «{n} filtros · primeros {cantidad} por {orden}»;
-  - «Sin filtros · todos los productos», o la variante que corresponda.
+  - Si un canal exige una selección guardada, la opción no aparece. En su lugar, antes de elegir, el `select` muestra una opción inicial no elegible (`disabled`), «Elige una selección guardada» / «Choose a saved selection» (`selector.guardada.elegir`). La deja P-2 en el componente, y las campañas la adoptan en M-1 y W-1.
+- **Una línea con lo que trae la selección,** bajo el `select`, en `field__hint`. Sin esta línea, «Cantidad a generar sigue a la selección» no se entiende (GC-6).
+  - Son dos mitades unidas por « · »: los filtros y los productos. Por ejemplo, «3 filtros · primeros 500 por Días de atraso, de mayor a menor» o «Sin filtros · todos los productos».
+  - En modo compacto, **la línea de resumen reemplaza a la línea de estado**: sin selección, «Selección nueva, sin guardar» contradecía a «Toda la cartera del día (sin filtros)». En Cartera, en modo completo, la línea de estado no cambia.
+  - Claves `selector.resumen.*`:
 
-  Claves nuevas `selector.resumen.*`. Sin esta línea, «Cantidad a generar sigue a la selección» no se entiende (GC-6).
+    | Clave | es | en |
+    |---|---|---|
+    | `linea` | {filtros} · {productos} | {filtros} · {productos} |
+    | `filtros` / `filtros.uno` / `filtros.ninguno` | {n} filtros / 1 filtro / Sin filtros | {n} filters / 1 filter / No filters |
+    | `primeros` / `primeros.uno` | primeros {cantidad} por {orden} / el primero por {orden} | first {cantidad} by {orden} / the first one by {orden} |
+    | `todos` (sin filtros ni cantidad) | todos los productos | all products |
+    | `todosLosQueCumplen` (con filtros, sin cantidad) | todos los que cumplen | all that match |
+    | `orden.desc` / `orden.asc` | {campo}, de mayor a menor / {campo}, de menor a mayor | {campo}, largest first / {campo}, smallest first |
+    | `orden.ninguno` | pagaré | promissory note |
 - **El enlace «Editar en Cartera» pasa a ser del componente.** Lleva `?seleccion=<id>&volver=<ruta actual>`. Reemplaza a `mowaMes.accion.editarEnCartera` y `whatsmkt.base.editarEnCartera`, que se borran al migrar, y pasa a la clave `selector.editarEnCartera`, con el mismo texto.
+  - **Es un enlace activo también sin selección guardada,** en Generar carga y en las dos campañas: lleva a Cartera con la vuelta, para armar una selección nueva y volver con ella (`?seleccion=`). Se borran `mowaMes.campana.editarEnCartera.inactivo` y `whatsmkt.base.editarInactivo`.
 - **La página que lo usa lee `?seleccion=`** y la deja elegida al cargar. Esto incluye a Generar carga, que hoy no lo hace (GC-1).
 - **Pruebas:**
   - en Generar carga, sin selección, la opción dice «Toda la cartera del día (sin filtros)»;
@@ -404,7 +417,7 @@ Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herram
    - la línea de pendientes;
    - la tabla apilable y el paginador.
 3. **El detalle, siempre visible.**
-   - Sin elegir, es un `.empty` que dice «Elige una campaña de la lista para ver sus archivos y su informe» (clave nueva `canal.seguimiento.elegir`).
+   - Sin elegir, es un `.empty` que dice «Elige una campaña de la lista para ver sus archivos y su informe» / "Choose a campaign from the list to see its files and its report." (clave nueva `canal.seguimiento.elegir`).
    - Con una elegida, en este orden:
      1. encabezado y estado;
      2. aviso de pendiente;
