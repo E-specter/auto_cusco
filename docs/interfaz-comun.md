@@ -135,11 +135,12 @@ Para formularios que se guardan con un botón y miden más de una pantalla: Colu
   | `common.pie.guardado` | Guardado {hora} | Saved {hora} |
   | `common.pie.otroPanel` | Hay otro panel con cambios sin guardar | Another panel has unsaved changes |
 
-  `{hora}` va con el formato de hora de la aplicación. El hint de qué crea el guardado es de cada pantalla, como `columnas.guardar.hint`.
+  `{hora}` va en 24 horas en los dos idiomas, «14:32», en todos los pies (tras M-3). Sale de una sola función de `format.ts`, que usan `pie-guardado.ts` y `formatDateTime`, para que el pie y las fechas con hora de la misma pantalla digan la hora igual («Updated 17.12 · 14:32» y «Saved 14:32»). Datos de contacto, que hoy usa el formato del idioma, pasa a esta. El hint de qué crea el guardado es de cada pantalla, como `columnas.guardar.hint`.
+- **Excepción al «Guardar» común:** un panel con dos maneras de guardar nombra cada una por lo que crea. Hoy solo el speech de MOWA MES: «Guardar cambios» y «Guardar como versión nueva» (`mowaMes.speech.guardar.editar` y `.nueva`), en lugar de `common.guardar`. Un panel con una sola manera usa «Guardar» y, si crea algo, lo dice en el hint.
 - **Accesibilidad:**
   - el estado va en `role="status"`;
   - el pie fijo no tapa el foco: el formulario reserva abajo el alto del pie (`scroll-padding-block-end`), como §1.1 con la cabecera. **La reserva la pone cada pantalla, no `.pie-guardado`,** y solo la que tiene un formulario que puede medir más que la pantalla: Columnas, Supervisores y las configuraciones de los canales la necesitan. Datos de contacto, con un solo campo, no.
-- **A 360,** los botones van en una fila, del mismo alto (2.75rem), y el estado debajo en un renglón. El hint se oculta en el pie fijo y se ve en el pie en su lugar.
+- **A 360,** los botones van en una fila, del mismo alto (2.75rem), y el estado debajo en un renglón. **Los botones comparten siempre la fila.** Si no caben, como los dos del speech de MOWA MES, que es el único par así, el texto se parte en dos renglones dentro de cada botón: el pie mide como máximo 134 px. Cada botón en su renglón llegaba a 179 px y tapaba el campo enfocado (criterio 19 de M-3): más de la cuarta parte de un celular de 640 px. El hint se oculta en el pie fijo y se ve en el pie en su lugar.
 - **Pruebas:**
   - con cambios y el formulario desplazado, «Guardar» está a la vista;
   - al tabular por el formulario, ningún campo enfocado queda bajo el pie;
@@ -270,7 +271,7 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
 - **Toda ida a otra pantalla para resolver algo y volver lleva `?volver=<ruta>`.** Esto incluye Cartera, Columnas, Supervisores, Calendario y la configuración de un canal. Al llegar, la pantalla muestra `AvisoVolver`, como hoy en los canales.
 - **`lib/volver.ts` suma a su lista** `/generar-carga` y las configuraciones de los canales. Faltaba, por ejemplo, la ida de la campaña de MOWA MES a su configuración (MC-7).
 - **`/contacto` también es un destino de vuelta** (T-UX-3): «Dónde se usa» lleva a la configuración de cada canal con `?volver=/contacto`. Hoy `volverValido` solo acepta rutas de canal (`PREFIJOS`), así que la ignoraría. Se suma `/contacto` como **ruta exacta**, no como prefijo, para que `/contactoX` no pase. `origenDeVolver` devuelve `contacto` para ella. El AvisoVolver de la configuración de un canal toma entonces su texto del origen:
-  - desde la campaña, los de hoy (`whatsmkt.configuracion.volver.aviso` y `.enlace`);
+  - desde la campaña, `canal.configuracion.volver.aviso` y `canal.configuracion.volver.enlace`, con los textos de hoy de `whatsmkt.configuracion.volver.*`, que ya usan los dos canales: «Llegaste desde la campaña. Guarda cada bloque que cambies antes de volver: lo que no guardes se pierde.» / "You came from the campaign. Save each section you change before going back: anything you do not save is lost." y «Volver a la campaña» / "Back to the campaign". Pasan a `canal.*` en W-3, y ahí se borran las de `whatsmkt.*`;
   - desde Datos de contacto, `contacto.volver.aviso`, «Llegaste desde Datos de contacto. Guarda lo que cambies antes de volver: lo que no guardes se pierde.» / "You came from Contact details. Save what you change before going back: anything you don't save is lost.", y `contacto.volver.enlace`, «Volver a Datos de contacto» / "Back to Contact details".
   - Las pruebas de `volverValido` suman: `/contacto` pasa; `/contacto?x=1` pasa con su consulta; `/contactos` y `/contacto/../cartera` no.
 - **Cartera, después de guardar (CA-1, [antes del 26]):** bajo las acciones de guardar va la línea «Usar esta selección en: Generar carga · MOWA MES · WhatsMKT».
@@ -310,6 +311,7 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
 - **El aviso de herramientas compartidas** de la configuración de un canal (§4.4) es `canal.herramientas`: «Columnas de carga, Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla:» / "Load columns, Supervisors, Working calendar and Contact details have their own screens:". Después van los enlaces, con vuelta.
   - Nombra solo las herramientas que el canal usa. MOWA MES no usa Columnas de carga, así que tiene su propia clave, sin ella (`mowa-mes-interfaz.md` §0.3). Un canal nuevo que use todas, como WhatsMKT, toma `canal.herramientas`.
   - WhatsMKT pasa a `canal.herramientas` en W-3, y ahí se borra `whatsmkt.configuracion.herramientas`.
+- **Los tamaños de archivo usan base decimal en toda la aplicación** (tras M-3): `formatBytes` divide entre 1 000 000, igual que la configuración de MOWA MES (MK-5) y los topes de WhatsMKT. Un archivo de 2 MB exactos dice «2.0 MB». Los máximos de subida del backend (64 y 32 MB) siguen en base binaria: un archivo de 64 a 67.1 MB decimales pasa, aunque su tamaño diga más que el máximo. Se acepta, porque nunca rechaza de más.
 - **Un nombre citado** va con las comillas del idioma, por `format.ts` (`camposAdicionales.nombreCitado`): «…» en es, “…” en en. Hoy `columnas.renombrar*`, `generar.linea.*` y `generar.exito.usada` usan “…” en es.
 - **Plurales.** Un texto con un número usa la forma del número, con sus claves `.uno` y `.otros`. Hoy falla «1 filas no se guardaron» (CG-10, **[antes del 26]**).
 
@@ -446,6 +448,7 @@ Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herram
   1. `AvisoVolver`;
   2. el aviso de herramientas compartidas (`canal.herramientas`, §3.10), con sus enlaces con vuelta, como hoy en WhatsMKT. Nombra solo las herramientas que el canal usa;
   3. el índice de anclas (§3.6).
+- **«Actualizado {fecha}»,** la fecha de la última vez que se guardó cualquier panel, va una sola vez, en `.page__head`, bajo la introducción, y no dentro de un panel (tras M-3). Cada canal usa su clave de hoy (`mowaMes.actualizado`, `whatsmkt.configuracion.actualizado`). WhatsMKT la mueve en W-3.
 - **Los paneles van primero por dependencia y después por uso:**
   1. lo que otro panel necesita: la definición del archivo, si el mensaje toma de ella sus variables;
   2. Mensajes;

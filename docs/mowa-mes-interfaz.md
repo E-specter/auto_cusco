@@ -82,6 +82,7 @@ Sigue `interfaz-comun.md` §4.4. Hoy el speech va segundo, bajo un «Plataforma�
 2. **«Speech por segmento»** (`mowaMes.speech.title`), con «Versiones deshabilitadas (N)» al pie de su panel (§4.5).
 3. **El WhatsApp de contacto ya no está aquí** (D-2). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Si falta, el aviso `mowaMes.plataforma.sinWhatsapp` enlaza a esa pantalla, con vuelta. Ese aviso va bajo «Speech por segmento», solo si algún speech habilitado lleva el enlace de WhatsApp.
 4. **«Nombre de los archivos»** (`mowaMes.plataforma.plantilla`): la plantilla y sus fichas, en un panel propio con su «Guardar».
+   - El campo es el único del panel, así que su etiqueta no repite el título a la vista: queda solo para el lector de pantalla (tras M-3). El hint y las fichas siguen a la vista.
 5. **«Límites y costo»** (`mowaMes.config.limites.title`, nueva): límite mensual, filas por archivo, tamaño máximo por archivo y tarifa, con su «Guardar».
    - **El tamaño máximo va en MB y no en bytes** (MK-5), en base decimal, como los topes de WhatsMKT (`whatsmkt-interfaz.md` §5, panel 7). La API lo sigue guardando en bytes.
 
