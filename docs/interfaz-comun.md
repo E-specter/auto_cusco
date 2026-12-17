@@ -179,8 +179,15 @@ Para pantallas cuya acción o cuyo resultado quedan lejos de lo que se edita.
   - **Excepción:** un enlace con forma de botón (`.btn`, como «Volver a…» de `AvisoVolver`) queda como su botón. Por eso el `:not(.btn)`.
   - El `:hover` (se separa el subrayado) y el foco visible son los de siempre.
   - Vale para los avisos con enlace de hoy y los que vengan: «Agrégalo en {enlace}» de MOWA MES y WhatsMKT, `canal.contacto.*` de §4.2.1.
+- **El verde de acción como texto** (`--color-accent-text`) cumple AA sobre el fondo y sobre la superficie (confirmado tras CO-1, 2026-12-16).
+  - **El problema:** en claro es `--primary-700`, que da 4.65:1 sobre el fondo (`--color-bg`) pero 4.33:1 sobre `--color-surface`. Y `--color-surface` es el tono de una fila con puntero, de una fila abierta y de su detalle. Todo texto verde ahí queda bajo AA: enlaces y «Agregar contenido», por ejemplo.
+  - **El arreglo va en el token, no en cada pantalla:** en tema claro, `--color-accent-text: hsl(155 75% 26%)`, el mismo verde un poco más oscuro, entre el 700 y el 800 de la escala. Da 5.53:1 sobre el fondo y 5.16:1 sobre la superficie. El tema oscuro no cambia: `--primary-400` da 10.5:1 y 9.47:1.
+  - **Sale la mezcla de `columnas.css`** (`color-mix(… 80%, var(--color-text))`), que solo arreglaba «Agregar contenido».
+  - Lo usan también los bordes de foco y de selección (`ui.css`, `editor-texto.css`, `cartera.css`): ahí un verde más oscuro solo sube el contraste.
+  - Las cifras son mías, calculadas con la fórmula de WCAG sobre los valores HSL de `tokens.css`. La prueba las mide en el navegador.
 - **Pruebas:**
   - en las tres pantallas citadas, el estado inicial no tiene `notice--danger`;
+  - `--color-accent-text` tiene al menos 4.5:1 sobre `--color-bg` y sobre `--color-surface`, en claro y oscuro; «Agregar contenido» sobre una fila con puntero, también;
   - un enlace dentro de un `.notice` de cada tono tiene al menos 4.5:1 sobre su fondo, en claro y oscuro, y va subrayado; un `.btn` dentro de un aviso se ve como su botón;
   - el contraste de `.tag--advertencia` y `.notice--warning` es al menos 4.5:1 en claro y oscuro;
   - el color de fondo de `.tag--advertencia` es distinto del de `.tag--error`.
