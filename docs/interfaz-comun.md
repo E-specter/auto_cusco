@@ -367,6 +367,15 @@ Ya rige:
   | `canal.paso.subir` | Para subir a {plataforma} | To upload to {plataforma} |
 
   Las claves de título propias de cada canal que dicen lo mismo, como `mowaMes.campana.previsualizacion.title` o `mowaMes.campana.supervisores.title`, se dejan de usar al migrar.
+- **El paso «Supervisión»** dice en una línea qué supervisores van, con el enlace a Supervisores y vuelta (§3.8). «Por defecto» es el nombre de la pantalla, «Supervisores por defecto».
+
+  | Clave | es | en |
+  |---|---|---|
+  | `canal.supervision.defecto` | Van los {n} supervisores por defecto. | The {n} default supervisors are included. |
+  | `canal.supervision.defecto.uno` | Va 1 supervisor por defecto. | 1 default supervisor is included. |
+  | `canal.supervision.editar` | Editar en Supervisores | Edit in Supervisors |
+
+  Sin supervisores, la línea es el texto del código de cada canal (`whatsmkt.codigo.sin_supervisores`, `mowaMes.codigo.sin_supervisores`), el mismo que da el error al crear.
 - **La previsualización** va en este orden:
   1. resumen y problemas, cada uno con «Ir al campo»;
   2. lo propio del canal, como el consumo del mes;
