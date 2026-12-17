@@ -217,6 +217,21 @@ def _antes_de_la_migracion(engine, bases: dict, mowa, whatsmkt) -> None:
     _poner(engine, TABLA_WHATSMKT, bases[TABLA_WHATSMKT][0], whatsmkt)
 
 
+@pytest.fixture
+def en_revision_con_columnas(engine):
+    """Lleva la base a `REVISION_NUEVA` (por su nombre, nunca `-1`), donde las configuraciones aun
+    tienen `whatsapp_contacto`, y la devuelve a `head` al terminar, pase lo que pase. Hoy `head` es
+    esa misma revision, asi que no baja nada; cuando una migracion posterior quite la columna, esta
+    prueba sigue leyendola."""
+    cfg = _alembic()
+    try:
+        if _version(engine) != REVISION_NUEVA:
+            command.downgrade(cfg, REVISION_NUEVA)
+        yield
+    finally:
+        command.upgrade(cfg, "head")
+
+
 # --- Criterio 10: la regla de los numeros (base real) --------------------------------------------
 
 CASOS = [
@@ -289,6 +304,7 @@ def _preparar_en_transaccion(cx, mowa, whatsmkt) -> None:
         ),
     ],
 )
+@pytest.mark.usefixtures("en_revision_con_columnas")
 def test_el_sql_sin_conexion_toma_el_numero_o_ninguno(engine, mowa, whatsmkt, esperado) -> None:
     insert = _insert_del_sql()
 
@@ -309,6 +325,7 @@ def test_el_sql_sin_conexion_toma_el_numero_o_ninguno(engine, mowa, whatsmkt, es
 
 @requiere_postgres
 @pytest.mark.postgres
+@pytest.mark.usefixtures("en_revision_con_columnas")
 def test_el_sql_sin_conexion_con_numeros_distintos_falla_sin_mostrar_ninguno(engine) -> None:
     insert = _insert_del_sql()
 
@@ -344,7 +361,7 @@ def test_las_configuraciones_no_cambian_y_el_ida_y_vuelta_funciona(engine, bases
     assert despues_de_subir == antes
     assert _filas(engine, TABLA_CONTACTO) == [{"id": 1, "whatsapp_contacto": NUMERO_MOWA}]
 
-    command.downgrade(cfg, "-1")
+    command.downgrade(cfg, REVISION_ANTERIOR)
     despues_de_bajar = {tabla: _filas(engine, tabla) for tabla in (TABLA_MOWA, TABLA_WHATSMKT)}
     assert despues_de_bajar == antes
     assert TABLA_CONTACTO not in inspect(engine).get_table_names()

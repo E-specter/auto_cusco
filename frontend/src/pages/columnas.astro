@@ -570,7 +570,8 @@ import '../styles/columnas.css';
   };
 
   /** Where a channel sent the analyst from (T-HI-F3); `null` unless it is a screen of a channel of this very site. */
-  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volverPedido = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volver = volverPedido !== null && canalDeVolver(volverPedido) !== null ? volverPedido : null; // `/contacto` is no channel: saving here would go back on its own
   /** Set when the page is on its way out by its own doing (saved, or discarded and gone back), so the browser does not ask again. */
   let saliendo = false;
   let avisoVolver: AvisoVolver | null = null;

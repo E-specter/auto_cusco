@@ -11,6 +11,9 @@
 /** The channels a tool may go back to. A new channel is one more prefix here, and nothing else. */
 const PREFIJOS = ['/mowa-mes/', '/whatsmkt/'] as const;
 
+/** Datos de contacto is where a channel's configuration sends the analyst back to (T-HI-F28): an exact path, never a prefix, so `/contactos` does not pass. */
+const CONTACTO = '/contacto';
+
 /**
  * The path `volver` names, or `null` when it is not one the app may go back to, in which case it is
  * ignored as if it had not come. Accepted only if, once the browser's own URL parser has resolved it
@@ -29,16 +32,19 @@ export function volverValido(volver: string | null | undefined, origen: string):
     return null;
   }
   if (url.origin !== new URL(origen).origin) return null;
-  if (!PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo)) || url.pathname.startsWith('//')) return null;
+  const esContacto = url.pathname === CONTACTO;
+  if (!(esContacto || PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo))) || url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}`;
 }
 
 /**
- * The channel a `volver` that `volverValido` accepted belongs to: the screen says «Volver a WhatsMKT» or «Volver a MOWA MES» from it.
+ * The origin a `volver` that `volverValido` accepted belongs to: the screen says «Volver a WhatsMKT» or «Volver a MOWA MES» from a channel,
+ * and `contacto` (Datos de contacto, not a channel) has its own texts.
  * It reads the prefix and nothing else, so anything that is not a path of a channel (what did not pass `volverValido`, an empty text)
  * is `null`: it never guesses.
  */
-export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | null {
+export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | 'contacto' | null {
+  if (volver === CONTACTO || volver.startsWith(`${CONTACTO}?`)) return 'contacto';
   if (volver.startsWith('/whatsmkt/')) return 'whatsmkt';
   if (volver.startsWith('/mowa-mes/')) return 'mowa-mes';
   return null;

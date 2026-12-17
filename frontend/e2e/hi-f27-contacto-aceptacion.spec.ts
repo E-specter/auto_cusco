@@ -75,7 +75,7 @@ const estadoDelPie = (page: Page) => page.locator('.pie-guardado [role="status"]
 const guardar = (page: Page) => pie(page).getByRole('button', { name: 'Guardar', exact: true });
 const descartar = (page: Page) => pie(page).getByRole('button', { name: 'Descartar cambios', exact: true });
 const error = (page: Page) => page.locator('.field__error');
-const aviso = (page: Page) => page.locator('.notice--info');
+const aviso = (page: Page) => page.locator('[data-aviso] .notice--info');
 const contenedorConCambios = (page: Page) =>
   page.locator('[data-cambios]:has(.pie-guardado), .pie-guardado[data-cambios]');
 const puts = (api: ApiFalsaContacto) => api.pedidos.filter((pedido) => pedido.metodo === 'PUT');
