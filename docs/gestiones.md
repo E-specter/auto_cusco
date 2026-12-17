@@ -56,6 +56,9 @@ Cada canal conserva su propia definición de «enviado»:
   - `gestion_mes`: `realizada`, `sin_reporte` o `ninguna`. El mes actual es el de hoy en America/Lima. Si un producto tiene varias gestiones, gana `realizada`; si solo tiene `no_realizada`, es `ninguna`;
   - `gestiones_mes`: cuántas realizadas tuvo en el mes;
   - `ultima_gestion`: la fecha de la última realizada, de cualquier mes.
+  - **La lista de valores de estos tres campos no se guarda en memoria** (`cache_valores.py`): cambia al crear una campaña o importar un reporte, sin una sábana nueva.
+  - **No se ofrecen como variables** de texto ni de columnas de carga: sirven para elegir a quién contactar, no para escribirle.
+  - **El mes es siempre el de hoy,** también al mirar una sábana de otro mes, y la pantalla lo dice. Una selección guardada con este filtro puede dar otro resultado otro día.
 - **Buscador de gestiones.** Busca por pagaré, por documento del titular o por teléfono, con filtros por canal, fechas y estado. El documento se resuelve a sus pagarés con `carga_fila`.
 - **Reportes (RF-20 a RF-24).** Leen la vista como una fuente más.
 
@@ -87,3 +90,4 @@ Konnexia guarda sus filas en sus tablas y agrega su `SELECT` a la vista. Si una 
 
 1. El alcance del buscador de la sección 5.
 2. Si el filtro de Cartera distingue el canal («sin WhatsApp este mes») o basta con «gestionado este mes» por cualquier canal.
+3. Si el filtro de Cartera separa `no_realizada` («se intentó y no salió») de `ninguna`. Hoy el diseño los junta. Los puntos 2 y 3 cambian los campos de T-GES-B3, así que se deciden antes de empezarlo.
