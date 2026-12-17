@@ -144,24 +144,19 @@ class DefinicionesColumnasService:
         _, leida = self._validar(dato, existente.nombre, existente.plataforma)
         contenido = self._contenido(leida)
         revisor = self._plataformas.revisor(existente.plataforma or "")
-        # shortcut: lo que no necesita comprobar bajo el bloqueo se llama como antes (sin esos
-        # argumentos), porque los dobles de whatsmkt aun no aceptan el tercero ni el cuarto.
-        extra: dict[str, Any] = {}
-        if version_base is not None:
-            extra["version_base"] = version_base
-        if revisor is not None or any(o is not None for o in origenes):
 
-            def bajo_bloqueo(base: VersionDefinicion) -> None:
-                problemas = _problemas_de_origen(origenes, len(base.contenido.get("columnas", ())))
-                if not problemas and revisor is not None:
-                    problemas = _problemas_del_revisor(
-                        revisor, definicion_id, base, contenido, leida, origenes
-                    )
-                if problemas:
-                    raise DefinicionInvalida(tuple(problemas))
+        def bajo_bloqueo(base: VersionDefinicion) -> None:
+            problemas = _problemas_de_origen(origenes, len(base.contenido.get("columnas", ())))
+            if not problemas and revisor is not None:
+                problemas = _problemas_del_revisor(
+                    revisor, definicion_id, base, contenido, leida, origenes
+                )
+            if problemas:
+                raise DefinicionInvalida(tuple(problemas))
 
-            extra["bajo_bloqueo"] = bajo_bloqueo
-        version = self._repositorio.agregar_version(definicion_id, contenido, **extra)
+        version = self._repositorio.agregar_version(
+            definicion_id, contenido, version_base=version_base, bajo_bloqueo=bajo_bloqueo
+        )
         if version is None:
             raise DefinicionNoEncontrada(definicion_id)
         return VistaDefinicion(self._guardada(definicion_id), version)

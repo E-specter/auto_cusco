@@ -366,18 +366,22 @@ def test_registrar_sin_revisor_deja_todo_como_hoy_y_dos_veces_la_misma_clave_sig
         registro.registrar(_reglas("a"))
 
 
-def test_un_repositorio_de_dos_argumentos_sigue_sirviendo_si_no_hay_base_origen_ni_revisor() -> (
-    None
-):
-    class RepositorioViejo(RepositorioEnMemoria):
-        def agregar_version(self, definicion_id, contenido):  # la firma de antes de B9
-            return super().agregar_version(definicion_id, contenido)
+def test_sin_base_origen_ni_revisor_el_repositorio_recibe_la_firma_y_se_guarda():
+    recibido = {}
+
+    class RepositorioEspia(RepositorioEnMemoria):
+        def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
+            recibido["version_base"] = version_base
+            recibido["bajo_bloqueo"] = bajo_bloqueo
+            return super().agregar_version(definicion_id, contenido, version_base, bajo_bloqueo)
 
     registro = RegistroPlataformas()
     registro.registrar(_reglas("sin_revisor"))
-    servicio = DefinicionesColumnasService(RepositorioViejo(), CARTERA, registro)
+    servicio = DefinicionesColumnasService(RepositorioEspia(), CARTERA, registro)
     id_ = servicio.crear(_dato(plataforma="sin_revisor")).definicion.id
 
     vista = servicio.agregar_version(id_, _dato())
 
     assert vista.version.numero == 2
+    assert recibido["version_base"] is None
+    assert callable(recibido["bajo_bloqueo"])
