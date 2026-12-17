@@ -122,6 +122,7 @@ Para formularios que se guardan con un botón y miden más de una pantalla: Colu
 - **Sin cambios,** el pie queda en su lugar, al final del formulario, como hoy, y «Guardar» queda inactivo.
 - **Con cambios,** el pie se pega al borde inferior de la pantalla (`position: sticky; inset-block-end: 0`) mientras el formulario esté a la vista, con fondo opaco y un borde superior. Al llegar al final del formulario, vuelve a su lugar. Clase `.pie-guardado`, con `data-cambios` en el contenedor.
 - **En una configuración con varios paneles,** cada panel conserva su «Guardar». El pie que se pega es el del panel con cambios. Si dos paneles tienen cambios, se pega el del primero, y su estado dice «Hay otro panel con cambios sin guardar», con un enlace a ese panel.
+  - **Toda la frase es el enlace** (`common.pie.otroPanel`, sin texto aparte). Lleva al siguiente panel con cambios, en el orden de la página, y el foco va a su `h2`, como en el índice (§3.6).
 - **Salir con cambios** de la página: ver §3.8, «Salir con cambios sin guardar».
 - **Claves comunes** (confirmadas en T-HI-F27; P-2 las reusa en todas las pantallas):
 
@@ -226,7 +227,7 @@ Una lista corta, en el panel Base de cada campaña (§4.2), con los requisitos p
 Para las pantallas con cuatro o más paneles que se recorren por partes: la configuración de cada canal y, si crece, Columnas.
 
 - **Una `nav` con `aria-label`** «En esta página» / «On this page» (clave nueva `common.enEstaPagina`), bajo los avisos y antes del primer panel. Lleva una lista de enlaces a los `id` de cada panel, con el mismo texto que el `h2` del panel.
-- **Un panel con cambios sin guardar** se marca en el índice con un punto y el texto oculto «(cambios sin guardar)».
+- **Un panel con cambios sin guardar** se marca en el índice con un punto y el texto oculto `common.indice.cambios`, «(cambios sin guardar)» / "(unsaved changes)", dentro del enlace.
 - **A 48rem o más,** el índice va en una fila que se parte en renglones. **Debajo**, en un `<details>` cerrado «En esta página».
 - **Al seguir un enlace,** el foco va al `h2` del panel (`tabindex="-1"`), que no queda bajo la cabecera (§1.1).
 - **Pruebas:** cada enlace lleva a su panel, y el foco queda en su título, a la vista.
@@ -266,6 +267,9 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
   - Claves nuevas: `cartera.usarEn` y `cartera.usarEn.guardar`. Sus textos están en `cartera-interfaz.md` §0.
   - Los nombres de los destinos son los de la barra.
 - **Pruebas:** guardar en Cartera muestra la línea, y el enlace a Generar carga llega con la selección elegida.
+- **Cartera abierta desde Generar carga** (P-1): `cartera.volver.aviso` habla de una campaña y no sirve. El `AvisoVolver` lleva:
+  - el aviso `cartera.volver.avisoGenerar`, «Estás editando la selección de Generar carga. Al guardarla, vuelves a Generar carga.» / "You are editing the Generate load selection. When you save it, you go back to Generate load." El nombre es el de la barra (`nav.generarCarga`), no el título de la página;
+  - el enlace `herramientas.volver.sinGuardar`, con `{canal}` = `nav.generarCarga`: «Volver a Generar carga sin guardar» / "Back to Generate load without saving".
 
 - **Salir con cambios sin guardar** (confirmado el 2026-12-16, para el pulido del 26 al 30). Vale para toda pantalla con «Guardar» que enlaza a otra: hoy `/contacto` (T-HI-F28) y las configuraciones de MOWA MES y WhatsMKT (T-WM-F14 y su par de MOWA MES).
   - **Un enlace propio de la pantalla** (`AvisoVolver`, «Agrégalo en {enlace}», «Editar en…») pregunta antes con el diálogo de siempre, `selector.descartar.*`: «Seguir editando» se queda, «Descartar cambios» sale. Sin cambios, sale sin preguntar.
