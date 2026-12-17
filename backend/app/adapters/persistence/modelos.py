@@ -537,13 +537,12 @@ class Contacto(Base):
 
 
 class MowaMesConfiguracion(Base):
-    """Configuracion del conector: una sola fila (RF-MM-01, RF-MM-16)."""
+    """Configuracion del conector: una sola fila (RF-MM-01)."""
 
     __tablename__ = "mowa_mes_configuracion"
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
     limite_mensual: Mapped[int] = mapped_column(BigInteger)
-    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -566,10 +565,6 @@ class MowaMesConfiguracion(Base):
         ),
         CheckConstraint(
             "bytes_por_archivo BETWEEN 100000 AND 2000000", name="bytes_por_archivo_valido"
-        ),
-        CheckConstraint(
-            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
-            name="whatsapp_valido",
         ),
     )
 

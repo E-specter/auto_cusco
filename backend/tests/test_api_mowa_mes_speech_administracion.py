@@ -17,13 +17,13 @@ from app.main import app
 from tests.test_api_mowa_mes_campanas import CUERPO, Entorno, _cliente
 from tests.test_api_mowa_mes_speech_v2 import CUERPO_V2
 from tests.test_mowa_mes_campana import HUELLA_ORIGINAL, MOMENTO
-from tests.test_mowa_mes_speech import WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 
 @pytest.fixture
 def cliente():
-    repositorio = RepositorioMowaMesFalso(WHATSAPP)
-    servicio = ConfiguracionMowaMesService(repositorio)
+    repositorio = RepositorioMowaMesFalso()
+    servicio = ConfiguracionMowaMesService(repositorio, ContactoFalso(WHATSAPP))
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: servicio
     try:
         yield TestClient(app), repositorio

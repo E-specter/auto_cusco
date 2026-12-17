@@ -136,10 +136,10 @@ BYTES_POR_ARCHIVO_MINIMO = 100_000
 
 @dataclass(frozen=True)
 class ConfiguracionMowaMes:
-    """Configuracion persistida del conector (RF-32). Sin numero de WhatsApp sembrado."""
+    """Configuracion persistida del conector (RF-32). El WhatsApp de contacto ya no es suyo:
+    es el compartido de Datos de contacto (T-MM-B19)."""
 
     limite_mensual: int
-    whatsapp_contacto: str | None
     actualizado_en: datetime | None = None
     registros_por_archivo: int = REGISTROS_POR_ARCHIVO
     bytes_por_archivo: int = BYTES_POR_ARCHIVO
@@ -285,7 +285,6 @@ class CampoConfiguracion(StrEnum):
     """
 
     LIMITE_MENSUAL = "limite_mensual"
-    WHATSAPP_CONTACTO = "whatsapp_contacto"
     REGISTROS_POR_ARCHIVO = "registros_por_archivo"
     BYTES_POR_ARCHIVO = "bytes_por_archivo"
     TARIFA_SMS = "tarifa_sms"

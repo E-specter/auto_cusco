@@ -812,7 +812,9 @@ export interface paths {
          *
          *     - `limite_mensual` es obligatorio (RF-MM-01).
          *     - Cualquier otro campo omitido conserva el valor guardado.
-         *     - `whatsapp_contacto: null` borra el numero de contacto (RF-MM-16).
+         *     - El WhatsApp de contacto ya no es de esta configuracion: es el de Datos de contacto
+         *       (`PUT /contacto`). Un `whatsapp_contacto` en el cuerpo se ignora, como toda clave
+         *       desconocida (T-MM-B19).
          *     - `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden
          *       bajar del maximo de la plataforma (RF-MM-11).
          *     - `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null
@@ -2421,7 +2423,7 @@ export interface components {
          *     por este valor y no adivinando por las palabras del mensaje.
          * @enum {string}
          */
-        CampoConfiguracion: "limite_mensual" | "whatsapp_contacto" | "registros_por_archivo" | "bytes_por_archivo" | "tarifa_sms" | "plantilla_nombre_archivo";
+        CampoConfiguracion: "limite_mensual" | "registros_por_archivo" | "bytes_por_archivo" | "tarifa_sms" | "plantilla_nombre_archivo";
         /**
          * CampoDestinoRespuesta
          * @description Un campo del catalogo; `clave_etiqueta` es la clave i18n de su nombre legible. `alias` son
@@ -2873,11 +2875,6 @@ export interface components {
             /** Limite Mensual */
             limite_mensual: number;
             /**
-             * Whatsapp Contacto
-             * @description Sin el campo se conserva el actual; null lo borra (queda sin numero)
-             */
-            whatsapp_contacto?: string | null;
-            /**
              * Registros Por Archivo
              * @description Filas por archivo (RF-MM-11). Sin el campo se conserva el actual; null: 422
              */
@@ -2902,8 +2899,6 @@ export interface components {
         ConfiguracionRespuesta: {
             /** Limite Mensual */
             limite_mensual: number;
-            /** Whatsapp Contacto */
-            whatsapp_contacto: string | null;
             /** Actualizado En */
             actualizado_en: string | null;
             /** Registros Por Archivo */
@@ -3201,7 +3196,7 @@ export interface components {
             speech_id?: number | null;
             /**
              * Whatsapp
-             * @description Sin numero se usa el de la configuracion
+             * @description Sin numero se usa el de Datos de contacto
              */
             whatsapp?: string | null;
             /**
@@ -5067,7 +5062,7 @@ export interface components {
             speech_id?: number | null;
             /**
              * Whatsapp
-             * @description Sin numero se usa el de la configuracion
+             * @description Sin numero se usa el de Datos de contacto
              */
             whatsapp?: string | null;
             /**
@@ -5345,7 +5340,7 @@ export interface components {
             expresiones: components["schemas"]["ExpresionSegmentoEntrada"][];
             /**
              * Whatsapp
-             * @description Sin numero, se usa el WhatsApp de contacto configurado
+             * @description Sin numero, se usa el WhatsApp de Datos de contacto
              */
             whatsapp?: string | null;
         };

@@ -22,7 +22,12 @@ from app.main import app
 from tests.speech_congelado import a_expresiones
 from tests.test_calendario import RepositorioCalendarioFalso
 from tests.test_gestiones_digitales import RepositorioSupervisionFalso
-from tests.test_mowa_mes_speech import ORIGINAL, TEXTO_V1_DEL_ORIGINAL, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import (
+    ORIGINAL,
+    TEXTO_V1_DEL_ORIGINAL,
+    ContactoFalso,
+    RepositorioMowaMesFalso,
+)
 
 
 def a_cuerpo(expresiones) -> list[dict]:
@@ -38,7 +43,12 @@ EXPRESIONES_DEL_ORIGINAL = a_cuerpo(ORIGINAL)
 
 
 @pytest.fixture
-def cliente():
+def contacto():
+    return ContactoFalso(None)
+
+
+@pytest.fixture
+def cliente(contacto):
     calendario = CalendarioService(
         RepositorioCalendarioFalso(
             ExcepcionCalendario(date(2026, 9, 14), TipoExcepcion.AGREGADO, "Decreto sintetico")
@@ -46,11 +56,11 @@ def cliente():
         reloj=lambda: datetime(2026, 9, 13, 15, 0, tzinfo=UTC),
     )
     supervision = SupervisionService(RepositorioSupervisionFalso())
-    mowa_mes = RepositorioMowaMesFalso(whatsapp=None)
+    mowa_mes = RepositorioMowaMesFalso()
     app.dependency_overrides[obtener_servicio_calendario] = lambda: calendario
     app.dependency_overrides[obtener_servicio_supervision] = lambda: supervision
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: ConfiguracionMowaMesService(
-        mowa_mes
+        mowa_mes, contacto
     )
     try:
         yield TestClient(app), mowa_mes
@@ -160,19 +170,30 @@ def test_configuracion_del_conector(cliente) -> None:
     client, _ = cliente
 
     inicial = client.get("/mowa-mes/configuracion").json()
-    guardada = client.put(
-        "/mowa-mes/configuracion",
-        json={"limite_mensual": 3_000_000, "whatsapp_contacto": "900000123"},
-    )
-    invalida = client.put(
-        "/mowa-mes/configuracion", json={"limite_mensual": 1, "whatsapp_contacto": "800000123"}
+    guardada = client.put("/mowa-mes/configuracion", json={"limite_mensual": 3_000_000})
+
+    assert inicial["limite_mensual"] == 2_500_000
+    assert "whatsapp_contacto" not in inicial
+    assert guardada.status_code == 200
+    assert guardada.json()["limite_mensual"] == 3_000_000
+    assert client.put("/mowa-mes/configuracion", json={"limite_mensual": 0}).status_code == 422
+
+
+@pytest.mark.parametrize("numero", ["900000123", "800000123", None])
+def test_un_whatsapp_en_el_cuerpo_se_ignora_y_no_cambia_el_compartido(
+    cliente, contacto, numero
+) -> None:
+    # T-MM-B19: el numero es de Datos de contacto; la clave que llegue es una clave desconocida.
+    client, _ = cliente
+    contacto.whatsapp = "900000777"
+
+    respuesta = client.put(
+        "/mowa-mes/configuracion", json={"limite_mensual": 1, "whatsapp_contacto": numero}
     )
 
-    assert (inicial["limite_mensual"], inicial["whatsapp_contacto"]) == (2_500_000, None)
-    assert guardada.status_code == 200
-    assert guardada.json()["whatsapp_contacto"] == "900000123"
-    assert invalida.status_code == 400
-    assert client.put("/mowa-mes/configuracion", json={"limite_mensual": 0}).status_code == 422
+    assert respuesta.status_code == 200
+    assert "whatsapp_contacto" not in respuesta.json()
+    assert contacto.whatsapp == "900000777"
 
 
 # --- Speech -------------------------------------------------------------
@@ -346,7 +367,6 @@ def test_previsualizacion_con_whatsapp_y_problemas(cliente) -> None:
 
 GUARDADA = {
     "limite_mensual": 2_500_000,
-    "whatsapp_contacto": "900000123",
     "registros_por_archivo": 40_000,
     "bytes_por_archivo": 1_500_000,
 }
@@ -359,9 +379,7 @@ def _guardada(client: TestClient) -> None:
 # PUT /mowa-mes/configuracion es una actualizacion parcial: omitido conserva.
 
 
-@pytest.mark.parametrize(
-    "campo", ["whatsapp_contacto", "registros_por_archivo", "bytes_por_archivo"]
-)
+@pytest.mark.parametrize("campo", ["registros_por_archivo", "bytes_por_archivo"])
 def test_un_campo_omitido_conserva_su_valor(cliente, campo) -> None:
     client, _ = cliente
     _guardada(client)
@@ -376,7 +394,6 @@ def test_un_campo_omitido_conserva_su_valor(cliente, campo) -> None:
 @pytest.mark.parametrize(
     ("campo", "valor"),
     [
-        ("whatsapp_contacto", "900000456"),
         ("registros_por_archivo", 30_000),
         ("bytes_por_archivo", 1_000_000),
     ],
@@ -389,18 +406,6 @@ def test_un_campo_con_valor_lo_cambia(cliente, campo, valor) -> None:
 
     assert respuesta.status_code == 200
     assert respuesta.json()[campo] == valor
-
-
-def test_whatsapp_null_explicito_borra_el_numero(cliente) -> None:
-    client, _ = cliente
-    _guardada(client)
-
-    cuerpo = client.put(
-        "/mowa-mes/configuracion", json={**GUARDADA, "whatsapp_contacto": None}
-    ).json()
-
-    assert cuerpo["whatsapp_contacto"] is None
-    assert (cuerpo["registros_por_archivo"], cuerpo["bytes_por_archivo"]) == (40_000, 1_500_000)
 
 
 @pytest.mark.parametrize("campo", ["registros_por_archivo", "bytes_por_archivo"])
@@ -566,7 +571,6 @@ def test_una_plantilla_invalida_responde_400_nombrando_la_variable_y_no_guarda(
         ({"plantilla_nombre_archivo": "a_{campana"}, "plantilla_nombre_archivo"),
         ({"plantilla_nombre_archivo": "a}"}, "plantilla_nombre_archivo"),
         ({"plantilla_nombre_archivo": "a" * 301}, "plantilla_nombre_archivo"),
-        ({"whatsapp_contacto": "800000123"}, "whatsapp_contacto"),
     ],
 )
 def test_el_400_de_la_configuracion_trae_el_campo_al_que_pertenece(cliente, cambio, campo) -> None:
@@ -605,7 +609,6 @@ def test_el_contrato_declara_el_400_de_la_configuracion_con_su_campo() -> None:
     assert campo == {"$ref": "#/components/schemas/CampoConfiguracion"}
     assert enum == [
         "limite_mensual",
-        "whatsapp_contacto",
         "registros_por_archivo",
         "bytes_por_archivo",
         "tarifa_sms",
@@ -674,14 +677,3 @@ def test_la_previsualizacion_de_la_plantilla_exige_el_campo(cliente) -> None:
 
     assert client.post(ruta, json={}).status_code == 422
     assert client.post(ruta, json={"plantilla": None}).status_code == 422
-
-
-@pytest.mark.parametrize("vacio", ["", "   "])
-def test_whatsapp_vacio_o_en_blanco_borra_el_numero_igual_que_null(cliente, vacio) -> None:
-    client, _ = cliente
-    _guardada(client)
-
-    respuesta = client.put("/mowa-mes/configuracion", json={**GUARDADA, "whatsapp_contacto": vacio})
-
-    assert respuesta.status_code == 200
-    assert respuesta.json()["whatsapp_contacto"] is None

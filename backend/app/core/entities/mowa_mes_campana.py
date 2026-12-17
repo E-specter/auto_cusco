@@ -101,7 +101,7 @@ class PeticionCampana:
     envios: tuple[datetime, ...] = ()
     speech_id: int | None = None  # None: el Speech original
     speech_huella: str | None = None  # la que vio el usuario al previsualizar
-    whatsapp: str | None = None  # None: el de la configuracion
+    whatsapp: str | None = None  # None: el de Datos de contacto
     supervisores: tuple[Supervisor, ...] | None = None  # None: la lista por defecto
     confirmar_limite: bool = False
     plantilla_nombre_archivo: str | None = None  # None: la de la configuracion (RF-MM-25)

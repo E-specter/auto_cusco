@@ -2857,7 +2857,7 @@
           "mowa-mes"
         ],
         "summary": "Actualizar la configuracion del conector (parcial)",
-        "description": "Actualizacion parcial sobre PUT, no un reemplazo completo.\n\n- `limite_mensual` es obligatorio (RF-MM-01).\n- Cualquier otro campo omitido conserva el valor guardado.\n- `whatsapp_contacto: null` borra el numero de contacto (RF-MM-16).\n- `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden\n  bajar del maximo de la plataforma (RF-MM-11).\n- `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null\n  (422). Una tarifa que no es un decimal mayor o igual a 0 con hasta 4 decimales, o una\n  plantilla con una variable desconocida o una llave sin cerrar, responde 400.\n\nTodo 400 de este endpoint trae `detail` (el motivo) y `campo` (el campo de la\nconfiguracion al que pertenece), para que el frontend lo ubique sin leer el texto.\n\nEsta regla es propia de este endpoint: `PUT /supervisores` reemplaza la lista completa.",
+        "description": "Actualizacion parcial sobre PUT, no un reemplazo completo.\n\n- `limite_mensual` es obligatorio (RF-MM-01).\n- Cualquier otro campo omitido conserva el valor guardado.\n- El WhatsApp de contacto ya no es de esta configuracion: es el de Datos de contacto\n  (`PUT /contacto`). Un `whatsapp_contacto` en el cuerpo se ignora, como toda clave\n  desconocida (T-MM-B19).\n- `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden\n  bajar del maximo de la plataforma (RF-MM-11).\n- `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null\n  (422). Una tarifa que no es un decimal mayor o igual a 0 con hasta 4 decimales, o una\n  plantilla con una variable desconocida o una llave sin cerrar, responde 400.\n\nTodo 400 de este endpoint trae `detail` (el motivo) y `campo` (el campo de la\nconfiguracion al que pertenece), para que el frontend lo ubique sin leer el texto.\n\nEsta regla es propia de este endpoint: `PUT /supervisores` reemplaza la lista completa.",
         "operationId": "guardar_configuracion_mowa_mes_configuracion_put",
         "requestBody": {
           "content": {
@@ -8030,7 +8030,6 @@
         "type": "string",
         "enum": [
           "limite_mensual",
-          "whatsapp_contacto",
           "registros_por_archivo",
           "bytes_por_archivo",
           "tarifa_sms",
@@ -9239,19 +9238,6 @@
             "minimum": 1.0,
             "title": "Limite Mensual"
           },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto",
-            "description": "Sin el campo se conserva el actual; null lo borra (queda sin numero)"
-          },
           "registros_por_archivo": {
             "type": "integer",
             "maximum": 50000.0,
@@ -9290,17 +9276,6 @@
           "limite_mensual": {
             "type": "integer",
             "title": "Limite Mensual"
-          },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto"
           },
           "actualizado_en": {
             "anyOf": [
@@ -9343,7 +9318,6 @@
         "type": "object",
         "required": [
           "limite_mensual",
-          "whatsapp_contacto",
           "actualizado_en",
           "registros_por_archivo",
           "bytes_por_archivo",
@@ -10010,7 +9984,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero se usa el de la configuracion"
+            "description": "Sin numero se usa el de Datos de contacto"
           },
           "supervisores": {
             "anyOf": [
@@ -14619,7 +14593,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero se usa el de la configuracion"
+            "description": "Sin numero se usa el de Datos de contacto"
           },
           "supervisores": {
             "anyOf": [
@@ -15266,7 +15240,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero, se usa el WhatsApp de contacto configurado"
+            "description": "Sin numero, se usa el WhatsApp de Datos de contacto"
           }
         },
         "type": "object",

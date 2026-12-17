@@ -53,7 +53,7 @@ Este documento describe lo implementado. **Estado: primer corte (B1, B2, B3 y B6
 
 ## 5. Configuración del conector
 
-`mowa_mes_configuracion`, una sola fila (`CHECK id = 1`): `limite_mensual` (2 500 000 sembrado, RF-MM-01) y `whatsapp_contacto` (nulo sembrado; si tiene valor, sigue RF-02). Se edita por la API (RF-32), no desde `.env`.
+`mowa_mes_configuracion`, una sola fila (`CHECK id = 1`): `limite_mensual` (2 500 000 sembrado, RF-MM-01), `registros_por_archivo`, `bytes_por_archivo`, `tarifa_sms` y `plantilla_nombre_archivo`. Se edita por la API (RF-32), no desde `.env`. **El WhatsApp de contacto ya no es suyo** (T-MM-B19, D-2): es el compartido de Herramientas › Datos de contacto (tabla `contacto`, `GET` y `PUT /contacto`), que el conector lee por `RepositorioContactoPort`. La migración `c5a9d2e7f418` quitó la columna.
 
 ## 6. API (primer corte del contrato, B6a)
 
@@ -66,13 +66,13 @@ Este documento describe lo implementado. **Estado: primer corte (B1, B2, B3 y B6
 | `GET /calendario/siguiente-dia-gestionable?desde=` | `{desde, fecha}` | |
 | `GET /supervisores` | Procedencias y supervisores, cada uno con su `documento` | |
 | `PUT /supervisores` | Igual que `GET` | 400 |
-| `GET /mowa-mes/configuracion` | `{limite_mensual, whatsapp_contacto, actualizado_en}` | |
-| `PUT /mowa-mes/configuracion` | Igual que `GET` | 400 WhatsApp fuera de RF-02 |
+| `GET /mowa-mes/configuracion` | `{limite_mensual, registros_por_archivo, bytes_por_archivo, tarifa_sms, plantilla_nombre_archivo, variables_plantilla, actualizado_en}` | |
+| `PUT /mowa-mes/configuracion` | Igual que `GET` | 400 con `campo`; un `whatsapp_contacto` en el cuerpo se ignora |
 | `GET /mowa-mes/speech` | Versiones, la original primero, con `usada` y `editable` y cada segmento con etiqueta, rango y `usa_whatsapp` | |
 | `GET /mowa-mes/speech/{id}` | Una versión | 404 |
 | `POST /mowa-mes/speech` | `201` con la versión nueva (`expresiones`, obligatorias; sin ellas, `422`) | 400 contenido inválido, 404 `basada_en_id`, 409 nombre repetido, 422 |
 | `PUT /mowa-mes/speech/{id}` | La versión | 400, 404, 409 usada, original, deshabilitada o nombre repetido, 422 |
-| `POST /mowa-mes/speech/previsualizacion` | `{whatsapp, largo_advertencia, largo_maximo, problemas, segmentos}`; recibe `expresiones`; sin `whatsapp` usa el configurado | 400 WhatsApp fuera de RF-02 o contenido inválido, 422 |
+| `POST /mowa-mes/speech/previsualizacion` | `{whatsapp, largo_advertencia, largo_maximo, problemas, segmentos}`; recibe `expresiones`; sin `whatsapp` usa el de Datos de contacto | 400 WhatsApp fuera de RF-02 o contenido inválido, 422 |
 
 **Diferencia con el plan:** los feriados se exponen como `/calendario/feriados` (lectura del año) más `/calendario/excepciones` (escritura), porque la tabla guarda excepciones y no feriados.
 
@@ -112,7 +112,7 @@ Este documento describe lo implementado. **Estado: primer corte (B1, B2, B3 y B6
 - **Fecha de envío (RF-MM-15, S-MM-5):** `enviar_ahora` usa la fecha de generación en Lima y no lleva fechas; `hora_determinada` una; `diferentes_horas` la más temprana. Una fecha y hora sin zona se toma como hora de Lima.
 - **Exclusiones (RF-MM-13):** `evaluar_producto` revisa en el orden del catálogo y devuelve un solo motivo: `telefono_invalido` (regla N-4), `falta_documento` (S-MM-8), `sin_speech`, `falta_titular`, `falta_vencimiento`, `mensaje_excede_160`. Un mensaje de más de 150 se carga con la advertencia `mensaje_excede_150`. Un teléfono repetido no excluye.
 - **`dni` (decisión E-2):** el `documento_numero` normalizado por la ingesta, tal cual. Si no es DNI ni RUC, **se carga igual** y lleva la advertencia `documento_no_estandar` (no es exclusión). Criterio (`documento_estandar`): con el tipo de la ingesta (regla N-3) manda el tipo, así que `extranjero` es no estándar; sin tipo, es estándar solo si son dígitos de 8 u 11. Un producto puede llevar a la vez `mensaje_excede_150` y `documento_no_estandar`: cada fila guarda la lista (`mowa_mes_fila_cargada.advertencias`) y la muestra de la previsualización trae `advertencias` como lista.
-- **WhatsApp:** si un producto cae en un segmento que usa `[whatsapp]` y no hay número (ni de la campaña ni configurado), no se carga ni se excluye: la campaña lleva el error `falta_whatsapp` con el conteo por segmento.
+- **WhatsApp:** si un producto cae en un segmento que usa `[whatsapp]` y no hay número (ni de la campaña ni en Datos de contacto), no se carga ni se excluye: la campaña lleva el error `falta_whatsapp` con el conteo por segmento.
 - **Supervisión (RF-37 a RF-41, RF-MM-12):** los supervisores de la campaña o, sin lista, los configurados, validados contra las procedencias configuradas. Conservan el orden de la lista, cada uno con su DNI por procedencia. La plantilla es la primera fila cargada y las filas de supervisión van al inicio de la carga, en el orden de asignación del DNI. Sin supervisores, error `sin_supervisores`; sin productos cargables, `sin_productos_cargables` y no hay supervisión.
 - **Errores de campaña:** la previsualización los lista con `puede_crear: false` y responde `200`; la creación responde `400`.
 - **Límite mensual (RF-MM-01, S-MM-2, S-MM-7):** `cargados_mes` suma `total_cargados` (productos y supervisión) de las campañas con el mismo `mes_imputacion`, que es el mes de la fecha de envío. Superarlo es la advertencia `limite_mensual_excedido`; crear sin `confirmar_limite` responde `409`.
@@ -148,7 +148,7 @@ Este documento describe lo implementado. **Estado: primer corte (B1, B2, B3 y B6
 | `GET /mowa-mes/campanas/{id}/conciliacion` | Reportes importados y cifras | 404 |
 
 - Las cabeceras de la descarga salen de `CABECERAS_ARCHIVO`, la misma lista que declara el contrato y que CORS expone (`app/main.py`). Una prueba comprueba que las enviadas son exactamente las declaradas.
-- `PUT /mowa-mes/configuracion` acepta además `registros_por_archivo` y `bytes_por_archivo`, y la respuesta los incluye. **Es una actualización parcial sobre PUT, no un reemplazo completo** (decisión del coordinador y de architec, 2026-09-14): un campo omitido conserva su valor, así un cliente que olvida el campo no borra el número sin avisar. `whatsapp_contacto: null` explícito borra el número. `registros_por_archivo` y `bytes_por_archivo` no admiten null: un null explícito responde 422 y no se trata como omitido. `limite_mensual` es obligatorio (`{}` responde 422). La regla está también en la descripción del endpoint en el contrato y es propia de este endpoint: `PUT /supervisores` sigue reemplazando la lista completa.
+- `PUT /mowa-mes/configuracion` acepta además `registros_por_archivo` y `bytes_por_archivo`, y la respuesta los incluye. **Es una actualización parcial sobre PUT, no un reemplazo completo** (decisión del coordinador y de architec, 2026-09-14): un campo omitido conserva su valor. `registros_por_archivo` y `bytes_por_archivo` no admiten null: un null explícito responde 422 y no se trata como omitido. `limite_mensual` es obligatorio (`{}` responde 422). La regla está también en la descripción del endpoint en el contrato y es propia de este endpoint: `PUT /supervisores` sigue reemplazando la lista completa.
 
 ## 12. Catálogo de códigos (completo)
 
@@ -257,12 +257,12 @@ Antes el frontend ubicaba el error bajo su campo adivinando por el texto del `de
 
 | Endpoint | Modelo | `campo` |
 |---|---|---|
-| `PUT /mowa-mes/configuracion` | `ErrorConfiguracionRespuesta` | `CampoConfiguracion`, siempre presente: `limite_mensual`, `whatsapp_contacto`, `registros_por_archivo`, `bytes_por_archivo`, `tarifa_sms`, `plantilla_nombre_archivo` |
+| `PUT /mowa-mes/configuracion` | `ErrorConfiguracionRespuesta` | `CampoConfiguracion`, siempre presente: `limite_mensual`, `registros_por_archivo`, `bytes_por_archivo`, `tarifa_sms`, `plantilla_nombre_archivo` |
 | `POST /mowa-mes/plantilla-nombre-archivo/previsualizacion` | `ErrorConfiguracionRespuesta` | siempre `plantilla_nombre_archivo` |
 | `POST /mowa-mes/campanas/previsualizacion` y `POST /mowa-mes/campanas` | `ErrorPeticionCampanaRespuesta` | `plantilla_nombre_archivo` si el error es de la plantilla; `null` en cualquier otro `400` (filtro mal escrito, opción deshabilitada, sin supervisores…) |
 
 - El enum `CampoConfiguracion` vive en `app/core/entities/mowa_mes.py`. `ConfiguracionInvalida` y `PeticionCampanaInvalida` llevan `campo`; los sitios que las lanzan lo fijan. Si un `400` de la configuración no trajera campo, la respuesta falla al construirse (500) en vez de salir sin él.
-- Si un `PUT` de configuración trae dos errores, el `400` habla de uno solo: la tarifa se lee antes que la plantilla, y el núcleo revisa límite, WhatsApp, filas, bytes, tarifa y plantilla en ese orden.
+- Si un `PUT` de configuración trae dos errores, el `400` habla de uno solo: la tarifa se lee antes que la plantilla, y el núcleo revisa límite, filas, bytes, tarifa y plantilla en ese orden.
 - El `404` de la previsualización y de la creación (sin versión vigente, speech inexistente) sigue siendo `DetalleError`, sin `campo`.
 - `null` en `tarifa_sms` o en `plantilla_nombre_archivo` sigue siendo `422` (lo ataja Pydantic antes del servicio), y por eso no trae `campo`.
 

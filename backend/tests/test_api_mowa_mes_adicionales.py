@@ -39,7 +39,7 @@ from tests.test_api_mowa_mes_campanas import CUERPO, Entorno
 from tests.test_api_mowa_mes_configuracion import EXPRESIONES_DEL_ORIGINAL
 from tests.test_mowa_mes_adicionales import COMPLETO, ZONA_ACOTADA, _f, _v2, _var
 from tests.test_mowa_mes_campana import MOMENTO, producto
-from tests.test_mowa_mes_speech import WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 ZONA, MONTO, VISITA, ANTIGUO = TEXTO.nombre, NUMERO.nombre, FECHA.nombre, ARCHIVADO.nombre
 
@@ -59,8 +59,8 @@ def _expresiones_json(datos) -> list[dict]:
 
 @pytest.fixture
 def speech_api():
-    repositorio = RepositorioMowaMesFalso(WHATSAPP)
-    servicio = ConfiguracionMowaMesService(repositorio, catalogo_con())
+    repositorio = RepositorioMowaMesFalso()
+    servicio = ConfiguracionMowaMesService(repositorio, ContactoFalso(WHATSAPP), catalogo_con())
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: servicio
     return TestClient(app), repositorio
 
@@ -182,6 +182,7 @@ def _campanas_api(productos, repositorio_adicionales=None, datos=COMPLETO):
         return CampanasMowaMesService(
             ConsultaCarteraService(entorno.cartera, CatalogoCartera(repositorio)),
             entorno.mowa_mes,
+            entorno.contacto,
             entorno.supervision,
             entorno.campanas,
             escribir_archivo_carga,

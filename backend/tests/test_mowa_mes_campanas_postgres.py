@@ -5,8 +5,8 @@ sabana sintetica ingestada por la via normal (fecha 2099) -> previsualizacion ->
 creacion -> descarga de archivos -> reporte de enviados -> conciliacion.
 
 La base local es compartida: antes de cada prueba se guardan la lista de
-supervisores, la configuracion del conector y la marca de uso del Speech
-original, y al terminar se restituyen. Las campanas de la fecha 2099 y las
+supervisores, la configuracion del conector, el WhatsApp de contacto compartido y la marca de
+uso del Speech original, y al terminar se restituyen. Las campanas de la fecha 2099 y las
 versiones de speech con el prefijo de prueba se borran. Numeros 900000xxx.
 """
 
@@ -37,6 +37,7 @@ from app.adapters.persistence.repositorio_campanas_mowa_mes_postgres import (
     RepositorioCampanasMowaMesPostgres,
 )
 from app.adapters.persistence.repositorio_cargas_postgres import RepositorioCargasPostgres
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_mowa_mes_postgres import (
     RepositorioMowaMesPostgres,
 )
@@ -137,8 +138,10 @@ def cliente():
     engine = get_engine()
     supervision = RepositorioSupervisionPostgres(engine)
     mowa_mes = RepositorioMowaMesPostgres(engine)
+    contacto = RepositorioContactoPostgres(engine)
     supervisores_antes = supervision.obtener()
     configuracion_antes = mowa_mes.obtener_configuracion()
+    whatsapp_antes = contacto.obtener_whatsapp()
     with engine.connect() as cx:
         original = cx.execute(
             select(_SPEECH.c.id, _SPEECH.c.usada_en).where(_SPEECH.c.original)
@@ -154,7 +157,6 @@ def cliente():
             "/mowa-mes/configuracion",
             json={
                 "limite_mensual": 2_500_000,
-                "whatsapp_contacto": "900000123",
                 "registros_por_archivo": 50_000,
                 "bytes_por_archivo": 2_000_000,
                 "tarifa_sms": "0.02",
@@ -162,6 +164,7 @@ def cliente():
             },
         )
         assert respuesta.status_code == 200
+        contacto.guardar_whatsapp("900000123")
         yield cliente, engine
     finally:
         _limpiar(engine)
@@ -173,6 +176,7 @@ def cliente():
             )
         supervision.reemplazar(supervisores_antes)
         mowa_mes.guardar_configuracion(configuracion_antes)
+        contacto.guardar_whatsapp(whatsapp_antes)
 
 
 CUERPO = {
@@ -302,11 +306,7 @@ def test_la_carga_se_divide_por_filas_y_conserva_el_orden(cliente) -> None:
     client, _ = cliente
     client.put(
         "/mowa-mes/configuracion",
-        json={
-            "limite_mensual": 2_500_000,
-            "whatsapp_contacto": "900000123",
-            "registros_por_archivo": 7,
-        },
+        json={"limite_mensual": 2_500_000, "registros_por_archivo": 7},
     )
 
     previa = _previsualizar(client)
@@ -337,9 +337,7 @@ def test_la_carga_se_divide_por_filas_y_conserva_el_orden(cliente) -> None:
 
 def test_limite_mensual_y_confirmacion(cliente) -> None:
     client, _ = cliente
-    client.put(
-        "/mowa-mes/configuracion", json={"limite_mensual": 5, "whatsapp_contacto": "900000123"}
-    )
+    client.put("/mowa-mes/configuracion", json={"limite_mensual": 5})
 
     previa = _previsualizar(client)
     sin_confirmar = _crear(client, previa["speech"]["huella"])
@@ -423,15 +421,32 @@ def test_una_campana_con_una_version_heredada_la_usa_y_registra_su_huella(client
 
 def test_sin_whatsapp_la_creacion_responde_400(cliente) -> None:
     client, _ = cliente
-    client.put(
-        "/mowa-mes/configuracion", json={"limite_mensual": 2_500_000, "whatsapp_contacto": None}
-    )
+    assert client.put("/contacto", json={"whatsapp": None}).status_code == 200
 
     previa = _previsualizar(client)
     creada = _crear(client, previa["speech"]["huella"])
 
     assert [e["codigo"] for e in previa["errores"]] == ["falta_whatsapp"]
     assert creada.status_code == 400
+
+
+def test_una_campana_creada_conserva_su_whatsapp_aunque_cambie_o_se_quite_el_compartido(
+    cliente,
+) -> None:
+    # T-MM-B19, criterio 8: la campana guarda el numero con que se creo; el compartido no la toca.
+    client, _ = cliente
+    campana = _crear_campana(client)
+    antes = client.get(f"/mowa-mes/campanas/{campana['id']}/archivos/1").content
+
+    cambio = client.put("/contacto", json={"whatsapp": "900000456"})
+    cambiada = client.get(f"/mowa-mes/campanas/{campana['id']}").json()
+    quitado = client.put("/contacto", json={"whatsapp": None})
+    quitada = client.get(f"/mowa-mes/campanas/{campana['id']}").json()
+
+    assert (campana["whatsapp"], cambio.status_code, quitado.status_code) == ("900000123", 200, 200)
+    assert (cambiada["whatsapp"], quitada["whatsapp"]) == ("900000123", "900000123")
+    assert [a["filas"] for a in quitada["archivos"]] == [a["filas"] for a in campana["archivos"]]
+    assert client.get(f"/mowa-mes/campanas/{campana['id']}/archivos/1").content == antes
 
 
 def test_un_documento_no_estandar_se_carga_se_advierte_y_se_guarda(cliente) -> None:
