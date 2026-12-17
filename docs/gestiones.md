@@ -1,6 +1,6 @@
 # Historial de gestiones de todos los canales
 
-Diseño de T-GES-0 (leader_architec, 2026-12-16). Es la base de RF-07 (control de gestiones en Cartera), del buscador de gestiones y de los reportes de la Fase 5. Todavía no hay código.
+Diseño de T-GES-0 (leader_architec, 2026-12-16). Es la base de RF-07 (control de gestiones en Cartera), del buscador de gestiones y de los reportes de la Fase 5. Hecho: T-GES-B1, la marca por fila de MOWA MES (2026-12-16).
 
 ## 1. Qué es una gestión
 
@@ -67,7 +67,7 @@ Konnexia guarda sus filas en sus tablas y agrega su `SELECT` a la vista. Si una 
 
 | ID | Qué | Quién | Depende de |
 |---|---|---|---|
-| T-GES-B1 | MOWA MES guarda por fila si se envió: columna `enviado`, su escritura al importar, y la migración que la llena para los reportes ya importados | coordinator_mowa_mes | — |
+| T-GES-B1 (hecho) | MOWA MES guarda por fila si se envió: columna `enviado`, su escritura al importar, y la migración que la llena para los reportes ya importados | coordinator_mowa_mes | — |
 | T-GES-B2 | La vista `gestion`, sus índices, y el puerto y el repositorio que la leen | coordinator_herramientas (núcleo) | T-GES-B1 |
 | T-GES-B3 | RF-07: los tres campos de Cartera | coordinator_herramientas (núcleo) | T-GES-B2 |
 | T-GES-B4 | `GET /gestiones`, la API del buscador | coordinator_herramientas (núcleo) | T-GES-B2 y el OK del dueño al alcance |
