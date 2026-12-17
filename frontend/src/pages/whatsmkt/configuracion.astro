@@ -1,7 +1,7 @@
 ---
 /**
  * WhatsMKT configuration (T-WM-F1a, T-WM-F1b1): what every campaign starts from. The message of each segment (the six
- * ranges of Cartera, T-WM-F11), the contact WhatsApp, the send time slots, the campaign-name template, the default definition, the limits and the
+ * ranges of Cartera, T-WM-F11), the send time slots, the campaign-name template, the default definition, the limits and the
  * attachment library, and the messages (the two panels of saved texts, T-WM-F1b2).
  *
  * Every panel saves on its own: they are independent settings, and a failed save in one must not throw
@@ -64,8 +64,13 @@ import '../../styles/whatsmkt.css';
         </div>
 
         <!-- The saved-texts component carries its own dialogs, which are forms. -->
-        <div class="panel__body wm-mensajes-segmento" data-mensajes-segmento>
-          <h3 class="wm-subtitulo" data-i18n="whatsmkt.configuracion.mensajesSegmento">Mensaje de cada segmento</h3>
+        <section class="panel__body wm-mensajes-segmento" data-mensajes-segmento aria-labelledby="wm-mensajes-segmento-titulo">
+          <h3 class="wm-subtitulo" id="wm-mensajes-segmento-titulo" data-i18n="whatsmkt.configuracion.mensajesSegmento">Mensaje de cada segmento</h3>
+          <!-- No shared WhatsApp and an enabled message that carries its link (T-WM-B17): painted with `pintarConEnlace`, not `data-i18n`. -->
+          <p class="notice notice--warning" data-sin-whatsapp hidden>
+            <Icon name="triangle-alert" size={20} />
+            <span data-sin-whatsapp-texto></span>
+          </p>
           <div
             class="segmented"
             role="group"
@@ -79,7 +84,7 @@ import '../../styles/whatsmkt.css';
             <button type="button" class="btn btn--sm" data-vinculo-usar hidden></button>
           </div>
           <TextosGuardados id="wm-mensajes-segmento" />
-        </div>
+        </section>
       </section>
 
       <!-- ---- 2. Global messages: the saved texts no segment owns (the title and the hint are put by `montarMensajes`) ------ -->
@@ -91,49 +96,7 @@ import '../../styles/whatsmkt.css';
         <EditorTexto id="wm-msg-global-editor" etiqueta="Mensaje" claveEtiqueta="whatsmkt.mensaje.global" />
       </div>
 
-      <!-- ---- 3. Contact WhatsApp: what `[whatsapp]` in a message is replaced with (DU-WM-11) ---------- -->
-      <section class="panel" aria-labelledby="wm-whatsapp-title">
-        <div class="panel__head">
-          <h2 class="panel__title" id="wm-whatsapp-title" data-i18n="whatsmkt.configuracion.whatsapp">WhatsApp de contacto</h2>
-        </div>
-        <form class="panel__body wm-form" data-form-whatsapp novalidate>
-          <div class="field">
-            <!-- The panel's title already says «WhatsApp de contacto»: the field is only «Número». -->
-            <label class="field__label" for="wm-whatsapp" data-i18n="whatsmkt.configuracion.whatsapp.numero">Número</label>
-            <input
-              class="input mono"
-              id="wm-whatsapp"
-              type="text"
-              inputmode="numeric"
-              maxlength="9"
-              autocomplete="off"
-              aria-describedby="wm-whatsapp-hint wm-whatsapp-error"
-            />
-            <p class="field__hint" id="wm-whatsapp-hint" data-i18n="whatsmkt.configuracion.whatsapp.hint">
-              Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número.
-            </p>
-            <p class="field__error" id="wm-whatsapp-error" data-whatsapp-error role="alert"></p>
-          </div>
-
-          <p class="notice notice--warning" data-sin-whatsapp hidden>
-            <Icon name="triangle-alert" size={20} />
-            <span data-i18n="whatsmkt.configuracion.sinWhatsapp">
-              Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar.
-            </span>
-          </p>
-
-          <p class="field__error" data-whatsapp-general role="alert"></p>
-          <div class="wm-form__foot">
-            <button type="submit" class="btn btn--primary" data-whatsapp-guardar>
-              <span class="btn__spinner" aria-hidden="true"></span>
-              <span class="btn__label" data-i18n="whatsmkt.configuracion.guardarWhatsapp">Guardar WhatsApp</span>
-            </button>
-            <p class="mono muted" data-whatsapp-estado role="status"></p>
-          </div>
-        </form>
-      </section>
-
-      <!-- ---- 4. Send time slots ---------------------------------------------------- -->
+      <!-- ---- 3. Send time slots ---------------------------------------------------- -->
       <section class="panel" aria-labelledby="wm-horarios-title">
         <div class="panel__head">
           <h2 class="panel__title" id="wm-horarios-title" data-i18n="whatsmkt.configuracion.horarios">Horarios de envío</h2>
@@ -239,7 +202,7 @@ import '../../styles/whatsmkt.css';
         </form>
       </section>
 
-      <!-- ---- 6. Default definition (RF-WM-04, RF-WM-09): the saved definitions of the WhatsMKT platform ------ -->
+      <!-- ---- 5. Default definition (RF-WM-04, RF-WM-09): the saved definitions of the WhatsMKT platform ------ -->
       <section class="panel" aria-labelledby="wm-definicion-title">
         <div class="panel__head">
           <h2 class="panel__title" id="wm-definicion-title" data-i18n="whatsmkt.configuracion.definicionDefecto">Definición por defecto</h2>
@@ -392,7 +355,7 @@ import '../../styles/whatsmkt.css';
         </form>
       </section>
 
-      <!-- ---- 8. Attachment library (RF-WM-30 to RF-WM-32), drawn by scripts/whatsmkt-biblioteca.ts ---------- -->
+      <!-- ---- 7. Attachment library (RF-WM-30 to RF-WM-32), drawn by scripts/whatsmkt-biblioteca.ts ---------- -->
       <section class="panel" aria-labelledby="wm-biblioteca-title">
         <div class="panel__head">
           <h2 class="panel__title" id="wm-biblioteca-title" data-i18n="whatsmkt.biblioteca.titulo">Biblioteca de adjuntos</h2>
@@ -518,14 +481,18 @@ import '../../styles/whatsmkt.css';
 
 <script>
   import { NetworkError, mensajeDeError } from '../../lib/api';
+  import { obtenerContacto, type Contacto } from '../../lib/api-contacto';
   import { listarDefiniciones, type ResumenDefinicion } from '../../lib/api-definiciones';
+  import { listarTextos, obtenerTexto } from '../../lib/api-textos-guardados';
+  import { pintarConEnlace } from '../../lib/texto-con-enlace';
   import { destinoDeColumnas, destinoDeLaUrl, enlaceConVolver, vueltaDeDefinicion, type DestinoConfiguracion } from '../../lib/whatsmkt-vuelta';
   import { volverValido } from '../../lib/volver';
+  import { MARCADOR_WHATSAPP } from '../../lib/whatsmkt-mensaje';
   import { montarAvisoVolver } from '../../scripts/aviso-volver';
   import { confirmarDescartar } from '../../scripts/confirmar-descartar';
   import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta } from '../../scripts/whatsmkt-vuelta';
   import { montarBiblioteca } from '../../scripts/whatsmkt-biblioteca';
-  import { montarMensajes, type ControladorMensajes } from '../../scripts/whatsmkt-mensajes';
+  import { CONTEXTO_MENSAJE, montarMensajes, type ControladorMensajes } from '../../scripts/whatsmkt-mensajes';
   import { montarUsoMacros } from '../../scripts/whatsmkt-uso-macros';
   import { $, ocupado } from '../../lib/dom';
   import {
@@ -554,17 +521,19 @@ import '../../styles/whatsmkt.css';
     textoDeHorarioInvalido,
     nombreDeFranja,
     textoDeTope,
-    whatsappAEnviar,
-    whatsappValido,
     type CampoTope,
     type Franja,
   } from '../../lib/whatsmkt';
 
-  /** The messages of panels 1 and 2: they read the limit, the contact WhatsApp and the default definition of what is saved here. */
+  /** The messages of panels 1 and 2: they read the limit and the default definition of what is saved here. */
   let mensajes: ControladorMensajes | null = null;
 
   const estado = {
     configuracion: null as ConfiguracionWhatsmkt | null,
+    /** The WhatsApp shared by every channel (`/contacto`); `null` until it is read. */
+    contacto: null as Contacto | null,
+    /** Some enabled message carries the WhatsApp link: only then does a missing number matter. */
+    usaWhatsapp: false,
     segmentos: [] as SegmentoWhatsmkt[],
     /** Every saved definition, of any platform (the API lists them all); `null` when the list could not be read. */
     definiciones: null as ResumenDefinicion[] | null,
@@ -579,7 +548,7 @@ import '../../styles/whatsmkt.css';
 
   // ---- Shared helpers -------------------------------------------------------------
 
-  /** Saves a part of the configuration and tells the message editors, which count against the limit and replace `[whatsapp]` with what is saved. */
+  /** Saves a part of the configuration and tells the message editors, which count against the limit. */
   async function guardarConfig(entrada: ConfiguracionWhatsmktEntrada): Promise<ConfiguracionWhatsmkt> {
     const guardada = await guardarConfiguracion(entrada);
     mensajes?.configuracionCambio(guardada);
@@ -592,7 +561,7 @@ import '../../styles/whatsmkt.css';
   }
 
   // What each block's form held when it was last saved (or loaded): the way back asks only when one differs.
-  const formularios = ['whatsapp', 'horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
+  const formularios = ['horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
   const guardado = new Map<HTMLFormElement, string[]>();
   const huella = (formulario: HTMLFormElement): string[] =>
     Array.from(formulario.elements, (c) => (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio') ? String(c.checked) : ((c as HTMLInputElement).value ?? '')));
@@ -901,69 +870,7 @@ import '../../styles/whatsmkt.css';
     );
   });
 
-  // ---- 3. Contact WhatsApp (DU-WM-11) -------------------------------------------------------------------
-
-  const formWhatsapp = $<HTMLFormElement>('[data-form-whatsapp]');
-  const inputWhatsapp = $<HTMLInputElement>('#wm-whatsapp');
-  const botonWhatsapp = $<HTMLButtonElement>('[data-whatsapp-guardar]');
-  const errorWhatsapp = $<HTMLElement>('[data-whatsapp-error]');
-
-  function errorDeWhatsapp(texto: string): void {
-    errorWhatsapp.textContent = texto;
-    marcar(inputWhatsapp, texto !== '');
-  }
-
-  /** The number is optional; one that is written has to be 9 digits that start with 9. */
-  function revisarWhatsapp(): boolean {
-    const valido = whatsappValido(inputWhatsapp.value);
-    errorDeWhatsapp(valido ? '' : t('whatsmkt.codigo.whatsapp_invalido'));
-    return valido;
-  }
-
-  function pintarWhatsapp(): void {
-    const guardado = estado.configuracion?.whatsapp_contacto ?? null;
-    inputWhatsapp.value = guardado ?? '';
-    // Without a number the messages that use [whatsapp] cannot be sent: the panel says so.
-    $<HTMLElement>('[data-sin-whatsapp]').hidden = guardado !== null;
-    errorDeWhatsapp('');
-  }
-
-  alSalir(inputWhatsapp, botonWhatsapp, revisarWhatsapp);
-  inputWhatsapp.addEventListener('input', () => {
-    $<HTMLElement>('[data-whatsapp-general]').textContent = '';
-    if (errorWhatsapp.textContent !== '') revisarWhatsapp();
-  });
-
-  formWhatsapp.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const general = $<HTMLElement>('[data-whatsapp-general]');
-    general.textContent = '';
-    if (!revisarWhatsapp()) {
-      inputWhatsapp.focus();
-      return;
-    }
-
-    await guardar(
-      botonWhatsapp,
-      async () => {
-        // An empty field clears the number (`null`); a field left out would keep it.
-        estado.configuracion = await guardarConfig({ whatsapp_contacto: whatsappAEnviar(inputWhatsapp.value) });
-        pintarWhatsapp();
-        avisarGuardado($<HTMLElement>('[data-whatsapp-estado]'));
-      },
-      (caido) => {
-        const fallo = errorDeModulo(caido);
-        if (fallo?.codigo === 'whatsapp_invalido') {
-          errorDeWhatsapp(textoDeCodigo(fallo));
-          inputWhatsapp.focus();
-          return;
-        }
-        general.textContent = mensajeDeError(caido);
-      },
-    );
-  });
-
-  // ---- 6. Default definition (RF-WM-04, RF-WM-09) -----------------------------------------------------
+  // ---- 5. Default definition (RF-WM-04, RF-WM-09) -----------------------------------------------------
 
   const formDefinicion = $<HTMLFormElement>('[data-form-definicion]');
   const selectDefinicion = $<HTMLSelectElement>('#wm-definicion');
@@ -1058,7 +965,7 @@ import '../../styles/whatsmkt.css';
     );
   });
 
-  // ---- 8. Attachment library ------------------------------------------------------------------------------
+  // ---- 7. Attachment library ------------------------------------------------------------------------------
 
   const biblioteca = montarBiblioteca();
 
@@ -1083,6 +990,31 @@ import '../../styles/whatsmkt.css';
     mensajes?.configuracionCambio(estado.configuracion);
   }
 
+  /** Where the link of the notice goes: Datos de contacto, coming back here (T-WM-B17). */
+  const ENLACE_CONTACTO_HREF = '/contacto?volver=/whatsmkt/configuracion';
+
+  /** The sentence carries `{enlace}` and `pintarConEnlace` puts a real link there, so it is not `data-i18n`. Shown only with no shared number and an enabled message that carries the link. */
+  function pintarAvisoWhatsapp(): void {
+    pintarConEnlace($<HTMLElement>('[data-sin-whatsapp-texto]'), t('whatsmkt.configuracion.sinWhatsapp'), { texto: t('canal.contacto.enlace'), href: ENLACE_CONTACTO_HREF });
+    $<HTMLElement>('[data-sin-whatsapp]').hidden = estado.contacto === null || Boolean(estado.contacto.whatsapp) || !estado.usaWhatsapp;
+  }
+
+  /** Reads the enabled messages again (the list has no flag for the link, so each text is read). A failure leaves the notice as it was: it never says the number is missing on a guess. */
+  let lecturaDeUso = 0;
+  async function releerUsoDeWhatsapp(): Promise<void> {
+    // Two reads can overlap (a save while the first still runs): only the last one asked for says what the notice shows.
+    const numero = ++lecturaDeUso;
+    try {
+      const textos = await listarTextos(CONTEXTO_MENSAJE);
+      const leidos = await Promise.all(textos.map((texto) => obtenerTexto(texto.id)));
+      if (numero !== lecturaDeUso) return;
+      estado.usaWhatsapp = leidos.some((texto) => String(texto.version.contenido.texto ?? '').includes(MARCADOR_WHATSAPP));
+      pintarAvisoWhatsapp();
+    } catch {
+      // shortcut: the notice keeps its last state, upgrade if a failed read should say so.
+    }
+  }
+
   /** The two message panels: a failure of theirs says itself in their panel and never takes the rest of the screen down. */
   async function montarLosMensajes(configuracion: ConfiguracionWhatsmkt, segmentos: SegmentoWhatsmkt[]): Promise<void> {
     mensajes?.destruir();
@@ -1090,6 +1022,7 @@ import '../../styles/whatsmkt.css';
     try {
       mensajes = await montarMensajes({
         configuracion,
+        whatsapp: estado.contacto?.whatsapp ?? null,
         segmentos,
         raizSegmentos: $<HTMLElement>('#wm-mensajes-segmento'),
         raizGlobales: $<HTMLElement>('#wm-globales'),
@@ -1099,7 +1032,10 @@ import '../../styles/whatsmkt.css';
         },
         dialogoGuardado,
         alReleerConfiguracion: releerConfiguracion,
-        alCambiarMensajes: () => void usoMacros.releer(),
+        alCambiarMensajes: () => {
+          void usoMacros.releer();
+          void releerUsoDeWhatsapp();
+        },
       });
     } catch (caido) {
       mostrarError(caido);
@@ -1114,8 +1050,6 @@ import '../../styles/whatsmkt.css';
       objetivo = document.getElementById('wm-segmentos-title');
     } else if (destino?.tipo === 'globales') {
       objetivo = document.getElementById('wm-globales-titulo');
-    } else if (destino?.tipo === 'whatsapp') {
-      objetivo = document.getElementById('wm-whatsapp');
     }
     if (!objetivo) return;
     if (!(objetivo instanceof HTMLInputElement)) objetivo.tabIndex = -1;
@@ -1125,17 +1059,18 @@ import '../../styles/whatsmkt.css';
 
   async function arrancar(): Promise<void> {
     try {
-      const [configuracion, segmentos] = await Promise.all([obtenerConfiguracion(), listarSegmentos()]);
+      const [configuracion, segmentos, contacto] = await Promise.all([obtenerConfiguracion(), listarSegmentos(), obtenerContacto()]);
       estado.configuracion = configuracion;
+      estado.contacto = contacto;
       estado.segmentos = segmentos;
 
       sinConexion(false);
       pintarHorarios();
       pintarNombre();
       pintarTopes();
-      pintarWhatsapp();
       // Not waited for: the messages read their own lists, and the definitions and the library below must not queue behind them.
       const montaje = montarLosMensajes(configuracion, segmentos);
+      void releerUsoDeWhatsapp();
 
       // Neither list may take the rest of the screen down: each says its own failure in its panel.
       try {
@@ -1196,6 +1131,7 @@ import '../../styles/whatsmkt.css';
     pintarMeta();
     revisarPlantilla();
     pintarDefinicion();
+    pintarAvisoWhatsapp();
     usoMacros.repintar();
     biblioteca.repintar();
   });

@@ -41,6 +41,7 @@ from app.main import app
 from tests.ayudas import campanas_whatsmkt_falsas as falsas
 from tests.ayudas.campanas_whatsmkt_falsas import Entorno
 from tests.ayudas.previa_whatsmkt_falsos import DEFINICION_ID, servicio_de_previa
+from tests.test_whatsmkt_contacto_servicios_aceptacion import RepositorioContactoEnMemoria
 from tests.test_whatsmkt_contactos import armar as armar_contactos
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -111,14 +112,18 @@ def producto(i: int, dias: int | None = 0, **cambios) -> dict:
 @pytest.fixture
 def cliente(monkeypatch):
     e = Entorno([])
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=WHATSAPP)
+    e.contacto = RepositorioContactoEnMemoria(WHATSAPP)  # el compartido (T-WM-B17)
     e.textos.agregar(TEXTO_ID, USA_1_2_4)
     estado = {"definicion": definicion_de_cuatro()}
     # El Entorno lee la definicion por su nombre de modulo: se cambia por la del pedido.
     monkeypatch.setattr(falsas, "definicion", lambda: estado["definicion"])
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: servicio_de_previa(
-        e.productos, estado["definicion"], textos=e.textos, whatsmkt=e.whatsmkt
+        e.productos,
+        estado["definicion"],
+        textos=e.textos,
+        whatsmkt=e.whatsmkt,
+        contacto=e.contacto,
     )
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     app.dependency_overrides[obtener_servicio_consulta_whatsmkt] = lambda: (

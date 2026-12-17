@@ -41,7 +41,7 @@ def entorno(productos=None, **kwargs) -> Entorno:
     e = Entorno(productos if productos is not None else [producto(1), producto(2)], **kwargs)
     e.textos.agregar(10, HOLA, "Hola [$MACRO1$] version 2 [whatsapp]")
     textos_por_segmento(e.textos, HOLA)
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     return e
 
 
@@ -225,7 +225,7 @@ def test_sin_supervisores_sin_mensaje_o_sin_productos_no_se_crea_nada() -> None:
 def test_los_problemas_del_mensaje_impiden_crear() -> None:
     e = entorno()
     e.textos.agregar(11, "Hola 😀 [$MACRO9$] [whatsapp]")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=None)
+    e.contacto.numero = None
 
     codigos = problemas_de(e, pedido(mensaje=MensajePedido(11)))
 

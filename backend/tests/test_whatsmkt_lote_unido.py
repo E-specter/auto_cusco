@@ -391,7 +391,7 @@ def test_el_archivo_guardado_de_la_campana_unida_lleva_los_productos_de_todos_su
 @pytest.fixture
 def cliente():
     e, mensajes = lote_de_dos_textos()
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: e.servicio()._previa
     app.dependency_overrides[obtener_servicio_consulta_whatsmkt] = lambda: (

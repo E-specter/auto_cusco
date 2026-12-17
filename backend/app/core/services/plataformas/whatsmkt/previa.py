@@ -39,6 +39,7 @@ from app.core.entities.whatsmkt import (
     ModoCampana,
     SegmentoWhatsmkt,
 )
+from app.core.ports.repositorio_contacto_port import RepositorioContactoPort
 from app.core.ports.repositorio_textos_guardados_port import RepositorioTextosGuardadosPort
 from app.core.ports.repositorio_whatsmkt_port import RepositorioWhatsmktPort
 from app.core.services.definiciones_columnas.servicio import DefinicionesColumnasService
@@ -183,6 +184,7 @@ class PrevisualizacionWhatsmktService:
         self,
         archivos: ArchivoContactosService,
         repositorio: RepositorioWhatsmktPort,
+        contacto: RepositorioContactoPort,
         definiciones: DefinicionesColumnasService,
         supervision: SupervisionService,
         textos: RepositorioTextosGuardadosPort,
@@ -190,6 +192,7 @@ class PrevisualizacionWhatsmktService:
     ) -> None:
         self._archivos = archivos
         self._repositorio = repositorio
+        self._contacto = contacto  # el WhatsApp compartido de Datos de contacto (T-WM-B17)
         self._definiciones = definiciones
         self._supervision = supervision
         self._textos = textos
@@ -271,11 +274,12 @@ class PrevisualizacionWhatsmktService:
             key=lambda e: e.fila,
         )
         configuracion = self._repositorio.obtener_configuracion()
+        whatsapp = self._contacto.obtener_whatsapp()
         campanas = []
         problemas_del_mensaje: list[ProblemaCampana] = []
         for a in armado.archivos:
             resuelto, problemas = self._mensaje(
-                resolver(a.segmento), a, len(cargada.definicion.campos) - 1, configuracion
+                resolver(a.segmento), a, len(cargada.definicion.campos) - 1, configuracion, whatsapp
             )
             problemas_del_mensaje += problemas
             # D4: el contenido se valida una vez; el texto guardado de cada segmento, no.
@@ -317,7 +321,7 @@ class PrevisualizacionWhatsmktService:
             definicion_id=cargada.id,
             definicion_nombre=cargada.nombre,
             definicion_version=cargada.numero,
-            whatsapp_contacto=configuracion.whatsapp_contacto,
+            whatsapp_contacto=whatsapp,
             fecha_no_gestionable=fecha_no_gestionable,
         )
 
@@ -349,6 +353,7 @@ class PrevisualizacionWhatsmktService:
         archivo: ArchivoContactos,
         macros_de_la_definicion: int,
         configuracion: ConfiguracionWhatsmkt,
+        whatsapp: str | None,
     ) -> tuple[MensajeDeCampana | None, list[ProblemaCampana]]:
         if resuelto is None:
             # WhatsMKT exige el texto: una campana sin mensaje no se crea, y ningun otro
@@ -372,7 +377,7 @@ class PrevisualizacionWhatsmktService:
             nombre=texto.nombre,
             version=version.numero,
             texto=renumerado,
-            ejemplo=mensaje.vista(renumerado, macros, configuracion.whatsapp_contacto),
+            ejemplo=mensaje.vista(renumerado, macros, whatsapp),
             deshabilitado=texto.deshabilitado,
         )
         segmento = archivo.segmento
@@ -392,7 +397,7 @@ class PrevisualizacionWhatsmktService:
                     ProblemaCampana(error.codigo, str(error), segmento, dict(error.parametros))
                 )
         usa_whatsapp = mensaje.marcadores_del_texto(contenido).usa_whatsapp
-        if usa_whatsapp and not configuracion.whatsapp_contacto:
+        if usa_whatsapp and not whatsapp:
             problemas.append(
                 ProblemaCampana(
                     CodigoWhatsmkt.SIN_WHATSAPP,

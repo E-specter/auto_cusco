@@ -3,7 +3,6 @@
 Siempre con un reloj fijo (`tests/ayudas/calendario_falso.py`). Telefonos 900000xxx.
 """
 
-from dataclasses import replace
 from datetime import UTC, date, datetime
 
 import pytest
@@ -28,7 +27,7 @@ PROGRAMACION = "/whatsmkt/programacion"
 def cliente():
     e = Entorno([producto(1), producto(2)])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     app.dependency_overrides[obtener_servicio_programacion_whatsmkt] = lambda: (

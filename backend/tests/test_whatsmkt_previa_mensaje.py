@@ -15,6 +15,7 @@ from app.core.services.plataformas.whatsmkt.previa import MensajePedido, Peticio
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
     MOMENTO,
+    RepositorioContactoFalso,
     RepositorioWhatsmktFalso,
     TextosFalsos,
     servicio_de_previa,
@@ -33,6 +34,7 @@ def previa(
     mensajes=None,
     textos=None,
     whatsmkt=None,
+    whatsapp=None,
     **servicio,
 ):
     peticion = PeticionPrevia(
@@ -44,15 +46,16 @@ def previa(
         mensajes_por_segmento=mensajes or {},
     )
     return servicio_de_previa(
-        productos, definicion(), textos=textos, whatsmkt=whatsmkt, **servicio
+        productos,
+        definicion(),
+        textos=textos,
+        whatsmkt=whatsmkt,
+        contacto=RepositorioContactoFalso(whatsapp),
+        **servicio,
     ).previsualizar(peticion)
 
 
-def con_whatsapp(numero="900000123", **cambios) -> RepositorioWhatsmktFalso:
-    configuracion = ConfiguracionWhatsmkt(
-        actualizado_en=MOMENTO, whatsapp_contacto=numero, **cambios
-    )
-    return RepositorioWhatsmktFalso(configuracion=configuracion)
+NUMERO = "900000123"  # el WhatsApp de Datos de contacto (T-WM-B17)
 
 
 def codigos(resultado) -> list[CodigoWhatsmkt]:
@@ -70,7 +73,7 @@ def test_el_ejemplo_reemplaza_las_macros_con_la_primera_fila_de_productos_y_el_w
         [producto(1, titular="Ana"), producto(2, titular="Bea")],
         mensaje=MensajePedido(10),
         textos=textos,
-        whatsmkt=con_whatsapp(),
+        whatsapp=NUMERO,
     )
 
     [campana] = resultado.campanas
@@ -97,6 +100,18 @@ def test_el_ejemplo_usa_la_primera_fila_de_productos_que_si_sale_no_la_de_un_sup
     )
 
     assert resultado.campanas[0].mensaje.ejemplo == "Hola Bea"
+
+
+def test_el_numero_de_la_previa_y_de_su_ejemplo_es_el_que_tiene_contacto_en_ese_momento() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "INFO por [whatsapp]")
+
+    uno = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsapp=NUMERO)
+    otro = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsapp="900000456")
+
+    assert (uno.whatsapp_contacto, otro.whatsapp_contacto) == (NUMERO, "900000456")
+    assert uno.campanas[0].mensaje.ejemplo == "INFO por https://wa.me/+51900000123"
+    assert otro.campanas[0].mensaje.ejemplo == "INFO por https://wa.me/+51900000456"
 
 
 def test_sin_whatsapp_de_contacto_el_marcador_queda_tal_cual() -> None:
@@ -185,11 +200,17 @@ def test_el_mensaje_con_emoji_es_un_problema_con_el_caracter_y_la_posicion() -> 
 def test_el_largo_se_mide_con_el_tope_vigente_de_la_configuracion_y_whatsapp_como_26() -> None:
     textos = TextosFalsos()
     textos.agregar(10, "a" * 75 + "[whatsapp]")  # 101 contados como 26
-    whatsmkt = con_whatsapp(tope_mensaje=100)
+    whatsmkt = RepositorioWhatsmktFalso(
+        configuracion=ConfiguracionWhatsmkt(actualizado_en=MOMENTO, tope_mensaje=100)
+    )
 
-    pasado = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=whatsmkt)
+    pasado = previa(
+        [producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=whatsmkt, whatsapp=NUMERO
+    )
     whatsmkt.configuracion = replace(whatsmkt.configuracion, tope_mensaje=101)  # cambia el tope
-    cabe = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=whatsmkt)
+    cabe = previa(
+        [producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=whatsmkt, whatsapp=NUMERO
+    )
 
     [problema] = pasado.problemas
     assert problema.codigo is CodigoWhatsmkt.MENSAJE_LARGO
@@ -214,9 +235,7 @@ def test_usar_whatsapp_sin_numero_de_contacto_es_sin_whatsapp() -> None:
     textos.agregar(10, "INFO por [whatsapp]")
 
     sin_numero = previa([producto(1)], mensaje=MensajePedido(10), textos=textos)
-    con_numero = previa(
-        [producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=con_whatsapp()
-    )
+    con_numero = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsapp=NUMERO)
 
     assert codigos(sin_numero) == [CodigoWhatsmkt.SIN_WHATSAPP]
     assert con_numero.problemas == ()
@@ -511,8 +530,8 @@ def test_la_previa_senala_demasiadas_macros_y_con_cinco_no() -> None:
     textos.agregar(10, " ".join(f"[$MACRO{n}$]" for n in range(1, 7)))
     textos.agregar(11, " ".join(f"[$MACRO{n}$]" for n in range(1, 6)))
 
-    seis = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsmkt=con_whatsapp())
-    cinco = previa([producto(1)], mensaje=MensajePedido(11), textos=textos, whatsmkt=con_whatsapp())
+    seis = previa([producto(1)], mensaje=MensajePedido(10), textos=textos, whatsapp=NUMERO)
+    cinco = previa([producto(1)], mensaje=MensajePedido(11), textos=textos, whatsapp=NUMERO)
 
     [problema] = [p for p in seis.problemas if p.codigo is CodigoWhatsmkt.DEMASIADAS_MACROS]
     assert dict(problema.parametros) == {"n": 6, "maximo": 5}

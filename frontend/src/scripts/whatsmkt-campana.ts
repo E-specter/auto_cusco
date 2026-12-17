@@ -369,7 +369,7 @@ function pintarEnlacesDeConfiguracion(): void {
   });
   // The links of the problems are drawn with the list, which waits for the preview: they must not point at the old selection.
   document.querySelectorAll<HTMLAnchorElement>('a[data-enlace-problema]').forEach((enlace) => {
-    enlace.href = enlace.dataset.enlaceProblema === 'supervisores' ? enlaceConVolver('/supervisores', volverActual()) : enlaceAConfiguracion(volverActual(), { tipo: 'whatsapp' });
+    enlace.href = enlaceConVolver(enlace.dataset.enlaceProblema === 'supervisores' ? '/supervisores' : '/contacto', volverActual());
   });
 }
 
@@ -795,7 +795,7 @@ function itemDeProblema(texto: string, seccion: SeccionDeProblema | null, codigo
     // They are fixed in another screen, which brings the analyst back here.
     const enlace = document.createElement('a');
     enlace.dataset.enlaceProblema = seccion;
-    enlace.href = seccion === 'supervisores' ? enlaceConVolver('/supervisores', volverActual()) : enlaceAConfiguracion(volverActual(), { tipo: 'whatsapp' });
+    enlace.href = enlaceConVolver(seccion === 'supervisores' ? '/supervisores' : '/contacto', volverActual());
     enlace.textContent = t(seccion === 'supervisores' ? 'whatsmkt.previa.irSupervisores' : 'whatsmkt.previa.irWhatsapp');
     item.append(enlace);
     return item;

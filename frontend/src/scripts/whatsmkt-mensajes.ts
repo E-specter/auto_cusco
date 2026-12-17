@@ -75,6 +75,8 @@ interface DatosDeLaDefinicion {
 
 export interface OpcionesMensajes {
   configuracion: ConfiguracionWhatsmkt;
+  /** The WhatsApp shared by every channel (`GET /contacto`), or `null` when there is none: what «Así lo verá el cliente» writes where a message says `[whatsapp]`. */
+  whatsapp: string | null;
   segmentos: SegmentoWhatsmkt[];
   /** Roots of the two `TextosGuardados` components (`<TextosGuardados id=…>`). */
   raizSegmentos: HTMLElement;
@@ -92,7 +94,7 @@ export interface OpcionesMensajes {
 }
 
 export interface ControladorMensajes {
-  /** The limit, the contact WhatsApp or the default definition changed: the editors read them again. */
+  /** The limit or the default definition changed: the editors read them again. */
   configuracionCambio(configuracion: ConfiguracionWhatsmkt): void;
   /** A message on screen in either panel has changes that are not saved. */
   hayCambios(): boolean;
@@ -424,7 +426,7 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
           expresion,
           datos.macros,
           ejemplos[fila] ? ejemplos[fila].slice(1) : [],
-          configuracion.whatsapp_contacto,
+          opciones.whatsapp,
           t('whatsmkt.mensaje.sinWhatsapp'),
           nombreDeLaPieza,
         );

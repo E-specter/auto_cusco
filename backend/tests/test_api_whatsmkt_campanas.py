@@ -4,9 +4,13 @@ El servicio real sobre dobles en memoria: se prueba la traduccion HTTP (forma, c
 con el total exacto, problemas con 200, errores 404 y 400, contrato). Telefonos 900000xxx.
 """
 
+from unittest.mock import MagicMock
+
 import pytest
 from fastapi.testclient import TestClient
 
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
+from app.api import whatsmkt_campanas
 from app.api.whatsmkt_campanas import (
     EXCLUSIONES_EN_PREVIA,
     FILAS_DE_MUESTRA,
@@ -357,3 +361,23 @@ def test_el_archivo_trae_solo_las_macros_del_mensaje_y_dice_que_se_renumero(clie
     assert campana["muestra"][2]["celdas"] == ["51900000001", f"{1:018d}"]
     assert campana["macros_renumeradas"] is True
     assert campana["mensaje_ejemplo"] == f"Pagare {1:018d}"
+
+
+def test_la_dependencia_real_le_pasa_a_la_previa_el_repositorio_de_contacto(monkeypatch) -> None:
+    # Sin base: el motor y los demas repositorios son dobles; la previa se sustituye por un
+    # registro de sus argumentos. Los tests de la API sustituyen la dependencia y no ven esto.
+    recibidos = []
+    monkeypatch.setattr(whatsmkt_campanas, "get_engine", lambda: MagicMock())
+    monkeypatch.setattr(whatsmkt_campanas, "RepositorioWhatsmktPostgres", MagicMock())
+    monkeypatch.setattr(whatsmkt_campanas, "RepositorioTextosGuardadosPostgres", MagicMock())
+    monkeypatch.setattr(whatsmkt_campanas, "ArchivoContactosService", MagicMock())
+    monkeypatch.setattr(
+        whatsmkt_campanas,
+        "PrevisualizacionWhatsmktService",
+        lambda *args: recibidos.append(args),
+    )
+
+    obtener_servicio_previa_whatsmkt(*(MagicMock() for _ in range(4)))
+
+    (argumentos,) = recibidos
+    assert any(isinstance(a, RepositorioContactoPostgres) for a in argumentos)

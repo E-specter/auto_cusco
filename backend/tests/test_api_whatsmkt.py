@@ -110,7 +110,6 @@ def test_la_configuracion_se_lee_con_sus_valores_por_defecto(cliente) -> None:
         "tope_audio": 16_000_000,
         "tope_pdf": 16_000_000,
         "actualizado_en": "2026-11-02T12:00:00Z",
-        "whatsapp_contacto": None,
         "variables_plantilla": ["fecha_corte", "segmento"],
     }
 
@@ -405,40 +404,21 @@ def test_el_contrato_declara_el_422_con_codigo_en_el_put_de_la_configuracion() -
     assert set(error["required"]) == {"detail", "codigo", *PARAMETROS_NULOS}
 
 
-# --- whatsapp_contacto (DU-WM-11) -------------------------------------------------------------
+# --- El WhatsApp de contacto ya no es de esta configuracion (T-WM-B17) -------------------------
 
 
-def test_el_whatsapp_de_contacto_se_guarda_se_conserva_y_se_borra_con_null(cliente) -> None:
-    client, _ = cliente
-
-    guardado = client.put("/whatsmkt/configuracion", json={"whatsapp_contacto": "900000123"})
-    conservado = client.put("/whatsmkt/configuracion", json={"tope_mensaje": 100})
-    borrado = client.put("/whatsmkt/configuracion", json={"whatsapp_contacto": None})
-
-    assert guardado.json()["whatsapp_contacto"] == "900000123"
-    assert conservado.json()["whatsapp_contacto"] == "900000123"
-    assert borrado.json()["whatsapp_contacto"] is None
-
-
-def test_un_whatsapp_en_blanco_queda_sin_numero_y_se_recorta(cliente) -> None:
-    client, _ = cliente
-
-    en_blanco = client.put("/whatsmkt/configuracion", json={"whatsapp_contacto": "   "})
-    recortado = client.put("/whatsmkt/configuracion", json={"whatsapp_contacto": " 900000123 "})
-
-    assert en_blanco.json()["whatsapp_contacto"] is None
-    assert recortado.json()["whatsapp_contacto"] == "900000123"
-
-
-@pytest.mark.parametrize("numero", ["812345678", "90000012", "9000001234", "abc", "9000 00123"])
-def test_un_whatsapp_mal_escrito_responde_422_con_su_codigo_sin_guardar(cliente, numero) -> None:
+@pytest.mark.parametrize("numero", ["900000123", None, "abc", "9000001234"])
+def test_un_whatsapp_en_el_cuerpo_se_ignora_valido_o_no_y_no_se_devuelve(cliente, numero) -> None:
     client, repositorio = cliente
 
-    respuesta = client.put("/whatsmkt/configuracion", json={"whatsapp_contacto": numero})
+    respuesta = client.put(
+        "/whatsmkt/configuracion", json={"tope_mensaje": 100, "whatsapp_contacto": numero}
+    )
 
-    assert respuesta.status_code == 422
-    assert respuesta.json()["codigo"] == "whatsapp_invalido"
-    assert repositorio.escrituras == 0
+    assert respuesta.status_code == 200
+    assert respuesta.json()["tope_mensaje"] == 100
+    assert "whatsapp_contacto" not in respuesta.json()
+    assert not hasattr(repositorio.configuracion, "whatsapp_contacto")
 
 
 # --- texto_guardado_id de los segmentos (RF-WM-19) --------------------------------------------

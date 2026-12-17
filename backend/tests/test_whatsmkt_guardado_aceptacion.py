@@ -61,11 +61,13 @@ def test_criterio_20_la_vista_deja_el_digito_no_ascii_como_esta() -> None:
     assert vista(texto, ["Ana"]) == texto
 
 
-# --- Criterio 21: CodigoWhatsmkt con 32 codigos y el texto en es y en -------------------------
+# --- Criterio 21: CodigoWhatsmkt con 31 codigos y el texto en es y en -------------------------
+# T-WM-B17 quita `whatsapp_invalido` (nadie lo emite: el numero sale de `contacto`), asi que el
+# conteo pasa de 32 a 31. Antes de T-WM-B17 eran 32.
 
 
-def test_criterio_21_codigo_whatsmkt_tiene_32_codigos_con_definicion_desactualizada() -> None:
-    assert len(CodigoWhatsmkt) == 32
+def test_criterio_21_codigo_whatsmkt_tiene_31_codigos_con_definicion_desactualizada() -> None:
+    assert len(CodigoWhatsmkt) == 31  # 32 menos whatsapp_invalido (T-WM-B17)
     assert CodigoWhatsmkt("definicion_desactualizada") == "definicion_desactualizada"
 
 

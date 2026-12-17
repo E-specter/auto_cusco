@@ -1,12 +1,12 @@
 /**
- * WhatsMKT configuration, T-WM-F1b1: the contact WhatsApp and the default definition, end to end against an
+ * WhatsMKT configuration, T-WM-F1b1, T-WM-B17: the notice of the shared contact WhatsApp and the default definition, end to end against an
  * intercepted API. The clock is fixed from the first spec, in `montarApiWhatsmkt`. Every number is synthetic (900000xxx).
  */
 import { expect, test, type Page } from '@playwright/test';
 
 import { json } from './apoyo';
 import { apiWhatsmkt, definicionSintetica, errorWhatsmkt, montarApiWhatsmkt, type ApiFalsaWhatsmkt } from './api-falsa-whatsmkt';
-import { mensajesFalsos, montarMensajesWhatsmkt } from './api-falsa-whatsmkt-mensajes';
+import { mensajeFalso, mensajesFalsos, montarMensajesWhatsmkt } from './api-falsa-whatsmkt-mensajes';
 
 const RUTA = '/whatsmkt/configuracion';
 
@@ -22,111 +22,98 @@ async function abrir(page: Page, api: ApiFalsaWhatsmkt): Promise<void> {
   await expect(page.locator('[data-contenido]')).toBeVisible();
 }
 
-const whatsapp = (page: Page) => page.locator('#wm-whatsapp');
-const errorWhatsapp = (page: Page) => page.locator('[data-whatsapp-error]');
 const definicion = (page: Page) => page.locator('#wm-definicion');
 const errorDefinicion = (page: Page) => page.locator('[data-definicion-error]');
 const guardar = (page: Page, nombre: string) => page.getByRole('button', { name: nombre });
 
-test.describe('WhatsApp de contacto', () => {
-  test('el campo es de 9 dígitos y, vacío, el panel avisa que [whatsapp] no se puede enviar', async ({ page }) => {
+test.describe('WhatsApp de contacto (el de Datos de contacto)', () => {
+  const aviso = (page: Page) => page.locator('[data-sin-whatsapp]');
+
+  test('la configuración ya no tiene el panel del número ni su formulario', async ({ page }) => {
     await abrir(page, apiWhatsmkt());
 
-    await expect(whatsapp(page)).toHaveAttribute('inputmode', 'numeric');
-    await expect(whatsapp(page)).toHaveAttribute('maxlength', '9');
-    await expect(whatsapp(page)).toHaveAttribute('autocomplete', 'off');
-    await expect(whatsapp(page)).toHaveValue('');
-    const aviso = page.locator('[data-sin-whatsapp]');
-    await expect(aviso).toHaveClass(/notice--warning/);
-    await expect(aviso).toHaveText('Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar.');
-    // The hint says what the number is for, and it is tied to the field.
-    await expect(page.locator('#wm-whatsapp-hint')).toContainText('https://wa.me/+51');
-    await expect(whatsapp(page)).toHaveAttribute('aria-describedby', 'wm-whatsapp-hint wm-whatsapp-error');
-    // The panel's title already says «WhatsApp de contacto»: the field's label is only «Número», not the title twice.
-    await expect(page.locator('label[for="wm-whatsapp"]')).toHaveText('Número');
-    await expect(page.getByRole('heading', { name: 'WhatsApp de contacto' })).toBeVisible();
+    await expect(page.locator('#wm-whatsapp')).toHaveCount(0);
+    await expect(page.locator('[data-form-whatsapp]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'WhatsApp de contacto' })).toHaveCount(0);
+    await expect(guardar(page, 'Guardar WhatsApp')).toHaveCount(0);
   });
 
-  test('guarda el número y manda solo ese campo; el aviso se va', async ({ page }) => {
+  test('sin número y con un mensaje habilitado que lleva el enlace, avisa y enlaza a Datos de contacto, con vuelta', async ({ page }) => {
+    await abrir(page, apiWhatsmkt());
+
+    await expect(aviso(page)).toBeVisible();
+    await expect(aviso(page)).toHaveClass(/notice--warning/);
+    await expect(aviso(page)).toHaveText('Sin WhatsApp de contacto, los mensajes que usan el enlace de WhatsApp no se pueden enviar. Agrégalo en Datos de contacto.');
+    await expect(aviso(page).getByRole('link', { name: 'Datos de contacto' })).toHaveAttribute('href', '/contacto?volver=/whatsmkt/configuracion');
+  });
+
+  test('en inglés dice lo mismo, con su enlace', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('app:appearance', JSON.stringify({ theme: 'light', language: 'en' })));
+    await montarApiWhatsmkt(page, apiWhatsmkt());
+    await montarMensajesWhatsmkt(page, mensajesFalsos());
+    await page.goto(RUTA);
+    await expect(page.locator('[data-contenido]')).toBeVisible();
+
+    await expect(aviso(page)).toHaveText('Without a contact WhatsApp, messages that use the WhatsApp link cannot be sent. Add it in Contact details.');
+    await expect(aviso(page).getByRole('link', { name: 'Contact details' })).toHaveAttribute('href', '/contacto?volver=/whatsmkt/configuracion');
+  });
+
+  test('con número en Datos de contacto, el aviso no se ve', async ({ page }) => {
+    const api = apiWhatsmkt();
+    api.contacto.whatsapp = '900000123';
+    await abrir(page, api);
+
+    await expect(aviso(page)).toBeHidden();
+  });
+
+  test('sin mensajes que lleven el enlace, el aviso no se ve aunque no haya número', async ({ page }) => {
+    const api = apiWhatsmkt();
+    await montarApiWhatsmkt(page, api);
+    const mensajes = mensajesFalsos();
+    mensajes.textos.textos = [mensajeFalso(103, 'Oferta de octubre', ['Hola [$MACRO1$], tienes una oferta de octubre.'])];
+    await montarMensajesWhatsmkt(page, mensajes);
+    await page.goto(RUTA);
+    await expect(page.locator('[data-contenido]')).toBeVisible();
+    await expect(page.locator('#wm-mensajes-segmento')).toHaveAttribute('data-montado', 'true');
+
+    await expect(aviso(page)).toBeHidden();
+  });
+
+  test('sin mensajes habilitados que lleven el enlace (el único está deshabilitado), el aviso no se ve', async ({ page }) => {
+    const api = apiWhatsmkt();
+    await montarApiWhatsmkt(page, api);
+    const mensajes = mensajesFalsos();
+    mensajes.textos.textos = [mensajeFalso(101, 'Preventivo', ['INFO por [whatsapp]'], { deshabilitado_en: '2026-10-10T10:00:00-05:00' })];
+    await montarMensajesWhatsmkt(page, mensajes);
+    await page.goto(RUTA);
+    await expect(page.locator('[data-contenido]')).toBeVisible();
+    await expect(page.locator('#wm-mensajes-segmento')).toHaveAttribute('data-montado', 'true');
+
+    await expect(aviso(page)).toBeHidden();
+  });
+
+  test('guardar otro panel no manda el número: la configuración ya no lo lleva', async ({ page }) => {
     const api = apiWhatsmkt();
     await abrir(page, api);
 
-    await whatsapp(page).fill('900000123');
-    await guardar(page, 'Guardar WhatsApp').click();
+    await page.locator('#wm-tope-mensaje').fill('3000');
+    await guardar(page, 'Guardar topes').click();
 
-    await expect(page.locator('[data-whatsapp-estado]')).toHaveText('Guardado.');
-    expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion').at(-1)?.cuerpo).toEqual({ whatsapp_contacto: '900000123' });
-    await expect(page.locator('[data-sin-whatsapp]')).toBeHidden();
-    expect(api.configuracion.whatsapp_contacto).toBe('900000123');
+    await expect(page.locator('[data-topes-estado]')).toHaveText('Guardado.');
+    expect(JSON.stringify(pedidosA(api, 'PUT', '/whatsmkt/configuracion').at(-1)?.cuerpo)).not.toContain('whatsapp');
   });
 
-  test('vaciar el campo borra el número (null) y el aviso vuelve', async ({ page }) => {
+  test('si no se puede leer Datos de contacto, la pantalla no dice que falta el número', async ({ page }) => {
     const api = apiWhatsmkt();
-    api.configuracion.whatsapp_contacto = '900000123';
-    await abrir(page, api);
-    await expect(whatsapp(page)).toHaveValue('900000123');
-    await expect(page.locator('[data-sin-whatsapp]')).toBeHidden();
+    await montarApiWhatsmkt(page, api);
+    await montarMensajesWhatsmkt(page, mensajesFalsos());
+    // Registered last, it answers first: only this call fails.
+    await page.route('**/api/contacto', (ruta) => json(ruta, 500, { detail: 'Contacto no respondió' }));
+    await page.goto(RUTA);
 
-    await whatsapp(page).fill('');
-    await guardar(page, 'Guardar WhatsApp').click();
-
-    expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion').at(-1)?.cuerpo).toEqual({ whatsapp_contacto: null });
-    await expect(page.locator('[data-sin-whatsapp]')).toBeVisible();
-  });
-
-  test('un número mal escrito se dice al salir del campo, bajo el campo, y no se guarda', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    // 9 digits, but it does not start with 9.
-    await whatsapp(page).fill('812345678');
-    await whatsapp(page).blur();
-
-    await expect(errorWhatsapp(page)).toHaveText('El WhatsApp debe tener 9 dígitos y empezar con 9.');
-    await expect(whatsapp(page)).toHaveAttribute('aria-invalid', 'true');
-    await guardar(page, 'Guardar WhatsApp').click();
-    await expect(whatsapp(page)).toBeFocused();
-    expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion')).toHaveLength(0);
-
-    // Writing it right takes the error away without leaving the field.
-    await whatsapp(page).fill('900000123');
-    await expect(errorWhatsapp(page)).toBeEmpty();
-  });
-
-  test('salir de un campo inválido directo a Guardar: un solo clic basta y el foco va al error', async ({ page }) => {
-    const api = apiWhatsmkt();
-    await abrir(page, api);
-
-    await whatsapp(page).fill('12');
-    await guardar(page, 'Guardar WhatsApp').click();
-
-    await expect(errorWhatsapp(page)).toHaveText('El WhatsApp debe tener 9 dígitos y empezar con 9.');
-    await expect(whatsapp(page)).toBeFocused();
-    expect(pedidosA(api, 'PUT', '/whatsmkt/configuracion')).toHaveLength(0);
-  });
-
-  test('si la API lo rechaza (whatsapp_invalido), el error va bajo el campo', async ({ page }) => {
-    const api = apiWhatsmkt();
-    api.respuestas.guardarConfiguracion = [{ estado: 422, cuerpo: errorWhatsmkt('whatsapp_invalido') }];
-    await abrir(page, api);
-
-    await whatsapp(page).fill('900000123');
-    await guardar(page, 'Guardar WhatsApp').click();
-
-    await expect(errorWhatsapp(page)).toHaveText('El WhatsApp debe tener 9 dígitos y empezar con 9.');
-    await expect(whatsapp(page)).toBeFocused();
-  });
-
-  test('un fallo que no es del campo va al panel, y lo escrito se conserva', async ({ page }) => {
-    const api = apiWhatsmkt();
-    api.respuestas.guardarConfiguracion = [{ estado: 500, cuerpo: { detail: 'La base no respondió' } }];
-    await abrir(page, api);
-
-    await whatsapp(page).fill('900000123');
-    await guardar(page, 'Guardar WhatsApp').click();
-
-    await expect(page.locator('[data-whatsapp-general]')).toHaveText('La base no respondió');
-    await expect(whatsapp(page)).toHaveValue('900000123');
+    await expect(page.locator('[data-dialog="error"]')).toBeVisible();
+    await expect(page.locator('[data-error-body]')).toHaveText('Contacto no respondió');
+    await expect(aviso(page)).toBeHidden();
   });
 });
 
@@ -242,7 +229,6 @@ test.describe('definición por defecto', () => {
     await expect(errorDefinicion(page)).toHaveText('La lista no respondió');
     await expect(definicion(page)).toBeDisabled();
     // Nothing else went down with it.
-    await expect(whatsapp(page)).toBeVisible();
     await expect(page.locator('#wm-tope-mensaje')).toHaveValue('4096');
   });
 });

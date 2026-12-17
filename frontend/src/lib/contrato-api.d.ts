@@ -2686,7 +2686,7 @@ export interface components {
          *     a B6.
          * @enum {string}
          */
-        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros" | "definicion_desactualizada";
+        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros" | "definicion_desactualizada";
         /**
          * ColumnaAnalizadaRespuesta
          * @description Una columna del archivo. `indice` va en base 0 y es su posicion en el archivo (los
@@ -3007,11 +3007,6 @@ export interface components {
              * @description Bytes, mayor que 0 (RF-WM-31)
              */
             tope_pdf?: number;
-            /**
-             * Whatsapp Contacto
-             * @description WhatsApp de contacto que reemplaza a [whatsapp] en el mensaje (DU-WM-11): 9 digitos que empiezan con 9; mal escrito responde `whatsapp_invalido`. Sin el campo se conserva el actual; null (o vacio) lo borra
-             */
-            whatsapp_contacto?: string | null;
         };
         /** ConfiguracionWhatsmktRespuesta */
         ConfiguracionWhatsmktRespuesta: {
@@ -3031,8 +3026,6 @@ export interface components {
             tope_pdf: number;
             /** Actualizado En */
             actualizado_en: string | null;
-            /** Whatsapp Contacto */
-            whatsapp_contacto: string | null;
             /**
              * Variables Plantilla
              * @description Las variables validas de la plantilla
