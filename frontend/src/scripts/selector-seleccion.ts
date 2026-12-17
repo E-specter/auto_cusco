@@ -41,6 +41,7 @@ import {
   leerCantidad,
   operadoresPara,
   partesIncompletas,
+  resumenDeSeleccion,
   seleccionVacia,
   tipoDe,
   ubicarProblemas,
@@ -53,6 +54,7 @@ import {
   type SeleccionBorrador,
   type TipoCampo,
 } from '../lib/seleccion';
+import { enlaceEditarEnCartera, volverValido } from '../lib/volver';
 import { archivadosEnUso, avisoDeArchivados, etiquetaEnCatalogo, opcionesDeCampos } from '../lib/campos';
 import { llenarSelect, type OpcionDeLista } from './lista-de-campos';
 import { crearGestorValores } from './selector-valores';
@@ -153,7 +155,10 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
   const el = {
     fecha: q<HTMLSelectElement>('[data-selector-fecha]')!,
     guardada: q<HTMLSelectElement>('[data-selector-guardada]')!,
-    estado: q<HTMLElement>('[data-selector-estado]')!,
+    /** Only the full picker has it: the compact one says what the selection brings in its summary line. */
+    estado: q<HTMLElement>('[data-selector-estado]'),
+    resumen: q<HTMLElement>('[data-selector-resumen]'),
+    editar: q<HTMLAnchorElement>('[data-selector-editar]'),
     /** Only a screen that asks for it (Cartera) has the line of the parts. */
     partes: q<HTMLElement>('[data-selector-partes]'),
     problemas: q<HTMLElement>('[data-selector-problemas]')!,
@@ -162,6 +167,11 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     archivadosTexto: q<HTMLElement>('[data-selector-archivados-texto]')!,
     editor: q<HTMLElement>('[data-editor]'),
   };
+
+  const exigeGuardada = root.dataset.exigeGuardada !== undefined;
+  // «Editar en Cartera» is offered only where `volver` can bring the analyst back: a screen of a channel or Generar carga.
+  const volver = volverValido(window.location.pathname.replace(/\/+$/, ''), window.location.origin);
+  if (!volver) el.editar?.remove();
 
   const nombresDeCampos = (): string[] => Object.keys(s.campos);
 
@@ -397,7 +407,10 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     const nueva = document.createElement('option');
     nueva.value = '';
     // Where the selection is only picked (compact), «none» means the whole day's portfolio; where it is edited, a new one.
-    nueva.textContent = t(el.editor ? 'selector.guardada.nueva' : 'selector.guardada.todaLaCartera');
+    // A channel that needs a saved one gets an option that cannot be chosen; it is marked selected because the browser would skip a disabled one.
+    nueva.textContent = t(el.editor ? 'selector.guardada.nueva' : exigeGuardada ? 'selector.guardada.elegir' : 'selector.guardada.todaLaCartera');
+    nueva.disabled = exigeGuardada;
+    nueva.selected = s.guardada === null;
     el.guardada.append(nueva);
     s.selecciones.forEach((seleccion) => {
       const opcion = document.createElement('option');
@@ -498,7 +511,24 @@ export async function montarSelector(root: HTMLElement): Promise<ControladorSele
     );
   }
 
+  /** What the selection brings, under the list of the compact picker, and the link that edits it in Cartera. */
+  function pintarResumen(): void {
+    if (!el.resumen) return;
+    const sinElegir = exigeGuardada && s.guardada === null;
+    el.resumen.textContent = sinElegir ? '' : resumenDeSeleccion(s.borrador, s.campos);
+    el.resumen.hidden = sinElegir;
+    // The line is the description of the list, not a live region: the list reads it.
+    if (sinElegir) el.guardada.removeAttribute('aria-describedby');
+    else el.guardada.setAttribute('aria-describedby', el.resumen.id);
+    if (el.editar && volver) {
+      el.editar.href = enlaceEditarEnCartera(s.guardada?.id ?? null, volver);
+      el.editar.hidden = false;
+    }
+  }
+
   function pintarEstado(): void {
+    pintarResumen();
+    if (!el.estado) return;
     const g = s.guardada;
     let texto = !g
       ? t('selector.estado.nueva')

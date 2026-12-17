@@ -49,7 +49,7 @@ test.describe('la base', () => {
 
     await expect(page.locator('[data-guardia]')).toContainText('Elige una selección guardada para armar la campaña.');
     await expect(page.locator('[data-formulario]')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Editar en Cartera' })).toBeDisabled();
+    await expect(page.getByRole('link', { name: 'Editar en Cartera' })).toHaveAttribute('href', '/cartera?volver=%2Fwhatsmkt%2Fcampana');
   });
 
   test('al elegir una, aparecen las secciones en el orden del §3.1 y se pide la previsualización', async ({ page }) => {
@@ -71,12 +71,12 @@ test.describe('la base', () => {
     expect(ultimaPrevia(campana)).toMatchObject({ fecha_corte: '2026-09-13', cantidad: 1000, seleccion_id: 1, modo: 'por_segmento', definicion: { id: 11 } });
   });
 
-  test('«Editar en Cartera» se enciende con una selección guardada y va a Cartera con la selección y la vuelta', async ({ page }) => {
+  test('«Editar en Cartera» es un enlace que, con una selección guardada, va a Cartera con la selección y la vuelta', async ({ page }) => {
     await conSeleccion(page);
-    const boton = page.getByRole('button', { name: 'Editar en Cartera' });
+    const enlace = page.getByRole('link', { name: 'Editar en Cartera' });
 
-    await expect(boton).toBeEnabled();
-    await boton.click();
+    await expect(enlace).toHaveAttribute('href', '/cartera?seleccion=1&volver=%2Fwhatsmkt%2Fcampana');
+    await enlace.click();
 
     await expect(page).toHaveURL(/\/cartera\?seleccion=1&volver=%2Fwhatsmkt%2Fcampana$/);
   });

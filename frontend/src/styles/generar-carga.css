@@ -280,13 +280,6 @@
 
 /* ---- Send date (RF-55): inside the «Selección» panel, after the picker's own fields ------------------ */
 
-/* «Editar en Cartera» goes under the picker, at its natural width and at the start. */
-.gc-editar-cartera {
-  align-items: flex-start;
-  padding-inline: var(--space-4);
-  padding-block-start: var(--space-4);
-}
-
 .gc-envio {
   padding: var(--space-4);
   max-inline-size: 42rem;

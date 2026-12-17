@@ -48,14 +48,6 @@ import '../styles/generar-carga.css';
 
       <SelectorSeleccion modo="compacto" id="seleccion" />
 
-      <!-- Under the picker, before the send date; the script moves it into the «Selección» panel (the picker is shared). -->
-      <div class="field gc-editar-cartera" data-editar-cartera-campo>
-        <a class="btn btn--sm" href="/cartera?volver=%2Fgenerar-carga" data-editar-cartera>
-          <Icon name="square-pen" size={16} />
-          <span data-i18n="selector.editarEnCartera">Editar en Cartera</span>
-        </a>
-      </div>
-
       <!-- RF-55: read together with the cut-off date, so it lives in the «Selección» panel; the script
            moves it in, because the picker is a shared component. -->
       <div class="field gc-envio" data-envio>

@@ -482,13 +482,6 @@
   margin: 0;
 }
 
-/* ---- «Editar en Cartera» (RF-MM-09) ---------------------------------------------------
-   Under the saved-selection list, which the selector draws: a small button, left-aligned, apart from the field. */
-.mm-editar-cartera {
-  align-self: flex-start;
-  margin-block-start: var(--space-2);
-}
-
 /* ---- Icons (RF-MM-36, docs/mowa-mes-interfaz.md §2.2 and §2.3) ------------------------------
    The icon takes the colour of its text (currentColor) and sits before it, aligned with the first line when
    the text breaks in two. A tag's icon is 1.2em of the tag's own text: 16 px would be taller than the tag. */

@@ -1,0 +1,26 @@
+---
+/**
+ * «Antes de crear» (docs/interfaz-comun.md 3.5): a short list, in the Base panel of a campaign, of what is needed to create it.
+ * The markup only; `pintarAntesDeCrear` (`scripts/antes-de-crear.ts`) draws the rows from the requirements the page hands in,
+ * already translated, so this knows nothing of channels or of the API. It comes hidden until the first paint.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  id?: string;
+}
+
+const { id = 'antes-de-crear' } = Astro.props;
+---
+
+<div class="antes" id={id} data-antes-de-crear hidden>
+  <h3 class="canal-subtitulo" data-i18n="canal.antes.titulo">Antes de crear</h3>
+  <ul class="antes__lista" data-antes-lista></ul>
+  <!-- With everything ready the list moves in here, closed; if something is missing again it comes back out. -->
+  <details class="antes__plegado" data-antes-plegado hidden>
+    <summary class="antes__resumen" data-i18n="canal.antes.todoListo">Todo listo para crear</summary>
+  </details>
+  <p class="visually-hidden" role="status" data-antes-anuncio></p>
+  <template data-antes-icono="listo"><Icon name="circle-check" size={16} /></template>
+  <template data-antes-icono="falta"><Icon name="circle-alert" size={16} /></template>
+</div>

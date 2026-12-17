@@ -35,7 +35,7 @@ import { applyTranslations, t } from '../lib/i18n';
 import { pintarBotonesDeVariables } from '../lib/mowa-mes-plantilla';
 import { FILAS_POR_PAGINA, paginar, pintarPaginador } from '../lib/paginacion';
 import { celda, celdaDeFila, cifra, tabla, vacio } from '../lib/tabla-dom';
-import { destinoConSeleccion, enlaceEditarEnCartera, seleccionDeLaUrl } from '../lib/volver';
+import { destinoConSeleccion, seleccionDeLaUrl } from '../lib/volver';
 import { MARCADOR_WHATSAPP, largoDelMensaje } from '../lib/whatsmkt-mensaje';
 import { destinoDeColumnas, enlaceAConfiguracion, enlaceConVolver, vueltaDeDefinicion } from '../lib/whatsmkt-vuelta';
 import { tablaDeExclusiones } from './whatsmkt-exclusiones';
@@ -111,7 +111,6 @@ const raiz = $<HTMLElement>('[data-selector]');
 const formulario = $<HTMLElement>('[data-formulario]');
 const panelPrevia = $<HTMLElement>('[data-previa]');
 let controlador: ControladorSelector | null = null;
-let botonEditar: HTMLButtonElement | null = null;
 let montado = false;
 let temporizador = 0;
 let controlPrevia: AbortController | null = null;
@@ -1166,47 +1165,16 @@ pagerFuera.querySelector('[data-page-next]')!.addEventListener('click', () => {
   pintarFuera();
 });
 
-// ---- 1. Base: the selection, and «Editar en Cartera» ------------------------------------------------------------------
+// ---- 1. Base: the selection (its «Editar en Cartera» link is the selector's own) ----------------------------------------
 
 raiz.addEventListener(EVENTO_SELECCION, (evento) => {
   estado.seleccion = (evento as CustomEvent<EstadoSeleccion>).detail ?? controlador?.estado() ?? null;
-  pintarEditarEnCartera();
   // The way back of the other tools carries the selection saved.
   if (estado.borrador) pintarEnlaceColumnas();
   pintarEnlacesDeConfiguracion();
   estado.campanaElegida = 0;
   programarPrevia(0);
 });
-
-/** The button is on only with a saved selection to edit; without one it says what to do, in its `title`. */
-function pintarEditarEnCartera(): void {
-  if (!botonEditar) return;
-  const hay = Boolean(estado.seleccion?.guardada);
-  botonEditar.disabled = !hay;
-  if (hay) botonEditar.removeAttribute('title');
-  else botonEditar.title = t('whatsmkt.base.editarInactivo');
-}
-
-/** «Editar en Cartera» goes next to the saved-selection list, which the selector draws and knows nothing of this. */
-function montarEditarEnCartera(): void {
-  const campo = raiz.querySelector('[data-selector-guardada]')?.closest('.field');
-  if (!campo) return;
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.className = 'btn btn--sm wm-editar-cartera';
-  const etiqueta = document.createElement('span');
-  etiqueta.dataset.i18n = 'whatsmkt.base.editarEnCartera';
-  etiqueta.textContent = t('whatsmkt.base.editarEnCartera');
-  boton.append(icono('editar-cartera'), etiqueta);
-  boton.addEventListener('click', () => {
-    const id = estado.seleccion?.guardada?.id;
-    // Cartera brings the analyst back with `?seleccion=<id>` (`restaurarAlVolver`); the rest of the form comes back as new.
-    if (id !== undefined) window.location.assign(enlaceEditarEnCartera(id, VUELTA));
-  });
-  campo.append(boton);
-  botonEditar = boton;
-  pintarEditarEnCartera();
-}
 
 /** Coming back from Cartera: the selection `?seleccion=` names is loaded; if it is gone, none is chosen and a notice says why. */
 function restaurarAlVolver(): void {
@@ -1244,7 +1212,6 @@ function repintarTodo(): void {
   pintarFecha();
   pintarEnvio();
   pintarNombre();
-  pintarEditarEnCartera();
   pintarPrevia();
   ficha.repintar();
 }
@@ -1292,7 +1259,6 @@ async function arrancar(): Promise<void> {
     if (!montado) {
       controlador = await montarSelector(raiz);
       montado = true;
-      montarEditarEnCartera();
       restaurarAlVolver();
       estado.seleccion = controlador.estado();
       programarPrevia(0);

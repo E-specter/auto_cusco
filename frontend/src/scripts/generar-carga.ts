@@ -79,13 +79,10 @@ import {
   textoMotivo,
 } from '../lib/generar-carga-mensajes';
 import { t } from '../lib/i18n';
-import { enlaceEditarEnCartera, seleccionDeLaUrl } from '../lib/volver';
+import { seleccionDeLaUrl } from '../lib/volver';
 import { variablesEnUso } from '../lib/variables-en-uso';
 import { EVENTO_SELECCION, montarSelector, type EstadoSeleccion } from './selector-seleccion';
 import { crearSelectorPatronFecha } from './selector-patron-fecha';
-
-/** Where «Editar en Cartera» brings the analyst back to. */
-const VUELTA = '/generar-carga';
 
 /** Long enough that typing an amount does not fire a preview per keystroke. */
 const ESPERA_PREVIA = 600;
@@ -107,8 +104,6 @@ export async function arrancar(): Promise<void> {
     reintentar: q<HTMLButtonElement>('[data-reintentar]'),
     selector: q<HTMLElement>('[data-selector]'),
     envio: q<HTMLElement>('[data-envio]'),
-    editarCartera: q<HTMLAnchorElement>('[data-editar-cartera]'),
-    editarCarteraCampo: q<HTMLElement>('[data-editar-cartera-campo]'),
     noExiste: q<HTMLElement>('[data-seleccion-no-existe]'),
     confirmar: q<HTMLDialogElement>('[data-confirmar]'),
     confirmarCuerpo: q<HTMLElement>('[data-confirmar-cuerpo]'),
@@ -881,7 +876,6 @@ export async function arrancar(): Promise<void> {
   el.selector.addEventListener(EVENTO_SELECCION, (event) => {
     const seleccion = (event as CustomEvent<EstadoSeleccion>).detail;
     guardada = seleccion.guardada ? { id: seleccion.guardada.id, nombre: seleccion.guardada.nombre } : null;
-    el.editarCartera.href = guardada ? enlaceEditarEnCartera(guardada.id, VUELTA) : `/cartera?volver=${encodeURIComponent(VUELTA)}`;
     // `conSeleccion` leaves an edited amount as written, so rewriting the field is always right.
     borrador = conSeleccion(borrador, seleccion);
     // A new cut-off date is a new question for the backend: the old refusal no longer stands.
@@ -900,7 +894,7 @@ export async function arrancar(): Promise<void> {
   let montado = false;
 
   // The field belongs to the «Selección» panel: it goes in, after the picker's own fields.
-  el.selector.append(el.editarCarteraCampo, el.envio);
+  el.selector.append(el.envio);
   el.envioCampo.value = borrador.fechaEnvio;
 
   async function cargar(): Promise<void> {

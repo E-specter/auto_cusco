@@ -23,6 +23,11 @@
   }
 }
 
+/* «Editar en Cartera» under the saved list, at its natural width and at the start. */
+.selector__editar {
+  align-self: flex-start;
+}
+
 .selector__partes {
   grid-column: 1 / -1;
   margin: 0;

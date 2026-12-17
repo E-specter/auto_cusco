@@ -56,7 +56,8 @@ async function montarAmbas(page: Page, { general, mowa }: Mundo): Promise<void> 
 
 const seleccion = (page: Page) => page.getByLabel('Selección guardada');
 const descripcion = (page: Page) => page.locator('#mm-descripcion');
-const editarEnCartera = (page: Page) => page.getByRole('button', { name: 'Editar en Cartera' });
+const editarEnCartera = (page: Page) => page.getByRole('link', { name: 'Editar en Cartera' });
+const SIN_SELECCION = '/cartera?volver=%2Fmowa-mes%2Fcampana';
 const enlaceVolver = (page: Page) => page.getByRole('link', { name: 'Volver a la campaña sin guardar' });
 const avisoVolver = (page: Page) => page.locator('[data-volver]');
 const avisoNoExiste = (page: Page) => page.locator('[data-seleccion-no-existe]');
@@ -90,28 +91,27 @@ async function irACartera(page: Page): Promise<void> {
   await expect(page.locator('[data-disponibles]')).toHaveText('3,200');
 }
 
-test.describe('el botón «Editar en Cartera»', () => {
-  test('sin selección guardada queda inactivo y dice qué hacer en su title', async ({ page }) => {
+test.describe('el enlace «Editar en Cartera»', () => {
+  test('sin selección guardada es un enlace activo que lleva solo la vuelta', async ({ page }) => {
     await montarAmbas(page, mundo());
     await page.goto(CAMPANA);
 
     await expect(editarEnCartera(page)).toBeVisible();
-    await expect(editarEnCartera(page)).toBeDisabled();
-    await expect(editarEnCartera(page)).toHaveAttribute('title', 'Elige una selección guardada para editarla.');
+    await expect(editarEnCartera(page)).toHaveAttribute('href', SIN_SELECCION);
     await expect(editarEnCartera(page).locator('svg')).toHaveCount(1);
   });
 
-  test('con una selección guardada se activa, y es un botón pequeño junto a la lista', async ({ page }) => {
+  test('con una selección guardada lleva también la selección, y es un enlace pequeño junto a la lista', async ({ page }) => {
     await montarAmbas(page, mundo());
     await page.goto(CAMPANA);
 
     await seleccion(page).selectOption({ label: 'Preventiva top 1000' });
 
-    await expect(editarEnCartera(page)).toBeEnabled();
-    await expect(editarEnCartera(page)).not.toHaveAttribute('title', /.+/);
+    await expect(editarEnCartera(page)).toHaveAttribute('href', '/cartera?seleccion=1&volver=%2Fmowa-mes%2Fcampana');
     await expect(editarEnCartera(page)).toHaveClass(/btn--sm/);
-    // It sits in the saved-selection field, not apart from it.
-    await expect(page.locator('.field', { has: seleccion(page) }).getByRole('button', { name: 'Editar en Cartera' })).toBeVisible();
+    // It sits in the saved-selection field, not apart from it, and there is only one.
+    await expect(page.locator('.field', { has: seleccion(page) }).getByRole('link', { name: 'Editar en Cartera' })).toBeVisible();
+    await expect(editarEnCartera(page)).toHaveCount(1);
   });
 
   test('al pulsarlo va a Cartera con la selección y adónde volver, y deja el borrador versionado', async ({ page }) => {
@@ -125,6 +125,18 @@ test.describe('el botón «Editar en Cartera»', () => {
     await expect(seleccion(page)).toHaveValue('1');
     const guardado = JSON.parse((await page.evaluate((clave) => sessionStorage.getItem(clave), CLAVE)) ?? 'null');
     expect(guardado).toMatchObject({ version: 1, seleccionId: 1, descripcion: 'Mi campaña de prueba', keyword: true, whatsapp: '900000999' });
+  });
+
+  test('sin selección guardada y con Intro lleva solo la vuelta y deja el borrador sin selección', async ({ page }) => {
+    await montarAmbas(page, mundo());
+    await page.goto(CAMPANA);
+    await editarEnCartera(page).focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL('/cartera?volver=%2Fmowa-mes%2Fcampana');
+    const guardado = JSON.parse((await page.evaluate((clave) => sessionStorage.getItem(clave), CLAVE)) ?? 'null');
+    expect(guardado).toMatchObject({ version: 1, seleccionId: null });
   });
 });
 
@@ -249,7 +261,7 @@ test.describe('ida y vuelta guardando', () => {
 
     await restaurada(page);
     await expect(seleccion(page)).toHaveValue('1');
-    await expect(editarEnCartera(page)).toBeEnabled();
+    await expect(editarEnCartera(page)).toHaveAttribute('href', '/cartera?seleccion=1&volver=%2Fmowa-mes%2Fcampana');
     // Used once: the draft is gone, and so is the parameter of the URL.
     expect(await page.evaluate((clave) => sessionStorage.getItem(clave), CLAVE)).toBeNull();
     expect(new URL(page.url()).search).toBe('');
@@ -375,7 +387,7 @@ test.describe('volver sin guardar', () => {
     await expect(avisoBorrada(page)).toHaveClass(/notice--warning/);
     await expect(avisoBorrada(page)).toContainText('La selección que editaste en Cartera ya no existe. Elige otra selección guardada.');
     await expect(seleccion(page)).toHaveValue('');
-    await expect(editarEnCartera(page)).toBeDisabled();
+    await expect(editarEnCartera(page)).toHaveAttribute('href', SIN_SELECCION);
     // Choosing another takes the notice away.
     await seleccion(page).selectOption({ label: 'Otra selección' });
     await expect(avisoBorrada(page)).toBeHidden();
@@ -428,7 +440,7 @@ test.describe('si el borrador no se puede leer', () => {
     await expect(seleccion(page)).toHaveValue('');
     await expect(avisoBorrada(page)).toBeHidden();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(editarEnCartera(page)).toBeDisabled();
+    await expect(editarEnCartera(page)).toHaveAttribute('href', SIN_SELECCION);
     // It was in the way, and it is gone.
     expect(await page.evaluate((clave) => sessionStorage.getItem(clave), CLAVE)).toBeNull();
   });
@@ -444,7 +456,7 @@ test.describe('si el borrador no se puede leer', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('un sessionStorage que tira error: la campaña carga y el botón igual lleva a Cartera', async ({ page }) => {
+  test('un sessionStorage que tira error: la campaña carga y el enlace igual lleva a Cartera', async ({ page }) => {
     await montarAmbas(page, mundo());
     // Only sessionStorage refuses: the rest of the page (the language, in localStorage) reads as always.
     await page.addInitScript(() => {
@@ -467,17 +479,16 @@ test.describe('si el borrador no se puede leer', () => {
 });
 
 test.describe('idioma y anchos', () => {
-  test('en inglés traduce el botón, su title, el aviso, el enlace y el diálogo', async ({ page }) => {
+  test('en inglés traduce el enlace, el aviso, el enlace de vuelta y el diálogo', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' }));
     });
     await montarAmbas(page, mundo());
     await page.goto(CAMPANA);
-    const boton = page.getByRole('button', { name: 'Edit in Portfolio' });
-    await expect(boton).toBeDisabled();
-    await expect(boton).toHaveAttribute('title', 'Choose a saved selection to edit it.');
+    const enlace = page.getByRole('link', { name: 'Edit in Portfolio' });
+    await expect(enlace).toHaveAttribute('href', SIN_SELECCION);
     await page.getByLabel('Saved selection').selectOption({ label: 'Preventiva top 1000' });
-    await boton.click();
+    await enlace.click();
 
     await expect(page.locator('[data-volver]')).toContainText('You are editing the selection of a MOWA MES campaign. When you save it, you go back to the campaign.');
     await expect(page.locator('[data-disponibles]')).toHaveText('3,200');
@@ -501,7 +512,7 @@ test.describe('idioma y anchos', () => {
     expect(desborde).toBeLessThanOrEqual(0);
   });
 
-  test('a 360 px el botón «Editar en Cartera» queda a la vista en la campaña', async ({ page }) => {
+  test('a 360 px el enlace «Editar en Cartera» queda a la vista en la campaña', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await montarAmbas(page, mundo());
     await page.goto(CAMPANA);
@@ -523,10 +534,10 @@ test.describe('idioma y anchos', () => {
         await page.setViewportSize({ width: ancho, height: 900 });
         await montarAmbas(page, mundo());
 
-        // The campaign with its button enabled.
+        // The campaign with its link to a selection.
         await page.goto(CAMPANA);
         await seleccion(page).selectOption({ label: 'Preventiva top 1000' });
-        await expect(editarEnCartera(page)).toBeEnabled();
+        await expect(editarEnCartera(page)).toHaveAttribute('href', /seleccion=1/);
         const campana = await new AxeBuilder({ page }).withTags(REGLAS).analyze();
         expect(campana.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 
