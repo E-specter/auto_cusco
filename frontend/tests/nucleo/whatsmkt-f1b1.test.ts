@@ -11,7 +11,6 @@ import {
   esImagen,
   nombreDeTipo,
   tamanoLegible,
-  textoDeCodigo,
   textoDeErrorAdjunto,
   tipoEnFrase,
   whatsappAEnviar,
@@ -43,12 +42,6 @@ describe('WhatsApp de contacto', () => {
     expect(whatsappAEnviar(' 900000123 ')).toBe('900000123');
     expect(whatsappAEnviar('')).toBeNull();
     expect(whatsappAEnviar('   ')).toBeNull();
-  });
-
-  it('el texto de su error es el del código', () => {
-    expect(textoDeCodigo(cuerpo('whatsapp_invalido'))).toBe('El WhatsApp debe tener 9 dígitos y empezar con 9.');
-    setLanguageForTests('en');
-    expect(textoDeCodigo(cuerpo('whatsapp_invalido'))).toBe('WhatsApp must have 9 digits and start with 9.');
   });
 });
 

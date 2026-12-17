@@ -15,6 +15,8 @@ const RUTA = '/whatsmkt/campana';
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = 11;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos[0].texto_guardado_id = 101;
   api.segmentos[1].texto_guardado_id = 102;
   return api;
@@ -49,7 +51,7 @@ test.describe('la base', () => {
 
     await expect(page.locator('[data-guardia]')).toContainText('Elige una selección guardada para armar la campaña.');
     await expect(page.locator('[data-formulario]')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Editar en Cartera' })).toBeDisabled();
+    await expect(page.getByRole('link', { name: 'Editar en Cartera' })).toHaveAttribute('href', '/cartera?volver=%2Fwhatsmkt%2Fcampana');
   });
 
   test('al elegir una, aparecen las secciones en el orden del §3.1 y se pide la previsualización', async ({ page }) => {
@@ -57,11 +59,14 @@ test.describe('la base', () => {
 
     await expect(page.locator('[data-guardia]')).toBeHidden();
     await expect(page.locator('h2.panel__title')).toHaveText([
+      'Base',
+      // The selector's own head: inside Base it is out of sight, but it keeps naming its region.
       'Selección',
       'Archivo de carga',
       'Mensaje',
       'Programación',
       'Envío',
+      'Supervisión',
       'Nombre en WhatsMKT',
       'Previsualización',
       // The card of the lot, hidden until one is created.
@@ -71,12 +76,12 @@ test.describe('la base', () => {
     expect(ultimaPrevia(campana)).toMatchObject({ fecha_corte: '2026-09-13', cantidad: 1000, seleccion_id: 1, modo: 'por_segmento', definicion: { id: 11 } });
   });
 
-  test('«Editar en Cartera» se enciende con una selección guardada y va a Cartera con la selección y la vuelta', async ({ page }) => {
+  test('«Editar en Cartera» es un enlace que, con una selección guardada, va a Cartera con la selección y la vuelta', async ({ page }) => {
     await conSeleccion(page);
-    const boton = page.getByRole('button', { name: 'Editar en Cartera' });
+    const enlace = page.getByRole('link', { name: 'Editar en Cartera' });
 
-    await expect(boton).toBeEnabled();
-    await boton.click();
+    await expect(enlace).toHaveAttribute('href', '/cartera?seleccion=1&volver=%2Fwhatsmkt%2Fcampana');
+    await enlace.click();
 
     await expect(page).toHaveURL(/\/cartera\?seleccion=1&volver=%2Fwhatsmkt%2Fcampana$/);
   });
@@ -611,7 +616,7 @@ test.describe('los problemas y «Crear»', () => {
     await expect(page.locator('[data-crear-motivo]')).toHaveClass(/field__hint/);
     await expect(page.locator('[data-crear-motivo]')).not.toHaveClass(/mono/);
     await expect(page.getByRole('link', { name: 'Configurar supervisores' })).toHaveAttribute('href', /^\/supervisores\?volver=%2Fwhatsmkt%2Fcampana%3Fseleccion%3D\d+$/);
-    await expect(page.getByRole('link', { name: 'Configurar el WhatsApp de contacto' })).toHaveAttribute('href', /^\/whatsmkt\/configuracion\?volver=%2Fwhatsmkt%2Fcampana%3Fseleccion%3D\d+&ir=whatsapp$/);
+    await expect(page.getByRole('link', { name: 'Configurar el WhatsApp de contacto' })).toHaveAttribute('href', /^\/contacto\?volver=%2Fwhatsmkt%2Fcampana%3Fseleccion%3D\d+$/);
     expect(api.pedidos.filter((p) => p.metodo === 'POST' && p.ruta === '/whatsmkt/campanas')).toHaveLength(0);
   });
 

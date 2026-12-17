@@ -31,6 +31,8 @@ type Guion = { estado: number; cuerpo?: unknown };
 
 export interface ApiFalsaWhatsmkt {
   configuracion: ConfiguracionWhatsmkt;
+  /** The WhatsApp shared by every channel, what `GET /contacto` answers (T-WM-B17: it is no longer in the configuration). */
+  contacto: { whatsapp: string | null };
   segmentos: SegmentoWhatsmkt[];
   /** The library, active and archived together (`archivado_en` tells them apart). */
   adjuntos: AdjuntoWhatsmkt[];
@@ -66,7 +68,6 @@ export function apiWhatsmkt(): ApiFalsaWhatsmkt {
       horario_2: { inicio: '14:00', fin: '20:00' },
       plantilla_nombre: 'CUZCO_Vencida ({segmento}) whatsapp {fecha_corte}',
       definicion_defecto_id: null,
-      whatsapp_contacto: null,
       tope_mensaje: 4096,
       tope_video: 16_000_000,
       tope_audio: 16_000_000,
@@ -74,6 +75,7 @@ export function apiWhatsmkt(): ApiFalsaWhatsmkt {
       actualizado_en: '2026-10-14T10:00:00-05:00',
       variables_plantilla: ['fecha_corte', 'segmento'],
     },
+    contacto: { whatsapp: null },
     segmentos: RANGOS.map((rango) => ({ ...rango, texto_guardado_id: null })),
     adjuntos: [
       adjuntoSintetico(1, 'imagen_jpeg', 'afiche-octubre.jpg', 240_000),
@@ -160,6 +162,8 @@ export async function montarApiWhatsmkt(page: Page, estado: ApiFalsaWhatsmkt): P
     if (estado.sinRed) return route.abort('connectionrefused');
     if (ruta === '/health') return json(route, 200, { api: true, database: true, ok: true });
 
+    if (ruta === '/contacto' && metodo === 'GET') return json(route, 200, estado.contacto);
+
     if (ruta === '/whatsmkt/configuracion' && metodo === 'GET') return json(route, 200, estado.configuracion);
     if (ruta === '/whatsmkt/configuracion' && metodo === 'PUT') {
       const guion = siguiente(estado.respuestas.guardarConfiguracion);
@@ -172,12 +176,8 @@ export async function montarApiWhatsmkt(page: Page, estado: ApiFalsaWhatsmkt): P
           return json(route, 422, invalido(campo));
         }
       }
-      if ('whatsapp_contacto' in entrada) {
-        // 9 digits that start with 9; empty or null clears it.
-        const recibido = entrada.whatsapp_contacto === null ? '' : String(entrada.whatsapp_contacto).trim();
-        if (recibido !== '' && !/^9\d{8}$/.test(recibido)) return json(route, 422, errorWhatsmkt('whatsapp_invalido'));
-        entrada.whatsapp_contacto = recibido === '' ? null : recibido;
-      }
+      // A `whatsapp_contacto` in the body is ignored, as the API does (T-WM-B17): the number is `contacto`'s.
+      delete entrada.whatsapp_contacto;
       if ('definicion_defecto_id' in entrada && entrada.definicion_defecto_id !== null) {
         const definicion = estado.definiciones.find((d) => d.id === entrada.definicion_defecto_id);
         if (!definicion) return json(route, 404, { detail: 'No existe la definicion de columnas' });
@@ -217,6 +217,8 @@ export async function montarApiWhatsmkt(page: Page, estado: ApiFalsaWhatsmkt): P
     }
 
     if (ruta === '/definiciones-columnas' && metodo === 'GET') return json(route, 200, estado.definiciones);
+    // The use of each macro (T-WM-F6): this fake has no messages, so none uses any; the fake of the messages answers it from its own.
+    if (ruta === '/whatsmkt/mensajes/uso-macros' && metodo === 'GET') return json(route, 200, { macros: [] });
 
     if (ruta === '/whatsmkt/adjuntos' && metodo === 'GET') {
       const archivados = url.searchParams.get('archivados') === 'true';

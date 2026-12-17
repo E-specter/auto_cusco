@@ -3,6 +3,7 @@
  * screen of origin finds in its own URL when it is back. Pure on purpose: the pages hand in the list of definitions and the query, and these decide.
  */
 
+import { citar } from './format';
 import { t } from './i18n';
 import { definicionDeLaUrl, enlaceCrearDefinicion, enlaceEditarDefinicion } from './volver';
 
@@ -48,7 +49,7 @@ export function textoDeVuelta(vuelta: VueltaDeDefinicion, sinGuardar = false): s
     case 'ninguna':
       return '';
     case 'elegida': {
-      const nombre = t('camposAdicionales.nombreCitado', { campo: vuelta.nombre });
+      const nombre = citar(vuelta.nombre);
       return sinGuardar
         ? t('whatsmkt.configuracion.definicion.elegidaSinGuardar', { nombreCitado: nombre, n: vuelta.version })
         : t('herramientas.volver.elegida', { nombre, n: vuelta.version });
@@ -76,8 +77,8 @@ export function enlaceConVolver(ruta: string, volver: string): string {
   return `${ruta}?${new URLSearchParams({ volver }).toString()}`;
 }
 
-/** What the settings are opened at from the campaign: a segment's message, the global messages or the contact WhatsApp. */
-export type DestinoConfiguracion = { tipo: 'segmento'; clave: string } | { tipo: 'globales' } | { tipo: 'whatsapp' };
+/** What the settings are opened at from the campaign: a segment's message or the global messages. */
+export type DestinoConfiguracion = { tipo: 'segmento'; clave: string } | { tipo: 'globales' };
 
 /** The settings with the screen to come back to (`volver`) and where to land (`ir`). */
 export function enlaceAConfiguracion(volver: string, ir: DestinoConfiguracion): string {
@@ -88,7 +89,7 @@ export function enlaceAConfiguracion(volver: string, ir: DestinoConfiguracion): 
 /** What `?ir=` asks for; anything else (empty, missing, unknown) is `null`. Whether a segment's key exists is for the page to say. */
 export function destinoDeLaUrl(busqueda: string): DestinoConfiguracion | null {
   const ir = new URLSearchParams(busqueda).get('ir');
-  if (ir === 'globales' || ir === 'whatsapp') return { tipo: ir };
+  if (ir === 'globales') return { tipo: 'globales' };
   const clave = ir?.startsWith('segmento:') ? ir.slice('segmento:'.length) : '';
   return clave === '' ? null : { tipo: 'segmento', clave };
 }

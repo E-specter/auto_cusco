@@ -58,7 +58,6 @@ class CodigoWhatsmkt(StrEnum):
     HORARIO_INVALIDO = "horario_invalido"
     SIN_DIAS_ATRASO = "sin_dias_atraso"
     SIN_SUPERVISORES = "sin_supervisores"
-    WHATSAPP_INVALIDO = "whatsapp_invalido"
     SIN_WHATSAPP = "sin_whatsapp"
     SIN_MENSAJE = "sin_mensaje"
     DEMASIADAS_MACROS = "demasiadas_macros"
@@ -135,9 +134,6 @@ class ConfiguracionWhatsmkt:
     tope_audio: int = TOPE_ADJUNTO_POR_DEFECTO
     tope_pdf: int = TOPE_ADJUNTO_POR_DEFECTO
     actualizado_en: datetime | None = None
-    # DU-WM-11 (a): el numero de contacto que reemplaza a `[whatsapp]` en el mensaje; sin numero,
-    # `[whatsapp]` queda tal cual. 9 digitos que empiezan con 9 (RF-02).
-    whatsapp_contacto: str | None = None
 
 
 @dataclass(frozen=True)

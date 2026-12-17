@@ -23,6 +23,7 @@ from app.adapters.persistence.modelos import MowaMesExclusion
 from app.adapters.persistence.repositorio_campanas_mowa_mes_postgres import (
     RepositorioCampanasMowaMesPostgres,
 )
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_mowa_mes_postgres import RepositorioMowaMesPostgres
 from app.adapters.persistence.repositorio_supervision_postgres import (
     RepositorioSupervisionPostgres,
@@ -69,6 +70,7 @@ def _campana_con_exclusiones(engine):
             CatalogoCartera(CamposAdicionalesEnMemoria()),
         ),
         RepositorioMowaMesPostgres(engine),
+        RepositorioContactoPostgres(engine),
         RepositorioSupervisionPostgres(engine),
         RepositorioCampanasMowaMesPostgres(engine),
         escribir_archivo_carga,

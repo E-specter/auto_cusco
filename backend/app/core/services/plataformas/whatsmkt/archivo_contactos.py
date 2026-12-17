@@ -8,11 +8,12 @@ propio del modulo: aqui solo se agrega lo que es de WhatsMKT.
   `telefono_invalido` (RF-02), `sin_dias_atraso` (lo decide la campana, en el modo por segmento) y
   `macro_vacia` (una macro USADA por el mensaje que queda vacia en una columna sin valor por
   defecto; con valor por defecto el generador ya lo uso).
-- El archivo lleva `número` y solo las macros que usa el mensaje de su campana, en el orden de la
-  definicion y numeradas desde 1 (RF-WM-53). El mensaje lo da quien llama con `macros_de`, y solo
-  se pide para una campana cuando un producto llega a ella. Sin mensaje (None), el archivo lleva
-  todas las macros. El encabezado por defecto de una macro (`[$MARCRO{n}$]`) se renumera con su
-  posicion en el archivo; uno editado se conserva.
+- El archivo lleva `número` y solo las macros que usa el mensaje de su campana, en el orden en que
+  el texto las nombra por primera vez y numeradas desde 1 (RF-WM-53). El mensaje lo da quien llama
+  con `macros_de`, y solo se pide para una campana cuando un producto llega a ella. Sin mensaje
+  (None), el archivo lleva todas las macros en el orden de la definicion. El encabezado por
+  defecto de una macro (`[$MARCRO{n}$]`) se renumera con su posicion en el archivo; uno editado se
+  conserva.
 - Los supervisores van primero (RF-WM-14): `número` es `51` mas el numero del supervisor y las
   macros copian las de la primera fila de productos DEL ARCHIVO (RF-40). En un lote por segmento
   los lleva SOLO el primer archivo (T-WM-F13).
@@ -93,8 +94,9 @@ class ArchivoContactos:
     productos: int
     supervisores: int
     columnas_texto: frozenset[str]
-    # Los numeros, en la definicion, de las macros que lleva el archivo (en su orden), y si deja
-    # fuera alguna de la definicion: la campana esta renumerada (RF-WM-53).
+    # Los numeros, en la definicion, de las macros que lleva el archivo (en su orden), y si algun
+    # numero del archivo difiere del de la definicion (deja fuera alguna o cambia el orden): la
+    # campana esta renumerada (RF-WM-53).
     macros: tuple[int, ...] = ()
     renumeradas: bool = False
     # El pagare de cada producto, en el orden de las filas de productos (las que vienen despues
@@ -200,7 +202,7 @@ class ArchivoContactosService:
                 columnas[clave] = tuple(
                     range(1, total + 1)
                     if usadas is None
-                    else sorted({n for n in usadas if 1 <= n <= total})
+                    else dict.fromkeys(n for n in usadas if 1 <= n <= total)
                 )
             return columnas[clave]
 
@@ -291,7 +293,7 @@ class ArchivoContactosService:
             )
             | {columna_numero},
             macros=macros,
-            renumeradas=len(macros) < len(definicion.campos) - 1,
+            renumeradas=macros != tuple(range(1, len(definicion.campos))),
             pagares=tuple(pagares),
         )
 

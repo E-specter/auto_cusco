@@ -108,11 +108,11 @@ Ambos lectores se midieron sobre los dos cortes reales (`09.09` y `10.09`), cada
 ## Primeras integraciones objetivo (decidido)
 
 - **Plataformas digitales (RF-09 – RF-15):** las primeras a integrar son **SMS** y **WhatsApp**; correo electrónico queda para una iteración posterior. Ver `docs/modules.md`, módulo 5.
-- **Plataforma VoIP (RF-16 – RF-19):** **Cisvox**, de la empresa peruana **Kontactus**, es la plataforma objetivo de la primera integración. Ver `docs/modules.md`, módulo 6. Su estructura de cabeceras/campos concreta debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
+- **Plataforma VoIP (RF-16 – RF-19):** **Konnexia** es la plataforma objetivo de la primera integración (decisión del dueño del 2026-12-16). Ver `docs/modules.md`, módulo 6. Su estructura de cabeceras/campos concreta debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
 
 ## Decisiones pendientes (TBD)
 
-- Estructura exacta de cabeceras/campos que exige Cisvox y las cargas SMS/WhatsApp elegidas — se levanta al implementar cada adaptador (RF-18, RF-10).
+- Estructura exacta de cabeceras/campos que exige Konnexia y las cargas SMS/WhatsApp elegidas — se levanta al implementar cada adaptador (RF-18, RF-10).
 - Proveedores concretos de SMS y WhatsApp (pasarela/API específica de cada canal) — aún no se han elegido, solo el canal.
 El esquema exacto de la "sábana" (antes `TBD`) está formalizado en `docs/sabana-schema.md`, a partir de las muestras reales de `data/sabanas/` (formato `.xlsb`, BPO IMPULSE).
 

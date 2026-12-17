@@ -2,7 +2,7 @@
 
 Primer corte (B6a), configuracion:
 
-    GET  /mowa-mes/configuracion              limite mensual, WhatsApp, tarifa por SMS y plantilla
+    GET  /mowa-mes/configuracion              limite mensual, tarifa por SMS y plantilla
     PUT  /mowa-mes/configuracion              del nombre de los archivos (B8)
     POST /mowa-mes/plantilla-nombre-archivo/previsualizacion   nombres de muestra, sin guardar
     GET  /mowa-mes/speech                     versiones, la original primero
@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.adapters.persistence.db import get_engine
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_mowa_mes_postgres import RepositorioMowaMesPostgres
 from app.api.cartera import crear_catalogo_cartera
 from app.api.definiciones_columnas import ExpresionGuardadaRespuesta
@@ -81,8 +82,11 @@ _RANGO = {rango.segmento: rango for rango in RANGOS_SEGMENTO}
 
 def obtener_servicio_mowa_mes() -> ConfiguracionMowaMesService:
     """Dependencia de FastAPI; los tests la sustituyen por un doble de prueba."""
+    engine = get_engine()
     return ConfiguracionMowaMesService(
-        RepositorioMowaMesPostgres(get_engine()), crear_catalogo_cartera()
+        RepositorioMowaMesPostgres(engine),
+        RepositorioContactoPostgres(engine),
+        crear_catalogo_cartera(),
     )
 
 
@@ -91,11 +95,6 @@ def obtener_servicio_mowa_mes() -> ConfiguracionMowaMesService:
 
 class ConfiguracionEntrada(BaseModel):
     limite_mensual: int = Field(ge=1, le=LIMITE_MENSUAL_MAXIMO)
-    whatsapp_contacto: str | None = Field(
-        default=None,
-        max_length=20,
-        description="Sin el campo se conserva el actual; null lo borra (queda sin numero)",
-    )
     # Sin null: el defecto None solo marca "omitido" (no se valida); un null explicito
     # no es un entero y responde 422.
     registros_por_archivo: int = Field(
@@ -147,7 +146,6 @@ class VariablePlantillaRespuesta(ModeloRespuesta):
 
 class ConfiguracionRespuesta(ModeloRespuesta):
     limite_mensual: int
-    whatsapp_contacto: str | None
     actualizado_en: datetime | None
     registros_por_archivo: int
     bytes_por_archivo: int
@@ -161,7 +159,6 @@ class ConfiguracionRespuesta(ModeloRespuesta):
 def _configuracion(configuracion: ConfiguracionMowaMes) -> ConfiguracionRespuesta:
     return ConfiguracionRespuesta(
         limite_mensual=configuracion.limite_mensual,
-        whatsapp_contacto=configuracion.whatsapp_contacto,
         actualizado_en=configuracion.actualizado_en,
         registros_por_archivo=configuracion.registros_por_archivo,
         bytes_por_archivo=configuracion.bytes_por_archivo,
@@ -220,7 +217,9 @@ def guardar_configuracion(
 
     - `limite_mensual` es obligatorio (RF-MM-01).
     - Cualquier otro campo omitido conserva el valor guardado.
-    - `whatsapp_contacto: null` borra el numero de contacto (RF-MM-16).
+    - El WhatsApp de contacto ya no es de esta configuracion: es el de Datos de contacto
+      (`PUT /contacto`). Un `whatsapp_contacto` en el cuerpo se ignora, como toda clave
+      desconocida (T-MM-B19).
     - `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden
       bajar del maximo de la plataforma (RF-MM-11).
     - `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null
@@ -238,7 +237,6 @@ def guardar_configuracion(
             servicio.guardar_configuracion(
                 ConfiguracionMowaMes(
                     limite_mensual=entrada.limite_mensual,
-                    whatsapp_contacto=entrada.valor("whatsapp_contacto", actual),
                     registros_por_archivo=entrada.valor("registros_por_archivo", actual),
                     bytes_por_archivo=entrada.valor("bytes_por_archivo", actual),
                     tarifa_sms=entrada.tarifa(actual),
@@ -329,7 +327,7 @@ class PrevisualizacionEntrada(BaseModel):
     whatsapp: str | None = Field(
         default=None,
         max_length=20,
-        description="Sin numero, se usa el WhatsApp de contacto configurado",
+        description="Sin numero, se usa el WhatsApp de Datos de contacto",
     )
 
 

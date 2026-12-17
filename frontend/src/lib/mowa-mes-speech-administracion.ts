@@ -20,6 +20,10 @@ export const habilitadas = (versiones: readonly VersionSpeech[]): VersionSpeech[
 export const deshabilitadas = (versiones: readonly VersionSpeech[]): VersionSpeech[] =>
   versiones.filter((version) => !estaHabilitada(version));
 
+/** Whether some enabled version has a segment with the WhatsApp link: only then does a missing shared number matter (T-MM-F20). */
+export const hayHabilitadaConWhatsapp = (versiones: readonly VersionSpeech[]): boolean =>
+  habilitadas(versiones).some((version) => version.expresiones.some((e) => e.usa_whatsapp));
+
 /**
  * What the configuration's version selector lists: the enabled versions, in the API's order, plus the
  * disabled one the analyst has open to read (so the selector still says what the editor shows).

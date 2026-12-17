@@ -76,6 +76,27 @@
   gap: var(--space-2);
 }
 
+.cl-aviso__titulo {
+  display: block;
+}
+
+.cl-aviso__texto p {
+  margin: var(--space-1) 0 0;
+}
+
+/* T-HI-B10, §17.4: the two actions of the 409 notice go one under the other, full width, «Guardar los míos» first; side by side from a tablet up. */
+.cl-desactualizada .cl-aviso__acciones {
+  flex: 1 1 100%;
+  flex-direction: column;
+}
+
+@media (min-width: 48rem) {
+  .cl-desactualizada .cl-aviso__acciones {
+    flex: 0 0 auto;
+    flex-direction: row;
+  }
+}
+
 .cl-problemas {
   margin: var(--space-2) 0 0;
   padding: 0;
@@ -115,8 +136,40 @@
   overflow-wrap: anywhere;
 }
 
-.cl-celda-resumen--vacio {
+/* The summary of the content is a button that reads as text (interface rules §15.1): it breaks into lines, and
+   underlines on hover and focus. «Agregar contenido» takes the action colour. */
+.cl-tabla .cl-contenido {
+  inline-size: 100%;
+  justify-content: flex-start;
+  padding-inline: 0;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-family: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.cl-tabla .cl-contenido svg {
+  flex: none;
+}
+
+.cl-tabla .cl-contenido:hover:not(:disabled),
+.cl-tabla .cl-contenido:focus-visible {
+  background-color: transparent;
+  text-decoration: underline;
+}
+
+.cl-tabla .cl-contenido--vacio {
   color: var(--color-text-muted);
+}
+
+.cl-tabla .cl-contenido--agregar,
+.cl-tabla .cl-contenido--agregar:hover:not(:disabled) {
+  color: var(--color-accent-text);
 }
 
 .cl-acciones {
@@ -125,11 +178,31 @@
   gap: var(--space-1);
 }
 
+.cl-acciones .cl-abrir {
+  flex: none;
+}
+
+/* On a phone every button of the row is at least 44 px tall and wide (§15.4). */
+@media (max-width: 63.99rem) {
+  .cl-acciones {
+    flex-wrap: wrap;
+  }
+
+  .cl-tabla .cl-contenido,
+  .cl-acciones .btn {
+    min-block-size: 2.75rem;
+  }
+
+  .cl-acciones .btn--icon {
+    min-inline-size: 2.75rem;
+  }
+}
+
 /* A fixed column of a platform (RF-72): the lock stands where the arrows and «Quitar» would be. Its words show
    when the table stacks (below 64rem, as `.table--apilable-ancha`); the icon alone says it on a wide row. */
 /* In a platform's table the rows carry hints and notes, and the columns that hold them take the room: the action
    buttons keep one size, the same in every row (and the same as the fixed row's), instead of shrinking with the cell. */
-.cl-tabla--plataforma .cl-acciones .btn {
+.cl-tabla--plataforma .cl-acciones .btn--icon {
   flex: none;
   inline-size: 2.5rem;
   block-size: 2.5rem;

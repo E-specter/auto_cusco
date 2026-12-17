@@ -6,6 +6,77 @@ Responsable: leader_designer.
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de la pantalla. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.3), y las piezas comunes se citan por su sección en [interfaz-comun.md](interfaz-comun.md).
+
+**El nombre es «Sábanas»** (D-1, decisión del dueño del 2026-12-16). Cambian:
+- la barra;
+- el `h1`;
+- el `<title>` de la pestaña, que hoy está escrito a mano en `cargas.astro` como «Consola de cargas — auto_cusco» y pasa a `cargas.title` más « — auto_cusco», como las demás páginas;
+- los textos que dicen «consola de cargas».
+
+**La ruta `/cargas` no cambia.** Lo que sale hacia una plataforma sigue siendo «Generar carga», y en WhatsMKT una «carga» sigue siendo cada archivo de una campaña. Ninguno de los dos cambia: con «Sábanas» en la barra, ya no chocan.
+
+**Textos por D-1** (es / en). Son claves que ya existen y cambian, y corren los espejos i18n del backend:
+
+| Clave | es | en |
+|---|---|---|
+| `nav.cargas` | Sábanas | Sheets |
+| `welcome.cta` | Ir a Sábanas | Go to Sheets |
+| `cartera.aviso.irCargas` | Ir a Sábanas | Go to Sheets |
+| `cartera.aviso.sinFechas.cuerpo` | La cartera de un día sale de su sábana vigente. Sube la del día en Sábanas y vuelve aquí. | A day's portfolio comes from its current sheet. Upload today's in Sheets and come back. |
+| `generar.intro` | ver `generar-carga-interfaz.md` §3 | |
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1). Tiene el `h1` «Sábanas» (`cargas.title`) y una línea de introducción. Hoy no tiene título, porque el `h1` es «Fechas de corte» (CG-2).
+2. **El listón de fechas** (`console.ruler.title`, que pasa a `h2`):
+   - Contiene un nodo por fecha de corte, con su leyenda.
+   - «Subir sábana» es la acción primaria. «Campos adicionales» pasa a un enlace secundario (`.btn--quiet`) al pie del listón (CG-5; D-4, decisión del dueño: se queda aquí).
+   - **Ir a una fecha** (CG-7): un `input type="date"` con la etiqueta «Ir a una fecha», que lleva el listón a esa fecha, o a la más cercana anterior, y la elige.
+   - **Bajo cada fecha,** el número de versiones sin la «v» (CG-6). El nombre accesible es «{n} versiones», con `cargas.fecha.versiones`.
+3. **El progreso** de la versión en proceso, como hoy.
+4. **Sin conexión o primera vez** (`interfaz-comun.md` §3.9). Reemplaza a 5 y 6, como hoy.
+5. **Bloque de la fecha**, con un `h2` «La fecha {fecha}» (`cargas.bloque.fecha`). Depende de la fecha elegida en el listón, y no cambia al elegir otra versión.
+   1. **«Versiones del {fecha}»,** por parte (§5.2). La versión que se está viendo lleva el tag «Viendo» (`cargas.version.viendo`), visible y no solo como `aria-label` (CG-4).
+   2. **«Entradas y salidas»** (§2). Sube aquí porque es de la fecha (CG-3).
+6. **Bloque de la versión**, con un `h2` «Versión {n} de {parte}» (`cargas.bloque.version`) que reemplaza al badge del resumen. Depende de la versión elegida en 5.1. Al elegir otra, solo cambia este bloque, y la región `role="status"` dice «Viendo la versión {n} de {parte}» (`cargas.version.anuncio`).
+   1. **«Resumen de la versión»** (§3 y §4). Los conteos por severidad son botones que filtran Incidencias y llevan el foco a su tabla (CG-13). El aviso de filas no guardadas concuerda en número (CG-10): `console.summary.discarded` se parte en `console.summary.discarded.uno` y `console.summary.discarded.otros`.
+   2. **«Incidencias».** Primero va un resumen por tipo, como una tabla «Tipo · Severidad · Filas», ordenada por filas de mayor a menor, con la acción «Ver las filas» (`cargas.incidencias.verFilas`). Esa acción filtra la tabla de filas, que va debajo y es la de hoy, sin la columna «Código» (CG-8, CG-9). El código queda en el `title` del detalle. Sin tipo elegido, la tabla de filas muestra todas, como hoy.
+7. **Diálogos:** subir, duplicado, la pregunta de V-4, hacer vigente, campos adicionales, eliminar y error. Siguen como hoy.
+
+**Qué cambia frente a hoy:**
+- el título de página;
+- los bloques rotulados de la fecha y de la versión;
+- «Entradas y salidas» sube del final al bloque de la fecha, y reemplaza §2.1;
+- el resumen por tipo de Incidencias, y la columna «Código» sale;
+- «Viendo»;
+- los conteos que filtran;
+- el salto a una fecha;
+- «Campos adicionales» como enlace.
+
+**CG-11, el valor original con «.0»,** no es de interfaz: lo resuelve T-NUC-B4 en la ingesta. **CG-12, el color del badge de advertencia,** se corrige en el token (`tag--advertencia`) y no cambia la estructura.
+
+**Textos nuevos** (es / en):
+
+| Clave | es | en |
+|---|---|---|
+| `cargas.title` (nueva) | Sábanas | Sheets |
+| `cargas.intro` (nueva) | Sube la sábana del día, revisa cómo se procesó y elige la versión que vale. | Upload the day's file, check how it was processed and choose the version that counts. |
+| `cargas.fechas.ir` (nueva) | Ir a una fecha | Go to a date |
+| `cargas.fecha.versiones` (nueva) | {n} versiones / 1 versión | {n} versions / 1 version |
+| `cargas.bloque.fecha` (nueva) | La fecha {fecha} | The {fecha} cut-off |
+| `cargas.bloque.version` (nueva) | Versión {n} de {parte} | Version {n} of {parte} |
+| `cargas.version.viendo` (nueva) | Viendo | Viewing |
+| `cargas.version.anuncio` (nueva) | Viendo la versión {n} de {parte} | Viewing version {n} of {parte} |
+| `cargas.incidencias.porTipo` (nueva) | Por tipo | By type |
+| `cargas.incidencias.col.tipo` (nueva) | Tipo | Type |
+| `cargas.incidencias.col.filas` (nueva) | Filas | Rows |
+| `cargas.incidencias.verFilas` (nueva) | Ver las filas | See the rows |
+| `console.summary.discarded.uno` (nueva) | 1 fila no se guardó. | 1 row was not saved. |
+| `console.summary.discarded.otros` (nueva; reemplaza `console.summary.discarded`) | {n} filas no se guardaron. | {n} rows were not saved. |
+
+---
+
 ## 1. Archivo repetido: avisar antes de registrar (T-NUC-F2, V-6)
 
 ### 1.1 Qué cambia
@@ -77,6 +148,8 @@ El diálogo con dos versiones idénticas, una de ellas vigente, sobre el diálog
 
 ### 2.1 Dónde vive
 
+> Reemplazado por §0 (T-UX-1, 2026-12-16): «Entradas y salidas» va en el bloque de la fecha, después de «Versiones», y no después de «Incidencias». Lo de que es de la fecha y no de la versión sigue valiendo.
+
 - **En `/cargas`, como un panel propio, «Entradas y salidas»,** después de «Incidencias». Es lo que el analista quiere ver justo después de subir la sábana del día, y `/cargas` es donde la sube. En `/cartera` competiría con la selección, que filtra, y una pantalla propia sería un viaje más para un dato del día.
 - **Es de la fecha activa, no de la versión elegida.** Compara la vigente de la fecha activa con la vigente de **la última fecha anterior que tenga versión vigente**, no con el día calendario anterior. Elegir otra versión en la lista no lo cambia. Cambiar la vigente (V-7) sí: el panel se recalcula.
 - Va después de «Incidencias» y no antes, porque las incidencias son de la versión elegida, que está justo arriba, y conviene que queden juntas.
@@ -134,7 +207,7 @@ El diálogo con dos versiones idénticas, una de ellas vigente, sobre el diálog
 | `console.movimientos.entraron` | Entraron ({n}) | Came in ({n}) |
 | `console.movimientos.salieron` | Salieron ({n}) | Left ({n}) |
 | `console.movimientos.entraron.hint` | Están en este corte y no estaban en el anterior. Los datos son los de este corte. | In this cut-off and not in the previous one. The data is from this cut-off. |
-| `console.movimientos.salieron.hint` | Estaban en el corte anterior y ya no están. Los datos son los del corte del {anterior}. La sábana no dice por qué salieron. | In the previous cut-off and no longer here. The data is from the {anterior} cut-off. The source file does not say why they left. |
+| `console.movimientos.salieron.hint` | Estaban en el corte anterior y ya no están. Los datos son los del corte del {anterior}. La sábana no dice por qué salieron. | In the previous cut-off and no longer here. The data is from the {anterior} cut-off. The sheet does not say why they left. |
 | `console.movimientos.ningunoEntro` | Ningún pagaré entró en este corte. | No promissory note came in with this cut-off. |
 | `console.movimientos.ningunoSalio` | Ningún pagaré salió en este corte. | No promissory note left with this cut-off. |
 | `console.movimientos.sinVigente` | Esta fecha no tiene versión vigente, así que no hay entradas ni salidas que calcular. | This date has no current version, so there is nothing to compare. |

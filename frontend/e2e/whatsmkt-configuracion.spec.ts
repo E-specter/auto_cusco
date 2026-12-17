@@ -43,13 +43,12 @@ test.describe('carga inicial', () => {
     await expect(topeDe(page, 'mensaje')).toHaveValue('4096');
     for (const campo of ['video', 'audio', 'pdf'] as const) await expect(topeDe(page, campo)).toHaveValue('16');
 
-    // The eight panels, in the order of the interface rules (§5). The messages of the segments are the component's own panel inside the
+    // The panels, in the order of the interface rules (§5). The messages of the segments are the component's own panel inside the
     // first one (its heading is hidden: the block carries its own), and the global ones are the second.
     await expect(page.locator('h2.panel__title')).toHaveText([
       'Segmentos y mensajes',
       'Mensajes por segmento',
       'Mensajes globales',
-      'WhatsApp de contacto',
       'Horarios de envío',
       'Nombre en WhatsMKT',
       'Definición por defecto',
@@ -58,7 +57,7 @@ test.describe('carga inicial', () => {
     ]);
     await expect(page.getByRole('region', { name: 'Mensajes globales' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Segmentos y mensajes' })).toContainText('Mensaje de cada segmento');
-    for (const titulo of ['Segmentos y mensajes', 'Mensajes globales', 'WhatsApp de contacto', 'Definición por defecto', 'Biblioteca de adjuntos']) {
+    for (const titulo of ['Segmentos y mensajes', 'Mensajes globales', 'Definición por defecto', 'Biblioteca de adjuntos']) {
       await expect(page.getByRole('region', { name: titulo })).not.toContainText('Disponible pronto.');
     }
   });

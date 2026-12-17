@@ -8,6 +8,107 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de las tres pantallas. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.9 y §5.11).
+
+Lo común a todos los canales está en [interfaz-comun.md](interfaz-comun.md) §4: los pasos de la campaña (§4.2), el seguimiento (§4.3) y la configuración (§4.4). Aquí va solo lo propio de MOWA MES.
+
+### 0.1 Campaña (`/mowa-mes/campana`)
+
+Sigue los pasos de `interfaz-comun.md` §4.2. El panel único «Plataforma» desaparece (MC-1 y MC-3): sus grupos se reparten en los pasos 4 a 7. Cada panel lleva `id` y `tabindex="-1"`, para «Ir al campo».
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1), con la etiqueta «Canales · MOWA MES».
+2. **Error de crear,** arriba de todo, en `role="alert"`. Hoy va bajo el botón (MC-6).
+3. **Base:**
+   - Contiene `SelectorSeleccion` en modo compacto (`interfaz-comun.md` §3.7) y «Antes de crear» (§3.5).
+   - **Los requisitos de MOWA MES:**
+     - una selección guardada con cantidad;
+     - al menos un supervisor por defecto o personalizado;
+     - una versión de speech habilitada.
+   - **Sin selección,** el aviso es neutro (`interfaz-comun.md` §3.4) y su texto no habla del «selector compacto» (MC-8, `mowaMes.campana.guardia.sinCantidad`).
+   - **Sin fecha de corte,** el aviso `mowaMes.campana.guardia.sinFecha` pasa también a neutro (`notice--info`): falta elegir algo, no falló nada. Su texto deja de nombrar «el selector»: «Elige una fecha de corte con versión vigente para empezar.» / "Choose a cut-off date with a current version to start.". Va en el pulido, con M-1, y no antes.
+4. **Archivo de carga:** tipo de carga, salida y nombre de los archivos (la plantilla).
+5. **Mensaje:**
+   - Contiene la versión de speech, con «Editar en la configuración», que lleva `?volver=` (`interfaz-comun.md` §3.8; MC-7).
+   - Sin ninguna versión habilitada, va el aviso con su enlace, que también vuelve.
+   - Depende de la configuración (§0.3, panel 2).
+   - **El WhatsApp de la campaña** (D-2): es el bloque común de `interfaz-comun.md` §4.2.1, y se muestra si la versión de speech lleva el enlace de WhatsApp. Reemplaza al campo «WhatsApp de la campaña» de hoy (`mowaMes.campana.whatsapp`), que estaba en las opciones de MES. Por defecto vale el de Herramientas › Datos de contacto.
+6. **Programación:** la programación del envío.
+7. **Opciones de MES:**
+   - Es el grupo que hoy se llama «Herramientas» (MC-2): keyword, Blacklist Indecopi y respuesta automática. «Speech optimizado» no va: se activa internamente (RF-MM-06) y no está en la pantalla.
+   - También trae la descripción, con «Copiar». El WhatsApp de la campaña ya no va aquí: pasa al paso 5.
+8. **Supervisión:** el panel de hoy, «Supervisores de la campaña», por defecto o personalizado. Su título pasa al común «Supervisión» (`interfaz-comun.md` §4.2).
+9. **Previsualización,** en el orden de `interfaz-comun.md` §4.2:
+   1. resumen y problemas;
+   2. **el consumo del mes,** que es lo propio de MOWA MES;
+   3. **la muestra.** Ya trae la columna «Mensaje», con el speech resuelto (`mowaMes.campana.muestra.col.mensaje`), así que hace de «Así lo verá el cliente» y no se agrega otro bloque (MC-4);
+   4. **exclusiones,** después de la muestra y no antes, como hoy (MC-5);
+   5. archivos previstos.
+
+   «Crear campaña» va en la barra de acción fija (`interfaz-comun.md` §3.3). El motivo de un «Crear» inactivo es un `field__hint` unido por `aria-describedby`, y no un `status` en mono (MC-6).
+10. **«Para subir a MES»** (§4.4). Reemplaza a la previsualización al crear, como hoy.
+
+### 0.2 Seguimiento (`/mowa-mes/seguimiento`)
+
+Sigue `interfaz-comun.md` §4.3:
+
+1. **Encabezado de página.**
+2. **«Límite mensual»** (§4.1). Es lo propio de MOWA MES y va arriba, como hoy.
+3. **«Campañas»:**
+   - Activas y Descartadas (§4.2).
+   - **Una fila de filtros que vale en las dos vistas,** con «Mes de gestión» (MS-2). Hoy el filtro está solo en Descartadas, y por eso §4.2 queda reemplazada en esa parte.
+   - La línea de pendientes, la tabla y el paginador.
+   - **Sin campañas,** el estado vacío lleva a la campaña (MS-4): «Todavía no hay campañas. Se crean en la pantalla de Campaña», con el enlace.
+4. **«Detalle de la campaña»,** siempre visible, con su estado vacío, como hoy (MS-3). El de WhatsMKT pasa a hacer lo mismo. En orden:
+   1. encabezado y estado;
+   2. aviso de pendiente (§4.3);
+   3. cifras;
+   4. archivos;
+   5. **«Datos del formulario de MES»** (MS-1): la misma `dl` con «Copiar» de «Para subir a MES» (§4.4), con los datos guardados con la campaña. Depende de que la API los devuelva, cosa que verifica leader_architec con coordinator_mowa_mes. Si no los devuelve, el panel no se muestra hasta su corte de backend;
+   6. reporte de enviados;
+   7. conciliación;
+   8. exclusiones.
+
+### 0.3 Configuración (`/mowa-mes/configuracion`)
+
+Sigue `interfaz-comun.md` §4.4. Hoy el speech va segundo, bajo un «Plataforma» que junta cuatro cosas con un solo «Guardar» (MK-1 y MK-2). Pasa a ser así:
+
+1. **Arriba:**
+   - el encabezado de página;
+   - `AvisoVolver` (`interfaz-comun.md` §3.8);
+   - el aviso de las herramientas compartidas (MK-4), como el de WhatsMKT pero **sin Columnas de carga**, que MOWA MES no usa: `mowaMes.configuracion.herramientas` (§0.4), con los enlaces a Supervisores, Calendario laboral y Datos de contacto, con vuelta (`interfaz-comun.md` §3.10);
+   - el índice de anclas (§3.6).
+2. **«Speech por segmento»** (`mowaMes.speech.title`), con «Versiones deshabilitadas (N)» al pie de su panel (§4.5).
+3. **El WhatsApp de contacto ya no está aquí** (D-2). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Si falta, el aviso `mowaMes.plataforma.sinWhatsapp` enlaza a esa pantalla, con vuelta. Ese aviso va bajo «Speech por segmento», solo si algún speech habilitado lleva el enlace de WhatsApp.
+4. **«Nombre de los archivos»** (`mowaMes.plataforma.plantilla`): la plantilla y sus fichas, en un panel propio con su «Guardar».
+   - El campo es el único del panel, así que su etiqueta no repite el título a la vista: queda solo para el lector de pantalla (tras M-3). El hint y las fichas siguen a la vista.
+5. **«Límites y costo»** (`mowaMes.config.limites.title`, nueva): límite mensual, filas por archivo, tamaño máximo por archivo y tarifa, con su «Guardar».
+   - **El tamaño máximo va en MB y no en bytes** (MK-5), en base decimal, como los topes de WhatsMKT (`whatsmkt-interfaz.md` §5, panel 7). La API lo sigue guardando en bytes.
+
+Cada panel se guarda por separado, con el pie de guardado fijo del panel que tiene cambios (`interfaz-comun.md` §3.2). El panel «Plataforma» (`mowaMes.plataforma.title`) desaparece.
+
+### 0.4 Textos (es / en)
+
+Los títulos comunes de los pasos («Base», «Archivo de carga», «Mensaje», «Programación», «Supervisión» y «Previsualización») son las claves comunes de `interfaz-comun.md` §4.2.
+
+| Clave | es | en |
+|---|---|---|
+| `mowaMes.campana.opciones` (nueva; reemplaza a `mowaMes.campana.herramientas` solo como leyenda del grupo en la campaña) | Opciones de MES | MES options |
+| `mowaMes.campana.guardia.sinCantidad` (cambia) | Elige una selección guardada que tenga cantidad. Los filtros y la cantidad se cambian en Cartera. | Choose a saved selection with a quantity. Filters and quantity are changed in Portfolio. |
+| `mowaMes.seguimiento.campanas.vacio` (cambia) | Todavía no hay campañas. Se crean en la pantalla de Campaña. | No campaigns yet. They are created on the Campaign screen. |
+| `mowaMes.seguimiento.formulario.title` (nueva) | Datos del formulario de MES | MES form data |
+| `mowaMes.config.limites.title` (nueva) | Límites y costo | Limits and cost |
+| `mowaMes.configuracion.herramientas` (nueva, M-3) | Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla: | Supervisors, Working calendar and Contact details have their own screens: |
+| `mowaMes.plataforma.bytes` (cambia) | Tamaño máximo por archivo (MB) | Maximum size per file (MB) |
+| `mowaMes.plataforma.bytes.hint` (cambia) | Entre {min} y {max} MB. Ahora: {actual}. | Between {min} and {max} MB. Now: {actual}. |
+| `mowaMes.plataforma.bytes.rango` (cambia) | El tamaño por archivo va de {min} a {max} MB. | Size per file ranges from {min} to {max} MB. |
+| `mowaMes.campana.guardia.sinFecha` (cambia, en el pulido con M-1) | Elige una fecha de corte con versión vigente para empezar. | Choose a cut-off date with a current version to start. |
+
+**`mowaMes.campana.herramientas` se queda.** Deja de ser la leyenda del grupo en la campaña, pero sigue como etiqueta del dato «Herramientas» del formulario de MES (§4.4): en «Para subir a MES» y en «Datos del formulario de MES» del seguimiento. Ese dato es el nombre del campo en el formulario de MES y no cambia.
+
+---
+
 ## 1. Principios
 
 1. **Un concepto, un icono, en todo el módulo.** El mismo dato o la misma acción llevan el mismo icono en la campaña, el seguimiento y la configuración. Nada se elige por gusto: sale del catálogo de §3.
@@ -124,6 +225,8 @@ Siguen como en el resto del sitio: `info` en `.notice--info`, `triangle-alert` e
 
 ### 4.2 Campañas descartadas (RF-MM-31 y RF-MM-32)
 
+> En parte reemplazado por §0 (T-UX-1, 2026-12-16): el filtro por mes ya no es solo de Descartadas. Vale en las dos vistas, en la fila de filtros de `interfaz-comun.md` §4.3. Lo demás sigue valiendo.
+
 - **Arriba de la lista de campañas del seguimiento,** un `.segmented`: «Activas (N) · Descartadas (M)». Es el mismo patrón del filtro del mapeador. Una sola lista que cambia de vista, en lugar de un segundo bloque al pie que nadie ve.
   - «Descartadas (0)» se muestra igual, y su vista dice «No hay campañas descartadas».
   - Lo que se elige se guarda en la URL (`?vista=descartadas`), así que volver atrás vuelve a la misma vista.
@@ -180,8 +283,8 @@ Las tres usan `dialog.dialog`, con el foco inicial en «Cancelar» y Escape para
 
 ### 4.7 «Editar en Cartera» (RF-MM-09, M-F6)
 
-- **En la campaña,** junto al `select` «Selección guardada», va un botón `.btn--sm` «Editar en Cartera» (`square-pen`). Abre `/cartera` con esa selección y `?volver=`.
-  - Sin una selección elegida, queda inactivo, con el `title` «Elige una selección guardada para editarla».
+- **En la campaña,** junto al `select` «Selección guardada», va el enlace «Editar en Cartera» del selector (`selector.editarEnCartera`, `square-pen`; `interfaz-comun.md` §3.7). Abre `/cartera` con esa selección y `?volver=`.
+  - **Está activo también sin selección** (P-2): abre Cartera para armar una selección nueva y volver con ella.
 - **En `/cartera`, cuando llega con `?volver=`,** un `.notice--info` bajo el encabezado de la página y antes de todo lo demás, con una línea y un enlace:
   - el texto: «Estás editando la selección de una campaña de {canal}. Al guardarla, vuelves a la campaña», con `{canal}` sacado del prefijo de `volver` (`nav.mowaMes` o `nav.whatsmkt`; [motor-texto-enriquecido-interfaz.md](motor-texto-enriquecido-interfaz.md) §12.1). Desde MOWA MES se lee igual que antes;
   - el enlace «Volver a la campaña sin guardar», con el icono `chevron-left`. Si hay cambios sin guardar, pasa por la misma confirmación que ya tiene Cartera («Hay cambios sin guardar»), y no se pierde nada sin aviso.
@@ -217,7 +320,6 @@ Prefijo `mowaMes.*` (es y en). No usan el prefijo `mowaMes.codigo.*`, que vigila
 | `mowaMes.accion.renombrar` | Renombrar | Rename |
 | `mowaMes.accion.deshabilitar` | Deshabilitar | Disable |
 | `mowaMes.accion.habilitar` | Habilitar | Enable |
-| `mowaMes.accion.editarEnCartera` | Editar en Cartera | Edit in Portfolio |
 | `mowaMes.accion.copiar` | Copiar {dato} | Copy {dato} |
 | `mowaMes.estado.copiado` | Copiado: {dato} | Copied: {dato} |
 | `mowaMes.seguimiento.descartada` | Se descartó la campaña {id}. | Campaign {id} was discarded. |
@@ -257,7 +359,6 @@ Prefijo `mowaMes.*` (es y en). No usan el prefijo `mowaMes.codigo.*`, que vigila
 | `mowaMes.campana.subir.paso2` | Completa el formulario de MES | Fill in the MES form |
 | `mowaMes.campana.subir.paso3` | Después del envío, importa el reporte | After sending, import the report |
 | `mowaMes.campana.subir.irSeguimiento` | Ir al seguimiento de la campaña | Go to the campaign's tracking |
-| `mowaMes.campana.editarEnCartera.inactivo` | Elige una selección guardada para editarla. | Choose a saved selection to edit it. |
 | `mowaMes.campana.seleccionBorrada` | La selección que editaste en Cartera ya no existe. Elige otra selección guardada. | The selection you edited in Portfolio no longer exists. Choose another saved selection. |
 | `cartera.volver.aviso` | Estás editando la selección de una campaña de {canal}. Al guardarla, vuelves a la campaña. | You are editing the selection of a {canal} campaign. When you save it, you go back to the campaign. |
 | `cartera.volver.sinGuardar` | Volver a la campaña sin guardar | Back to the campaign without saving |

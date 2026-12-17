@@ -1,0 +1,32 @@
+/*
+ * Contact details (/contacto).
+ *
+ * Global for the same reason as console.css: the notice is cloned by the page script at runtime.
+ */
+
+.contacto__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.contacto-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* Where it is used: the dot travels with the link before it, so it never opens a line. */
+.contacto__donde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.contacto__donde-enlace {
+  white-space: nowrap;
+}

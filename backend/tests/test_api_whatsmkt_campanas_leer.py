@@ -33,7 +33,7 @@ def cliente():
     e.textos.agregar(10, HOLA, nombre="Cobranza")
     textos_por_segmento(e.textos, HOLA, "Cobranza")
     e.textos.agregar(11, "Hola [$MACRO1$]", nombre="Sin enlace")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_servicio_consulta_whatsmkt] = lambda: (
         ConsultaCampanasWhatsmktService(e.campanas)
@@ -264,7 +264,7 @@ def test_el_mensaje_de_la_ficha_usa_el_whatsapp_congelado_aunque_cambie_la_confi
     crear(cliente)
     antes = client.get(f"{RUTA}/1").json()["ficha"]
 
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000999")
+    e.contacto.numero = "900000999"
     despues = client.get(f"{RUTA}/1").json()["ficha"]
 
     assert despues["mensaje"].endswith("INFO por https://wa.me/+51900000123")
@@ -278,7 +278,7 @@ def test_si_se_quita_el_whatsapp_de_la_configuracion_la_ficha_sigue_con_el_conge
     client, e = cliente
     crear(cliente)
 
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=None)
+    e.contacto.numero = None
     ficha = client.get(f"{RUTA}/1").json()["ficha"]
 
     assert ficha["mensaje"].endswith("INFO por https://wa.me/+51900000123")
@@ -300,7 +300,7 @@ def test_una_campana_con_whatsapp_en_el_mensaje_y_sin_numero_deja_el_marcador_y_
 
 def test_un_mensaje_sin_whatsapp_se_crea_sin_numero_y_su_ficha_no_avisa(cliente) -> None:
     client, e = cliente
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=None)
+    e.contacto.numero = None
     crear(cliente, mensaje={"texto_guardado_id": 11})
     assert e.campanas.campanas[1].whatsapp_contacto is None  # nada que congelar
     ficha = client.get(f"{RUTA}/1").json()["ficha"]

@@ -280,6 +280,7 @@ class CargaFila(Base):
         ),
         # Historial de un pagare a traves de las fechas (RF-22) y presencia (RF-23).
         Index(None, "pagare", "carga_id"),
+        Index(None, "documento_numero"),  # el buscador de gestiones resuelve documento a pagares
     )
 
 
@@ -513,17 +514,36 @@ class SupervisorDigital(Base):
     )
 
 
+# --- Datos de contacto compartidos por todos los canales (D-2) -----------
+
+
+class Contacto(Base):
+    """El WhatsApp de contacto, uno solo para todos los canales: una sola fila."""
+
+    __tablename__ = "contacto"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
+
+    __table_args__ = (
+        CheckConstraint("id = 1", name="fila_unica"),
+        CheckConstraint(
+            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
+            name="whatsapp_valido",
+        ),
+    )
+
+
 # --- Conector MOWA MES (docs/requerimientos-mowa-mes.md) -----------------
 
 
 class MowaMesConfiguracion(Base):
-    """Configuracion del conector: una sola fila (RF-MM-01, RF-MM-16)."""
+    """Configuracion del conector: una sola fila (RF-MM-01)."""
 
     __tablename__ = "mowa_mes_configuracion"
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
     limite_mensual: Mapped[int] = mapped_column(BigInteger)
-    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -546,10 +566,6 @@ class MowaMesConfiguracion(Base):
         ),
         CheckConstraint(
             "bytes_por_archivo BETWEEN 100000 AND 2000000", name="bytes_por_archivo_valido"
-        ),
-        CheckConstraint(
-            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
-            name="whatsapp_valido",
         ),
     )
 
@@ -712,9 +728,13 @@ class MowaMesFilaCargada(Base):
     pagare: Mapped[str | None] = mapped_column(Text)
     segmento: Mapped[str | None] = mapped_column(String(12))
     advertencias: Mapped[list[str]] = mapped_column(JSONB(none_as_null=True), server_default="[]")
+    # DERIVADO, como `enviados_conciliados`: lo escribe la transaccion del reporte con la misma
+    # conciliacion. NULL = la campana no tiene reporte; FALSE = hay reporte y no figura enviada.
+    enviado: Mapped[bool | None] = mapped_column(Boolean)
 
     __table_args__ = (
         CheckConstraint("jsonb_typeof(advertencias) = 'array'", name="advertencias_es_una_lista"),
+        Index(None, "pagare"),  # la vista `gestion` (T-GES-B2)
     )
 
 
@@ -800,15 +820,9 @@ class WhatsmktConfiguracion(Base):
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    # DU-WM-11 (a): el numero de contacto que reemplaza a `[whatsapp]` en el mensaje.
-    whatsapp_contacto: Mapped[str | None] = mapped_column(String(9))
 
     __table_args__ = (
         CheckConstraint("id = 1", name="fila_unica"),
-        CheckConstraint(
-            f"whatsapp_contacto IS NULL OR whatsapp_contacto ~ {_TELEFONO_RF02}",
-            name="whatsapp_valido",
-        ),
         CheckConstraint("horario_1_inicio < horario_1_fin", name="horario_1_valido"),
         CheckConstraint("horario_2_inicio < horario_2_fin", name="horario_2_valido"),
         CheckConstraint("length(btrim(plantilla_nombre)) > 0", name="plantilla_no_vacia"),
@@ -992,6 +1006,7 @@ class WhatsmktFilaCargada(Base):
         CheckConstraint("posicion >= 1", name="posicion_positiva"),
         CheckConstraint("supervision = (pagare IS NULL)", name="pagare_segun_supervision"),
         CheckConstraint("jsonb_typeof(macros) = 'array'", name="macros_es_una_lista"),
+        Index(None, "pagare"),  # la vista `gestion` (T-GES-B2)
     )
 
 
@@ -1069,4 +1084,5 @@ class WhatsmktReporteFila(Base):
     __table_args__ = (
         CheckConstraint("posicion >= 1", name="posicion_positiva"),
         CheckConstraint("numero ~ '^[0-9]+$'", name="numero_de_digitos"),
+        Index(None, "reporte_id", "numero"),  # la vista `gestion` (T-GES-B2)
     )

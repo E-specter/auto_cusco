@@ -181,7 +181,7 @@ async function sinViolaciones(page: Page): Promise<void> {
       // El orden se comprueba por contenido, no por nombre: así sirve en es y en en.
       await expect(lista.nth(0).locator('a[href="/generar-carga"]')).toBeVisible();
       await expect(lista.nth(1).getByRole('button', { name: 'MOWA MES' })).toBeVisible();
-      await expect(lista.nth(N_SECCIONES - 1).locator('a[href="/supervisores"]')).toBeVisible();
+      await expect(lista.nth(N_SECCIONES - 1).locator('[data-modulo="herramientas"]')).toBeVisible();
 
       const cajas = await Promise.all((await lista.all()).map(cajaDe));
       cajas.slice(1).forEach((caja, i) => {
@@ -470,7 +470,7 @@ test('C14: con el nombre en error, aria-describedby lleva el hint y el error; al
   expect(await idsDescripcion(nombreVersion(page))).toContain('mm-speech-nombre-hint');
 });
 
-// ---- C17: a 1280 px, los botones del pie alineados con el campo del nombre ----------------------------------
+// ---- C17: el nombre de la versión queda sobre el pie, que solo lleva los botones y el estado (M-3) -----------------
 
 const botonGuardar = (page: Page) => page.locator('[data-speech-guardar]');
 const botonDescartar = (page: Page) => page.locator('[data-speech-descartar]');
@@ -478,32 +478,21 @@ const pieVersion = (page: Page) => page.locator('[data-speech-pie]');
 /** El borde inferior de una caja: su y más su alto. */
 const fondoDe = (caja: Caja) => caja.y + caja.height;
 
-/** Guardar y Descartar cambios tienen su borde inferior en el del campo del nombre, con una tolerancia de 1 px. */
-async function expectBotonesAlineadosConElCampo(page: Page): Promise<void> {
-  const fondoCampo = fondoDe(await cajaDe(nombreVersion(page)));
-  await Promise.all(
-    [botonGuardar(page), botonDescartar(page)].map(async (boton) => {
-      const texto = ((await boton.textContent()) ?? '').trim();
-      const fondoBoton = fondoDe(await cajaDe(boton));
-      expect(Math.abs(fondoBoton - fondoCampo), `borde inferior de «${texto}» frente al campo`).toBeLessThanOrEqual(TOLERANCIA);
-    }),
-  );
-}
-
-test('C17: a 1280 px, con el hint visible, Guardar y Descartar alinean su borde inferior con el campo; el hint queda bajo el campo, dentro del pie', async ({ page }) => {
+test('C17: a 1280 px, con el hint visible, el campo y su hint quedan sobre el pie, fuera de él, y el pie solo lleva sus botones y su estado', async ({ page }) => {
   await abrirConfiguracion(page);
   await expect(pistaVersion(page)).toBeVisible();
   await expect(botonGuardar(page)).toBeVisible();
-  await expectBotonesAlineadosConElCampo(page);
 
   const campo = await cajaDe(nombreVersion(page));
   const pista = await cajaDe(pistaVersion(page));
   const pie = await cajaDe(pieVersion(page));
   expect(pista.y, 'el hint no queda bajo el campo').toBeGreaterThanOrEqual(fondoDe(campo) - TOLERANCIA);
-  expect(fondoDe(pista), 'el hint se sale del pie y se tapa con lo que sigue').toBeLessThanOrEqual(fondoDe(pie) + TOLERANCIA);
+  expect(fondoDe(pista), 'el hint llega al pie').toBeLessThanOrEqual(pie.y + TOLERANCIA);
+  await expect(pieVersion(page).locator('#mm-speech-nombre, [data-speech-nombre-hint]')).toHaveCount(0);
+  await expect(pieVersion(page).locator('[data-speech-guardar], [data-speech-descartar], [role="status"]')).toHaveCount(3);
 });
 
-test('C17: a 1280 px, con una versión existente (hint oculto), Guardar y Descartar siguen alineados con el campo', async ({ page }) => {
+test('C17: a 1280 px, con una versión existente (hint oculto), el campo queda sobre el pie y los botones en una fila', async ({ page }) => {
   await abrirConfiguracion(page, {}, (api) => {
     api.versiones.push(versionV2Sintetica(api.versiones[0]));
   });
@@ -511,7 +500,13 @@ test('C17: a 1280 px, con una versión existente (hint oculto), Guardar y Descar
   await expect(pieVersion(page)).toBeVisible();
   await expect(botonGuardar(page)).toBeVisible();
   await expect(pistaVersion(page)).toBeHidden();
-  await expectBotonesAlineadosConElCampo(page);
+
+  const campo = await cajaDe(nombreVersion(page));
+  const pie = await cajaDe(pieVersion(page));
+  expect(fondoDe(campo), 'el campo llega al pie').toBeLessThanOrEqual(pie.y + TOLERANCIA);
+  const guardar = await cajaDe(botonGuardar(page));
+  const descartar = await cajaDe(botonDescartar(page));
+  expect(Math.abs(guardar.y - descartar.y), 'Guardar y Descartar van en la misma fila').toBeLessThanOrEqual(TOLERANCIA);
 });
 
 test('C18: a 1280 px, con el hint visible, el hint queda separado del campo al menos lo que mide el row-gap de .field', async ({ page }) => {

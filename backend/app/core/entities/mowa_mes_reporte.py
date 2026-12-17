@@ -79,6 +79,8 @@ class Conciliacion:
     sin_correspondencia_por_estado: dict[str, int]
     por_id: tuple[CifrasId, ...]
     advertencias: tuple[AdvertenciaReporte, ...]
+    # Una marca por fila cargada, en el orden recibido: la definicion de "enviado" por fila (E-1).
+    enviadas: tuple[bool, ...]
 
 
 class ReporteInvalido(Exception):

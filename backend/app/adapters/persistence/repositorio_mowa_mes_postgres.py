@@ -67,7 +67,6 @@ def _version(fila: Row) -> VersionSpeech:
 def _configuracion(fila: Row) -> ConfiguracionMowaMes:
     return ConfiguracionMowaMes(
         limite_mensual=fila.limite_mensual,
-        whatsapp_contacto=fila.whatsapp_contacto,
         actualizado_en=fila.actualizado_en,
         registros_por_archivo=fila.registros_por_archivo,
         bytes_por_archivo=fila.bytes_por_archivo,
@@ -100,7 +99,6 @@ class RepositorioMowaMesPostgres(RepositorioMowaMesPort):
             .where(_CONFIGURACION.c.id == _FILA_CONFIGURACION)
             .values(
                 limite_mensual=configuracion.limite_mensual,
-                whatsapp_contacto=configuracion.whatsapp_contacto,
                 registros_por_archivo=configuracion.registros_por_archivo,
                 bytes_por_archivo=configuracion.bytes_por_archivo,
                 tarifa_sms=configuracion.tarifa_sms,

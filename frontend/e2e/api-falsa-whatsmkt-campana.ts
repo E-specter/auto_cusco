@@ -59,18 +59,28 @@ export interface CampanaFalsa {
   definicion: number;
   /** The macros of the definition each message uses, by id of the saved text. Without an entry a message uses 1 and 2. */
   usadas: Record<number, number[]>;
+  /** The default supervisors `GET /supervisores` answers (W-1). None makes the preview say `sin_supervisores`. */
+  supervisores: { numero: string; procedencia: string }[];
+  /** The ids of the saved texts that do not carry `[whatsapp]` (W-1): the text, the preview and the card respect it. */
+  sinEnlace: number[];
 }
 
-const ENLACE_FALSO = 'https://wa.me/+51900000123';
+/** The link the customer reads: the number that is worth (the request's or the shared one), in the form WhatsMKT takes. */
+const enlaceDe = (numero: string): string => `https://wa.me/+51${numero}`;
 
 /**
  * The text of a version of a message. The block under the select, «Así lo verá el cliente» and the card of the campaign created all come from
  * it, so each says what the message chosen says; a version after the first carries its number, which tells it from the latest.
  */
-export function textoDeMensaje(resumen: Pick<ResumenTexto, 'nombre' | 'version_vigente'>, version = resumen.version_vigente, usadas?: number[]): string {
-  if (usadas) return `Hola${usadas.map((n) => ` [$MACRO${n}$]`).join('')}, ${resumen.nombre}. INFO por [whatsapp]${version > 1 ? ` (v${version})` : ''}`;
-  return `Hola [$MACRO1$], ${resumen.nombre}: tu saldo es [$MACRO2$]. INFO por [whatsapp]${version > 1 ? ` (v${version})` : ''}`;
+export function textoDeMensaje(resumen: Pick<ResumenTexto, 'nombre' | 'version_vigente'>, version = resumen.version_vigente, usadas?: number[], sinEnlace = false): string {
+  const info = sinEnlace ? '' : ' INFO por [whatsapp]';
+  if (usadas) return `Hola${usadas.map((n) => ` [$MACRO${n}$]`).join('')}, ${resumen.nombre}.${info}${version > 1 ? ` (v${version})` : ''}`;
+  return `Hola [$MACRO1$], ${resumen.nombre}: tu saldo es [$MACRO2$].${info}${version > 1 ? ` (v${version})` : ''}`;
 }
+
+/** The text of a saved text of the fake, as the screen reads it and as the preview and the card say it. */
+const textoDe = (resumen: ResumenTexto, estado: CampanaFalsa, version = resumen.version_vigente, usadas = estado.usadas[resumen.id]): string =>
+  textoDeMensaje(resumen, version, usadas, estado.sinEnlace.includes(resumen.id));
 
 export function texto(id: number, nombre: string, parcial: Partial<ResumenTexto> = {}): ResumenTexto {
   return {
@@ -107,6 +117,12 @@ export function campanaFalsa(parcial: Partial<CampanaFalsa> = {}): CampanaFalsa 
     descargas: [],
     definicion: 2,
     usadas: {},
+    supervisores: [
+      { numero: '900000501', procedencia: 'Cobranza' },
+      { numero: '900000502', procedencia: 'Cobranza' },
+      { numero: '900000503', procedencia: 'Calidad' },
+    ],
+    sinEnlace: [],
     ...parcial,
   };
 }
@@ -142,13 +158,13 @@ const FILAS_MUESTRA = [
  * What the customer would read: the message with the file's values and the contact link. As in the backend (`previa.py`), it is renumbered with the
  * macros the message uses, and each marker takes the cell of its column in the first product row, so none is left unreplaced.
  */
-function ejemploDe(mensaje: CampanaPrevista['mensaje'], estado: CampanaFalsa): string | null {
+function ejemploDe(mensaje: CampanaPrevista['mensaje'], estado: CampanaFalsa, numero: string | null): string | null {
   const resumen = mensaje === null ? undefined : estado.textos.find((t) => t.id === mensaje.texto_guardado_id);
   if (!mensaje || !resumen) return null;
   const usadas = estado.usadas[resumen.id] ?? [1, 2];
-  const renumerado = textoDeMensaje(resumen, mensaje.version, estado.usadas[resumen.id]).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => `[$MACRO${usadas.indexOf(Number(n)) + 1}$]`);
+  const renumerado = textoDe(resumen, estado, mensaje.version).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => `[$MACRO${usadas.indexOf(Number(n)) + 1}$]`);
   const celdas = usadas.map((n) => valorDe(estado.definicion, n, FILAS_MUESTRA[2].celdas.slice(1)));
-  return renumerado.replace('[whatsapp]', ENLACE_FALSO).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => celdas[Number(n) - 1]);
+  return renumerado.replace('[whatsapp]', numero === null ? '[whatsapp]' : enlaceDe(numero)).replace(/\[\$MACRO(\d+)\$\]/g, (_, n) => celdas[Number(n) - 1]);
 }
 
 /** The `{segmento}` of a name, as the backend writes it: Spanish, «31 a 60, 61 a 90 y 91 a 120 días» (a copy of `nombreDeSegmentos`: `e2e/` cannot load `src/lib`, which reads the JSON texts). */
@@ -169,7 +185,7 @@ const valorDe = (n: number, macro: number, fila: string[]): string => (n === 2 ?
  * One campaign of the preview. `claves` are the segments it holds, in the order of the ranges (several when their messages say the same); the
  * supervisors go in the first campaign of the lot only, so the others have `supervisores` 0 and their file has no supervision rows (§15.2).
  */
-function campanaPrevista(claves: Array<string | null>, cantidad: number, supervisores: number, estado: CampanaFalsa, mensaje: CampanaPrevista['mensaje'], n = 0): CampanaPrevista {
+function campanaPrevista(claves: Array<string | null>, cantidad: number, supervisores: number, estado: CampanaFalsa, mensaje: CampanaPrevista['mensaje'], numero: string | null, n = 0): CampanaPrevista {
   // Each campaign has its own products: its rows start where the one before leaves a hundred apart, so no pagaré repeats across campaigns.
   const exclusiones = Array.from({ length: estado.exclusiones }, (_, i) =>
     exclusion(n * FILAS_ENTRE_CAMPANAS + i + 1, i % 2 === 0 ? 'sin_telefono' : 'telefono_invalido', i % 2 === 0 ? 'No tiene teléfono' : 'El teléfono no es válido', claves[i % claves.length]),
@@ -198,12 +214,14 @@ function campanaPrevista(claves: Array<string | null>, cantidad: number, supervi
     exclusiones,
     muestra: filas.map((f) => ({ supervision: f.supervision, celdas: [f.celdas[0], ...usadas.map((n) => valorDe(estado.definicion, n, f.celdas.slice(1)))] })),
     mensaje,
-    mensaje_ejemplo: ejemploDe(mensaje, estado),
+    mensaje_ejemplo: ejemploDe(mensaje, estado, numero),
   };
 }
 
 /** The preview the fake builds: by segment, the ranges of `conProductos` have products and the rest make no campaign; global is one campaign. */
-function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFalsa): PrevisualizacionCampanas {
+function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFalsa, contacto: string | null): PrevisualizacionCampanas {
+  // The number that is worth: the one of this campaign, or the shared one (W-1).
+  const numero = entrada.whatsapp ?? contacto;
   const mensajeDe = (pedido: { texto_guardado_id: number } | null | undefined): CampanaPrevista['mensaje'] => {
     const encontrado = pedido ? estado.textos.find((t) => t.id === pedido.texto_guardado_id) : undefined;
     return encontrado
@@ -229,9 +247,11 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
     campanaPrevista(
       grupo.map((i) => claves[i]),
       claves[0] === null ? 1000 : grupo.reduce((suma, i) => suma + FILAS_POR_RANGO[i], 0),
-      n === 0 ? 2 : 0,
+      // shortcut: the lot always carries two supervisors in its first campaign (the sample has two rows), whatever `supervisores` lists; none lists none.
+      n === 0 && estado.supervisores.length > 0 ? 2 : 0,
       estado,
       mensajes[grupo[0]],
+      numero,
       n,
     ),
   );
@@ -243,6 +263,10 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
       problemas.push({ codigo: 'demasiadas_macros', detalle: 'El mensaje usa demasiadas macros', segmento: claves[grupo[0]], parametros: { n: macros, maximo: MAXIMO_MACROS_FALSO } });
     }
   });
+  if (estado.supervisores.length === 0) problemas.push({ codigo: 'sin_supervisores', detalle: 'No hay supervisores por defecto', segmento: null, parametros: {} });
+  // A message that carries the link and no number to put in it: the first campaign that has one says so.
+  const conEnlace = mensajes.findIndex((m) => m !== null && !estado.sinEnlace.includes(m.texto_guardado_id));
+  if (numero === null && conEnlace >= 0) problemas.push({ codigo: 'sin_whatsapp', detalle: 'No hay un WhatsApp de contacto', segmento: claves[conEnlace], parametros: {} });
   if (entrada.fecha_envio && estado.fechasNoGestionables.includes(entrada.fecha_envio)) {
     problemas.push({
       codigo: 'fecha_no_gestionable',
@@ -266,17 +290,18 @@ function previsualizacion(entrada: PeticionPrevisualizacion, estado: CampanaFals
 }
 
 /** The text of the card: the version of the message the request names (the one the preview showed), with the macros as they are and `[whatsapp]` as the link. */
-function mensajeDeLaFicha(entrada: PeticionCreacion, segmento: string | null, estado: CampanaFalsa): string {
+function mensajeDeLaFicha(entrada: PeticionCreacion, segmento: string | null, estado: CampanaFalsa, numero: string | null): string {
   const pedido = segmento === null ? entrada.mensaje : entrada.mensajes?.[segmento];
   const resumen = estado.textos.find((t) => t.id === pedido?.texto_guardado_id);
   if (!pedido || !resumen) return '';
   const usadas = estado.usadas[resumen.id]?.map((_, i) => i + 1); // the file renumbers: the card says the macros as the file has them
-  return textoDeMensaje(resumen, pedido.version ?? resumen.version_vigente, usadas).replace('[whatsapp]', ENLACE_FALSO);
+  return textoDe(resumen, estado, pedido.version ?? resumen.version_vigente, usadas).replace('[whatsapp]', numero === null ? '[whatsapp]' : enlaceDe(numero));
 }
 
 /** The lot the backend answers (201): one campaign per campaign of the preview, with the card of its form written as the request says. */
-function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCreada[] {
-  const previa = previsualizacion(entrada, estado);
+function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa, contacto: string | null): CampanaCreada[] {
+  const previa = previsualizacion(entrada, estado, contacto);
+  const numero = entrada.whatsapp ?? contacto;
   return previa.campanas.map((campana, i) => {
     const nombre =
       campana.segmento === null
@@ -305,7 +330,7 @@ function loteCreado(entrada: PeticionCreacion, estado: CampanaFalsa): CampanaCre
         adjunto_id: entrada.adjunto_id ?? null,
         etiqueta_vcard: entrada.etiqueta_vcard ?? null,
         macros_renumeradas: campana.macros_renumeradas,
-        mensaje: mensajeDeLaFicha(entrada, campana.segmento, estado),
+        mensaje: mensajeDeLaFicha(entrada, campana.segmento, estado, numero),
         avisos: estado.avisosFicha,
       },
     };
@@ -362,6 +387,12 @@ export function definicionConColumnas(id: number, macros = 2) {
 }
 
 export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): Promise<void> {
+  // The shared WhatsApp is the other fake's (`GET /contacto`); the preview needs it, so what the screen read is kept.
+  let contacto: string | null = null;
+  page.on('response', async (respuesta) => {
+    if (new URL(respuesta.url()).pathname.replace(/^\/api/, '') !== '/contacto' || respuesta.request().method() !== 'GET') return;
+    contacto = ((await respuesta.json().catch(() => ({}))) as { whatsapp?: string | null }).whatsapp ?? null;
+  });
   await page.route('**/api/**', async (route) => {
     const peticion = route.request();
     const url = new URL(peticion.url());
@@ -372,13 +403,13 @@ export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): P
       const entrada = JSON.parse(peticion.postData() ?? '{}') as PeticionPrevisualizacion;
       estado.previas.push(entrada);
       const guion = siguiente(estado.respuestasPrevia);
-      return guion ? json(route, guion.estado, guion.cuerpo ?? {}) : json(route, 200, previsualizacion(entrada, estado));
+      return guion ? json(route, guion.estado, guion.cuerpo ?? {}) : json(route, 200, previsualizacion(entrada, estado, contacto));
     }
     if (ruta === '/whatsmkt/campanas' && metodo === 'POST') {
       const entrada = JSON.parse(peticion.postData() ?? '{}') as PeticionCreacion;
       estado.creaciones.push(entrada);
       const guion = siguiente(estado.respuestasCrear);
-      return guion ? json(route, guion.estado, guion.cuerpo ?? {}) : json(route, 201, loteCreado(entrada, estado));
+      return guion ? json(route, guion.estado, guion.cuerpo ?? {}) : json(route, 201, loteCreado(entrada, estado, contacto));
     }
     const archivo = /^\/whatsmkt\/campanas\/(\d+)\/archivo$/.exec(ruta);
     if (archivo && metodo === 'GET') {
@@ -393,6 +424,12 @@ export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): P
       });
     }
     if (ruta === '/whatsmkt/programacion' && metodo === 'GET') return json(route, 200, estado.programacion);
+    if (ruta === '/supervisores' && metodo === 'GET') {
+      return json(route, 200, {
+        procedencias: [...new Set(estado.supervisores.map((s) => s.procedencia))],
+        supervisores: estado.supervisores.map((s) => ({ ...s, documento: `0000${s.numero.slice(-4)}` })),
+      });
+    }
     if (ruta === '/texto-enriquecido/catalogo' && metodo === 'GET' && url.searchParams.get('contexto') === 'cartera') {
       return json(route, 200, catalogoSintetico('cartera'));
     }
@@ -409,7 +446,7 @@ export async function montarCampanaWhatsmkt(page: Page, estado: CampanaFalsa): P
         creado_en: resumen.actualizado_en,
         usada_en: null,
         usada: false,
-        contenido: { texto: textoDeMensaje(resumen, resumen.version_vigente, estado.usadas[resumen.id]) },
+        contenido: { texto: textoDe(resumen, estado) },
       };
       return json(route, 200, {
         id: resumen.id,

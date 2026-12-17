@@ -6,7 +6,7 @@
  * date with no portfolio read as an empty one, a shared selection overwritten
  * or saved under a taken name, and amounts that lose precision on the way.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { apiVacia, montarApi, resumenSintetico, seleccionGuardada, version } from './api-falsa';
 
@@ -81,7 +81,7 @@ test.describe('fechas sin cartera', () => {
     await page.goto('/cartera');
 
     await expect(page.getByRole('heading', { name: /no tiene cartera/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ir a la consola de cargas' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a Sábanas' })).toBeVisible();
     await expect(page.getByText('Ningún producto cumple los filtros.')).toBeHidden();
   });
 
@@ -495,5 +495,156 @@ test.describe('el segmento calculado en la tabla de productos (T-NUC-F5)', () =>
 
     await expect(page.locator('select option[value="@segmento_calculado"]')).toHaveCount(1); // only «Segmentar por»
     await expect(page.getByLabel('Ordenar por').locator('option[value$="@segmento_calculado"]')).toHaveCount(0);
+  });
+});
+
+test.describe('encabezado y barra del resultado (P-5-6)', () => {
+  const barra = (page: Page) => page.locator('[data-resultado-barra]');
+
+  async function abrir(page: Page, ancho: number, alto = 700) {
+    const api = apiVacia();
+    api.versiones = [version()];
+    await montarApi(page, api);
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/cartera');
+    await expect(page.locator('[data-disponibles]')).toHaveText('3,200');
+    return api;
+  }
+
+  test('el único h1 es «Cartera» y la pestaña también', async ({ page }) => {
+    await abrir(page, 1280);
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cartera');
+    await expect(page).toHaveTitle('Cartera — auto_cusco');
+  });
+
+  test('a 1000 la barra está pegada al pie y dice los dos números, también sin cantidad y con una cantidad mayor', async ({ page }) => {
+    await abrir(page, 1000);
+
+    await expect(barra(page)).toBeVisible();
+    await expect(barra(page)).toHaveText('3,200 cumplen · 3,200 van');
+    const caja = (await barra(page).boundingBox())!;
+    expect(caja.y + caja.height).toBeGreaterThan(699);
+    // The page keeps its height free at the foot, so a focused control is not left under it.
+    const reserva = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
+    expect(reserva).toBeGreaterThanOrEqual(caja.height);
+
+    await page.getByLabel('Cantidad (primeros n)').fill('2');
+    await expect(barra(page)).toHaveText('3,200 cumplen · 2 van');
+    await page.getByLabel('Cantidad (primeros n)').fill('9000');
+    await expect(barra(page)).toHaveText('3,200 cumplen · 3,200 van');
+  });
+
+  test('a 1280 no se ve', async ({ page }) => {
+    await abrir(page, 1280);
+
+    await expect(barra(page)).toBeHidden();
+  });
+
+  test('con las cifras de «Métricas» a la vista se va, y al volver arriba vuelve, sin mover la página', async ({ page }) => {
+    await abrir(page, 360, 700);
+    await expect(barra(page)).toBeVisible();
+
+    await page.locator('[data-flujo]').scrollIntoViewIfNeeded();
+    await expect(barra(page)).toBeHidden();
+    const y = await page.evaluate(() => scrollY);
+    const flujoY = (await page.locator('[data-flujo]').boundingBox())!.y;
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    expect((await page.locator('[data-flujo]').boundingBox())!.y).toBe(flujoY);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(barra(page)).toBeVisible();
+  });
+
+  test('un filtro nuevo la actualiza sin desplazar la página', async ({ page }) => {
+    await abrir(page, 360, 700);
+    await page.getByLabel('Cantidad (primeros n)').scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => scrollY);
+
+    await page.getByLabel('Cantidad (primeros n)').fill('5');
+
+    await expect(barra(page)).toHaveText('3,200 cumplen · 5 van');
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  });
+
+  test('sin fechas, sin vigente y sin conexión no se ve', async ({ page }) => {
+    const api = apiVacia();
+    api.versiones = [version({ vigente: false, estado: 'fallida' })];
+    api.resumen = () => ({ estado: 404, cuerpo: { detail: 'La fecha no tiene una version vigente de sabana' } });
+    await montarApi(page, api);
+    await page.setViewportSize({ width: 360, height: 700 });
+    await page.goto('/cartera');
+    await expect(page.getByRole('heading', { name: /no tiene cartera/ })).toBeVisible();
+    await expect(barra(page)).toBeHidden();
+
+    const sinFechas = apiVacia();
+    await page.unroute('**/api/**');
+    await montarApi(page, sinFechas);
+    await page.goto('/cartera');
+    await expect(page.getByRole('heading', { name: 'Todavía no hay cartera que seleccionar.' })).toBeVisible();
+    await expect(barra(page)).toBeHidden();
+
+    await page.unroute('**/api/**');
+    await page.route('**/api/**', (ruta) => ruta.abort('connectionrefused'));
+    await page.goto('/cartera');
+    await expect(page.getByRole('heading', { name: 'Sin conexión con la API' })).toBeVisible();
+    await expect(barra(page)).toBeHidden();
+  });
+
+  test('ningún elemento enfocado queda tapado por la barra', async ({ page }) => {
+    await abrir(page, 360, 700);
+
+    await page.getByRole('button', { name: 'Agregar filtro' }).focus();
+    await page.keyboard.press('Tab');
+    // Until the end of the page (the body takes the focus after the last control).
+    for (let i = 0; i < 60; i += 1) {
+      const enfocado = (await page.evaluate(() => {
+        const nodo = document.activeElement!;
+        const caja = nodo.getBoundingClientRect();
+        return nodo === document.body ? null : { arriba: caja.top, abajo: caja.bottom };
+      }))!;
+      if (enfocado === null) break;
+      const barraCaja = await barra(page).boundingBox();
+      if (barraCaja) {
+        const tapado = enfocado.abajo > barraCaja.y + 1 && enfocado.arriba < barraCaja.y + barraCaja.height - 1;
+        expect(tapado).toBe(false);
+      }
+      await page.keyboard.press('Tab');
+    }
+  });
+
+  for (const ancho of [360, 1024, 1280]) {
+    test(`«Ordenar por» se lee entero a ${ancho} px`, async ({ page }) => {
+      await abrir(page, ancho, 900);
+
+      const orden = page.getByLabel('Ordenar por');
+      const caja = (await orden.boundingBox())!;
+      const grupo = (await orden.locator('xpath=ancestor::fieldset[1]').boundingBox())!;
+      expect(caja.width).toBeGreaterThan(grupo.width * 0.9 - 32);
+      const ancho_opcion = await orden.evaluate((select) => {
+        const lienzo = document.createElement('canvas').getContext('2d')!;
+        lienzo.font = getComputedStyle(select).font;
+        const opcion = [...(select as HTMLSelectElement).options].find((o) => o.value === 'segmento_financiero')!;
+        return lienzo.measureText(opcion.text).width;
+      });
+      expect(caja.width).toBeGreaterThan(ancho_opcion);
+    });
+  }
+
+  test('sin conexión sale el bloque y «Reintentar» deja la pantalla', async ({ page }) => {
+    const api = apiVacia();
+    api.versiones = [version()];
+    let caida = true;
+    await montarApi(page, api);
+    await page.route('**/api/**', (ruta) => (caida ? ruta.abort('connectionrefused') : ruta.fallback()));
+    await page.goto('/cartera');
+    await expect(page.getByRole('heading', { name: 'Sin conexión con la API' })).toBeVisible();
+
+    caida = false;
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+
+    await expect(page.locator('[data-disponibles]')).toHaveText('3,200');
+    await expect(page.getByRole('heading', { name: 'Sin conexión con la API' })).toBeHidden();
   });
 });

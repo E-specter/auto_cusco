@@ -758,6 +758,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Contacto */
+        get: operations["obtener_contacto_contacto_get"];
+        /** Guardar Contacto */
+        put: operations["guardar_contacto_contacto_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supervisores": {
         parameters: {
             query?: never;
@@ -794,7 +812,9 @@ export interface paths {
          *
          *     - `limite_mensual` es obligatorio (RF-MM-01).
          *     - Cualquier otro campo omitido conserva el valor guardado.
-         *     - `whatsapp_contacto: null` borra el numero de contacto (RF-MM-16).
+         *     - El WhatsApp de contacto ya no es de esta configuracion: es el de Datos de contacto
+         *       (`PUT /contacto`). Un `whatsapp_contacto` en el cuerpo se ignora, como toda clave
+         *       desconocida (T-MM-B19).
          *     - `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden
          *       bajar del maximo de la plataforma (RF-MM-11).
          *     - `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null
@@ -1301,6 +1321,12 @@ export interface paths {
          * @description Guarda el cambio como una version nueva, que pasa a ser la vigente.
          *
          *     El nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).
+         *
+         *     Con `version_base` guarda solo si sigue siendo la vigente; si no, `409 version_desactualizada`
+         *     con la `version_base` pedida y la `vigente` de ahora. `origen` de cada columna es su indice
+         *     en la version base (`null` si es nueva); uno fuera de rango o repetido es un `400`, y la
+         *     plataforma de la definicion puede vetar el cambio con problemas `regla_de_la_plataforma`.
+         *     Ninguno de los dos se guarda.
          */
         post: operations["agregar_version_definiciones_columnas__definicion_id__versiones_post"];
         delete?: never;
@@ -1673,6 +1699,27 @@ export interface paths {
          *     fuera del lote. No borra los adjuntos de la biblioteca ni las versiones del mensaje.
          */
         delete: operations["eliminar_campana_whatsmkt_campanas__campana_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/whatsmkt/mensajes/uso-macros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Que mensajes usan cada macro
+         * @description Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan
+         *     (habilitados o no), por nombre. Solo cuenta la version vigente de cada uno.
+         */
+        get: operations["uso_macros_whatsmkt_mensajes_uso_macros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2382,7 +2429,7 @@ export interface components {
          *     por este valor y no adivinando por las palabras del mensaje.
          * @enum {string}
          */
-        CampoConfiguracion: "limite_mensual" | "whatsapp_contacto" | "registros_por_archivo" | "bytes_por_archivo" | "tarifa_sms" | "plantilla_nombre_archivo";
+        CampoConfiguracion: "limite_mensual" | "registros_por_archivo" | "bytes_por_archivo" | "tarifa_sms" | "plantilla_nombre_archivo";
         /**
          * CampoDestinoRespuesta
          * @description Un campo del catalogo; `clave_etiqueta` es la clave i18n de su nombre legible. `alias` son
@@ -2626,7 +2673,7 @@ export interface components {
          *     producto que no existen, y por que una expresion no tiene largo maximo.
          * @enum {string}
          */
-        CodigoTexto: "expresion_invalida" | "definicion_invalida" | "sintaxis_invalida" | "referencia_vacia" | "variable_desconocida" | "funcion_desconocida" | "parametro_invalido" | "tipo_incompatible" | "limite_excedido" | "no_se_puede_escribir_como_texto" | "sin_segmento" | "variable_obligatoria_vacia" | "argumento_vacio" | "division_por_cero" | "no_es_numero" | "no_es_fecha" | "telefono_invalido" | "resultado_fuera_de_rango" | "valor_no_convertible" | "sin_cota_variable" | "sin_cota_funcion" | "contexto_desconocido" | "producto_no_encontrado" | "sin_version_vigente" | "definicion_no_encontrada" | "version_no_encontrada" | "nombre_repetido" | "seleccion_no_encontrada" | "fecha_envio_anterior" | "plataforma_desconocida" | "plataforma_columna_fija_ausente" | "plataforma_columna_fija_movida" | "plataforma_tipo_de_columna_fija" | "plataforma_tipo_del_resto" | "plataforma_columnas_de_mas" | "texto_guardado_invalido" | "texto_guardado_no_encontrado" | "texto_guardado_usado" | "texto_guardado_deshabilitado" | "contexto_guardado_desconocido" | "regla_del_contexto" | "proximos_fuera_de_rango" | "funcion_no_admitida";
+        CodigoTexto: "expresion_invalida" | "definicion_invalida" | "sintaxis_invalida" | "referencia_vacia" | "variable_desconocida" | "funcion_desconocida" | "parametro_invalido" | "tipo_incompatible" | "limite_excedido" | "no_se_puede_escribir_como_texto" | "sin_segmento" | "variable_obligatoria_vacia" | "argumento_vacio" | "division_por_cero" | "no_es_numero" | "no_es_fecha" | "telefono_invalido" | "resultado_fuera_de_rango" | "valor_no_convertible" | "sin_cota_variable" | "sin_cota_funcion" | "contexto_desconocido" | "producto_no_encontrado" | "sin_version_vigente" | "definicion_no_encontrada" | "version_no_encontrada" | "nombre_repetido" | "seleccion_no_encontrada" | "fecha_envio_anterior" | "plataforma_desconocida" | "plataforma_columna_fija_ausente" | "plataforma_columna_fija_movida" | "plataforma_tipo_de_columna_fija" | "plataforma_tipo_del_resto" | "plataforma_columnas_de_mas" | "texto_guardado_invalido" | "texto_guardado_no_encontrado" | "texto_guardado_usado" | "texto_guardado_deshabilitado" | "contexto_guardado_desconocido" | "regla_del_contexto" | "proximos_fuera_de_rango" | "funcion_no_admitida" | "version_desactualizada" | "regla_de_la_plataforma";
         /**
          * CodigoWhatsmkt
          * @description Codigos de error del modulo; el frontend los traduce como `whatsmkt.codigo.<codigo>`.
@@ -2639,7 +2686,7 @@ export interface components {
          *     a B6.
          * @enum {string}
          */
-        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "whatsapp_invalido" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros" | "definicion_desactualizada";
+        CodigoWhatsmkt: "sin_telefono" | "telefono_invalido" | "macro_vacia" | "mensaje_con_emoji" | "macro_inexistente" | "mensaje_largo" | "mensaje_deshabilitado" | "nombre_largo" | "variable_inexistente" | "fecha_no_gestionable" | "sin_horario" | "sin_productos" | "definicion_no_whatsmkt" | "foto_formato" | "foto_medidas" | "foto_peso" | "adjunto_tipo" | "adjunto_peso" | "adjunto_danado" | "informe_sin_encabezados" | "informe_sin_filas" | "informe_ya_importado" | "campana_descartada" | "campana_no_descartada" | "horario_invalido" | "sin_dias_atraso" | "sin_supervisores" | "sin_whatsapp" | "sin_mensaje" | "demasiadas_macros" | "definicion_desactualizada";
         /**
          * ColumnaAnalizadaRespuesta
          * @description Una columna del archivo. `indice` va en base 0 y es su posicion en el archivo (los
@@ -2763,6 +2810,34 @@ export interface components {
             etiqueta: string | null;
         };
         /**
+         * ColumnaVersionEntrada
+         * @description Una columna al guardar una version: con su `origen` en la version base (T-HI-B10).
+         */
+        ColumnaVersionEntrada: {
+            /** Nombre */
+            nombre: string;
+            /** Orden */
+            orden: number;
+            expresion: components["schemas"]["ExpresionEntrada"];
+            /** Tipo */
+            tipo?: string | null;
+            /** Formato Fecha */
+            formato_fecha?: string | null;
+            formato_financiero?: components["schemas"]["FormatoFinancieroColumnaEntrada"] | null;
+            /** Valor Por Defecto */
+            valor_por_defecto?: string | null;
+            /** Variantes */
+            variantes?: components["schemas"]["VarianteEntrada"][] | null;
+            /** Celda Texto */
+            celda_texto?: boolean | null;
+            /** Etiqueta */
+            etiqueta?: string | null;
+            /** Origen */
+            origen?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * ComparacionCabecerasRespuesta
          * @description Lo que cambio en las cabeceras frente a la version vigente `carga_id` (V-9).
          */
@@ -2834,11 +2909,6 @@ export interface components {
             /** Limite Mensual */
             limite_mensual: number;
             /**
-             * Whatsapp Contacto
-             * @description Sin el campo se conserva el actual; null lo borra (queda sin numero)
-             */
-            whatsapp_contacto?: string | null;
-            /**
              * Registros Por Archivo
              * @description Filas por archivo (RF-MM-11). Sin el campo se conserva el actual; null: 422
              */
@@ -2863,8 +2933,6 @@ export interface components {
         ConfiguracionRespuesta: {
             /** Limite Mensual */
             limite_mensual: number;
-            /** Whatsapp Contacto */
-            whatsapp_contacto: string | null;
             /** Actualizado En */
             actualizado_en: string | null;
             /** Registros Por Archivo */
@@ -2939,11 +3007,6 @@ export interface components {
              * @description Bytes, mayor que 0 (RF-WM-31)
              */
             tope_pdf?: number;
-            /**
-             * Whatsapp Contacto
-             * @description WhatsApp de contacto que reemplaza a [whatsapp] en el mensaje (DU-WM-11): 9 digitos que empiezan con 9; mal escrito responde `whatsapp_invalido`. Sin el campo se conserva el actual; null (o vacio) lo borra
-             */
-            whatsapp_contacto?: string | null;
         };
         /** ConfiguracionWhatsmktRespuesta */
         ConfiguracionWhatsmktRespuesta: {
@@ -2963,8 +3026,6 @@ export interface components {
             tope_pdf: number;
             /** Actualizado En */
             actualizado_en: string | null;
-            /** Whatsapp Contacto */
-            whatsapp_contacto: string | null;
             /**
              * Variables Plantilla
              * @description Las variables validas de la plantilla
@@ -3037,6 +3098,16 @@ export interface components {
              * @description Soles: `costo_mes` mas `costo_esta_campana`
              */
             costo_total: string;
+        };
+        /** ContactoEntrada */
+        ContactoEntrada: {
+            /** Whatsapp */
+            whatsapp: string | null;
+        };
+        /** ContactoRespuesta */
+        ContactoRespuesta: {
+            /** Whatsapp */
+            whatsapp: string | null;
         };
         /** ContenidoEntrada */
         ContenidoEntrada: {
@@ -3152,7 +3223,7 @@ export interface components {
             speech_id?: number | null;
             /**
              * Whatsapp
-             * @description Sin numero se usa el de la configuracion
+             * @description Sin numero se usa el de Datos de contacto
              */
             whatsapp?: string | null;
             /**
@@ -3219,6 +3290,11 @@ export interface components {
             mensajes?: {
                 [key: string]: components["schemas"]["MensajeWhatsmktEntrada"];
             } | null;
+            /**
+             * Whatsapp
+             * @description Sin numero se usa el de Datos de contacto
+             */
+            whatsapp?: string | null;
             /**
              * Horarios
              * @description Los horarios de envio elegidos (RF-WM-07). Vacio responde 422 con `sin_horario`
@@ -3380,6 +3456,28 @@ export interface components {
             version_actual: number;
             /** Version Nueva */
             version_nueva: number | null;
+        };
+        /**
+         * DefinicionVersionEntrada
+         * @description La definicion de siempre y, solo al guardar una version, la base sobre la que se edito.
+         *
+         *     `version_base` y `origen` no se guardan: el servicio los comprueba bajo el bloqueo de la
+         *     definicion y los pasa al revisor de su plataforma.
+         */
+        DefinicionVersionEntrada: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Plataforma */
+            plataforma?: string | null;
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaVersionEntrada"][];
+            segmentacion?: components["schemas"]["SegmentacionEntrada"] | null;
+            /** Proteger Formulas */
+            proteger_formulas?: boolean | null;
+            /** Version Base */
+            version_base?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * DefinicionWhatsmktEntrada
@@ -3635,6 +3733,19 @@ export interface components {
             codigo: components["schemas"]["CodigoTexto"];
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /**
+         * DetalleVersionDesactualizadaColumnas
+         * @description Un `409` al guardar una version: la `vigente` ya no es la `version_base` que se pidio.
+         */
+        DetalleVersionDesactualizadaColumnas: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoTexto"];
+            /** Version Base */
+            version_base: number;
+            /** Vigente */
+            vigente: number;
         };
         /** DiaNoLaborableRespuesta */
         DiaNoLaborableRespuesta: {
@@ -4564,6 +4675,15 @@ export interface components {
             /** Version Nueva */
             version_nueva: number;
         };
+        /** MensajeUsoMacroWhatsmktRespuesta */
+        MensajeUsoMacroWhatsmktRespuesta: {
+            /** Id */
+            id: number;
+            /** Nombre */
+            nombre: string;
+            /** Deshabilitado */
+            deshabilitado: boolean;
+        };
         /**
          * MensajeWhatsmktEntrada
          * @description Un mensaje: un texto guardado del contexto `whatsmkt.mensaje` y, sin version, la vigente.
@@ -5009,7 +5129,7 @@ export interface components {
             speech_id?: number | null;
             /**
              * Whatsapp
-             * @description Sin numero se usa el de la configuracion
+             * @description Sin numero se usa el de Datos de contacto
              */
             whatsapp?: string | null;
             /**
@@ -5248,6 +5368,11 @@ export interface components {
             mensajes?: {
                 [key: string]: components["schemas"]["MensajeWhatsmktEntrada"];
             } | null;
+            /**
+             * Whatsapp
+             * @description Sin numero se usa el de Datos de contacto
+             */
+            whatsapp?: string | null;
         };
         /** PrevisualizacionCampanasWhatsmktRespuesta */
         PrevisualizacionCampanasWhatsmktRespuesta: {
@@ -5287,7 +5412,7 @@ export interface components {
             expresiones: components["schemas"]["ExpresionSegmentoEntrada"][];
             /**
              * Whatsapp
-             * @description Sin numero, se usa el WhatsApp de contacto configurado
+             * @description Sin numero, se usa el WhatsApp de Datos de contacto
              */
             whatsapp?: string | null;
         };
@@ -5993,6 +6118,18 @@ export interface components {
             funcion: number | null;
             /** Parametro */
             parametro: string | null;
+        };
+        /** UsoMacroWhatsmktRespuesta */
+        UsoMacroWhatsmktRespuesta: {
+            /** N */
+            n: number;
+            /** Mensajes */
+            mensajes: components["schemas"]["MensajeUsoMacroWhatsmktRespuesta"][];
+        };
+        /** UsoMacrosWhatsmktRespuesta */
+        UsoMacrosWhatsmktRespuesta: {
+            /** Macros */
+            macros: components["schemas"]["UsoMacroWhatsmktRespuesta"][];
         };
         /**
          * ValidacionEntrada
@@ -8117,6 +8254,68 @@ export interface operations {
             };
         };
     };
+    obtener_contacto_contacto_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactoRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_contacto_contacto_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactoRespuesta"];
+                };
+            };
+            /** @description La peticion no se puede atender tal como viene; el motivo esta en detail */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleErrorConCodigo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     obtener_supervisores_supervisores_get: {
         parameters: {
             query?: never;
@@ -9550,7 +9749,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DefinicionColumnasEntrada"];
+                "application/json": components["schemas"]["DefinicionVersionEntrada"];
             };
         };
         responses: {
@@ -9581,13 +9780,13 @@ export interface operations {
                     "application/json": components["schemas"]["DetalleErrorTexto"];
                 };
             };
-            /** @description Ya hay una definicion con ese nombre */
+            /** @description La version vigente cambio desde la `version_base` pedida (T-HI-B10) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalleErrorTexto"];
+                    "application/json": components["schemas"]["DetalleVersionDesactualizadaColumnas"];
                 };
             };
             /** @description Validation Error */
@@ -10634,6 +10833,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uso_macros_whatsmkt_mensajes_uso_macros_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsoMacrosWhatsmktRespuesta"];
                 };
             };
         };

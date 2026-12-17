@@ -65,7 +65,7 @@
   align-content: flex-start;
   gap: var(--space-1);
   min-block-size: calc(3lh + 2 * var(--space-2));
-  max-block-size: calc(10lh + 2 * var(--space-2));
+  max-block-size: max(calc(10lh + 2 * var(--space-2)), 50dvh);
   overflow-y: auto;
   block-size: auto;
   padding: var(--space-2);
@@ -148,6 +148,15 @@
 .editor-texto__pieza > svg {
   flex: none;
 }
+/* The page's mark on a pill (§14.1): small and muted, after the name and outside its cut; in error it is the error colour, with no box. */
+.editor-texto__insignia {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.editor-texto__insignia--error {
+  color: var(--color-danger-text);
+}
 /* Open: the hairline border plus a hairline drawn inside makes the 2px edge
    without changing the pill's size. */
 .editor-texto__pieza[aria-expanded='true'] {
@@ -165,6 +174,22 @@
 
 .editor-texto__errorTramo:empty {
   display: none;
+}
+
+/* The page's line, a live region that is always rendered (a hidden one is not announced when it fills). Empty, it is taken out of
+   the layout (absolute, so the grid gives it no row and no gap) but stays in the tree; nothing moves until the page says something. */
+.editor-texto__aviso:empty {
+  position: absolute;
+}
+.editor-texto__aviso p {
+  margin: 0;
+}
+.editor-texto__aviso .notice {
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+}
+.editor-texto__aviso .notice svg {
+  margin-block-start: 0;
 }
 
 .editor-texto__barra {
@@ -262,6 +287,10 @@
   display: grid;
   gap: var(--space-3);
 }
+/* The link of a piece that takes no functions (§14.1) keeps its natural width: `.field` is a column that would stretch it to the panel's. */
+.editor-texto__agregarFuncion > a.btn {
+  align-self: flex-start;
+}
 
 .editor-texto__cadena {
   display: grid;
@@ -318,6 +347,9 @@
 }
 .editor-texto__alternativa .segmented {
   justify-self: start;
+}
+.editor-texto__alternativa .field__hint--advertencia {
+  color: var(--color-warning-text);
 }
 
 .selector-patron__propio {
@@ -422,6 +454,16 @@
 }
 .editor-texto__largo--error {
   color: var(--color-danger-text);
+}
+/* Under 48rem the page's second counter (§14.1) goes on its own line and its « · » is not drawn, so the separator never hangs at the end
+   of a line. It is aria-hidden anyway. Without a second counter there is nothing to stack, and 360 px stays as it was. */
+@media (max-width: 47.99rem) {
+  .editor-texto__largo [data-contador-separador] {
+    display: none;
+  }
+  .editor-texto__largo [data-contador-extra] {
+    flex-basis: 100%;
+  }
 }
 
 .editor-texto__datos {

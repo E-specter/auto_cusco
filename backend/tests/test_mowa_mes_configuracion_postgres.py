@@ -4,7 +4,7 @@ Corre solo con AUTO_CUSCO_DB_TESTS=1 y la base migrada. Las excepciones del
 calendario usan fechas de 2099; las versiones de speech llevan un prefijo propio
 en el nombre. La configuracion del conector y la lista de supervisores son
 unicas, asi que se guarda su estado antes de cada prueba y se restituye al
-terminar. Numeros sinteticos 900000xxx.
+terminar, igual que el WhatsApp de contacto compartido. Numeros sinteticos 900000xxx.
 """
 
 import os
@@ -22,6 +22,7 @@ from app.adapters.persistence.modelos import (
     SupervisorDigital,
 )
 from app.adapters.persistence.repositorio_calendario_postgres import RepositorioCalendarioPostgres
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_mowa_mes_postgres import (
     RepositorioMowaMesPostgres,
 )
@@ -76,8 +77,10 @@ def engine():
     engine = get_engine()
     supervision = RepositorioSupervisionPostgres(engine)
     mowa_mes = RepositorioMowaMesPostgres(engine)
+    contacto = RepositorioContactoPostgres(engine)
     supervisores_antes = supervision.obtener()
     configuracion_antes = mowa_mes.obtener_configuracion()
+    whatsapp_antes = contacto.obtener_whatsapp()
     with engine.connect() as cx:
         original_antes = cx.execute(select(_SPEECH).where(_SPEECH.c.original)).one()
     _limpiar(engine)
@@ -100,6 +103,7 @@ def engine():
         _limpiar(engine)
         supervision.reemplazar(supervisores_antes)
         mowa_mes.guardar_configuracion(configuracion_antes)
+        contacto.guardar_whatsapp(whatsapp_antes)
 
 
 @pytest.fixture
@@ -226,14 +230,12 @@ def test_la_base_rechaza_un_numero_fuera_de_rf02(engine) -> None:
 
 
 def test_configuracion_por_http(cliente) -> None:
-    guardada = cliente.put(
-        "/mowa-mes/configuracion",
-        json={"limite_mensual": 1_234_567, "whatsapp_contacto": "900000123"},
-    )
+    guardada = cliente.put("/mowa-mes/configuracion", json={"limite_mensual": 1_234_567})
     leida = cliente.get("/mowa-mes/configuracion").json()
 
     assert guardada.status_code == 200
-    assert (leida["limite_mensual"], leida["whatsapp_contacto"]) == (1_234_567, "900000123")
+    assert leida["limite_mensual"] == 1_234_567
+    assert "whatsapp_contacto" not in leida
     assert leida["actualizado_en"] is not None
 
 
@@ -322,11 +324,8 @@ def test_la_escritura_misma_no_modifica_una_version_usada_ni_la_original(engine)
     assert repositorio.obtener_speech(creada.id).datos.nombre == f"{PREFIJO}usada"
 
 
-def test_previsualizacion_con_el_whatsapp_configurado(cliente) -> None:
-    cliente.put(
-        "/mowa-mes/configuracion",
-        json={"limite_mensual": 2_500_000, "whatsapp_contacto": "900000123"},
-    )
+def test_previsualizacion_con_el_whatsapp_compartido(cliente) -> None:
+    assert cliente.put("/contacto", json={"whatsapp": "900000123"}).status_code == 200
 
     cuerpo = cliente.post(
         "/mowa-mes/speech/previsualizacion", json={"expresiones": EXPRESIONES_DEL_ORIGINAL}

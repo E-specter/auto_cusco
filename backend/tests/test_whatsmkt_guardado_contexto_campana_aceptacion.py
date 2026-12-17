@@ -34,6 +34,7 @@ from tests.ayudas.previa_whatsmkt_falsos import (
     servicio_de_previa,
 )
 from tests.definiciones_memoria import RepositorioEnMemoria
+from tests.test_whatsmkt_contacto_servicios_aceptacion import RepositorioContactoEnMemoria
 from tests.test_whatsmkt_contactos import definicion as definicion_de_contactos
 from tests.test_whatsmkt_contactos import producto
 from tests.test_whatsmkt_crear import entorno as entorno_de_crear
@@ -111,20 +112,21 @@ def test_criterio_18_el_contexto_no_lleva_clave_de_alcance(definicion_id) -> Non
 
 @pytest.fixture
 def cliente():
+    # El WhatsApp de contacto es el compartido (T-WM-B17): no va en la configuracion.
     estado = {
         "productos": [],
         "textos": TextosFalsos(),
         "whatsmkt": RepositorioWhatsmktFalso(
-            configuracion=ConfiguracionWhatsmkt(
-                actualizado_en=MOMENTO, whatsapp_contacto="900000123"
-            )
+            configuracion=ConfiguracionWhatsmkt(actualizado_en=MOMENTO)
         ),
+        "contacto": RepositorioContactoEnMemoria("900000123"),
     }
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: servicio_de_previa(
         estado["productos"],
         definicion_de_contactos(),
         textos=estado["textos"],
         whatsmkt=estado["whatsmkt"],
+        contacto=estado["contacto"],
     )
     try:
         yield TestClient(app), estado

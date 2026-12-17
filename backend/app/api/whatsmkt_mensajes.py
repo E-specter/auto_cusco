@@ -4,6 +4,7 @@ RF-WM-46 a RF-WM-49).
     POST /whatsmkt/mensajes/resumen-guardado                  que pasaria al guardar, sin escribir
     POST /whatsmkt/mensajes/{texto_id}/guardar-con-columnas   una version nueva del mensaje
     POST /whatsmkt/mensajes/guardar-con-columnas              un mensaje nuevo
+    GET  /whatsmkt/mensajes/uso-macros                        que mensajes usan cada macro
 
 El editor manda la expresion con variables de la cartera; el servidor la vuelve texto plano con
 `[$MACROn$]` y agrega a la definicion por defecto las columnas que falten (`resolver_macros`). El
@@ -46,6 +47,7 @@ from app.core.services.plataformas.whatsmkt.guardado import (
     PeticionDeGuardado,
     ResumenDeGuardado,
 )
+from app.core.services.plataformas.whatsmkt.uso_macros import UsoDeMacro, uso_de_macros
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
 from app.core.services.textos_guardados.servicio import TextoInvalido, TextosGuardadosService
 
@@ -170,6 +172,27 @@ def _respuesta(resumen: ResumenDeGuardado) -> ResumenGuardadoWhatsmktRespuesta:
     )
 
 
+class MensajeUsoMacroWhatsmktRespuesta(ModeloRespuesta):
+    id: int
+    nombre: str
+    deshabilitado: bool
+
+
+class UsoMacroWhatsmktRespuesta(ModeloRespuesta):
+    n: int  # el n de [$MACROn$]: una posicion del mensaje, no una columna de la definicion
+    mensajes: list[MensajeUsoMacroWhatsmktRespuesta]
+
+
+class UsoMacrosWhatsmktRespuesta(ModeloRespuesta):
+    macros: list[UsoMacroWhatsmktRespuesta]
+
+
+def _uso(uso: UsoDeMacro) -> UsoMacroWhatsmktRespuesta:
+    return UsoMacroWhatsmktRespuesta(
+        n=uso.n, mensajes=[MensajeUsoMacroWhatsmktRespuesta(**vars(m)) for m in uso.mensajes]
+    )
+
+
 # --- Errores ------------------------------------------------------------------------------------
 
 
@@ -248,6 +271,19 @@ _CONOCIDOS = (
 
 
 # --- Endpoints ----------------------------------------------------------------------------------
+
+
+@router.get(
+    "/uso-macros",
+    summary="Que mensajes usan cada macro",
+    response_model=UsoMacrosWhatsmktRespuesta,
+)
+def uso_macros(
+    textos: TextosGuardadosService = Depends(obtener_servicio_textos_guardados),
+) -> UsoMacrosWhatsmktRespuesta:
+    """Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan
+    (habilitados o no), por nombre. Solo cuenta la version vigente de cada uno."""
+    return UsoMacrosWhatsmktRespuesta(macros=[_uso(u) for u in uso_de_macros(textos)])
 
 
 @router.post(

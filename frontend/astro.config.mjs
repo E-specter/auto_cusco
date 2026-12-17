@@ -22,12 +22,20 @@ const rutasDePrueba = {
   hooks: {
     'astro:config:setup': ({ injectRoute }) => {
       injectRoute({
+        pattern: '/pruebas/canal',
+        entrypoint: './src/pruebas/canal.astro',
+      });
+      injectRoute({
         pattern: '/pruebas/editor-texto',
         entrypoint: './src/pruebas/editor-texto.astro',
       });
       injectRoute({
         pattern: '/pruebas/mapeador',
         entrypoint: './src/pruebas/mapeador.astro',
+      });
+      injectRoute({
+        pattern: '/pruebas/marco',
+        entrypoint: './src/pruebas/marco.astro',
       });
       injectRoute({
         pattern: '/pruebas/textos-guardados',

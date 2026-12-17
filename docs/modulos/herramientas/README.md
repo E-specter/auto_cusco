@@ -12,7 +12,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - `textos_guardados/`, `selecciones/`.
 - **Frontend:**
   - `frontend/src/components/`: EditorTexto, TextosGuardados, MapeadorEncabezados, GestionCamposAdicionales, SelectorSeleccion, VariantesSegmento;
-  - lo compartido de la interfaz: Navegacion, AvisoVolver y `frontend/src/styles/ui.css`. Lo especifica leader_designer y lo implementa este módulo;
+  - lo compartido de la interfaz: Navegacion, AvisoVolver, SinConexion, IndiceAnclas, `scripts/pie-guardado.ts` y `frontend/src/styles/ui.css`. Lo especifica leader_designer y lo implementa este módulo;
   - las páginas `columnas.astro`, `generar-carga.astro` y `cargas.astro`.
 - **Documentos:**
   - [motor-texto-enriquecido.md](../../motor-texto-enriquecido.md) y [su interfaz](../../motor-texto-enriquecido-interfaz.md);
@@ -36,6 +36,34 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
 - **Núcleo, T-NUC-F8 (2026-12-14, frontend):** las partes llegan a la consola de Cargas. Al subir se elige la parte, y si no hay ninguna va «Otra parte» con «Completa». Las versiones se agrupan por parte, y V-4 nombra la parte. El aviso de V-13 cuenta, en pasado, la foto de `bloqueo`, y el 409 se dice en presente. Las cabeceras se comparan por parte. Cartera muestra la línea de asignación cuando la fecha tiene dos o más partes. Trae T-NUC-P1 (la API falsa de los e2e cuadra las incidencias). `SelectorSeleccion` suma la prop opcional `partes`, que solo usa Cartera.
 - **Núcleo, T-NUC-B3 + T-NUC-P2 (2026-12-14, frontend):** el botón «Campos adicionales» de `/cargas` (el del listón y el suplente) sale en el idioma de la interfaz. Sin conteo, o si la API falla, va sin número. Repinta al cambiar de idioma, porque la página llama a `gestion.repintar()` después de `applyTranslations()`. El espacio del listón lo da `.ruler__rail`, con `--space-4`. Lo aprobaron el audit, leader_designer (r1) y el dueño. Ver [cortes/T-NUC-B3.md](cortes/T-NUC-B3.md).
 - **Núcleo, T-NUC-M1 (2026-12-14, solo pruebas):** se mutaron las pruebas de aceptación de F8 que habían quedado sin mutar (2c, 6b, 15 a 22). Murieron las 20 mutaciones (dos, al fortalecer la prueba 18), y el producto no cambió. Se cierra la observación del veredicto de F8. Ver [cortes/T-NUC-M1.md](cortes/T-NUC-M1.md).
+- **T-HI-F22 (2026-12-15, frontend):** los ganchos del editor común para un canal (§14 del motor). `EditorTexto` suma `decorarPieza`, `medirLargo`, `repintarPiezas`, `fijarAviso`, `fijarContadorExtra` e `irAPieza`, y `TextosGuardados` suma `antesDeGuardar` y `abrirTexto`. Sin ganchos, todo queda como antes. La ronda 3 suma `admiteObligatoria`, `piezaAlInsertar` y el `nombre` de la página en todo lugar donde el editor nombra una pieza puesta. El audit aprobó los criterios 1 a 64 y leader_designer, r1 a r3. OK del dueño el 2026-12-16. Lo usa T-WM-F5 en su grupo B. Ver [cortes/T-HI-F22.md](cortes/T-HI-F22.md).
+- **Entrega de integración (2026-12-16):** cinco cortes con el audit aprobado, fusionados en `entrega-integracion`.
+  - **T-HI-B9** (rama `hi-b9`): `agregar_version` con `version_base` opcional, que da `VersionVigenteCambio` si la vigente cambió, comprobado dentro del bloqueo, y `validar_version`, público. La API HTTP no cambia. Las `@postgres` y las mutaciones P2 a P7 las corrió leader_architec.
+  - **T-HI-F23, F24 y F25** (rama `hi-f23-f25`):
+    - Columnas traduce los problemas por su código.
+    - `repintarPiezas()` conserva el foco en el panel.
+    - La línea del editor topa en `max(10 líneas, 50dvh)` y lleva lo insertado a la vista.
+    - El nombre vacío de un texto nuevo dice «Escribe un nombre…».
+  - **T-NUC-B4** (rama `nuc-b4`): el valor original de una incidencia sin `.0`, con `texto_de_valor_original`.
+  - **T-HI-B11 y T-HI-F27** (rama `hi-b11-f27`): el WhatsApp de contacto compartido, con su tabla, `GET` y `PUT /contacto`, la pantalla `/contacto` y el desplegable Herramientas. MOWA MES (T-MM-B19) y WhatsMKT (T-WM-B17) ya leen ese número.
+  - **T-HI-B10** (rama `hi-b10`): `POST /definiciones-columnas/{id}/versiones` con `version_base` y `origen`, 409 `version_desactualizada`, y el gancho `revisar_cambio` por plataforma, que ninguna usa todavía.
+  - **T-HI-F26** (rama `hi-f26`): un parámetro muestra la variable guardada aunque ya no sirva.
+  - **T-HI-F28** (rama `hi-f28`): `/contacto` muestra cómo volver al canal que lo abrió, y también vale como destino de vuelta, con sus propios textos. `lib/texto-con-enlace.ts` pone el enlace `{enlace}` dentro de una frase; lo usan MOWA MES y WhatsMKT.
+  - **T-UX-2** (rama `hi-ux2`): «Sábanas» en la barra, «Usar esta selección en» en Cartera, y en Generar carga la selección nombrada y la confirmación de toda la cartera (D-3). leader_designer confirmó los textos en singular; lo que cambió de la pantalla va en T-HI-F29.
+  - **CO-1** (rama `hi-co1`): en Columnas, la fila se abre por su contenido, y «Editar», «Cerrar» y «Ver» llevan texto.
+  - **T-HI-F30, hecho:** enlaces dentro de un aviso, verde de acción y foco al cambiar de idioma. **T-HI-B12, hecho.** **T-GES-B2, hecho:** la vista `gestion` y el repositorio que la lee; ninguna pantalla la usa todavía.
+  - **P-1, marco del pulido** (rama `hi-p1`): las piezas comunes que usan los demás cortes. [cortes/P-1.md](cortes/P-1.md) dice cómo adopta cada una una pantalla.
+    - Son `pintarPies`, `.acciones--fijas`, `IndiceAnclas`, `SinConexion`, `.canal-*`, la sección Consultas (vacía, no se dibuja) y `--chrome-alto`.
+    - «Editar en Cartera» desde Generar carga ya muestra cómo volver.
+    - Solo `/contacto` adopta piezas en este corte.
+  - **P-2, piezas de canal** (rama `hi-p2`): lo que comparten las campañas y Generar carga. [cortes/P-2.md](cortes/P-2.md) dice cómo adopta cada una una pantalla.
+    - Son `AntesDeCrear`, `exigeGuardada` en `SelectorSeleccion`, `citar` y las claves `canal.antes.*`, `canal.paso.*`, `canal.contacto.*`, `canal.seguimiento.*` y `common.quitar`.
+    - El selector compacto dice qué trae la selección y lleva «Editar en Cartera», también sin selección guardada. Salió el enlace propio de Generar carga y de las dos campañas.
+  - **P-5-6, Cartera y Generar carga** (rama `hi-p56`): [cortes/P-5-6.md](cortes/P-5-6.md).
+    - Cartera se llama «Cartera», fija el resultado al pie bajo 64rem, no corta «Ordenar por» y, con `?volver=`, solo ofrece volver.
+    - Generar carga termina en el estado vacío si no hay definiciones, fija la barra de acción, muestra la fecha de envío bajo su campo y recibe la definición guardada al volver de Columnas.
+    - `scripts/reservar-barra.ts` mide el alto de una barra fija y lo deja en `--barra-alto`, para que no tape el foco. Sirve a las campañas (M-1 y W-1).
+  - **Sigue:** P-3 y P-7, en el orden que convenga; P-4 va detrás de P-3, y P-8 y P-9, al final.
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

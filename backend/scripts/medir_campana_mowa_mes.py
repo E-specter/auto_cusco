@@ -11,7 +11,8 @@ Ingesta la sabana en una fecha de 2099, arma la campana completa (todos los
 productos), la crea (division, archivos .xlsx y guardado en PostgreSQL), descarga
 sus archivos, importa un reporte de enviados construido desde lo cargado y
 concilia. Solo imprime agregados. Al terminar borra todo y restituye supervisores,
-configuracion y la marca de uso del Speech original. Numeros 900000xxx.
+configuracion, el WhatsApp de contacto compartido y la marca de uso del Speech original.
+Numeros 900000xxx.
 """
 
 import sys
@@ -43,6 +44,9 @@ from app.adapters.persistence.repositorio_cargas_postgres import (  # noqa: E402
 )
 from app.adapters.persistence.repositorio_cartera_postgres import (  # noqa: E402
     RepositorioCarteraPostgres,
+)
+from app.adapters.persistence.repositorio_contacto_postgres import (  # noqa: E402
+    RepositorioContactoPostgres,
 )
 from app.adapters.persistence.repositorio_mowa_mes_postgres import (  # noqa: E402
     RepositorioMowaMesPostgres,
@@ -98,9 +102,11 @@ def main() -> None:
     engine = get_engine()
     supervision = RepositorioSupervisionPostgres(engine)
     mowa_mes = RepositorioMowaMesPostgres(engine)
+    contacto = RepositorioContactoPostgres(engine)
     campanas = RepositorioCampanasMowaMesPostgres(engine)
     supervisores_antes = supervision.obtener()
     configuracion_antes = mowa_mes.obtener_configuracion()
+    whatsapp_antes = contacto.obtener_whatsapp()
     with engine.connect() as cx:
         original = cx.execute(select(SPEECH.c.id, SPEECH.c.usada_en).where(SPEECH.c.original)).one()
     _limpiar(engine)
@@ -109,12 +115,11 @@ def main() -> None:
         carga = ingesta.registrar_carga(FECHA, sabana.name, sabana.read_bytes()).carga
         _medir("ingesta", lambda: ingesta.procesar_carga(carga.id))
         supervision.reemplazar(SUPERVISORES)
-        mowa_mes.guardar_configuracion(
-            ConfiguracionMowaMes_con(configuracion_antes, whatsapp_contacto="900000123")
-        )
+        contacto.guardar_whatsapp("900000123")
         servicio = CampanasMowaMesService(
             ConsultaCarteraService(RepositorioCarteraPostgres(engine)),
             mowa_mes,
+            contacto,
             supervision,
             campanas,
             escribir_archivo_carga,
@@ -245,12 +250,7 @@ def main() -> None:
             )
         supervision.reemplazar(supervisores_antes)
         mowa_mes.guardar_configuracion(configuracion_antes)
-
-
-def ConfiguracionMowaMes_con(configuracion, **cambios):  # noqa: N802
-    from dataclasses import replace
-
-    return replace(configuracion, **cambios)
+        contacto.guardar_whatsapp(whatsapp_antes)
 
 
 def replace_mes(fila: FilaReporte, mes_id: int) -> FilaReporte:

@@ -1,0 +1,277 @@
+---
+/**
+ * Contact details (D-2): the one WhatsApp every channel's messages carry. Shared by every connector,
+ * so it lives outside `/mowa-mes` and `/whatsmkt`.
+ *
+ * The number is validated on leaving the field and on saving (9 digits starting with 9); the API
+ * checks it again. Emptying the field and saving removes the number.
+ */
+import Shell from '../layouts/Shell.astro';
+import AvisoVolver from '../components/AvisoVolver.astro';
+import Icon from '../components/Icon.astro';
+import SinConexion from '../components/SinConexion.astro';
+import '../styles/contacto.css';
+
+const VOLVER = encodeURIComponent('/contacto');
+---
+
+<Shell
+  title="Datos de contacto — auto_cusco"
+  description="Los datos de contacto que ven los clientes en los mensajes de todos los canales."
+>
+  <div class="page">
+    <header class="page__head">
+      <h1 class="page__title" data-i18n="contacto.title">Datos de contacto</h1>
+      <p class="page__intro" data-i18n="contacto.intro">
+        Los datos de contacto que ven los clientes en los mensajes de todos los canales.
+      </p>
+    </header>
+
+    <!-- Sent here by a channel's configuration (T-HI-F28, §12.2): the way back, only with a valid `volver` of a channel. -->
+    <AvisoVolver />
+
+    <SinConexion />
+
+    <div class="contacto__contenido" data-contenido>
+      <section class="panel" aria-labelledby="ct-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="ct-title" data-i18n="contacto.whatsapp.title">WhatsApp de contacto</h2>
+        </div>
+        <form class="panel__body contacto-form" data-form novalidate>
+          <div class="field">
+            <label class="field__label" for="ct-numero" data-i18n="contacto.whatsapp.numero">Número</label>
+            <input
+              class="input"
+              id="ct-numero"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="20"
+              aria-describedby="ct-hint ct-error"
+              data-numero
+              disabled
+            />
+            <p class="field__hint" id="ct-hint" data-i18n="contacto.whatsapp.hint">
+              Número de 9 dígitos que empieza con 9. Donde un mensaje lleva el enlace de WhatsApp, se escribe https://wa.me/+51 y el número. Una campaña puede usar otro sin cambiar este.
+            </p>
+            <p class="field__error" id="ct-error" role="alert" data-error></p>
+          </div>
+
+          <div data-aviso></div>
+
+          <div class="pie-guardado" data-pie>
+            <button type="submit" class="btn btn--primary" data-guardar disabled>
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-i18n="common.guardar">Guardar</span>
+            </button>
+            <button type="button" class="btn" data-descartar disabled data-i18n="common.descartar">
+              Descartar cambios
+            </button>
+            <p class="mono muted" role="status" data-estado></p>
+          </div>
+        </form>
+      </section>
+
+      <p class="contacto__donde">
+        <span data-i18n="contacto.whatsapp.dondeSeUsa">Lo usan los mensajes de:</span>
+        <span class="contacto__donde-enlace">
+          <a href={`/mowa-mes/configuracion?volver=${VOLVER}`} data-i18n="nav.mowaMes">MOWA MES</a>
+          <span aria-hidden="true">·</span>
+        </span>
+        <a class="contacto__donde-enlace" href={`/whatsmkt/configuracion?volver=${VOLVER}`} data-i18n="nav.whatsmkt">WhatsMKT</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Going back to a channel with a number not saved (T-HI-F28): the selector's own question. -->
+  <dialog class="dialog" data-dialog="descartar" aria-labelledby="ct-descartar-title">
+    <div class="dialog__head">
+      <h2 id="ct-descartar-title" data-i18n="selector.descartar.titulo">Hay cambios sin guardar</h2>
+    </div>
+    <div class="dialog__body">
+      <p data-i18n="selector.descartar.cuerpo">Los cambios que no guardaste se pierden.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-descartar-no data-i18n="selector.descartar.mantener">Seguir editando</button>
+      <button type="button" class="btn btn--primary" data-descartar-si data-i18n="selector.descartar.confirmar">Descartar cambios</button>
+    </div>
+  </dialog>
+
+  <!-- The notice of a missing number: cloned in when there is none, so a number leaves no trace of it. -->
+  <template data-aviso-vacio>
+    <p class="notice notice--info">
+      <Icon name="info" size={20} />
+      <span data-i18n="contacto.whatsapp.vacio">
+        Todavía no hay un WhatsApp de contacto. Los mensajes que lo usan no se pueden enviar hasta que lo agregues.
+      </span>
+    </p>
+  </template>
+</Shell>
+
+<script>
+  import { ApiError, NetworkError, mensajeDeError } from '../lib/api';
+  import { guardarContacto, obtenerContacto } from '../lib/api-contacto';
+  import { $, ocupado } from '../lib/dom';
+  import { applyTranslations, locale, t } from '../lib/i18n';
+  import { volverValido } from '../lib/volver';
+  import { whatsappAEnviar, whatsappValido } from '../lib/whatsmkt';
+  import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
+  import { pintarPies } from '../scripts/pie-guardado';
+  import { confirmarDescartar } from '../scripts/confirmar-descartar';
+
+  const campo = $<HTMLInputElement>('[data-numero]');
+  const error = $<HTMLElement>('[data-error]');
+  const pie = $<HTMLElement>('[data-pie]');
+  const guardar = $<HTMLButtonElement>('[data-guardar]');
+  const descartar = $<HTMLButtonElement>('[data-descartar]');
+  const aviso = $<HTMLElement>('[data-aviso]');
+
+  const estado = {
+    cargado: false,
+    /** The number the API holds; `null` when there is none. */
+    guardado: null as string | null,
+    horaGuardado: null as string | null,
+  };
+
+  function hayCambios(): boolean {
+    return estado.cargado && campo.value.trim() !== (estado.guardado ?? '');
+  }
+
+  /** What the page shows, drawn from the state and the field alone. */
+  function pintar(): void {
+    const cambios = hayCambios();
+    campo.disabled = !estado.cargado;
+    guardar.disabled = !cambios;
+    descartar.disabled = !cambios;
+    pintarPies([{ pie, titulo: 'ct-title', cambios, hora: estado.horaGuardado, cargado: estado.cargado }]);
+
+    const sinNumero = estado.cargado && estado.guardado === null;
+    if (sinNumero && !aviso.firstElementChild) {
+      const plantilla = $<HTMLTemplateElement>('template[data-aviso-vacio]');
+      const copia = plantilla.content.cloneNode(true) as DocumentFragment;
+      applyTranslations(copia);
+      aviso.append(copia);
+    } else if (!sinNumero) {
+      aviso.replaceChildren();
+    }
+  }
+
+  function mostrarError(texto: string, conFoco = true): void {
+    error.textContent = texto;
+    campo.setAttribute('aria-invalid', 'true');
+    if (conFoco) campo.focus();
+  }
+
+  function limpiarError(): void {
+    error.textContent = '';
+    campo.removeAttribute('aria-invalid');
+  }
+
+  const textoDeTelefonoInvalido = () => t('textoEnriquecido.codigo.telefono_invalido');
+
+  campo.addEventListener('input', () => {
+    // An error on screen follows what is typed; a new one waits for leaving the field.
+    if (error.textContent && whatsappValido(campo.value)) limpiarError();
+    pintar();
+  });
+
+  campo.addEventListener('blur', () => {
+    if (!whatsappValido(campo.value)) mostrarError(textoDeTelefonoInvalido(), false);
+  });
+
+  // A press on the footer keeps the focus where it is: the error that leaving the field would show
+  // moves the button from under the pointer, and the click would be lost.
+  pie.addEventListener('mousedown', (evento) => evento.preventDefault());
+
+  descartar.addEventListener('click', () => {
+    campo.value = estado.guardado ?? '';
+    limpiarError();
+    pintar();
+  });
+
+  $<HTMLFormElement>('[data-form]').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (!hayCambios()) return;
+    if (!whatsappValido(campo.value)) {
+      mostrarError(textoDeTelefonoInvalido());
+      return;
+    }
+    limpiarError();
+    ocupado(guardar, true);
+    try {
+      const guardado = await guardarContacto({ whatsapp: whatsappAEnviar(campo.value) });
+      estado.guardado = guardado.whatsapp;
+      estado.horaGuardado = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(new Date());
+      campo.value = guardado.whatsapp ?? '';
+    } catch (caido) {
+      if (caido instanceof ApiError && caido.codigo === 'telefono_invalido') mostrarError(textoDeTelefonoInvalido());
+      else mostrarError(mensajeDeError(caido));
+    } finally {
+      ocupado(guardar, false);
+      pintar();
+    }
+  });
+
+  /** Set when the analyst confirmed discarding and goes back, so the browser does not ask a second time. */
+  let saliendo = false;
+  window.addEventListener('beforeunload', (evento) => {
+    if (!saliendo && hayCambios()) evento.preventDefault();
+  });
+
+  // The way back, from a channel's configuration (T-HI-F28): saving does not go back on its own. With a number not saved the link
+  // asks first, with the selector's own dialog; without one it goes straight. Only a channel's path: `/contacto` itself shows nothing.
+  const volverPedido = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volver = volverPedido !== null && canalDeVolver(volverPedido) !== null ? volverPedido : null;
+  montarAvisoVolver(document, {
+    volver,
+    destino: volver ?? '/',
+    linea: () => ({ clave: 'herramientas.volver.contacto' }),
+    enlace: 'volver',
+    antesDeVolver: async () => {
+      const seguir = !hayCambios() || (await confirmarDescartar($<HTMLDialogElement>('[data-dialog="descartar"]')));
+      if (seguir) saliendo = true;
+      return seguir;
+    },
+  });
+
+  // ---- Boot --------------------------------------------------------------------
+
+  function sinConexion(si: boolean): void {
+    $<HTMLElement>('[data-offline]').hidden = !si;
+    $<HTMLElement>('[data-contenido]').hidden = si;
+    document.dispatchEvent(new CustomEvent('healthchanged'));
+  }
+
+  async function arrancar(): Promise<void> {
+    try {
+      const contacto = await obtenerContacto();
+      estado.guardado = contacto.whatsapp;
+      estado.cargado = true;
+      campo.value = contacto.whatsapp ?? '';
+      sinConexion(false);
+    } catch (caido) {
+      if (caido instanceof NetworkError) sinConexion(true);
+      else mostrarError(mensajeDeError(caido), false);
+    }
+    pintar();
+  }
+
+  const reintentar = $<HTMLButtonElement>('[data-reintentar]');
+  reintentar.addEventListener('click', async () => {
+    ocupado(reintentar, true);
+    try {
+      await arrancar();
+    } finally {
+      ocupado(reintentar, false);
+    }
+  });
+
+  // A language switch repaints the status and keeps what was typed; a shown error is re-said.
+  document.addEventListener('languagechange', () => {
+    applyTranslations();
+    if (error.textContent && !whatsappValido(campo.value)) error.textContent = textoDeTelefonoInvalido();
+    pintar();
+  });
+
+  void arrancar();
+</script>

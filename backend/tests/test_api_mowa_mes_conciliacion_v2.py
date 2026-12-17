@@ -67,7 +67,7 @@ def entorno() -> Entorno:
 @pytest.fixture
 def client(entorno: Entorno):
     cliente = _cliente(entorno)
-    configuracion = ConfiguracionMowaMesService(entorno.mowa_mes)
+    configuracion = ConfiguracionMowaMesService(entorno.mowa_mes, entorno.contacto)
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: configuracion
     return cliente
 

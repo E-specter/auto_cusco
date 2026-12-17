@@ -40,7 +40,7 @@ from tests.test_mowa_mes_campana import (
     peticion,
     producto,
 )
-from tests.test_mowa_mes_speech import WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 REGISTROS_POR_ARCHIVO = 6
 BYTES_POR_ARCHIVO = 2_000_000  # el maximo de la configuracion: la division sale por filas
@@ -67,7 +67,7 @@ PRODUCTOS = [
 
 def archivos_de_la_campana() -> tuple[object, list[ArchivoCarga]]:
     """La campana creada por el servicio real con el escritor real; devuelve sus archivos."""
-    mowa_mes = RepositorioMowaMesFalso(WHATSAPP)
+    mowa_mes = RepositorioMowaMesFalso()
     mowa_mes.configuracion = replace(
         mowa_mes.configuracion,
         registros_por_archivo=REGISTROS_POR_ARCHIVO,
@@ -79,6 +79,7 @@ def archivos_de_la_campana() -> tuple[object, list[ArchivoCarga]]:
     servicio = CampanasMowaMesService(
         ConsultaCarteraService(RepositorioCarteraFalso(PRODUCTOS)),
         mowa_mes,
+        ContactoFalso(WHATSAPP),
         supervision,
         campanas,
         escribir_archivo_carga,  # el REAL, el mismo que cablea la API

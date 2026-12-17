@@ -117,7 +117,7 @@ test.describe('lo que ya tenía icono se queda', () => {
     await abrirConPrevia(page);
 
     await expect(page.locator('[data-descripcion-copiar] svg')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Editar en Cartera' }).locator('svg')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Editar en Cartera' }).locator('svg')).toHaveCount(1);
   });
 });
 

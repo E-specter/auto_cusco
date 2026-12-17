@@ -118,16 +118,6 @@ describe('la biblioteca', () => {
 });
 
 describe('los PUT parciales de los paneles nuevos', () => {
-  it('el WhatsApp manda solo su campo, y un campo vacío manda null (borra el número)', async () => {
-    const poner = responderCon(200, {});
-    await guardarConfiguracion({ whatsapp_contacto: '900000123' });
-    expect(JSON.parse(String(llamada(poner).opciones.body))).toEqual({ whatsapp_contacto: '900000123' });
-
-    const borrar = responderCon(200, {});
-    await guardarConfiguracion({ whatsapp_contacto: null });
-    expect(JSON.parse(String(llamada(borrar).opciones.body))).toEqual({ whatsapp_contacto: null });
-  });
-
   it('la definición por defecto manda solo su campo, y «sin definición» manda null (la quita)', async () => {
     const elegir = responderCon(200, {});
     await guardarConfiguracion({ definicion_defecto_id: 12 });

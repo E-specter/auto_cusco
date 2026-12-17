@@ -6,7 +6,7 @@
  * separated by a middle dot (`·`). An entry is either a plain link (a step of
  * the daily flow) or a module whose routes open in a dropdown.
  *
- *     Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾ · Cisvox ▾  |  Columnas de carga
+ *     Cargas · Cartera · Generar carga  |  MOWA MES ▾ · WhatsMKT ▾  |  Herramientas ▾
  *
  * Every visible text carries its i18n key and a Spanish fallback, the same
  * contract as the rest of the markup (`data-i18n`).
@@ -28,8 +28,11 @@ export interface ModuloNav {
   id: string;
   i18n: string;
   texto: string;
-  /** Every route under this prefix belongs to the module. */
-  prefijo: string;
+  /**
+   * Every route under this prefix belongs to the module. Without one (Tools, whose routes share
+   * no prefix) the module is active when any of its links is.
+   */
+  prefijo?: string;
   enlaces: EnlaceNav[];
 }
 
@@ -49,7 +52,7 @@ export const NAVEGACION: SeccionNav[] = [
     i18n: 'nav.seccion.flujo',
     texto: 'Flujo diario',
     entradas: [
-      { tipo: 'enlace', enlace: { ruta: '/cargas', i18n: 'nav.cargas', texto: 'Cargas' } },
+      { tipo: 'enlace', enlace: { ruta: '/cargas', i18n: 'nav.cargas', texto: 'Sábanas' } },
       { tipo: 'enlace', enlace: { ruta: '/cartera', i18n: 'nav.cartera', texto: 'Cartera' } },
       // The file that goes out to a platform: the daily step after the selection.
       { tipo: 'enlace', enlace: { ruta: '/generar-carga', i18n: 'nav.generarCarga', texto: 'Generar carga' } },
@@ -121,15 +124,33 @@ export const NAVEGACION: SeccionNav[] = [
     ],
   },
   {
+    // Lookups: no route yet, so the bar draws neither the section nor its divider.
+    id: 'consultas',
+    i18n: 'nav.seccion.consultas',
+    texto: 'Consultas',
+    entradas: [],
+  },
+  {
     // What is set up once and every load uses, not a step of the daily flow
     // (interface rules of the text engine, §9.7).
     id: 'herramientas',
     i18n: 'nav.seccion.herramientas',
     texto: 'Herramientas',
     entradas: [
-      { tipo: 'enlace', enlace: { ruta: '/columnas', i18n: 'nav.columnas', texto: 'Columnas de carga' } },
-      { tipo: 'enlace', enlace: { ruta: '/supervisores', i18n: 'nav.supervisores', texto: 'Supervisores' } },
-      { tipo: 'enlace', enlace: { ruta: '/calendario', i18n: 'nav.calendario', texto: 'Calendario laboral' } },
+      {
+        tipo: 'modulo',
+        modulo: {
+          id: 'herramientas',
+          i18n: 'nav.herramientas',
+          texto: 'Herramientas',
+          enlaces: [
+            { ruta: '/columnas', i18n: 'nav.columnas', texto: 'Columnas de carga' },
+            { ruta: '/supervisores', i18n: 'nav.supervisores', texto: 'Supervisores' },
+            { ruta: '/calendario', i18n: 'nav.calendario', texto: 'Calendario laboral' },
+            { ruta: '/contacto', i18n: 'nav.contacto', texto: 'Datos de contacto' },
+          ],
+        },
+      },
     ],
   },
 ];
@@ -145,6 +166,7 @@ export function enlaceActivo(enlace: EnlaceNav, actual: string): boolean {
 
 /** True for the module's own prefix and anything below it, never a lookalike. */
 export function moduloActivo(modulo: ModuloNav, actual: string): boolean {
+  if (modulo.prefijo === undefined) return modulo.enlaces.some((enlace) => enlaceActivo(enlace, actual));
   const ruta = normalizarRuta(actual);
   const prefijo = normalizarRuta(modulo.prefijo);
   return ruta === prefijo || ruta.startsWith(`${prefijo}/`);

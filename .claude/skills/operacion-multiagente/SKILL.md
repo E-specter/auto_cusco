@@ -1,6 +1,6 @@
 ---
 name: operacion-multiagente
-description: Reglas comunes de todos los agentes de auto_cusco (leaders, coordinators, devs y audits) - jerarquía y alcance, ciclo de un corte, worktrees, git, datos sintéticos, turno de máquina, evidencias, memoria e informe final. Úsala al empezar cualquier sesión o subagente de este repo, antes de tocar archivos. En este repo reemplaza a la skill de usuario coordinador-multiagente.
+description: Reglas comunes de todos los agentes de auto_cusco (leaders, coordinators, devs y audits) - jerarquía y alcance, ciclo de una entrega y sus cortes, worktrees, git, datos sintéticos, turno de máquina, evidencias, memoria e informe final. Úsala al empezar cualquier sesión o subagente de este repo, antes de tocar archivos. En este repo reemplaza a la skill de usuario coordinador-multiagente.
 ---
 
 # Operación multiagente de auto_cusco
@@ -21,7 +21,15 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
 - **Toda regla de plataforma** (VoIP, SMS, WhatsApp, correo) que no esté en `docs/atomics-requirements.md` ni en los requerimientos del módulo se levanta con el dueño, por medio de leader_architec. No se inventa.
 - **Una decisión del dueño** se le presenta con opciones, pros, contras, costo, riesgo y una recomendación.
 
-## 2. Ciclo de un corte
+## 2. Ciclo de una entrega y de sus cortes
+
+Decisión del dueño del 2026-12-16: las revisiones completas van una vez, al terminar una implementación completa, y no por corte.
+
+- **Una entrega** es una implementación completa que el dueño puede usar, por ejemplo «Konnexia», «Reportes v1» o «WhatsMKT fase B». Se parte en cortes, y la anota leader_architec en `docs/agents/tasks.md`.
+- **Tiene su rama** `entrega-<nombre>`, en su worktree `auto_cusco_wt_e_<nombre>`. Desde el primer commit va un **PR borrador** contra `main`, para que el CI corra las pruebas completas en cada push.
+- **Cada corte** sigue los pasos 1 a 8 de abajo. Su worktree y su rama salen de la rama de la entrega, no de `main`.
+- **Por corte no hay** capturas para diseño, OK del dueño ni PR propio.
+- **Al cerrar la entrega** van las revisiones completas (paso 9).
 
 1. **leader_architec y leader_designer acuerdan el alcance.** Si hay pantalla, leader_designer escribe o actualiza su `docs/*-interfaz.md` antes de que se programe.
 2. **leader_architec lanza al coordinator del módulo,** con el objetivo y lo que ya está decidido.
@@ -35,15 +43,17 @@ Roles, modelos y herramientas: `docs/agents/roles.md`. Las restricciones de `AGE
    - al audit le pasa los criterios, la interfaz pública y la regla de interfaz, nunca la solución;
    - al dev le pasa todo lo anterior y el plan.
 5. **El dev implementa** con sus pruebas unitarias. **El audit escribe** las pruebas de aceptación en archivos propios, que el dev no toca.
-6. **Cuando el dev termina,** el audit corre sus pruebas sobre ese código, rompe a propósito lo que cubren y da su veredicto.
+6. **Cuando el dev termina,** el audit corre sus pruebas sobre ese código y da su veredicto. Rompe a propósito lo que cubren solo en la lógica crítica: dinero, contrato de la API, concurrencia, migraciones y lectores o escritores de formatos de plataforma. Lo demás va sin mutación.
 7. **El coordinator cruza los dos informes.**
    - Si algo falla, devuelve al dev la prueba que falla, como máximo dos vueltas.
    - Después de eso, o ante una duda de negocio, escala a leader_architec.
-8. **Las capturas.** Si el corte tiene pantalla, el dev o el audit las toma (sección 7).
-   - El informe del coordinator nombra la carpeta de la ronda (`evidencias/<m>/<corte>/r<n>/`), y leader_architec se la pasa a leader_designer.
-   - leader_designer responde con una de tres salidas: `aprobado`, `retoques` o `no aprobado`, con los cambios numerados.
-   - Si es `no aprobado`, leader_architec relanza al coordinator con esos cambios, y va una ronda nueva.
-9. **leader_architec cierra:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos; un documento de un dev entra solo si su coordinator lo validó), hace la verificación final y muestra las capturas al dueño, solo si el veredicto de diseño es `aprobado` o `retoques`. Espera su OK y lo anota en el `## Cierre` del corte. Después commitea en la rama del corte, nunca en `main`, con el trailer `Agente:` de quien escribió, informa el commit, actualiza el estado del módulo y sigue el camino del PR (`docs/control-de-cambios.md`, sección 3).
+8. **leader_architec cierra el corte:** compara los archivos cambiados con las listas del dev y del audit (el audit solo escribe los suyos; un documento de un dev entra solo si su coordinator lo validó) y corre lo que el corte toca. Commitea en la rama del corte, nunca en `main`, con el trailer `Agente:` de quien escribió, e informa el commit. Lo fusiona en la rama de la entrega, la sube y actualiza el estado del módulo. Las pruebas completas las corre el CI en el PR borrador de la entrega; si algo falla allí, va antes que el corte siguiente.
+9. **Cierre de la entrega,** con todos sus cortes en la rama y el CI en verde:
+   - **Capturas, una sola ronda** de todas las pantallas de la entrega (sección 7), en `evidencias/<m>/<entrega>/r1/`. leader_architec se la pasa a leader_designer, que responde `aprobado`, `retoques` o `no aprobado`, con los cambios numerados. Los cambios van juntos en un corte de retoques.
+   - **Revisión del dueño:** leader_architec levanta la API y el frontend de la entrega y el dueño la revisa completa, una vez. Su OK va al `## Cierre` de cada corte.
+   - **El PR borrador pasa a listo** y lo fusiona el dueño (`docs/control-de-cambios.md`, sección 3).
+
+Un arreglo urgente o un cambio de organización chico puede ir en su propio PR, fuera de una entrega.
 
 **Dudas de interfaz en medio del corte.** Una duda de diseño o de textos del dev o del coordinator va en su informe. leader_architec se la pasa a leader_designer, y la respuesta vuelve al corte. Nadie la resuelve inventando.
 
@@ -103,6 +113,7 @@ python backend/scripts/turno.py estado
 - **La corrida va encadenada a `tomar` con `&&`:** si el turno no se concede, no corre nada. Nunca `;`, ni un reintento que pueda seguir sin turno.
 - **Suelta siempre,** también si la corrida falla.
 - **Sin turno** solo valen `ruff`, `tsc`, `astro check` y `grep`.
+- **En local corre solo lo que el corte toca:** sus pruebas unitarias, las del audit y las specs de Playwright de sus pantallas. Las suites completas (pytest, `-m postgres`, Vitest y Playwright entero) las corre el CI en el PR borrador de la entrega.
 - **Playwright** corre con 1 worker y su propio `PLAYWRIGHT_PUERTO`.
 - **Si el sistema corta una corrida** por memoria, no la relances: informa.
 - **Nada de WSL ni Docker.** Nunca `wsl --shutdown`, y no se tocan procesos que no lanzaste.
@@ -112,12 +123,15 @@ Corre `turno.py` con el intérprete del repo principal (sección 3), que no escr
 ## 7. Verificación y evidencias
 
 - **Capas.** Las que le corresponden al cambio están en la skill `verificar`. Un cambio no está verificado hasta correr todas las que le aplican; la que no se corrió se dice.
+- **Pruebas que ya existían.** Corre también las specs y pruebas viejas de cada archivo que toca el corte, no solo las nuevas (T-HI-F24 dejó en rojo `editor-texto.spec.ts`).
+- **Migraciones.** Una prueba baja a una revisión por su nombre, nunca con `-1`: se rompe con la migración siguiente.
 - **Textos.** Si un corte toca `frontend/src/i18n/es.json` o `en.json`, corre también los espejos del backend: `backend/tests/test_i18n_*.py`, `test_codigos_*` y `test_datos_sinteticos.py`.
 - **Capturas.**
+  - Se toman al cerrar la entrega, de todas sus pantallas en una sola ronda (sección 2, paso 9). En medio de un corte, solo si leader_designer las pide para resolver una duda.
   - Van a `C:/Users/ASUS 2/Documents/projects/auto_cusco/evidencias/`, del repo principal. Las del worktree se pierden al borrarlo.
   - Siguen la convención de `evidencias/INDICE.md`: módulo, corte, ronda, pantalla, estado, tema, ancho e idioma.
   - Los PNG van al `evidencias/` del repo principal, que está fuera de git.
-  - La **fila** del índice va en el `evidencias/INDICE.md` del worktree del corte, y entra con su commit. Quien captura escribe la fila, leader_designer completa «Diseño» en esa misma fila del worktree, y leader_architec completa «Usuario» y «Commit» al commitear. Nadie edita el índice del árbol principal.
+  - La **fila** del índice va en el `evidencias/INDICE.md` del worktree de la entrega, y entra con su commit. Quien captura escribe la fila, leader_designer completa «Diseño» en esa misma fila del worktree, y leader_architec completa «Usuario» y «Commit» al commitear. Nadie edita el índice del árbol principal.
   - Siempre con datos sintéticos, contra la API falsa de los e2e o `auto_cusco_test`.
 
 ## 8. Memoria

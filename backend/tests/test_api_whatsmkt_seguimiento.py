@@ -6,7 +6,6 @@ de la lista. Los servicios reales sobre el repositorio en memoria. Telefonos 900
 informe, 51900000xxx.
 """
 
-from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -49,7 +48,7 @@ def cliente():
     e = Entorno([producto(1, 0), producto(2, 0)])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
     textos_por_segmento(e.textos, HOLA, "Cobranza")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     app.dependency_overrides[obtener_servicio_consulta_whatsmkt] = lambda: (

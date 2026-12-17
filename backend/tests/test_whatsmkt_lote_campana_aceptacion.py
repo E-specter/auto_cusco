@@ -99,10 +99,11 @@ PLANTILLA_SIMPLE = "Cobranza {segmento} {fecha_corte}"
 
 
 def macros_del(texto: str | None) -> tuple[int, ...] | None:
-    """Las macros que usa el texto; None sin texto (el archivo lleva todas)."""
+    """Las macros que usa el texto, en orden de primera aparicion (T-WM-B15, RF-WM-53); None sin
+    texto (el archivo lleva todas)."""
     if texto is None:
         return None
-    return tuple(sorted({int(n) for n in MACRO.findall(texto)}))
+    return tuple(dict.fromkeys(int(n) for n in MACRO.findall(texto)))
 
 
 def armar(productos, *, textos=None, por_segmento=True, supervisores=SUPERVISORES):

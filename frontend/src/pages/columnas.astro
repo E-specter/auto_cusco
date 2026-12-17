@@ -61,6 +61,19 @@ import '../styles/columnas.css';
         <p data-i18n="columnas.vacio.cuerpo">Arma la primera: escribe un nombre, agrega las columnas y guárdala.</p>
       </div>
 
+      <!-- T-HI-B10, §17.1: another version was saved while this one was being edited (409). The only alert while it is here. -->
+      <div class="notice notice--warning cl-aviso cl-desactualizada" data-desactualizada tabindex="-1" hidden>
+        <Icon name="triangle-alert" size={20} />
+        <div class="cl-aviso__texto">
+          <strong class="cl-aviso__titulo" data-i18n="columnas.desactualizada.titulo">Alguien guardó otra versión mientras editabas</strong>
+          <p data-desactualizada-cuerpo></p>
+        </div>
+        <span class="cl-aviso__acciones">
+          <button type="button" class="btn btn--primary btn--sm" data-desactualizada-guardar></button>
+          <button type="button" class="btn btn--sm" data-desactualizada-descartar></button>
+        </span>
+      </div>
+
       <section class="panel" aria-labelledby="cl-definicion-title">
         <div class="panel__head">
           <h2 class="panel__title" id="cl-definicion-title" data-i18n="columnas.definicion.title">Definición</h2>
@@ -326,7 +339,10 @@ import '../styles/columnas.css';
   <template data-icono-abajo><Icon name="arrow-down" size={16} /></template>
   <template data-icono-duplicar><Icon name="copy" size={16} /></template>
   <template data-icono-quitar><Icon name="trash-2" size={16} /></template>
-  <template data-icono-abrir><Icon name="chevron-down" size={16} /></template>
+  <template data-icono-editar><Icon name="pencil" size={16} /></template>
+  <template data-icono-ver><Icon name="eye" size={16} /></template>
+  <template data-icono-cerrar><Icon name="chevron-up" size={16} /></template>
+  <template data-icono-agregar><Icon name="plus" size={16} /></template>
   <template data-icono-candado><Icon name="lock" size={16} /></template>
 
   <!-- The editor of the open row is cloned from here: one instance at a time, so the ids hold. -->
@@ -410,6 +426,7 @@ import '../styles/columnas.css';
     obtenerDefinicion,
     problemasDeError,
     renombrarDefinicionGuardada,
+    versionDesactualizada,
     type DefinicionGuardadaRespuesta,
     type ProblemaDefinicion,
     type ResumenDefinicion,
@@ -471,6 +488,7 @@ import '../styles/columnas.css';
   } from '../lib/constructor-segmentacion';
   import {
     aviso,
+    baseDelGuardado,
     descartar,
     esEditable,
     hayContenido,
@@ -525,6 +543,10 @@ import '../styles/columnas.css';
     problemas: [] as ProblemaDefinicion[],
     /** Set after a 409 `nombre_repetido`, which names no column. */
     nombreRepetido: false,
+    /** T-HI-B10: what the last 409 `version_desactualizada` said; the next save builds on its `vigente`. Until another definition is opened. */
+    desactualizada: null as { base: number; vigente: number } | null,
+    /** Whether its notice is on screen (§17.1): a save, a veto or discarding takes it away. */
+    avisoDesactualizada: false,
     guardando: false,
     foco: null as string | null,
     mensaje: '',
@@ -551,7 +573,8 @@ import '../styles/columnas.css';
   };
 
   /** Where a channel sent the analyst from (T-HI-F3); `null` unless it is a screen of a channel of this very site. */
-  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volverPedido = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const volver = volverPedido !== null && canalDeVolver(volverPedido) !== null ? volverPedido : null; // `/contacto` is no channel: saving here would go back on its own
   /** Set when the page is on its way out by its own doing (saved, or discarded and gone back), so the browser does not ask again. */
   let saliendo = false;
   let avisoVolver: AvisoVolver | null = null;
@@ -579,6 +602,10 @@ import '../styles/columnas.css';
     previaEnvio: $<HTMLElement>('[data-previa-envio]'),
     lectura: $<HTMLElement>('[data-lectura]'),
     lecturaTexto: $<HTMLElement>('[data-lectura-texto]'),
+    desactualizada: $<HTMLElement>('[data-desactualizada]'),
+    desactualizadaCuerpo: $<HTMLElement>('[data-desactualizada-cuerpo]'),
+    desactualizadaGuardar: $<HTMLButtonElement>('[data-desactualizada-guardar]'),
+    desactualizadaDescartar: $<HTMLButtonElement>('[data-desactualizada-descartar]'),
     base: $<HTMLElement>('[data-base]'),
     baseTexto: $<HTMLElement>('[data-base-texto]'),
     proteger: $<HTMLInputElement>('[data-proteger]'),
@@ -1061,7 +1088,7 @@ import '../styles/columnas.css';
     errorEtiqueta.id = `${idEtiqueta}-error`;
     errorEtiqueta.textContent = (agruparProblemas(estado.problemas, estado.borrador).porColumna.get(columna.id) ?? [])
       .filter((p) => p.campo === 'etiqueta')
-      .map(textoDeProblema)
+      .map((p) => textoDeProblema(p))
       .join(' ');
     if (errorEtiqueta.textContent) entradaEtiqueta.setAttribute('aria-invalid', 'true');
     entradaEtiqueta.setAttribute('aria-describedby', `${ayudaEtiqueta.id} ${errorEtiqueta.id}`);
@@ -1309,6 +1336,8 @@ import '../styles/columnas.css';
     // What the platform's rules of today find in a saved version (RF-72): shown as any other problem.
     estado.problemas = respuesta?.problemas ?? [];
     estado.nombreRepetido = false;
+    estado.desactualizada = null;
+    estado.avisoDesactualizada = false;
     estado.mensaje = '';
     estado.valoresExtra = [];
   }
@@ -1403,6 +1432,17 @@ import '../styles/columnas.css';
     pintarPlataforma();
     el.definicionNoExiste.hidden = !estado.definicionNoExiste;
     avisoVolver?.pintar();
+
+    const conflicto = estado.avisoDesactualizada ? estado.desactualizada : null;
+    el.desactualizada.hidden = conflicto === null;
+    // The alert is only there while the notice is: nothing else on the screen is an alert at the same time (§9.4).
+    if (conflicto) el.desactualizada.setAttribute('role', 'alert');
+    else el.desactualizada.removeAttribute('role');
+    if (conflicto) {
+      el.desactualizadaCuerpo.textContent = t('columnas.desactualizada.cuerpo', { vigente: conflicto.vigente, base: conflicto.base });
+      el.desactualizadaGuardar.textContent = t('columnas.desactualizada.guardar', { siguiente: conflicto.vigente + 1 });
+      el.desactualizadaDescartar.textContent = t('columnas.desactualizada.descartar', { vigente: conflicto.vigente });
+    }
 
     const avisoVista = aviso(estado.modo, estado.respuesta);
     el.lectura.hidden = avisoVista.tipo !== 'lectura';
@@ -1646,6 +1686,40 @@ import '../styles/columnas.css';
 
   const actualizarTodasLasFilas = refrescarResumenes;
 
+  /** The «Contenido» button of a row: the summary, or «Agregar contenido» when there is nothing to read and it can be written. */
+  function pintarBotonContenido(
+    b: HTMLButtonElement,
+    columna: Borrador['columnas'][number],
+    contenido: { texto: string; vacio: boolean },
+    indice: number,
+  ): void {
+    const nombre = nombreVisible(indice);
+    const agregar = contenido.vacio && columna.variantes.length === 0 && esEditable(estado.modo) && !contenidoBloqueado(columna.id);
+    b.classList.toggle('cl-contenido--agregar', agregar);
+    b.classList.toggle('cl-contenido--vacio', contenido.vacio && !agregar);
+    // The summary carries the variants as « · {n} variantes»: that tail is the tag, inside the button.
+    const variantes = columna.variantes.length
+      ? t(columna.variantes.length === 1 ? 'columnas.variantes.uno' : 'columnas.variantes.otras', { n: columna.variantes.length })
+      : '';
+    const base = variantes ? contenido.texto.slice(0, -` · ${variantes}`.length) : contenido.texto;
+    const texto = document.createElement('span');
+    texto.textContent = agregar ? t('columnas.contenido.agregar') : base;
+    b.replaceChildren(texto);
+    if (variantes) {
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'tag tag--neutral';
+      etiqueta.textContent = variantes;
+      b.append(etiqueta);
+    }
+    if (agregar) b.prepend(document.querySelector<HTMLTemplateElement>('[data-icono-agregar]')!.content.cloneNode(true));
+    b.setAttribute(
+      'aria-label',
+      agregar
+        ? t('columnas.contenido.agregarA', { nombre })
+        : t('columnas.contenido.abrir', { resumen: variantes ? `${base} ${variantes}` : base, nombre }),
+    );
+  }
+
   /** Refresh the summary cells of one row without rebuilding the table (and the open editor). */
   function actualizarFila(id: string): void {
     const columna = estado.borrador.columnas.find((c) => c.id === id);
@@ -1653,9 +1727,9 @@ import '../styles/columnas.css';
     if (!columna || !fila) return;
     const contenido = resumenDeLaColumna(columna);
     const celdaContenido = fila.querySelector<HTMLElement>('[data-celda="contenido"]');
-    if (celdaContenido) {
-      if (celdaContenido.firstChild) celdaContenido.firstChild.textContent = contenido.texto;
-      celdaContenido.classList.toggle('cl-celda-resumen--vacio', contenido.vacio);
+    const botonContenido = celdaContenido?.querySelector<HTMLButtonElement>('.cl-contenido');
+    if (botonContenido) {
+      pintarBotonContenido(botonContenido, columna, contenido, estado.borrador.columnas.indexOf(columna));
     }
     const celdaFormato = fila.querySelector<HTMLElement>('[data-celda="formato"]');
     if (celdaFormato) celdaFormato.textContent = resumenDeFormato(columna);
@@ -1725,6 +1799,8 @@ import '../styles/columnas.css';
     // A platform's rows carry hints and notes: its table gives the action buttons a fixed size so they never shrink.
     el.filas.closest('table')?.classList.toggle('cl-tabla--plataforma', reglas !== null);
 
+    // The rows are rebuilt: the button that had the focus (opening or closing a row, §15.3) gets it back.
+    const conFoco = (document.activeElement as HTMLElement | null)?.dataset?.accion;
     // The open row's detail keeps its mounted editor: take it out and put it back.
     estado.detalle?.remove();
     if (estado.abierta && !columnas.some((c) => c.id === estado.abierta)) cerrarFila();
@@ -1741,7 +1817,7 @@ import '../styles/columnas.css';
         const propio = propios.find(
           (p) => destinoDeProblema(p, estado.borrador).tipo === 'columna' && (p.campo ?? 'expresion') === campo,
         );
-        return propio ? textoDeProblema(propio) : '';
+        return propio ? textoDeProblema(propio, estado.borrador.plataforma) : '';
       };
 
       celdaDe(fila, t('columnas.col.orden'), 'num mono').textContent = String(indice + 1);
@@ -1861,17 +1937,26 @@ import '../styles/columnas.css';
       const celdaContenido = celdaDe(
         fila,
         t('columnas.col.contenido'),
-        `cl-celda-resumen${contenido.vacio ? ' cl-celda-resumen--vacio' : ''}`,
+        'cl-celda-resumen',
         'contenido',
       );
-      const textoContenido = document.createElement('span');
-      textoContenido.textContent = contenido.texto;
-      celdaContenido.append(textoContenido);
+      const abierta = estado.abierta === columna.id;
+      const botonContenido = document.createElement('button');
+      botonContenido.type = 'button';
+      botonContenido.className = 'btn btn--sm btn--quiet cl-contenido';
+      botonContenido.dataset.accion = `${columna.id}:contenido`;
+      botonContenido.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+      botonContenido.setAttribute('aria-controls', `cl-detalle-${columna.id}`);
+      botonContenido.addEventListener('click', () => void abrirFila(columna.id));
+      pintarBotonContenido(botonContenido, columna, contenido, indice);
+      celdaContenido.append(botonContenido);
       const errorContenido = detalleDe('expresion');
       if (errorContenido) {
         const p = document.createElement('p');
         p.className = 'field__error';
+        p.id = `cl-contenido-error-${columna.id}`;
         p.textContent = errorContenido;
+        botonContenido.setAttribute('aria-describedby', p.id);
         celdaContenido.append(p);
       }
 
@@ -1898,14 +1983,20 @@ import '../styles/columnas.css';
       const acciones = document.createElement('div');
       acciones.className = 'cl-acciones';
       const nombreFila = nombreVisible(indice);
-      const abierta = estado.abierta === columna.id;
-      const abrir = boton(
-        'data-icono-abrir',
-        t(abierta ? 'columnas.cerrar' : 'columnas.editar', { nombre: nombreFila }),
-        () => void abrirFila(columna.id),
-        false,
-        'table__abrir',
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'btn btn--sm cl-abrir';
+      abrir.append(
+        document.querySelector<HTMLTemplateElement>(
+          `[data-icono-${abierta ? 'cerrar' : editable ? 'editar' : 'ver'}]`,
+        )!.content.cloneNode(true),
+        t(abierta ? 'columnas.cerrar.corto' : editable ? 'columnas.editar.corto' : 'columnas.ver.corto'),
       );
+      abrir.setAttribute(
+        'aria-label',
+        t(abierta ? 'columnas.cerrar' : editable ? 'columnas.editar' : 'columnas.ver', { nombre: nombreFila }),
+      );
+      abrir.addEventListener('click', () => void abrirFila(columna.id));
       abrir.setAttribute('aria-expanded', abierta ? 'true' : 'false');
       abrir.setAttribute('aria-controls', `cl-detalle-${columna.id}`);
       abrir.dataset.accion = `${columna.id}:abrir`;
@@ -1992,6 +2083,7 @@ import '../styles/columnas.css';
     });
 
     el.agregar.disabled = !editable || (reglas !== null && !reglas.admite_mas_columnas);
+    if (conFoco) el.filas.querySelector<HTMLElement>(`[data-accion="${conFoco}"]:not(:disabled)`)?.focus();
   }
 
   function pintarResumen(): void {
@@ -2027,13 +2119,13 @@ import '../styles/columnas.css';
       agregarItem(t('columnas.problemas.enDefinicion'), t('columnas.error.nombreRepetido'), () => el.nombre.focus());
     }
     for (const problema of grupos.definicion) {
-      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema), () => el.nombre.focus());
+      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), () => el.nombre.focus());
     }
     estado.borrador.columnas.forEach((columna, indice) => {
       for (const problema of grupos.porColumna.get(columna.id) ?? []) {
         agregarItem(
           t('columnas.problemas.enColumna', { numero: indice + 1, nombre: nombreVisible(indice) }),
-          textoDeProblema(problema),
+          textoDeProblema(problema, estado.borrador.plataforma),
           () => void irAlProblema(columna.id, problema),
         );
       }
@@ -2081,16 +2173,19 @@ import '../styles/columnas.css';
     const sePuedeGuardar = puedeGuardar(estado.modo, cambios, estado.guardando);
     el.guardar.disabled = !sePuedeGuardar;
     el.guardar.dataset.loading = estado.guardando ? 'true' : 'false';
+    el.desactualizadaGuardar.disabled = !sePuedeGuardar;
     el.descartar.disabled = estado.guardando || estado.modo === 'lectura' || (!cambios && estado.modo !== 'base');
     el.estado.textContent = estado.guardando ? t('columnas.guardando') : estado.mensaje;
     el.guardarHint.textContent =
       estado.modo === 'lectura'
         ? ''
-        : estado.modo === 'base'
-          ? t('columnas.guardar.hintBase', { nueva: reglas.nueva })
-          : estado.respuesta === null
-            ? t('columnas.guardar.hintNueva')
-            : t('columnas.guardar.hint', { nueva: reglas.nueva, actual: estado.respuesta.version_vigente });
+        : estado.desactualizada
+          ? t('columnas.guardar.hint', { nueva: estado.desactualizada.vigente + 1, actual: estado.desactualizada.vigente })
+          : estado.modo === 'base'
+            ? t('columnas.guardar.hintBase', { nueva: reglas.nueva })
+            : estado.respuesta === null
+              ? t('columnas.guardar.hintNueva')
+              : t('columnas.guardar.hint', { nueva: reglas.nueva, actual: estado.respuesta.version_vigente });
   }
 
   function pintar(): void {
@@ -2493,11 +2588,32 @@ import '../styles/columnas.css';
     estado.borrador = estado.guardada ? desdeDefinicion(estado.guardada) : definicionNueva(reglasActuales());
     estado.problemas = [];
     estado.nombreRepetido = false;
+    // What was edited is gone, and with it what the 409 was about: the draft is again the version it was opened from.
+    estado.desactualizada = null;
+    estado.avisoDesactualizada = false;
     estado.mensaje = '';
     estado.valoresExtra = [];
     pintar();
     programarPrevia(0);
     if (abierta) void abrirFila(abierta);
+  });
+
+  el.desactualizadaGuardar.addEventListener('click', () => void guardar());
+
+  // «Descartar los míos»: the usual confirmation, and then the latest there is now, editable (§17.1).
+  el.desactualizadaDescartar.addEventListener('click', async () => {
+    const id = estado.respuesta?.id;
+    if (id === undefined) return;
+    const seguir = await confirmar({
+      titulo: t('selector.descartar.titulo'),
+      cuerpo: t('selector.descartar.cuerpo'),
+      si: t('selector.descartar.confirmar'),
+      no: t('selector.descartar.mantener'),
+    });
+    if (!seguir) return;
+    await abrir(id);
+    programarPrevia(0);
+    el.definiciones.focus();
   });
 
   async function guardar(): Promise<void> {
@@ -2520,7 +2636,9 @@ import '../styles/columnas.css';
     estado.mensaje = '';
     pintarEstado();
     try {
-      const respuesta = await guardarBorrador(estado.borrador, estado.respuesta?.id ?? null);
+      // The version it was edited from, and what each column descends from (§17): after a 409 it is the latest it named.
+      const base = baseDelGuardado(estado.modo, estado.respuesta, estado.desactualizada?.vigente ?? null);
+      const respuesta = await guardarBorrador(estado.borrador, estado.respuesta?.id ?? null, base);
       estado.guardando = false;
       await recargarLista().catch(() => undefined);
       poner(respuesta);
@@ -2533,7 +2651,14 @@ import '../styles/columnas.css';
       }
     } catch (error) {
       estado.guardando = false;
-      if (error instanceof ApiError && error.status === 400) {
+      const desactualizada = versionDesactualizada(error);
+      if (desactualizada) {
+        // Someone saved in between (§17.1): what was edited stays; the notice says what to do with it.
+        estado.desactualizada = desactualizada;
+        estado.avisoDesactualizada = true;
+      } else if (error instanceof ApiError && error.status === 400) {
+        // A problem of the save (a platform's veto included) takes the notice's place: one alert at a time.
+        estado.avisoDesactualizada = false;
         estado.problemas = problemasDeError(error);
         if (estado.problemas.length === 0) mostrarError(error);
       } else if (error instanceof ApiError && error.status === 409 && error.codigo === 'nombre_repetido') {
@@ -2546,7 +2671,9 @@ import '../styles/columnas.css';
         mostrarError(error);
       }
       pintar();
-      if (estado.problemas.length || estado.nombreRepetido) {
+      if (desactualizada) {
+        el.desactualizada.focus();
+      } else if (estado.problemas.length || estado.nombreRepetido) {
         // The summary becomes the alert and the focus goes to the first problem (§4).
         el.resumen.setAttribute('role', 'alert');
         el.resumen.querySelector<HTMLButtonElement>('button')?.focus();

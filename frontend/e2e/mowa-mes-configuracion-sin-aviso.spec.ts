@@ -7,6 +7,11 @@
  * dictionary and the stylesheet checks (4, 5 and 6) are in
  * frontend/tests/nucleo/mowa-mes-configuracion-sin-aviso.test.ts. Every number is
  * synthetic (900000xxx; ids de MES 990000xxx).
+ *
+ * Ajustado por M-3 (docs/modulos/mowa_mes/cortes/M-3.md): el criterio 3 ya no pide que el contenido no enlace a esas
+ * pantallas, sino que solo lo haga desde el aviso de herramientas, con vuelta. El criterio 7 mira los paneles nuevos
+ * (Límites y costo, con sus campos). El criterio 10 deja de mirar la tarjeta de Plataforma, que M-3 quita: su
+ * comprobación de tres columnas a 1280 se retiró, y la de 360 pasa a los campos de Límites y costo.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -25,12 +30,8 @@ const SEGMENTOS = 6;
 const ENLACES_EN_EL_MENU = 2;
 const ANCHO_MOVIL = 360;
 const ALTO_MOVIL = 800;
-const ANCHO_ESCRITORIO = 1280;
-const ALTO_ESCRITORIO = 900;
-// The Plataforma card: six fields in its grid (monthly limit, rows, bytes, WhatsApp, rate, file name).
-const TARJETA_PLATAFORMA = 'section[aria-labelledby="mm-plataforma-title"]';
-const CAMPOS_PLATAFORMA = 6;
-const COLUMNAS_PLATAFORMA = 3;
+// Los campos del panel Límites y costo de M-3: el límite, las filas, los bytes (en MB) y la tarifa.
+const CAMPOS_LIMITES = ['#mm-limite', '#mm-registros', '#mm-bytes', '#mm-tarifa'];
 
 const segmentos = (page: Page) => page.locator('#mm-speech-v2 [data-segmento-botones] button');
 
@@ -87,30 +88,35 @@ test.describe('sin el aviso de las pantallas que se mudaron', () => {
     ).toHaveCount(0);
   });
 
-  test('el contenido de la configuración no enlaza a supervisores ni a calendario; el menú sí (criterio 3)', async ({
+  test('el contenido enlaza a supervisores y calendario solo desde el aviso de herramientas, con vuelta; el menú sigue con sus dos enlaces (criterio 3)', async ({
     page,
   }) => {
     await preferencias(page, 'light', 'es');
     await abrir(page);
 
     const menu = page.getByRole('navigation', { name: 'Secciones' });
+    await menu.getByRole('button', { name: 'Herramientas' }).click();
     await expect(menu.getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', '/supervisores');
     await expect(menu.getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('href', '/calendario');
 
-    // Every link to the two screens on the page must be one of the menu's: none in the content.
+    // Los enlaces a las dos pantallas que no son del menú: todos están en el aviso de herramientas, y llevan vuelta.
     const enElMenu = menu.locator('a[href="/supervisores"], a[href="/calendario"]');
-    const enLaPagina = page.locator('a[href="/supervisores"], a[href="/calendario"]');
+    const aDosPantallas = page.locator('a[href^="/supervisores"], a[href^="/calendario"]');
+    const enElAviso = page.locator('[data-herramientas] a[href^="/supervisores"], [data-herramientas] a[href^="/calendario"]');
     expect(await enElMenu.count()).toBeGreaterThanOrEqual(ENLACES_EN_EL_MENU);
-    await expect(enLaPagina).toHaveCount(await enElMenu.count());
+    await expect(aDosPantallas).toHaveCount((await enElMenu.count()) + (await enElAviso.count()));
+    for (const enlace of await enElAviso.all()) {
+      expect(await enlace.getAttribute('href')).toContain('volver=');
+    }
   });
 
-  test('los paneles de plataforma y el speech cargan con sus valores (criterio 7)', async ({ page }) => {
+  test('los campos de Límites y costo cargan con sus valores, y el speech también (criterio 7)', async ({ page }) => {
     await preferencias(page, 'light', 'es');
     await abrir(page);
 
-    await expect(page.getByLabel('Límite mensual de SMS')).toHaveValue('2500000');
-    await expect(page.getByLabel('WhatsApp de contacto')).toHaveValue('900000999');
-    await expect(page.getByRole('button', { name: 'Guardar plataforma' })).toBeVisible();
+    await expect(page.locator('#mm-limite')).toHaveValue('2500000');
+    await expect(page.locator('#mm-registros')).toHaveValue('50000');
+    await expect(page.locator('[data-limites-guardar]')).toBeVisible();
     await expect(page.locator('[data-speech-inmutable]')).toBeVisible();
   });
 });
@@ -138,37 +144,19 @@ test('la configuración a 360 px no tiene desplazamiento lateral (criterio 9)', 
   expect(desborde).toBeLessThanOrEqual(0);
 });
 
-test.describe('plataforma dentro de su tarjeta (criterio 10)', () => {
-  test('a 360, ningún campo de Plataforma sobresale de su tarjeta (criterio 10)', async ({ page }) => {
-    await page.setViewportSize({ width: ANCHO_MOVIL, height: ALTO_MOVIL });
-    await preferencias(page, 'light', 'es');
-    await abrir(page);
+test('a 360, ningún campo de Límites y costo sobresale de su panel (criterio 10)', async ({ page }) => {
+  await page.setViewportSize({ width: ANCHO_MOVIL, height: ALTO_MOVIL });
+  await preferencias(page, 'light', 'es');
+  await abrir(page);
 
-    await expect(page.locator(`${TARJETA_PLATAFORMA} .mm-plataforma > .field`)).toHaveCount(CAMPOS_PLATAFORMA);
-    // Px that each field and each input of the card runs past the card's right edge; 0 when it stays inside.
-    const sobras = await page.evaluate((tarjeta) => {
-      const borde = document.querySelector(tarjeta)!.getBoundingClientRect().right;
-      const elementos = document.querySelectorAll(`${tarjeta} .mm-plataforma > .field, ${tarjeta} .mm-plataforma input`);
-      return Array.from(elementos, (el) => Math.max(0, el.getBoundingClientRect().right - borde));
-    }, TARJETA_PLATAFORMA);
-    expect(sobras.length).toBeGreaterThanOrEqual(CAMPOS_PLATAFORMA);
-    expect(sobras.filter((sobra) => sobra > 0)).toEqual([]);
-  });
-
-  test('a 1280, el panel de Plataforma sigue con tres columnas (criterio 10)', async ({ page }) => {
-    await page.setViewportSize({ width: ANCHO_ESCRITORIO, height: ALTO_ESCRITORIO });
-    await preferencias(page, 'light', 'es');
-    await abrir(page);
-
-    const campos = page.locator(`${TARJETA_PLATAFORMA} .mm-plataforma > .field`);
-    await expect(campos).toHaveCount(CAMPOS_PLATAFORMA);
-    // Distinct x positions where the fields start: one per column.
-    const izquierdas = await campos.evaluateAll((lista) => lista.map((campo) => Math.round(campo.getBoundingClientRect().left)));
-    expect(new Set(izquierdas).size).toBe(COLUMNAS_PLATAFORMA);
-    // And the grid declares the same number of tracks.
-    const pistas = await page
-      .locator(`${TARJETA_PLATAFORMA} .mm-plataforma`)
-      .evaluate((grilla) => getComputedStyle(grilla).gridTemplateColumns.split(' ').length);
-    expect(pistas).toBe(COLUMNAS_PLATAFORMA);
-  });
+  const panel = page.locator('[data-form-limites]');
+  await expect(panel.locator(CAMPOS_LIMITES.join(', '))).toHaveCount(CAMPOS_LIMITES.length);
+  // Cuánto se sale cada campo por la derecha de su panel; 0 si cabe dentro.
+  const sobras = await panel.evaluate((formulario, selectores) => {
+    const borde = formulario.getBoundingClientRect().right;
+    const campos = selectores.flatMap((s) => Array.from(formulario.querySelectorAll<HTMLElement>(s)));
+    return campos.map((campo) => Math.max(0, campo.getBoundingClientRect().right - borde));
+  }, CAMPOS_LIMITES);
+  expect(sobras.length).toBe(CAMPOS_LIMITES.length);
+  expect(sobras.filter((sobra) => sobra > 0)).toEqual([]);
 });

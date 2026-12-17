@@ -1,0 +1,1 @@
+- [Fixtures importadas entre pruebas](feedback_fixtures_importadas_entre_pruebas.md) — cambiar la firma de una fixture/doble compartido rompe a sus importadores; grep y suite completa

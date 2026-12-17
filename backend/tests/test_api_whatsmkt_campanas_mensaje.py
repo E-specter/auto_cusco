@@ -16,6 +16,7 @@ from app.main import app
 from tests.ayudas.previa_whatsmkt_falsos import (
     DEFINICION_ID,
     MOMENTO,
+    RepositorioContactoFalso,
     RepositorioWhatsmktFalso,
     TextosFalsos,
     servicio_de_previa,
@@ -31,16 +32,16 @@ def cliente():
         "productos": [],
         "textos": TextosFalsos(),
         "whatsmkt": RepositorioWhatsmktFalso(
-            configuracion=ConfiguracionWhatsmkt(
-                actualizado_en=MOMENTO, whatsapp_contacto="900000123"
-            )
+            configuracion=ConfiguracionWhatsmkt(actualizado_en=MOMENTO)
         ),
+        "contacto": RepositorioContactoFalso("900000123"),  # el de Datos de contacto
     }
     app.dependency_overrides[obtener_servicio_previa_whatsmkt] = lambda: servicio_de_previa(
         estado["productos"],
         definicion(),
         textos=estado["textos"],
         whatsmkt=estado["whatsmkt"],
+        contacto=estado["contacto"],
     )
     try:
         yield TestClient(app), estado
@@ -152,9 +153,7 @@ def test_el_largo_usa_el_tope_vigente_de_la_configuracion(cliente) -> None:
 
 def test_whatsapp_sin_numero_de_contacto_es_sin_whatsapp_y_el_marcador_queda(cliente) -> None:
     _, estado = cliente
-    estado["whatsmkt"].configuracion = replace(
-        estado["whatsmkt"].configuracion, whatsapp_contacto=None
-    )
+    estado["contacto"].numero = None
     estado["textos"].agregar(10, "INFO por [whatsapp]")
 
     respuesta = pedir(cliente, [producto(1)], mensaje={"texto_guardado_id": 10})
@@ -277,3 +276,62 @@ def test_el_contrato_suma_el_mensaje_sin_renombrar_nada_de_la_b4a() -> None:
     entrada = esquemas["PrevisualizacionCampanasWhatsmktEntrada"]["properties"]
     assert {"mensaje", "mensajes"} <= set(entrada)
     assert "mensaje" not in esquemas["PrevisualizacionCampanasWhatsmktEntrada"].get("required", [])
+
+
+# --- El WhatsApp propio de la campana (T-WM-B18) -----------------------------------------------
+
+
+def test_el_whatsapp_propio_se_recorta_y_gana_al_de_datos_de_contacto(cliente) -> None:
+    _, estado = cliente
+    estado["textos"].agregar(10, "INFO por [whatsapp]")
+
+    respuesta = pedir(
+        cliente, [producto(1)], mensaje={"texto_guardado_id": 10}, whatsapp=" 900000456 "
+    )
+
+    assert respuesta.status_code == 200
+    assert (
+        respuesta.json()["campanas"][0]["mensaje_ejemplo"] == "INFO por https://wa.me/+51900000456"
+    )
+    assert estado["contacto"].numero == "900000123"
+
+
+@pytest.mark.parametrize("whatsapp", [None, "", "   "])
+def test_sin_whatsapp_propio_vale_el_de_datos_de_contacto(cliente, whatsapp) -> None:
+    _, estado = cliente
+    estado["textos"].agregar(10, "INFO por [whatsapp]")
+
+    respuesta = pedir(cliente, [producto(1)], mensaje={"texto_guardado_id": 10}, whatsapp=whatsapp)
+
+    assert (
+        respuesta.json()["campanas"][0]["mensaje_ejemplo"] == "INFO por https://wa.me/+51900000123"
+    )
+
+
+@pytest.mark.parametrize("con_enlace", [True, False])
+def test_un_whatsapp_propio_invalido_responde_400_telefono_invalido(cliente, con_enlace) -> None:
+    _, estado = cliente
+    estado["textos"].agregar(10, "INFO por [whatsapp]" if con_enlace else "Hola")
+
+    respuesta = pedir(cliente, [producto(1)], mensaje={"texto_guardado_id": 10}, whatsapp="12345")
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["codigo"] == "telefono_invalido"
+
+
+def test_un_whatsapp_de_mas_de_20_caracteres_responde_422(cliente) -> None:
+    respuesta = pedir(cliente, [producto(1)], whatsapp="9" * 21)
+
+    assert respuesta.status_code == 422
+
+
+def test_el_contrato_trae_el_whatsapp_propio_opcional_en_la_previa_y_en_la_creacion() -> None:
+    esquemas = app.openapi()["components"]["schemas"]
+
+    for nombre in ("PrevisualizacionCampanasWhatsmktEntrada", "CreacionCampanasWhatsmktEntrada"):
+        campo = esquemas[nombre]["properties"]["whatsapp"]
+        assert {"type": "string", "maxLength": 20} in campo["anyOf"] and {"type": "null"} in campo[
+            "anyOf"
+        ]
+        assert campo["description"] == "Sin numero se usa el de Datos de contacto"
+        assert "whatsapp" not in esquemas[nombre].get("required", [])

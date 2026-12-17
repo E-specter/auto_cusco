@@ -1,25 +1,35 @@
 ---
 /**
  * MOWA MES configuration (T-MM-F4): what every campaign starts from. The
- * connector's monthly limit, WhatsApp contact, rate and file-name template, and
+ * connector's monthly limit, rate and file-name template, and
  * the speech versions with their worst-case length. The default supervisors
- * and the working-day calendar are shared by every connector: `/supervisores`
- * and `/calendario`.
+ * and the working-day calendar, like the contact WhatsApp, are shared by every
+ * connector: `/supervisores`, `/calendario` and `/contacto` (T-MM-F20).
  *
- * Every panel saves on its own: they are independent settings, and a failed
- * save in one must not throw away edits in another. Like the other operating
- * screens this surface scrolls and keeps the shared tokens.
+ * Every panel saves on its own, with its own footer (M-3): the speech, the file-name template and the limits and cost are
+ * independent settings, and a failed save in one must not throw away edits in another. Leaving the screen with anything
+ * unsaved asks first. Like the other operating screens this surface scrolls and keeps the shared tokens.
  */
 import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
+import AvisoVolver from '../../components/AvisoVolver.astro';
+import IndiceAnclas from '../../components/IndiceAnclas.astro';
+import SinConexion from '../../components/SinConexion.astro';
 import VariantesSegmento from '../../components/VariantesSegmento.astro';
 import '../../styles/mowa-mes.css';
 import '../../styles/mowa-mes-speech-v2.css';
+
+// The index of anchors: the `id` and the text of each panel's `h2`, in the order of the page.
+const paneles = [
+  { id: 'mm-speech-title', i18n: 'mowaMes.speech.title', texto: 'Speech por segmento' },
+  { id: 'mm-plantilla-title', i18n: 'mowaMes.plataforma.plantilla', texto: 'Nombre de los archivos' },
+  { id: 'mm-limites-title', i18n: 'mowaMes.config.limites.title', texto: 'Límites y costo' },
+];
 ---
 
 <Shell
   title="Configuración de MOWA MES — auto_cusco"
-  description="Límite mensual, WhatsApp de contacto, tarifa, plantilla del nombre de los archivos y versiones de speech del conector SMS de MOWA MES."
+  description="Límite mensual, tarifa, plantilla del nombre de los archivos y versiones de speech del conector SMS de MOWA MES."
 >
   <div class="page">
     <header class="page__head">
@@ -30,25 +40,180 @@ import '../../styles/mowa-mes-speech-v2.css';
       </p>
     </header>
 
-    <section class="standIn" data-offline hidden aria-labelledby="mm-offline-title">
-      <h2 class="standIn__title" id="mm-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <SinConexion id="mm-offline-title" />
+
+    <!-- Sent here from Datos de contacto (T-MM-F20) or from the campaign (M-3): the way back, only with a valid `volver` of those. -->
+    <AvisoVolver />
 
     <div class="mm__contenido" data-contenido hidden>
-      <!-- ---- Platform: monthly limit and WhatsApp contact ------------------ -->
-      <section class="panel" aria-labelledby="mm-plataforma-title">
+      <!-- Supervisors, working calendar and contact details are shared by every channel: their own screens, back here. -->
+      <p class="notice notice--info" data-herramientas>
+        <Icon name="info" size={20} />
+        <span>
+          <span data-i18n="mowaMes.configuracion.herramientas">Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla:</span>
+          {' '}<a href="/supervisores" data-i18n="nav.supervisores">Supervisores</a> · <a href="/calendario" data-i18n="nav.calendario">Calendario laboral</a> · <a href="/contacto" data-i18n="nav.contacto">Datos de contacto</a>.
+        </span>
+      </p>
+
+      <IndiceAnclas paneles={paneles} />
+
+      <!-- ---- Speech versions ----------------------------------------------- -->
+      <section class="panel mm-speech" aria-labelledby="mm-speech-title">
         <div class="panel__head">
-          <h2 class="panel__title" id="mm-plataforma-title" data-i18n="mowaMes.plataforma.title">Plataforma</h2>
-          <p class="mono muted mm__meta" data-plataforma-meta></p>
+          <h2 class="panel__title" id="mm-speech-title" tabindex="-1" data-i18n="mowaMes.speech.title">Speech por segmento</h2>
+          <div class="mm-speech__version">
+            <label class="field__label" for="mm-version" data-i18n="mowaMes.speech.version">Versión</label>
+            <select class="input" id="mm-version" data-version></select>
+          </div>
         </div>
-        <form class="panel__body mm-plataforma" data-form-plataforma novalidate>
+
+        <form class="panel__body mm-form" data-form-speech novalidate>
+          <!-- No shared WhatsApp and an enabled speech that carries its link (T-MM-F20): painted with `pintarConEnlace`, not `data-i18n`. -->
+          <p class="notice notice--warning" data-sin-whatsapp hidden>
+            <Icon name="triangle-alert" size={20} />
+            <span data-sin-whatsapp-texto></span>
+          </p>
+
+          <p class="mono muted mm-nota" data-speech-meta></p>
+
+          <!-- What can be done to the version on screen while it is enabled (RF-MM-28, RF-MM-29). -->
+          <div class="mm-acciones" data-speech-acciones hidden>
+            <button type="button" class="btn btn--sm" data-speech-renombrar>
+              <Icon name="pencil" size={16} />
+              <span data-i18n="mowaMes.accion.renombrar">Renombrar</span>
+            </button>
+            <button type="button" class="btn btn--sm" data-speech-deshabilitar>
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <Icon name="power-off" size={16} />
+              <span class="btn__label" data-i18n="mowaMes.accion.deshabilitar">Deshabilitar</span>
+            </button>
+          </div>
+
+          <!-- Only what happens to the versions is said here («Versión nueva creada.», «Se deshabilitó…»); a save says its own in the footer. -->
+          <p class="mono muted" data-speech-estado role="status"></p>
+
+          <p class="notice notice--info" data-speech-inmutable hidden>
+            <Icon name="lock" size={20} />
+            <span data-speech-inmutable-texto></span>
+          </p>
+
+          <p class="notice notice--warning" data-speech-falta-whatsapp hidden>
+            <Icon name="triangle-alert" size={20} />
+            <span data-falta-whatsapp-texto></span>
+          </p>
+
+          <!-- The speech reads an archived additional field: in the campaign, the products that need it are left out
+               (T-MM-F11, T-MM-F12). A warning, with its own texts: the engine's «sigue funcionando» would mislead. -->
+          <p class="notice notice--warning" data-speech-archivados hidden>
+            <Icon name="triangle-alert" size={20} />
+            <span data-speech-archivados-texto></span>
+          </p>
+
+          <div class="notice notice--danger" data-speech-problemas hidden role="status">
+            <Icon name="circle-alert" size={20} />
+            <div>
+              <strong data-i18n="mowaMes.speech.problemas">La API no acepta estas partes:</strong>
+              <ul class="mm-problemas" data-speech-problemas-lista></ul>
+            </div>
+          </div>
+
+          <div class="mm-speech-v2" data-v2-editor-bloque hidden>
+            <VariantesSegmento id="mm-speech-v2" etiqueta="Speech por segmento" claveEtiqueta="mowaMes.speech.title" />
+            <!-- What GSM-7 deletes from the segment on screen (RF-MM-27); no live region: it would re-announce on every keystroke. -->
+            <p class="notice notice--warning" data-borrados-v2 hidden>
+              <Icon name="triangle-alert" size={20} />
+              <span data-borrados-v2-texto></span>
+            </p>
+            <p class="field__hint" data-i18n="mowaMes.speech.v2.avisoSegmento">
+              Con un producto real de muestra, el segmento sale de sus días de atraso ajustados a hoy, como si el mensaje se enviara hoy; en la campaña se ajustan a su fecha de envío.
+            </p>
+          </div>
+
+          <p class="field__hint" data-speech-gsm7 hidden data-i18n="mowaMes.speech.gsm7">
+            Al generar, se quitan las tildes, los signos que el SMS no admite se cambian por uno simple y los que no tienen equivalente se borran. La versión se guarda como la escribes.
+          </p>
+
+          <!-- Out of the footer, so the pinned footer stays small. With a disabled version there is neither the field nor the footer. -->
+          <div class="field mm-speech__nombre" data-speech-nombre-campo hidden>
+            <label class="field__label" for="mm-speech-nombre" data-i18n="mowaMes.speech.nombre">Nombre de la versión</label>
+            <input class="input" id="mm-speech-nombre" type="text" maxlength="120" autocomplete="off" />
+            <p class="field__hint" id="mm-speech-nombre-hint" data-speech-nombre-hint hidden data-i18n="mowaMes.speech.nombre.automatico">Vacío: se llamará Speech N</p>
+          </div>
+
+          <p class="field__error" id="mm-speech-error" data-speech-error role="alert"></p>
+
+          <div class="canal-form__foot pie-guardado" data-speech-pie hidden>
+            <button type="submit" class="btn btn--primary" data-speech-guardar disabled>
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-speech-guardar-texto></span>
+            </button>
+            <button type="button" class="btn" data-speech-descartar disabled data-i18n="common.descartar">
+              Descartar cambios
+            </button>
+            <p class="mono muted" role="status"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ---- Disabled versions (RF-MM-29, RF-MM-30): folded, closed, and not shown with none --------------- -->
+      <section class="panel mm-deshab" data-deshabilitadas hidden aria-labelledby="mm-deshab-title">
+        <details>
+          <summary class="panel__head">
+            <Icon name="chevron-right" size={16} class="mm-deshab__flecha" />
+            <h2 class="panel__title" id="mm-deshab-title" data-deshab-titulo></h2>
+          </summary>
+          <ul class="panel__body mm-deshab__lista" data-deshab-lista></ul>
+        </details>
+      </section>
+
+      <!-- ---- File-name template (RF-MM-25) --------------------------------------------- -->
+      <section class="panel" aria-labelledby="mm-plantilla-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="mm-plantilla-title" tabindex="-1" data-i18n="mowaMes.plataforma.plantilla">Nombre de los archivos</h2>
+        </div>
+        <form class="panel__body mm-form" data-form-plantilla novalidate>
+          <div class="field">
+            <!-- The panel's title already says it: the label is for the screen reader. -->
+            <label class="visually-hidden" for="mm-plantilla" data-i18n="mowaMes.plataforma.plantilla">Nombre de los archivos</label>
+            <input
+              class="input mono"
+              id="mm-plantilla"
+              name="plantilla_nombre_archivo"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="mm-plantilla-hint mm-plantilla-ejemplo mm-plantilla-error"
+            />
+            <div class="mm-variables" role="group" data-i18n-attr="aria-label:mowaMes.plantilla.variables" aria-label="Variables de la plantilla" data-plantilla-variables></div>
+            <p class="field__hint" id="mm-plantilla-hint" data-i18n="mowaMes.plataforma.plantilla.hint">
+              Es la plantilla de cada campaña nueva; en la campaña se puede cambiar solo para ella.
+            </p>
+            <div class="mm-nombre-archivo" id="mm-plantilla-ejemplo" data-plantilla-ejemplo></div>
+            <p class="field__error" id="mm-plantilla-error" data-plantilla-error role="alert"></p>
+          </div>
+
+          <p class="field__error" data-plantilla-error-guardar role="alert"></p>
+
+          <div class="canal-form__foot pie-guardado" data-plantilla-pie>
+            <button type="submit" class="btn btn--primary" data-plantilla-guardar disabled>
+              <span class="btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" data-i18n="common.guardar">Guardar</span>
+            </button>
+            <button type="button" class="btn" data-plantilla-descartar disabled data-i18n="common.descartar">
+              Descartar cambios
+            </button>
+            <p class="mono muted" role="status"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ---- Limits and cost: monthly limit, rows and size per file, rate (RF-MM-11, RF-MM-23) -------- -->
+      <section class="panel" aria-labelledby="mm-limites-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="mm-limites-title" tabindex="-1" data-i18n="mowaMes.config.limites.title">Límites y costo</h2>
+          <p class="mono muted mm__meta" data-limites-meta></p>
+        </div>
+        <form class="panel__body mm-limites" data-form-limites novalidate>
           <div class="field">
             <label class="field__label" for="mm-limite" data-i18n="mowaMes.plataforma.limite">Límite mensual de SMS</label>
             <input
@@ -84,37 +249,20 @@ import '../../styles/mowa-mes-speech-v2.css';
           </div>
 
           <div class="field">
-            <label class="field__label" for="mm-bytes" data-i18n="mowaMes.plataforma.bytes">Tamaño máximo por archivo (bytes)</label>
+            <label class="field__label" for="mm-bytes" data-i18n="mowaMes.plataforma.bytes">Tamaño máximo por archivo (MB)</label>
+            <!-- Text and not a number: MB take a point or a comma and up to six decimals, and the field shows the exact value. -->
             <input
-              class="input"
+              class="input mono"
               id="mm-bytes"
               name="bytes_por_archivo"
-              type="number"
-              inputmode="numeric"
-              min="100000"
-              max="2000000"
-              step="1"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="12"
               required
               aria-describedby="mm-bytes-hint"
             />
             <p class="field__hint" id="mm-bytes-hint" data-bytes-hint></p>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="mm-whatsapp" data-i18n="mowaMes.plataforma.whatsapp">WhatsApp de contacto</label>
-            <input
-              class="input"
-              id="mm-whatsapp"
-              name="whatsapp_contacto"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="20"
-              aria-describedby="mm-whatsapp-hint"
-            />
-            <p class="field__hint" id="mm-whatsapp-hint" data-i18n="mowaMes.plataforma.whatsapp.hint">
-              Número de 9 dígitos. El speech lo convierte en https://wa.me/+51 y el número.
-            </p>
           </div>
 
           <div class="field">
@@ -135,142 +283,19 @@ import '../../styles/mowa-mes-speech-v2.css';
             <p class="field__error" id="mm-tarifa-error" data-tarifa-error role="alert"></p>
           </div>
 
-          <div class="field mm-plataforma__plantilla">
-            <label class="field__label" for="mm-plantilla" data-i18n="mowaMes.plataforma.plantilla">Nombre de los archivos</label>
-            <input
-              class="input mono"
-              id="mm-plantilla"
-              name="plantilla_nombre_archivo"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              aria-describedby="mm-plantilla-hint mm-plantilla-ejemplo mm-plantilla-error"
-            />
-            <div class="mm-variables" role="group" data-i18n-attr="aria-label:mowaMes.plantilla.variables" aria-label="Variables de la plantilla" data-plantilla-variables></div>
-            <p class="field__hint" id="mm-plantilla-hint" data-i18n="mowaMes.plataforma.plantilla.hint">
-              Es la plantilla de cada campaña nueva; en la campaña se puede cambiar solo para ella.
-            </p>
-            <div class="mm-nombre-archivo" id="mm-plantilla-ejemplo" data-plantilla-ejemplo></div>
-            <p class="field__error" id="mm-plantilla-error" data-plantilla-error role="alert"></p>
-          </div>
+          <p class="field__error" data-limites-error role="alert"></p>
 
-          <p class="notice notice--warning" data-sin-whatsapp hidden>
-            <Icon name="triangle-alert" size={20} />
-            <span data-i18n="mowaMes.plataforma.sinWhatsapp">
-              Sin WhatsApp de contacto, los segmentos del speech que lo usan no se pueden generar.
-            </span>
-          </p>
-
-          <p class="field__error" data-plataforma-error role="alert"></p>
-
-          <div class="mm-form__foot">
-            <button type="submit" class="btn btn--primary" data-plataforma-guardar>
+          <div class="canal-form__foot pie-guardado" data-limites-pie>
+            <button type="submit" class="btn btn--primary" data-limites-guardar disabled>
               <span class="btn__spinner" aria-hidden="true"></span>
-              <span class="btn__label" data-i18n="mowaMes.plataforma.guardar">Guardar plataforma</span>
+              <span class="btn__label" data-i18n="common.guardar">Guardar</span>
             </button>
-            <p class="mono muted" data-plataforma-estado role="status"></p>
-          </div>
-        </form>
-      </section>
-
-      <!-- ---- Speech versions ----------------------------------------------- -->
-      <section class="panel mm-speech" aria-labelledby="mm-speech-title">
-        <div class="panel__head">
-          <h2 class="panel__title" id="mm-speech-title" data-i18n="mowaMes.speech.title">Speech por segmento</h2>
-          <div class="mm-speech__version">
-            <label class="field__label" for="mm-version" data-i18n="mowaMes.speech.version">Versión</label>
-            <select class="input" id="mm-version" data-version></select>
-          </div>
-        </div>
-
-        <form class="panel__body mm-form" data-form-speech novalidate>
-          <p class="mono muted mm-nota" data-speech-meta></p>
-
-          <!-- What can be done to the version on screen while it is enabled (RF-MM-28, RF-MM-29). -->
-          <div class="mm-acciones" data-speech-acciones hidden>
-            <button type="button" class="btn btn--sm" data-speech-renombrar>
-              <Icon name="pencil" size={16} />
-              <span data-i18n="mowaMes.accion.renombrar">Renombrar</span>
-            </button>
-            <button type="button" class="btn btn--sm" data-speech-deshabilitar>
-              <span class="btn__spinner" aria-hidden="true"></span>
-              <Icon name="power-off" size={16} />
-              <span class="btn__label" data-i18n="mowaMes.accion.deshabilitar">Deshabilitar</span>
-            </button>
-          </div>
-
-          <p class="notice notice--info" data-speech-inmutable hidden>
-            <Icon name="lock" size={20} />
-            <span data-speech-inmutable-texto></span>
-          </p>
-
-          <p class="notice notice--warning" data-speech-falta-whatsapp hidden>
-            <Icon name="triangle-alert" size={20} />
-            <span data-i18n="mowaMes.speech.faltaWhatsapp">
-              Falta el WhatsApp de contacto y hay segmentos que usan [whatsapp]: no se pueden generar hasta configurarlo en Plataforma.
-            </span>
-          </p>
-
-          <!-- The speech reads an archived additional field: in the campaign, the products that need it are left out
-               (T-MM-F11, T-MM-F12). A warning, with its own texts: the engine's «sigue funcionando» would mislead. -->
-          <p class="notice notice--warning" data-speech-archivados hidden>
-            <Icon name="triangle-alert" size={20} />
-            <span data-speech-archivados-texto></span>
-          </p>
-
-          <div class="notice notice--danger" data-speech-problemas hidden role="status">
-            <Icon name="circle-alert" size={20} />
-            <div>
-              <strong data-i18n="mowaMes.speech.problemas">La API no acepta estas partes:</strong>
-              <ul class="mm-problemas" data-speech-problemas-lista></ul>
-            </div>
-          </div>
-
-          <div class="mm-speech-v2" data-v2-editor-bloque hidden>
-            <VariantesSegmento id="mm-speech-v2" etiqueta="Speech por segmento" claveEtiqueta="mowaMes.speech.title" />
-            <!-- What GSM-7 deletes from the segment on screen (RF-MM-27); no live region: it would re-announce on every keystroke. -->
-            <p class="notice notice--warning" data-borrados-v2 hidden>
-              <Icon name="triangle-alert" size={20} />
-              <span data-borrados-v2-texto></span>
-            </p>
-            <p class="field__hint" data-i18n="mowaMes.speech.v2.avisoSegmento">
-              Con un producto real de muestra, el segmento sale de sus días de atraso ajustados a hoy, como si el mensaje se enviara hoy; en la campaña se ajustan a su fecha de envío.
-            </p>
-          </div>
-
-          <p class="field__hint" data-speech-gsm7 hidden data-i18n="mowaMes.speech.gsm7">
-            Al generar, se quitan las tildes, los signos que el SMS no admite se cambian por uno simple y los que no tienen equivalente se borran. La versión se guarda como la escribes.
-          </p>
-
-          <div class="mm-form__foot mm-speech__foot" data-speech-pie hidden>
-            <div class="field mm-speech__nombre">
-              <label class="field__label" for="mm-speech-nombre" data-i18n="mowaMes.speech.nombre">Nombre de la versión</label>
-              <input class="input" id="mm-speech-nombre" type="text" maxlength="120" autocomplete="off" />
-              <p class="field__hint" id="mm-speech-nombre-hint" data-speech-nombre-hint hidden data-i18n="mowaMes.speech.nombre.automatico">Vacío: se llamará Speech N</p>
-            </div>
-            <button type="submit" class="btn btn--primary" data-speech-guardar>
-              <span class="btn__spinner" aria-hidden="true"></span>
-              <span class="btn__label" data-speech-guardar-texto></span>
-            </button>
-            <button type="button" class="btn" data-speech-descartar data-i18n="mowaMes.descartar">
+            <button type="button" class="btn" data-limites-descartar disabled data-i18n="common.descartar">
               Descartar cambios
             </button>
+            <p class="mono muted" role="status"></p>
           </div>
-
-          <p class="field__error" id="mm-speech-error" data-speech-error role="alert"></p>
-          <p class="mono muted" data-speech-estado role="status"></p>
         </form>
-      </section>
-
-      <!-- ---- Disabled versions (RF-MM-29, RF-MM-30): folded, closed, and not shown with none --------------- -->
-      <section class="panel mm-deshab" data-deshabilitadas hidden aria-labelledby="mm-deshab-title">
-        <details>
-          <summary class="panel__head">
-            <Icon name="chevron-right" size={16} class="mm-deshab__flecha" />
-            <h2 class="panel__title" id="mm-deshab-title" data-deshab-titulo></h2>
-          </summary>
-          <ul class="panel__body mm-deshab__lista" data-deshab-lista></ul>
-        </details>
       </section>
     </div>
   </div>
@@ -345,6 +370,20 @@ import '../../styles/mowa-mes-speech-v2.css';
   <template data-icono-deshabilitada><Icon name="power-off" size={16} /></template>
   <template data-icono-original><Icon name="lock" size={16} /></template>
 
+  <!-- Leaving with something not saved (T-MM-F21): the selector's own question; «Seguir editando» stays. -->
+  <dialog class="dialog" data-dialog="descartar" aria-labelledby="mm-descartar-title">
+    <div class="dialog__head">
+      <h2 id="mm-descartar-title" data-i18n="selector.descartar.titulo">Hay cambios sin guardar</h2>
+    </div>
+    <div class="dialog__body">
+      <p data-i18n="selector.descartar.cuerpo">Los cambios que no guardaste se pierden.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-descartar-no data-i18n="selector.descartar.mantener">Seguir editando</button>
+      <button type="button" class="btn btn--primary" data-descartar-si data-i18n="selector.descartar.confirmar">Descartar cambios</button>
+    </div>
+  </dialog>
+
   <!-- ---- Generic failure ---------------------------------------------- -->
   <dialog class="dialog" data-dialog="error" aria-labelledby="mm-error-title">
     <div class="dialog__head">
@@ -362,6 +401,14 @@ import '../../styles/mowa-mes-speech-v2.css';
   </dialog>
 </Shell>
 
+<style>
+  /* The page reserves the height of the pinned footer, so a focused field is never under it (docs/interfaz-comun.md 3.2).
+     Here and not in `mowa-mes.css`: that one is the campaign's and the follow-up's too. */
+  :global(html) {
+    scroll-padding-block-end: 9rem;
+  }
+</style>
+
 <script>
   import { ApiError, NetworkError, mensajeDeError } from '../../lib/api';
   import { $, ocupado } from '../../lib/dom';
@@ -375,14 +422,23 @@ import '../../styles/mowa-mes-speech-v2.css';
     obtenerConfiguracion,
     previsualizarPlantillaNombre,
     previsualizarSpeech,
+    type CampoError,
     type ConfiguracionMowaMes,
     type LargoSegmento,
     type VersionSpeech,
   } from '../../lib/api-mowa-mes';
   import { openWhenFree } from '../../lib/dialogs';
   import { notaVariablesDesconocidas, pintarBotonesDeVariables } from '../../lib/mowa-mes-plantilla';
-  import { formatBytes, formatDateTime, formatNumber } from '../../lib/format';
+  import { formatDateTime, formatNumber } from '../../lib/format';
   import { problemasDeErrorSpeech } from '../../lib/api-speech-v2';
+  import { obtenerContacto, type Contacto } from '../../lib/api-contacto';
+  import { pintarConEnlace } from '../../lib/texto-con-enlace';
+  import { origenDeVolver, volverValido } from '../../lib/volver';
+  import { enlaceConVolver } from '../../lib/whatsmkt-vuelta';
+  import { montarAvisoVolver } from '../../scripts/aviso-volver';
+  import { confirmarDescartar } from '../../scripts/confirmar-descartar';
+  import { marcarEnIndice } from '../../scripts/indice-anclas';
+  import { pintarPies } from '../../scripts/pie-guardado';
   import { SEPARADOR_BORRADOS, elementosBorrados, type CaracterQuitado } from '../../lib/mowa-mes-gsm7';
   import { avisoDeCamposArchivados } from '../../lib/mowa-mes-seguimiento';
   import { hayNombreNuevo } from '../../lib/renombrar-definicion';
@@ -394,10 +450,11 @@ import '../../styles/mowa-mes-speech-v2.css';
     deshabilitadas,
     estaHabilitada,
     habilitadas,
+    hayHabilitadaConWhatsapp,
     sinVersion,
     versionesDelSelector,
   } from '../../lib/mowa-mes-speech-administracion';
-  import { applyTranslations, t, traducirPorPrefijo } from '../../lib/i18n';
+  import { applyTranslations, locale, t, traducirPorPrefijo } from '../../lib/i18n';
   import {
     entradaDeExpresiones,
     hayCambiosV2,
@@ -416,10 +473,12 @@ import '../../styles/mowa-mes-speech-v2.css';
     type EstadoVariantes,
   } from '../../scripts/variantes-segmento';
   import {
+    bytesDeMb,
     campoDeError,
     modoGuardado,
     RANGOS_CONFIGURACION,
     problemasConfiguracion,
+    textoDeBytes,
     textoDeRango,
     tarifaEditable,
     tarifaNormalizada,
@@ -431,6 +490,8 @@ import '../../styles/mowa-mes-speech-v2.css';
 
   const estado = {
     configuracion: null as ConfiguracionMowaMes | null,
+    /** The WhatsApp shared by every channel (`/contacto`); `null` until it is read. */
+    contacto: null as Contacto | null,
     versiones: [] as VersionSpeech[],
     versionId: null as number | null,
     /**
@@ -445,12 +506,23 @@ import '../../styles/mowa-mes-speech-v2.css';
     /** What the editor last said about the open content: gates saving. */
     v2Editor: { pendiente: false, valida: true },
     largosV2: [] as LargoSegmento[],
+    /** When each panel was last saved on this visit: the footer says «Guardado {hora}» until the next change. */
+    horas: { speech: null, plantilla: null, limites: null } as Record<'speech' | 'plantilla' | 'limites', Date | null>,
+    /**
+     * A save of the file-name template or of the limits is on its way. Both go to the same endpoint, and the template's reads the
+     * stored monthly limit first: two at once could write an old limit over a new one.
+     */
+    guardando: false,
   };
+
+  /** Where Supervisores, Calendario laboral and Datos de contacto send the analyst back to: this screen, with the query it was opened with. */
+  const VUELTA = `/mowa-mes/configuracion${window.location.search}`;
 
   const dialogos = {
     error: $<HTMLDialogElement>('[data-dialog="error"]'),
     renombrar: $<HTMLDialogElement>('[data-dialog="renombrar"]'),
     eliminar: $<HTMLDialogElement>('[data-dialog="eliminar"]'),
+    descartar: $<HTMLDialogElement>('[data-dialog="descartar"]'),
   };
 
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((boton) => {
@@ -472,32 +544,56 @@ import '../../styles/mowa-mes-speech-v2.css';
     }, 4000);
   }
 
-  // ---- Platform ----------------------------------------------------------------
+  // ---- Panels: file-name template, and limits and cost -------------------------------------------
 
-  const formPlataforma = $<HTMLFormElement>('[data-form-plataforma]');
+  const formPlantilla = $<HTMLFormElement>('[data-form-plantilla]');
+  const formLimites = $<HTMLFormElement>('[data-form-limites]');
   const inputLimite = $<HTMLInputElement>('#mm-limite');
   const inputRegistros = $<HTMLInputElement>('#mm-registros');
   const inputBytes = $<HTMLInputElement>('#mm-bytes');
-  const inputWhatsapp = $<HTMLInputElement>('#mm-whatsapp');
   const inputTarifa = $<HTMLInputElement>('#mm-tarifa');
   const inputPlantilla = $<HTMLInputElement>('#mm-plantilla');
-  const controlesPlataforma: Record<CampoConfiguracion, HTMLInputElement> = {
+  const controlesLimites: Record<CampoConfiguracion, HTMLInputElement> = {
     limite_mensual: inputLimite,
     registros_por_archivo: inputRegistros,
     bytes_por_archivo: inputBytes,
   };
 
-  function pintarPlataforma(): void {
+  /** What each field of the limits shows for a stored configuration: the text a save writes back, and the one «has changes» compares. */
+  function textosDeLimites(config: ConfiguracionMowaMes): string[] {
+    return [
+      String(config.limite_mensual),
+      String(config.registros_por_archivo),
+      textoDeBytes(config.bytes_por_archivo),
+      tarifaEditable(config.tarifa_sms),
+    ];
+  }
+
+  const textosEscritosDeLimites = (): string[] => [inputLimite, inputRegistros, inputBytes, inputTarifa].map((i) => i.value.trim());
+
+  /** The text of a field differs from the stored one. Nothing stored (the read failed) means nothing to change. */
+  function hayCambiosLimites(): boolean {
+    const config = estado.configuracion;
+    if (!config) return false;
+    const guardados = textosDeLimites(config);
+    return textosEscritosDeLimites().some((texto, i) => texto !== guardados[i]);
+  }
+
+  const hayCambiosPlantilla = (): boolean =>
+    estado.configuracion !== null && inputPlantilla.value !== estado.configuracion.plantilla_nombre_archivo;
+
+  function pintarLimites(): void {
     const config = estado.configuracion;
     if (!config) return;
-    inputLimite.value = String(config.limite_mensual);
-    inputRegistros.value = String(config.registros_por_archivo);
-    inputBytes.value = String(config.bytes_por_archivo);
-    inputWhatsapp.value = config.whatsapp_contacto ?? '';
-    inputTarifa.value = tarifaEditable(config.tarifa_sms);
+    [inputLimite.value, inputRegistros.value, inputBytes.value, inputTarifa.value] = textosDeLimites(config);
+    pintarMetaLimites();
+  }
+
+  function pintarPlantilla(): void {
+    const config = estado.configuracion;
+    if (!config) return;
     inputPlantilla.value = config.plantilla_nombre_archivo;
     pintarBotonesDeVariables($<HTMLElement>('[data-plantilla-variables]'), inputPlantilla, config.variables_plantilla);
-    pintarMetaPlataforma();
     void revisarPlantilla(0);
   }
 
@@ -561,7 +657,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     }
   }
 
-  function pintarMetaPlataforma(): void {
+  function pintarMetaLimites(): void {
     const config = estado.configuracion;
     const limite = Number(inputLimite.value);
     $<HTMLElement>('[data-limite-hint]').textContent = Number.isInteger(limite) && limite > 0
@@ -570,40 +666,106 @@ import '../../styles/mowa-mes-speech-v2.css';
     $<HTMLElement>('[data-registros-hint]').textContent = t('mowaMes.plataforma.registros.hint', {
       max: formatNumber(RANGOS_CONFIGURACION.registros_por_archivo.maximo),
     });
-    const bytes = Number(inputBytes.value);
+    // «Ahora» follows what is typed, in the same base the field is written in.
+    const bytes = bytesDeMb(inputBytes.value);
     $<HTMLElement>('[data-bytes-hint]').textContent = t('mowaMes.plataforma.bytes.hint', {
-      min: formatNumber(RANGOS_CONFIGURACION.bytes_por_archivo.minimo),
-      max: formatNumber(RANGOS_CONFIGURACION.bytes_por_archivo.maximo),
-      actual: Number.isInteger(bytes) && bytes > 0 ? formatBytes(bytes) : '—',
+      min: textoDeBytes(RANGOS_CONFIGURACION.bytes_por_archivo.minimo),
+      max: textoDeBytes(RANGOS_CONFIGURACION.bytes_por_archivo.maximo),
+      actual: bytes === null ? '—' : t('common.bytes', { n: textoDeBytes(bytes) }),
     });
-    $<HTMLElement>('[data-plataforma-meta]').textContent = config?.actualizado_en
+    $<HTMLElement>('[data-limites-meta]').textContent = config?.actualizado_en
       ? t('mowaMes.actualizado', { fecha: formatDateTime(config.actualizado_en) })
       : '';
-    $<HTMLElement>('[data-sin-whatsapp]').hidden = Boolean(config?.whatsapp_contacto);
   }
 
-  function limpiarErrorPlataforma(): void {
-    $<HTMLElement>('[data-plataforma-error]').textContent = '';
+  function limpiarErrorLimites(): void {
+    $<HTMLElement>('[data-limites-error]').textContent = '';
     $<HTMLElement>('[data-tarifa-error]').textContent = '';
-    [inputLimite, inputRegistros, inputBytes, inputWhatsapp, inputTarifa].forEach((control) => {
+    [inputLimite, inputRegistros, inputBytes, inputTarifa].forEach((control) => {
       control.removeAttribute('aria-invalid');
     });
   }
 
-  [inputLimite, inputRegistros, inputBytes].forEach((control) => {
+  function limpiarErrorPlantilla(): void {
+    $<HTMLElement>('[data-plantilla-error-guardar]').textContent = '';
+    errorDePlantilla('');
+  }
+
+  [inputLimite, inputRegistros, inputBytes, inputTarifa].forEach((control) => {
     control.addEventListener('input', () => {
-      limpiarErrorPlataforma();
-      pintarMetaPlataforma();
+      limpiarErrorLimites();
+      pintarMetaLimites();
+      pintarEstado();
     });
   });
-  inputWhatsapp.addEventListener('input', limpiarErrorPlataforma);
-  inputTarifa.addEventListener('input', limpiarErrorPlataforma);
-  inputPlantilla.addEventListener('input', () => void revisarPlantilla());
+  inputPlantilla.addEventListener('input', () => {
+    $<HTMLElement>('[data-plantilla-error-guardar]').textContent = '';
+    void revisarPlantilla();
+    pintarEstado();
+  });
 
-  formPlataforma.addEventListener('submit', async (evento) => {
+  $<HTMLButtonElement>('[data-limites-descartar]').addEventListener('click', () => {
+    limpiarErrorLimites();
+    pintarLimites();
+    pintarEstado();
+  });
+  $<HTMLButtonElement>('[data-plantilla-descartar]').addEventListener('click', () => {
+    limpiarErrorPlantilla();
+    pintarPlantilla();
+    pintarEstado();
+  });
+
+  /**
+   * What a saved configuration does to the screen. The response is the new stored configuration, and a panel is repainted from it only
+   * if that cannot cost the analyst anything: the one that was saved, when its fields are still as they were sent (what was typed
+   * while it saved stays, as a change not saved), and the other, when it had no changes before the response.
+   */
+  function recibirConfiguracion(
+    nueva: ConfiguracionMowaMes,
+    panel: 'plantilla' | 'limites',
+    enviado: { plantilla: string; limites: string[] },
+  ): void {
+    const plantillaTeniaCambios = hayCambiosPlantilla();
+    const limitesTeniaCambios = hayCambiosLimites();
+    const plantillaIgual = inputPlantilla.value === enviado.plantilla;
+    const limitesIguales = textosEscritosDeLimites().every((texto, i) => texto === enviado.limites[i]);
+    estado.configuracion = nueva;
+    estado.horas[panel] = new Date();
+    if (panel === 'plantilla' ? plantillaIgual : !plantillaTeniaCambios) pintarPlantilla();
+    if (panel === 'limites' ? limitesIguales : !limitesTeniaCambios) pintarLimites();
+    pintarMetaLimites();
+  }
+
+  /** A 400 names the setting it is about (`campo`). One of this panel's goes under its field, with the focus; any other sentence, to the panel's general notice. */
+  function errorDeGuardado(caido: unknown, general: HTMLElement, propios: readonly CampoError[]): void {
+    if (!(caido instanceof ApiError && caido.status === 400)) {
+      general.textContent = mensajeDeError(caido);
+      return;
+    }
+    const detalle = caido.detail || t('common.errorBody');
+    const campo = campoDeError(caido.cuerpo);
+    if (campo === null || !propios.includes(campo)) {
+      general.textContent = detalle;
+    } else if (campo === 'tarifa_sms') {
+      $<HTMLElement>('[data-tarifa-error]').textContent = detalle;
+      inputTarifa.setAttribute('aria-invalid', 'true');
+      inputTarifa.focus();
+    } else if (campo === 'plantilla_nombre_archivo') {
+      errorDePlantilla(detalle);
+      inputPlantilla.focus();
+    } else {
+      general.textContent = detalle;
+      controlesLimites[campo].setAttribute('aria-invalid', 'true');
+      controlesLimites[campo].focus();
+    }
+  }
+
+  /** «Límites y costo»: its four settings only. The template is the other panel's, and the response never repaints it with changes. */
+  formLimites.addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    limpiarErrorPlataforma();
-    const error = $<HTMLElement>('[data-plataforma-error]');
+    if (estado.guardando || !hayCambiosLimites()) return;
+    limpiarErrorLimites();
+    const error = $<HTMLElement>('[data-limites-error]');
 
     const invalidos = problemasConfiguracion({
       limite_mensual: inputLimite.value,
@@ -612,8 +774,8 @@ import '../../styles/mowa-mes-speech-v2.css';
     });
     if (invalidos.length > 0) {
       error.textContent = invalidos.map((campo) => textoDeRango(campo)).join(' ');
-      invalidos.forEach((campo) => controlesPlataforma[campo].setAttribute('aria-invalid', 'true'));
-      controlesPlataforma[invalidos[0]].focus();
+      invalidos.forEach((campo) => controlesLimites[campo].setAttribute('aria-invalid', 'true'));
+      controlesLimites[invalidos[0]].focus();
       return;
     }
 
@@ -624,56 +786,61 @@ import '../../styles/mowa-mes-speech-v2.css';
       inputTarifa.focus();
       return;
     }
+
+    const guardar = $<HTMLButtonElement>('[data-limites-guardar]');
+    const enviado = { plantilla: inputPlantilla.value, limites: textosEscritosDeLimites() };
+    estado.guardando = true;
+    ocupado(guardar, true);
+    pintarEstado();
+    try {
+      const guardada = await guardarConfiguracion({
+        limite_mensual: Number(inputLimite.value.trim()),
+        registros_por_archivo: Number(inputRegistros.value.trim()),
+        bytes_por_archivo: bytesDeMb(inputBytes.value)!,
+        tarifa_sms: tarifa,
+      });
+      recibirConfiguracion(guardada, 'limites', enviado);
+    } catch (caido) {
+      errorDeGuardado(caido, error, ['limite_mensual', 'registros_por_archivo', 'bytes_por_archivo', 'tarifa_sms']);
+    } finally {
+      estado.guardando = false;
+      ocupado(guardar, false);
+      pintarEstado();
+    }
+  });
+
+  /**
+   * «Nombre de los archivos»: the template, and the monthly limit that is stored, read again right before (the endpoint demands it): never
+   * the one typed in the other panel, nor the one read when the screen opened, which another tab may have changed.
+   */
+  formPlantilla.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (estado.guardando || !hayCambiosPlantilla()) return;
+    limpiarErrorPlantilla();
+    // The unknown-variable note is already under the field; the API's own 400 stays the final word on the rest.
     if (notaVariablesDesconocidas(inputPlantilla.value, estado.configuracion?.variables_plantilla ?? []) !== '') {
       inputPlantilla.focus();
       return;
     }
 
-    const whatsapp = inputWhatsapp.value.trim();
-    const guardar = $<HTMLButtonElement>('[data-plataforma-guardar]');
+    const guardar = $<HTMLButtonElement>('[data-plantilla-guardar]');
+    const enviado = { plantilla: inputPlantilla.value, limites: textosEscritosDeLimites() };
+    estado.guardando = true;
     ocupado(guardar, true);
+    pintarEstado();
     try {
-      estado.configuracion = await guardarConfiguracion({
-        limite_mensual: Number(inputLimite.value.trim()),
-        registros_por_archivo: Number(inputRegistros.value.trim()),
-        bytes_por_archivo: Number(inputBytes.value.trim()),
-        whatsapp_contacto: whatsapp === '' ? null : whatsapp,
-        tarifa_sms: tarifa,
-        plantilla_nombre_archivo: inputPlantilla.value,
+      const vigente = await obtenerConfiguracion();
+      const guardada = await guardarConfiguracion({
+        limite_mensual: vigente.limite_mensual,
+        plantilla_nombre_archivo: enviado.plantilla,
       });
-      pintarPlataforma();
-      avisar($<HTMLElement>('[data-plataforma-estado]'), 'mowaMes.guardado');
-      // The configured WhatsApp is what the speech preview builds links with.
-      programarPrevisualizacion(0);
+      recibirConfiguracion(guardada, 'plantilla', enviado);
     } catch (caido) {
-      if (caido instanceof ApiError && caido.status === 400) {
-        // The 400 names the setting it is about (`campo`). Without one, the sentence
-        // goes to the panel's general notice: the field is never guessed from its words.
-        const detalle = caido.detail || t('common.errorBody');
-        const campo = campoDeError(caido.cuerpo);
-        if (campo === 'tarifa_sms') {
-          $<HTMLElement>('[data-tarifa-error]').textContent = detalle;
-          inputTarifa.setAttribute('aria-invalid', 'true');
-          inputTarifa.focus();
-        } else if (campo === 'plantilla_nombre_archivo') {
-          errorDePlantilla(detalle);
-          inputPlantilla.focus();
-        } else {
-          error.textContent = detalle;
-          const control =
-            campo === 'whatsapp_contacto'
-              ? inputWhatsapp
-              : campo === null
-                ? null
-                : controlesPlataforma[campo];
-          control?.setAttribute('aria-invalid', 'true');
-          control?.focus();
-        }
-      } else {
-        error.textContent = mensajeDeError(caido);
-      }
+      errorDeGuardado(caido, $<HTMLElement>('[data-plantilla-error-guardar]'), ['plantilla_nombre_archivo']);
     } finally {
+      estado.guardando = false;
       ocupado(guardar, false);
+      pintarEstado();
     }
   });
 
@@ -706,6 +873,22 @@ import '../../styles/mowa-mes-speech-v2.css';
     return marcas.length ? `${version.nombre} (${marcas.join(', ')})` : version.nombre;
   }
 
+  /** Where the link of both notices goes: Datos de contacto, coming back here (T-MM-F20). */
+  const ENLACE_CONTACTO_HREF = enlaceConVolver('/contacto', VUELTA);
+
+  /**
+   * The two notices about the missing shared WhatsApp. The sentence carries `{enlace}` and `pintarConEnlace` puts a real
+   * link there, so it is not `data-i18n` (`applyTranslations` would write over the link). The first shows only with no
+   * shared number and an enabled speech that carries the link; the second one is shown by the speech preview.
+   */
+  function pintarAvisosWhatsapp(): void {
+    const enlace = { texto: t('canal.contacto.enlace'), href: ENLACE_CONTACTO_HREF };
+    pintarConEnlace($<HTMLElement>('[data-sin-whatsapp-texto]'), t('mowaMes.plataforma.sinWhatsapp'), enlace);
+    pintarConEnlace($<HTMLElement>('[data-falta-whatsapp-texto]'), t('mowaMes.speech.faltaWhatsapp'), enlace);
+    $<HTMLElement>('[data-sin-whatsapp]').hidden =
+      estado.contacto === null || Boolean(estado.contacto.whatsapp) || !hayHabilitadaConWhatsapp(estado.versiones);
+  }
+
   /** The selector lists the enabled versions, and the disabled one on screen so it still says what the editor shows. */
   function pintarVersiones(): void {
     selectVersion.replaceChildren();
@@ -717,6 +900,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     });
     if (estado.versionId !== null) selectVersion.value = String(estado.versionId);
     pintarDeshabilitadas();
+    pintarAvisosWhatsapp();
   }
 
   /** A text of the screen's status line, which then gets out of the way (an announcement with a name in it). */
@@ -805,16 +989,19 @@ import '../../styles/mowa-mes-speech-v2.css';
     $<HTMLElement>('[data-deshab-lista]').replaceChildren(...lista.map(filaDeshabilitada));
   }
 
-  function elegirVersion(id: number | null): void {
+  /** `borrador`: what was typed while the save of the version before this one was on its way; it stays in the editor, as a change not saved. */
+  function elegirVersion(id: number | null, borrador?: Variante[]): void {
     estado.versionId = id;
     const version = versionActual();
     estado.largosV2 = [];
     // Every version is v2 (M-B3: the database holds no other, its CHECK demands it), so one on screen is the editor's.
     estado.v2 = version
-      ? { variantes: variantesDeVersion(version), segmentos: segmentosDeVersion(version), problemas: [] }
+      ? { variantes: borrador ?? variantesDeVersion(version), segmentos: segmentosDeVersion(version), problemas: [] }
       : null;
     fuenteV2 = '';
+    estado.horas.speech = null;
     inputNombre.value = version && modoGuardado(version) === 'editar' ? version.nombre : '';
+    inputNombre.removeAttribute('aria-invalid');
     $<HTMLElement>('[data-speech-error]').textContent = '';
     pintarVersiones();
     pintarSpeech();
@@ -889,28 +1076,62 @@ import '../../styles/mowa-mes-speech-v2.css';
     }
     $<HTMLElement>('[data-speech-meta]').textContent = '';
     $<HTMLElement>('[data-speech-inmutable]').hidden = true;
-    pintarEstadoSpeech();
+    pintarEstado();
   }
 
-  function pintarEstadoSpeech(): void {
+  /**
+   * What the speech panel has not saved: a message that changed or, in a version that is edited, its name. The only «has changes» of
+   * the speech: the footer, changing the version and leaving the screen all ask this.
+   */
+  function hayCambiosSpeech(): boolean {
     const version = versionActual();
-    const guardar = $<HTMLButtonElement>('[data-speech-guardar]');
-    const texto = $<HTMLElement>('[data-speech-guardar-texto]');
-    const descartar = $<HTMLButtonElement>('[data-speech-descartar]');
+    if (!version || estado.v2 === null) return false;
+    const renombrada = modoGuardado(version) === 'editar' && inputNombre.value.trim() !== version.nombre;
+    return renombrada || hayCambiosV2(version, estado.v2.variantes);
+  }
 
-    if (!version) {
-      guardar.disabled = true;
-      descartar.disabled = true;
-      texto.textContent = t('mowaMes.speech.guardar.editar');
-      return;
-    }
+  /** «14:32», the hour as the stamps of the screens write it (`formatDateTime`): 24 hours in both languages. */
+  const horaDeGuardado = (cuando: Date | null): string | null =>
+    cuando === null ? null : new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(cuando);
 
-    const cambios = estado.v2 !== null && hayCambiosV2(version, estado.v2.variantes);
-    const modo = modoGuardado(version);
-    const renombrada = modo === 'editar' && inputNombre.value.trim() !== version.nombre;
-    texto.textContent = t(modo === 'editar' ? 'mowaMes.speech.guardar.editar' : 'mowaMes.speech.guardar.nueva');
-    guardar.disabled = guardar.dataset.loading === 'true' || !(cambios || renombrada);
-    descartar.disabled = !cambios && !renombrada;
+  /**
+   * The state of the three panels, drawn from what they hold: the buttons of each footer, the footers' status and which of them sticks,
+   * and the marks of the index. Called on every change, after saving and on a language switch.
+   */
+  function pintarEstado(): void {
+    const cargado = estado.configuracion !== null;
+    const cambios = { speech: hayCambiosSpeech(), plantilla: hayCambiosPlantilla(), limites: hayCambiosLimites() };
+
+    const guardarSpeech = $<HTMLButtonElement>('[data-speech-guardar]');
+    const textoSpeech = $<HTMLElement>('[data-speech-guardar-texto]');
+    const version = versionActual();
+    const textoGuardar = t(version && modoGuardado(version) === 'nueva' ? 'mowaMes.speech.guardar.nueva' : 'mowaMes.speech.guardar.editar');
+    if (textoSpeech.textContent !== textoGuardar) textoSpeech.textContent = textoGuardar;
+    const guardandoSpeech = guardarSpeech.dataset.loading === 'true';
+    guardarSpeech.disabled = guardandoSpeech || !cambios.speech;
+    $<HTMLButtonElement>('[data-speech-descartar]').disabled = guardandoSpeech || !cambios.speech;
+
+    const guardandoLimites = $<HTMLButtonElement>('[data-limites-guardar]').dataset.loading === 'true';
+    $<HTMLButtonElement>('[data-plantilla-guardar]').disabled = estado.guardando || !cambios.plantilla;
+    $<HTMLButtonElement>('[data-plantilla-descartar]').disabled = estado.guardando || !cambios.plantilla;
+    $<HTMLButtonElement>('[data-limites-guardar]').disabled = estado.guardando || guardandoLimites || !cambios.limites;
+    $<HTMLButtonElement>('[data-limites-descartar]').disabled = estado.guardando || !cambios.limites;
+
+    const paneles = [
+      { clave: 'speech', titulo: 'mm-speech-title', pie: $<HTMLElement>('[data-speech-pie]') },
+      { clave: 'plantilla', titulo: 'mm-plantilla-title', pie: $<HTMLElement>('[data-plantilla-pie]') },
+      { clave: 'limites', titulo: 'mm-limites-title', pie: $<HTMLElement>('[data-limites-pie]') },
+    ] as const;
+    pintarPies(
+      paneles.map(({ clave, titulo, pie }) => ({
+        pie,
+        titulo,
+        cambios: cambios[clave],
+        hora: horaDeGuardado(estado.horas[clave]),
+        cargado,
+      })),
+    );
+    paneles.forEach(({ clave, titulo }) => marcarEnIndice(titulo, cambios[clave]));
   }
 
   function programarPrevisualizacion(espera: number): void {
@@ -937,6 +1158,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     // A disabled version is only read: nothing to save (RF-MM-29).
     const soloLectura = version !== null && !estaHabilitada(version);
     $<HTMLElement>('[data-speech-pie]').hidden = version === null || soloLectura;
+    $<HTMLElement>('[data-speech-nombre-campo]').hidden = version === null || soloLectura;
   }
 
   async function asegurarEditorV2(): Promise<ControladorVariantes | null> {
@@ -956,7 +1178,7 @@ import '../../styles/mowa-mes-speech-v2.css';
         // one, a problem is opened from the list, the chosen segment disappears): every such change ends
         // in this event, so the line follows the segment from here too.
         pintarBorradosV2();
-        pintarEstadoSpeech();
+        pintarEstado();
       });
       const segmentos = estado.v2.segmentos;
       // Choosing a segment by hand repaints at once, without waiting for the editor to validate it.
@@ -1030,15 +1252,19 @@ import '../../styles/mowa-mes-speech-v2.css';
       const fuente = String(versionActual()?.id ?? '');
       if (fuenteV2 !== fuente) {
         fuenteV2 = fuente;
+        // `fijarSegmentos` emits what the editor still holds, as a change of the analyst's (a discard would bring back the typed text): the
+        // draft this version is meant to show is kept aside and set again after it.
+        const variantes = estado.v2.variantes;
         ctl.fijarSegmentos(estado.v2.segmentos);
-        ctl.fijarVariantes({ porDefecto: null, variantes: estado.v2.variantes });
+        estado.v2.variantes = variantes;
+        ctl.fijarVariantes({ porDefecto: null, variantes });
       }
       // The editor's own read-only mode, set every time: it outlives the version that asked for it.
       ctl.fijarSoloLectura(deshabilitada);
       pintarBorradosV2();
     });
     pintarBorradosV2();
-    pintarEstadoSpeech();
+    pintarEstado();
   }
 
   async function previsualizarV2(): Promise<void> {
@@ -1082,16 +1308,9 @@ import '../../styles/mowa-mes-speech-v2.css';
     }
   }
 
-  /** Typed content that leaving this version would drop. */
-  function hayCambiosPendientes(): boolean {
-    const version = versionActual();
-    return estado.v2 !== null && version !== null && hayCambiosV2(version, estado.v2.variantes);
-  }
-
   selectVersion.addEventListener('change', () => {
     const version = versionActual();
-    const pendientes = hayCambiosPendientes();
-    if (version && pendientes) {
+    if (version && hayCambiosSpeech()) {
       // Switching versions would silently drop typed parts; ask by staying put
       // and telling what to do instead.
       selectVersion.value = String(estado.versionId);
@@ -1105,7 +1324,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     $<HTMLElement>('[data-speech-error]').textContent = '';
     inputNombre.removeAttribute('aria-invalid');
     fijarDescribedbyNombre();
-    pintarEstadoSpeech();
+    pintarEstado();
   });
 
   $<HTMLButtonElement>('[data-speech-descartar]').addEventListener('click', () => {
@@ -1148,7 +1367,11 @@ import '../../styles/mowa-mes-speech-v2.css';
     }
 
     const guardar = $<HTMLButtonElement>('[data-speech-guardar]');
+    // What is sent, to tell afterwards whether the analyst kept typing while it saved.
+    const enviado = JSON.stringify(estado.v2.variantes);
+    const nombreEnviado = inputNombre.value;
     ocupado(guardar, true);
+    pintarEstado();
     try {
       const guardada =
         modo === 'editar'
@@ -1160,11 +1383,18 @@ import '../../styles/mowa-mes-speech-v2.css';
             });
       estado.versiones = await listarSpeech();
       ocupado(guardar, false);
-      elegirVersion(guardada.id);
-      avisar(
-        $<HTMLElement>('[data-speech-estado]'),
-        modo === 'editar' ? 'mowaMes.speech.guardada' : 'mowaMes.speech.creadaNueva',
-      );
+      // A new version is a new name for what was sent, so only a message typed meanwhile counts there.
+      const ahora = estado.v2?.variantes ?? [];
+      const escribioMientras = JSON.stringify(ahora) !== enviado || (modo === 'editar' && inputNombre.value !== nombreEnviado);
+      if (!escribioMientras) elegirVersion(guardada.id);
+      else if (modo === 'nueva') elegirVersion(guardada.id, ahora);
+      else {
+        // The same version, saved: the editor and the name field keep what is typed, and the panel keeps its changes.
+        pintarVersiones();
+        pintarSpeech();
+      }
+      estado.horas.speech = new Date();
+      if (modo === 'nueva') avisar($<HTMLElement>('[data-speech-estado]'), 'mowaMes.speech.creadaNueva');
     } catch (caido) {
       if (caido instanceof ApiError && caido.status === 409 && modo === 'editar') {
         // Either a campaign used it meanwhile or the name is taken; the reason
@@ -1192,7 +1422,7 @@ import '../../styles/mowa-mes-speech-v2.css';
       }
     } finally {
       ocupado(guardar, false);
-      pintarEstadoSpeech();
+      pintarEstado();
     }
   });
 
@@ -1282,7 +1512,7 @@ import '../../styles/mowa-mes-speech-v2.css';
   botonDeshabilitar.addEventListener('click', async () => {
     const version = versionActual();
     if (!version) return;
-    if (hayCambiosPendientes()) {
+    if (hayCambiosSpeech()) {
       avisarCambiosPendientes();
       return;
     }
@@ -1305,7 +1535,7 @@ import '../../styles/mowa-mes-speech-v2.css';
 
   /** «Ver»: the disabled version opens in the editor, read-only, above. */
   function verVersion(id: number): void {
-    if (hayCambiosPendientes()) {
+    if (hayCambiosSpeech()) {
       avisarCambiosPendientes();
       return;
     }
@@ -1411,13 +1641,19 @@ import '../../styles/mowa-mes-speech-v2.css';
 
   async function arrancar(): Promise<void> {
     try {
-      const [configuracion, versiones] = await Promise.all([obtenerConfiguracion(), listarSpeech()]);
+      const [configuracion, versiones, contacto] = await Promise.all([
+        obtenerConfiguracion(),
+        listarSpeech(),
+        obtenerContacto(),
+      ]);
 
       estado.configuracion = configuracion;
+      estado.contacto = contacto;
       estado.versiones = versiones;
 
       sinConexion(false);
-      pintarPlataforma();
+      pintarLimites();
+      pintarPlantilla();
       // The original comes first in the list; a fresh screen starts from the first enabled version.
       elegirVersion(habilitadas(versiones)[0]?.id ?? null);
     } catch (caido) {
@@ -1428,6 +1664,7 @@ import '../../styles/mowa-mes-speech-v2.css';
         mostrarError(caido);
       }
     }
+    pintarEstado();
   }
 
   const reintentar = $<HTMLButtonElement>('[data-reintentar]');
@@ -1443,11 +1680,69 @@ import '../../styles/mowa-mes-speech-v2.css';
   // A language switch repaints what the script drew, keeping every draft.
   document.addEventListener('languagechange', () => {
     applyTranslations();
-    pintarMetaPlataforma();
+    pintarMetaLimites();
     void revisarPlantilla(0);
     pintarVersiones();
     pintarSpeech();
+    pintarEstado();
   });
+
+  // ---- Leaving with changes (T-MM-F21) ----------------------------------------------------------
+
+  /** Any of the three panels has something not saved. */
+  const hayCambios = (): boolean => hayCambiosSpeech() || hayCambiosPlantilla() || hayCambiosLimites();
+
+  /** Set when the analyst confirmed discarding and goes, so the browser does not ask a second time. `pageshow` takes it off: the page may come back from the cache. */
+  let saliendo = false;
+  window.addEventListener('beforeunload', (evento) => {
+    if (!saliendo && hayCambios()) evento.preventDefault();
+  });
+  window.addEventListener('pageshow', () => {
+    saliendo = false;
+  });
+
+  /** With changes, asks first; `true` when the analyst chose to discard and may go. Without them, goes with no question. */
+  async function puedeSalir(): Promise<boolean> {
+    if (!hayCambios()) return true;
+    const seguir = await confirmarDescartar(dialogos.descartar);
+    if (seguir) saliendo = true;
+    return seguir;
+  }
+
+  // Every link of the screen that leaves it asks the same. The index and the footer's link stay on the page (a fragment), and a click with
+  // a modifier is the browser's own (a new tab), which loses nothing. The way back has its own handler, which comes first.
+  const pagina = $<HTMLElement>('.page');
+  pagina.addEventListener('click', async (evento) => {
+    if (evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+    const enlace = evento.target instanceof Element ? evento.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!enlace || enlace.getAttribute('href')!.startsWith('#') || enlace.target === '_blank' || !hayCambios()) return;
+    evento.preventDefault();
+    if (await puedeSalir()) window.location.assign(enlace.href);
+    else enlace.focus();
+  });
+
+  // The herramientas notice sends the analyst back here, with this screen's own query.
+  document.querySelectorAll<HTMLAnchorElement>('[data-herramientas] a').forEach((enlace) => {
+    enlace.href = enlaceConVolver(enlace.getAttribute('href')!, VUELTA);
+  });
+
+  // The way back: from Datos de contacto (T-MM-F20) and from the campaign, with or without its query. From anything else, no notice.
+  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  const deLaCampana = volver !== null && /^\/mowa-mes\/campana(\?|$)/.test(volver);
+  if (volver !== null && (deLaCampana || origenDeVolver(volver) === 'contacto')) {
+    montarAvisoVolver(document, {
+      volver,
+      destino: volver,
+      linea: () => ({ clave: 'whatsmkt.configuracion.volver.aviso' }),
+      enlace: 'volver',
+      claveEnlace: 'whatsmkt.configuracion.volver.enlace',
+      antesDeVolver: async () => {
+        const puede = await puedeSalir();
+        if (!puede) $<HTMLElement>('[data-volver-enlace]').focus();
+        return puede;
+      },
+    });
+  }
 
   void arrancar();
 </script>

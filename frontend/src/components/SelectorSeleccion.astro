@@ -6,7 +6,8 @@
  *
  * `completo` carries the editor (filters, order, top n, indicators, save and
  * delete). `compacto` is only the cut-off date and a saved selection, for
- * screens that consume a selection without building one.
+ * screens that consume a selection without building one: under the list it says what the selection brings (a summary line)
+ * and, on a screen `volverValido` accepts, links to «Editar en Cartera».
  */
 import Icon from './Icon.astro';
 import '../styles/selector.css';
@@ -16,12 +17,25 @@ interface Props {
   id?: string;
   /** Under the date, the line of the parts that add up the assignment (only Cartera asks for it). */
   partes?: boolean;
+  /**
+   * Only in `compacto`. For a channel that cannot go on without a saved selection: the empty option is not «toda la cartera» but
+   * a first option that cannot be chosen, and the summary line stays empty until one is.
+   */
+  exigeGuardada?: boolean;
 }
 
-const { modo = 'completo', id = 'selector', partes = false } = Astro.props;
+const { modo = 'completo', id = 'selector', partes = false, exigeGuardada = false } = Astro.props;
+const compacto = modo === 'compacto';
 ---
 
-<section class="panel selector" id={id} data-selector data-modo={modo} aria-labelledby={`${id}-title`}>
+<section
+  class="panel selector"
+  id={id}
+  data-selector
+  data-modo={modo}
+  data-exige-guardada={compacto && exigeGuardada ? '' : undefined}
+  aria-labelledby={`${id}-title`}
+>
   <div class="panel__head">
     <h2 class="panel__title" id={`${id}-title`} data-i18n="selector.title">Selección</h2>
   </div>
@@ -34,9 +48,20 @@ const { modo = 'completo', id = 'selector', partes = false } = Astro.props;
     <div class="field">
       <label class="field__label" for={`${id}-guardada`} data-i18n="selector.guardada">Selección guardada</label>
       <select class="input" id={`${id}-guardada`} data-selector-guardada></select>
+      {
+        compacto && (
+          <>
+            <p class="field__hint" id={`${id}-resumen`} data-selector-resumen hidden />
+            <a class="btn btn--sm selector__editar" data-selector-editar hidden>
+              <Icon name="square-pen" size={16} />
+              <span data-i18n="selector.editarEnCartera">Editar en Cartera</span>
+            </a>
+          </>
+        )
+      }
     </div>
     {partes && <p class="muted selector__partes" data-selector-partes hidden></p>}
-    <p class="selector__estado mono" data-selector-estado aria-live="polite"></p>
+    {!compacto && <p class="selector__estado mono" data-selector-estado aria-live="polite"></p>}
   </div>
 
   <div class="notice notice--danger selector__problemas" data-selector-problemas hidden>
@@ -165,7 +190,7 @@ const { modo = 'completo', id = 'selector', partes = false } = Astro.props;
             <span data-i18n="selector.guardarComo">Guardar como nueva</span>
           </button>
           <button type="button" class="btn btn--quiet" data-descartar hidden>
-            <span data-i18n="selector.descartar">Descartar cambios</span>
+            <span data-i18n="common.descartar">Descartar cambios</span>
           </button>
           <button type="button" class="btn btn--sm btn--danger selector__borrar" data-borrar hidden>
             <Icon name="trash-2" size={16} />
@@ -203,7 +228,7 @@ const { modo = 'completo', id = 'selector', partes = false } = Astro.props;
               <button type="button" class="btn" data-cerrar data-i18n="common.cancel">Cancelar</button>
               <button type="submit" class="btn btn--primary">
                 <span class="btn__spinner" aria-hidden="true" />
-                <span class="btn__label" data-i18n="selector.guardarComo.confirmar">Guardar</span>
+                <span class="btn__label" data-i18n="common.guardar">Guardar</span>
               </button>
             </div>
           </form>

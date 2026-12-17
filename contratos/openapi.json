@@ -2691,6 +2691,76 @@
         }
       }
     },
+    "/contacto": {
+      "get": {
+        "tags": [
+          "contacto"
+        ],
+        "summary": "Obtener Contacto",
+        "operationId": "obtener_contacto_contacto_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "contacto"
+        ],
+        "summary": "Guardar Contacto",
+        "operationId": "guardar_contacto_contacto_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "La peticion no se puede atender tal como viene; el motivo esta en detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleErrorConCodigo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/supervisores": {
       "get": {
         "tags": [
@@ -2787,7 +2857,7 @@
           "mowa-mes"
         ],
         "summary": "Actualizar la configuracion del conector (parcial)",
-        "description": "Actualizacion parcial sobre PUT, no un reemplazo completo.\n\n- `limite_mensual` es obligatorio (RF-MM-01).\n- Cualquier otro campo omitido conserva el valor guardado.\n- `whatsapp_contacto: null` borra el numero de contacto (RF-MM-16).\n- `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden\n  bajar del maximo de la plataforma (RF-MM-11).\n- `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null\n  (422). Una tarifa que no es un decimal mayor o igual a 0 con hasta 4 decimales, o una\n  plantilla con una variable desconocida o una llave sin cerrar, responde 400.\n\nTodo 400 de este endpoint trae `detail` (el motivo) y `campo` (el campo de la\nconfiguracion al que pertenece), para que el frontend lo ubique sin leer el texto.\n\nEsta regla es propia de este endpoint: `PUT /supervisores` reemplaza la lista completa.",
+        "description": "Actualizacion parcial sobre PUT, no un reemplazo completo.\n\n- `limite_mensual` es obligatorio (RF-MM-01).\n- Cualquier otro campo omitido conserva el valor guardado.\n- El WhatsApp de contacto ya no es de esta configuracion: es el de Datos de contacto\n  (`PUT /contacto`). Un `whatsapp_contacto` en el cuerpo se ignora, como toda clave\n  desconocida (T-MM-B19).\n- `registros_por_archivo` y `bytes_por_archivo` no admiten null (422) y solo pueden\n  bajar del maximo de la plataforma (RF-MM-11).\n- `tarifa_sms` (RF-MM-23) y `plantilla_nombre_archivo` (RF-MM-25) tampoco admiten null\n  (422). Una tarifa que no es un decimal mayor o igual a 0 con hasta 4 decimales, o una\n  plantilla con una variable desconocida o una llave sin cerrar, responde 400.\n\nTodo 400 de este endpoint trae `detail` (el motivo) y `campo` (el campo de la\nconfiguracion al que pertenece), para que el frontend lo ubique sin leer el texto.\n\nEsta regla es propia de este endpoint: `PUT /supervisores` reemplaza la lista completa.",
         "operationId": "guardar_configuracion_mowa_mes_configuracion_put",
         "requestBody": {
           "content": {
@@ -4606,7 +4676,7 @@
           "definiciones de columnas"
         ],
         "summary": "Agregar Version",
-        "description": "Guarda el cambio como una version nueva, que pasa a ser la vigente.\n\nEl nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).",
+        "description": "Guarda el cambio como una version nueva, que pasa a ser la vigente.\n\nEl nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).\n\nCon `version_base` guarda solo si sigue siendo la vigente; si no, `409 version_desactualizada`\ncon la `version_base` pedida y la `vigente` de ahora. `origen` de cada columna es su indice\nen la version base (`null` si es nueva); uno fuera de rango o repetido es un `400`, y la\nplataforma de la definicion puede vetar el cambio con problemas `regla_de_la_plataforma`.\nNinguno de los dos se guarda.",
         "operationId": "agregar_version_definiciones_columnas__definicion_id__versiones_post",
         "parameters": [
           {
@@ -4624,7 +4694,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinicionColumnasEntrada"
+                "$ref": "#/components/schemas/DefinicionVersionEntrada"
               }
             }
           }
@@ -4661,11 +4731,11 @@
             }
           },
           "409": {
-            "description": "Ya hay una definicion con ese nombre",
+            "description": "La version vigente cambio desde la `version_base` pedida (T-HI-B10)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetalleErrorTexto"
+                  "$ref": "#/components/schemas/DetalleVersionDesactualizadaColumnas"
                 }
               }
             }
@@ -6132,6 +6202,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/whatsmkt/mensajes/uso-macros": {
+      "get": {
+        "tags": [
+          "whatsmkt"
+        ],
+        "summary": "Que mensajes usan cada macro",
+        "description": "Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan\n(habilitados o no), por nombre. Solo cuenta la version vigente de cada uno.",
+        "operationId": "uso_macros_whatsmkt_mensajes_uso_macros_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoMacrosWhatsmktRespuesta"
                 }
               }
             }
@@ -7938,7 +8030,6 @@
         "type": "string",
         "enum": [
           "limite_mensual",
-          "whatsapp_contacto",
           "registros_por_archivo",
           "bytes_por_archivo",
           "tarifa_sms",
@@ -8511,7 +8602,9 @@
           "contexto_guardado_desconocido",
           "regla_del_contexto",
           "proximos_fuera_de_rango",
-          "funcion_no_admitida"
+          "funcion_no_admitida",
+          "version_desactualizada",
+          "regla_de_la_plataforma"
         ],
         "title": "CodigoTexto",
         "description": "Catalogo de codigos que el frontend traducira como `textoEnriquecido.codigo.<codigo>`.\n\nUn codigo por linea, con la forma `NOMBRE = \"codigo\"`: la prueba espejo del\nfrontend lee esta clase. Los primeros se detectan al compilar (una expresion\ninvalida no procesa ninguna fila); los siguientes, al evaluar una fila concreta; al final,\nlos que solo informa la API del motor (B4a): lo que no se puede leer, el contexto o el\nproducto que no existen, y por que una expresion no tiene largo maximo."
@@ -8546,7 +8639,6 @@
           "horario_invalido",
           "sin_dias_atraso",
           "sin_supervisores",
-          "whatsapp_invalido",
           "sin_whatsapp",
           "sin_mensaje",
           "demasiadas_macros",
@@ -8957,6 +9049,120 @@
         ],
         "title": "ColumnaResumenWhatsmktRespuesta"
       },
+      "ColumnaVersionEntrada": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "orden": {
+            "type": "integer",
+            "title": "Orden"
+          },
+          "expresion": {
+            "$ref": "#/components/schemas/ExpresionEntrada"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "formato_fecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formato Fecha"
+          },
+          "formato_financiero": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatoFinancieroColumnaEntrada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valor_por_defecto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Por Defecto"
+          },
+          "variantes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VarianteEntrada"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variantes"
+          },
+          "celda_texto": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Celda Texto"
+          },
+          "etiqueta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etiqueta"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "nombre",
+          "orden",
+          "expresion"
+        ],
+        "title": "ColumnaVersionEntrada",
+        "description": "Una columna al guardar una version: con su `origen` en la version base (T-HI-B10)."
+      },
       "ComparacionCabecerasRespuesta": {
         "properties": {
           "carga_id": {
@@ -9147,19 +9353,6 @@
             "minimum": 1.0,
             "title": "Limite Mensual"
           },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto",
-            "description": "Sin el campo se conserva el actual; null lo borra (queda sin numero)"
-          },
           "registros_por_archivo": {
             "type": "integer",
             "maximum": 50000.0,
@@ -9198,17 +9391,6 @@
           "limite_mensual": {
             "type": "integer",
             "title": "Limite Mensual"
-          },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto"
           },
           "actualizado_en": {
             "anyOf": [
@@ -9251,7 +9433,6 @@
         "type": "object",
         "required": [
           "limite_mensual",
-          "whatsapp_contacto",
           "actualizado_en",
           "registros_por_archivo",
           "bytes_por_archivo",
@@ -9366,19 +9547,6 @@
             "exclusiveMinimum": 0.0,
             "title": "Tope Pdf",
             "description": "Bytes, mayor que 0 (RF-WM-31)"
-          },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto",
-            "description": "WhatsApp de contacto que reemplaza a [whatsapp] en el mensaje (DU-WM-11): 9 digitos que empiezan con 9; mal escrito responde `whatsapp_invalido`. Sin el campo se conserva el actual; null (o vacio) lo borra"
           }
         },
         "type": "object",
@@ -9436,17 +9604,6 @@
             ],
             "title": "Actualizado En"
           },
-          "whatsapp_contacto": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Whatsapp Contacto"
-          },
           "variables_plantilla": {
             "items": {
               "type": "string"
@@ -9467,7 +9624,6 @@
           "tope_audio",
           "tope_pdf",
           "actualizado_en",
-          "whatsapp_contacto",
           "variables_plantilla"
         ],
         "title": "ConfiguracionWhatsmktRespuesta"
@@ -9593,6 +9749,46 @@
           "costo_total"
         ],
         "title": "ConsumoLimiteRespuesta"
+      },
+      "ContactoEntrada": {
+        "properties": {
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "whatsapp"
+        ],
+        "title": "ContactoEntrada"
+      },
+      "ContactoRespuesta": {
+        "properties": {
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "whatsapp"
+        ],
+        "title": "ContactoRespuesta"
       },
       "ContenidoEntrada": {
         "properties": {
@@ -9878,7 +10074,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero se usa el de la configuracion"
+            "description": "Sin numero se usa el de Datos de contacto"
           },
           "supervisores": {
             "anyOf": [
@@ -10020,6 +10216,19 @@
             ],
             "title": "Mensajes",
             "description": "En modo `por_segmento`, el mensaje de cada segmento por su clave. El segmento que no se nombra usa el de la configuracion (RF-WM-22); sin ese tampoco, va sin mensaje"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "Sin numero se usa el de Datos de contacto"
           },
           "horarios": {
             "items": {
@@ -10449,6 +10658,78 @@
           "version_nueva"
         ],
         "title": "DefinicionResumenWhatsmktRespuesta"
+      },
+      "DefinicionVersionEntrada": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "plataforma": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plataforma"
+          },
+          "columnas": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnaVersionEntrada"
+            },
+            "type": "array",
+            "title": "Columnas"
+          },
+          "segmentacion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentacionEntrada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proteger_formulas": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proteger Formulas"
+          },
+          "version_base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Base"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "columnas"
+        ],
+        "title": "DefinicionVersionEntrada",
+        "description": "La definicion de siempre y, solo al guardar una version, la base sobre la que se edito.\n\n`version_base` y `origen` no se guardan: el servicio los comprueba bajo el bloqueo de la\ndefinicion y los pasa al revisor de su plataforma."
       },
       "DefinicionWhatsmktEntrada": {
         "properties": {
@@ -11103,6 +11384,34 @@
         ],
         "title": "DetalleErrorTextoGuardado",
         "description": "Un `400` al guardar: el motivo, el `codigo` y los problemas con su campo."
+      },
+      "DetalleVersionDesactualizadaColumnas": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoTexto"
+          },
+          "version_base": {
+            "type": "integer",
+            "title": "Version Base"
+          },
+          "vigente": {
+            "type": "integer",
+            "title": "Vigente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo",
+          "version_base",
+          "vigente"
+        ],
+        "title": "DetalleVersionDesactualizadaColumnas",
+        "description": "Un `409` al guardar una version: la `vigente` ya no es la `version_base` que se pidio."
       },
       "DiaNoLaborableRespuesta": {
         "properties": {
@@ -13401,6 +13710,29 @@
         ],
         "title": "MensajeResumenWhatsmktRespuesta"
       },
+      "MensajeUsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "deshabilitado": {
+            "type": "boolean",
+            "title": "Deshabilitado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "deshabilitado"
+        ],
+        "title": "MensajeUsoMacroWhatsmktRespuesta"
+      },
       "MensajeWhatsmktEntrada": {
         "properties": {
           "texto_guardado_id": {
@@ -14464,7 +14796,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero se usa el de la configuracion"
+            "description": "Sin numero se usa el de Datos de contacto"
           },
           "supervisores": {
             "anyOf": [
@@ -15024,6 +15356,19 @@
             ],
             "title": "Mensajes",
             "description": "En modo `por_segmento`, el mensaje de cada segmento por su clave. El segmento que no se nombra usa el de la configuracion (RF-WM-22); sin ese tampoco, va sin mensaje"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "Sin numero se usa el de Datos de contacto"
           }
         },
         "type": "object",
@@ -15111,7 +15456,7 @@
               }
             ],
             "title": "Whatsapp",
-            "description": "Sin numero, se usa el WhatsApp de contacto configurado"
+            "description": "Sin numero, se usa el WhatsApp de Datos de contacto"
           }
         },
         "type": "object",
@@ -16997,6 +17342,43 @@
           "parametro"
         ],
         "title": "UbicacionRespuesta"
+      },
+      "UsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeUsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Mensajes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "mensajes"
+        ],
+        "title": "UsoMacroWhatsmktRespuesta"
+      },
+      "UsoMacrosWhatsmktRespuesta": {
+        "properties": {
+          "macros": {
+            "items": {
+              "$ref": "#/components/schemas/UsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Macros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "macros"
+        ],
+        "title": "UsoMacrosWhatsmktRespuesta"
       },
       "ValidacionEntrada": {
         "properties": {

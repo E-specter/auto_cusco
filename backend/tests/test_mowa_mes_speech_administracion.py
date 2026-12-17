@@ -26,12 +26,18 @@ from app.core.entities.mowa_mes_campana import CampanaInvalida, PeticionCampana
 from app.core.services.plataformas.mowa_mes.campana import huella_de
 from app.core.services.plataformas.mowa_mes.configuracion import ConfiguracionMowaMesService
 from tests.test_mowa_mes_campana import FECHA_CORTE, MOMENTO, armar_servicio, producto
-from tests.test_mowa_mes_speech import ORIGINAL, WHATSAPP, RepositorioMowaMesFalso, _v2
+from tests.test_mowa_mes_speech import (
+    ORIGINAL,
+    WHATSAPP,
+    ContactoFalso,
+    RepositorioMowaMesFalso,
+    _v2,
+)
 
 
 def _servicio():
-    repositorio = RepositorioMowaMesFalso(WHATSAPP)
-    return ConfiguracionMowaMesService(repositorio), repositorio
+    repositorio = RepositorioMowaMesFalso()
+    return ConfiguracionMowaMesService(repositorio, ContactoFalso(WHATSAPP)), repositorio
 
 
 def _nueva(servicio, nombre="Version de prueba") -> VersionSpeech:

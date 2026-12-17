@@ -77,6 +77,11 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(locale()).format(value);
 }
 
+/** A name quoted with the language's own marks: «X» in Spanish, “X” in English (docs/interfaz-comun.md 3.10). */
+export function citar(nombre: string): string {
+  return t('camposAdicionales.nombreCitado', { campo: nombre });
+}
+
 /** The locale's grouping and decimal marks, read from Intl rather than assumed. */
 function separadores(): { grupo: string; decimal: string } {
   const partes = new Intl.NumberFormat(locale()).formatToParts(12345.6);

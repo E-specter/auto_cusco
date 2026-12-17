@@ -63,6 +63,7 @@ import {
   ubicarProblemas,
   type Argumento,
   type Expresion,
+  type LlamadaFuncion,
   type Pieza,
   type PiezaVariable,
   type Problema,
@@ -121,6 +122,30 @@ export interface EstadoEditor {
   largo: LargoTexto;
 }
 
+/** A variable node of an expression: what `piezaAlInsertar` gives back and what `expresion()` carries for a pill. */
+export type NodoVariable = Extract<Expresion['nodos'][number], { tipo: 'variable' }>;
+
+/** What a page is asked about each pill (§14.1): the node it is in `expresion().nodos`, its variable and its calls. */
+export interface PiezaDecorable {
+  nodo: number;
+  nombre: string;
+  funciones: readonly LlamadaFuncion[];
+}
+
+/** What a page adds to a pill: only what is seen and read changes, never the expression nor its problems. */
+export interface DecoracionPieza {
+  /** In place of the catalogue's label; it goes into the 24-letter cut. */
+  nombre?: string;
+  /** After the name, outside the cut: `aria-hidden`, so what it says belongs in `accesible`. */
+  insignia?: { texto: string; error?: boolean };
+  /** The accessible name the editor builds («Titular, mayúsculas»); «con un problema» and «Abre…» are still added. */
+  accesible?: string;
+  /** Lines under the panel's heading, already translated. */
+  notasPanel?: string[];
+  /** The panel offers no functions: this text and, if any, a link. */
+  sinFunciones?: { texto: string; enlace?: { texto: string; href: string } };
+}
+
 export interface OpcionesEditor {
   /** The catalogue context: variables, functions, limit and threshold come from it. */
   contexto: string;
@@ -149,6 +174,28 @@ export interface OpcionesEditor {
    * Without it, the technical name as it is.
    */
   nombreDesconocida?: (nombre: string) => string;
+  /**
+   * Asked for every pill each time the expression changes (and on `repintarPiezas`), so a mark that depends on the order is
+   * renumbered live. `null`, or a field it lacks, leaves that part as without the hook (§14.1).
+   */
+  decorarPieza?: (pieza: PiezaDecorable) => DecoracionPieza | null;
+  /**
+   * Measures the length the counter shows, for a context that counts the saved text and not the preview with data (§14.1). Synchronous
+   * and cheap: it is asked each time the counter is painted. With a number, that number replaces the preview's in the whole counter
+   * (text, level, colour, tags, announcement; no «· hasta», no `sin_cota` note); with `null`, or without it, the counter is the preview's.
+   */
+  medirLargo?: (expresion: Expresion) => number | null;
+  /**
+   * `false`: no panel offers «Obligatoria» (nor its hint), for a context where the mark decides nothing (§14.1). Only the control goes: a
+   * piece that comes marked keeps `obligatoria: true` in `expresion()`, also when its functions change. Default `true`.
+   */
+  admiteObligatoria?: boolean;
+  /**
+   * Asked when a variable is chosen in the search (button or `[@`), before it goes in: the node it gives replaces the chosen variable, with
+   * its functions and its mark, in a single insertion (one change, one event, the announcement and the panel about the one that went in).
+   * `null`, or without it, the chosen variable goes in as it is (§14.1). Synchronous.
+   */
+  piezaAlInsertar?: (nombre: string) => NodoVariable | null;
   /** `false`: the editor does not show its preview (title, sample control, result, hints); the counter stays. */
   vistaPrevia?: boolean;
   muestra?: MuestraTexto;
@@ -177,6 +224,17 @@ export interface ControladorEditor {
    * calls this again after a language change.
    */
   fijarNotaMuestra(texto: string | null): void;
+  /** Asks `decorarPieza` again for every pill without changing the expression and without emitting (after a save, a language change). */
+  repintarPiezas(): void;
+  /**
+   * The page's line between the pieces and the preview, already translated, in a polite live region that is always there.
+   * `null` empties it; the editor never empties it by itself.
+   */
+  fijarAviso(aviso: { texto: string; nivel: 'hint' | 'warning' } | null): void;
+  /** A second counter after the characters' one; said once to a screen reader when it turns to error. `null` removes it. */
+  fijarContadorExtra(contador: { texto: string; error: boolean } | null): void;
+  /** Puts the focus on the pill of node `nodo` of the expression, without opening its panel. Anything else does nothing. */
+  irAPieza(nodo: number): void;
   /**
    * Unmount: removes the document listeners, cancels the scheduled and the
    * in-flight requests and stops emitting. The markup stays; the page removes
@@ -233,6 +291,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     largoTexto: q<HTMLElement>('[data-largo-texto]'),
     largoNivel: q<HTMLElement>('[data-largo-nivel]'),
     largoAnuncio: q<HTMLElement>('[data-largo-anuncio]'),
+    aviso: q<HTMLElement>('[data-aviso]'),
     notaMuestra: q<HTMLElement>('[data-nota-muestra]'),
     notaAnuncio: q<HTMLElement>('[data-nota-anuncio]'),
     sinConexion: q<HTMLElement>('[data-sin-conexion]'),
@@ -292,6 +351,8 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     /** The summary speaks up only after a refused save, until the next edit. */
     alertar: false,
     nivelAnunciado: null as NivelLargo | null,
+    /** The page's second counter is in error: it is said to a screen reader only when it turns so. */
+    extraEnError: false,
     /** What the sample's hints said last, so a repaint that changes nothing does not make a screen reader say it again. */
     pistas: '',
   };
@@ -346,10 +407,20 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     return mensajeProblema(problema);
   }
 
+  /**
+   * How the editor calls a piece that is already on the line: the page's `nombre`, whole and without the badge, and otherwise the
+   * catalogue's label. The pill, its panel, the announcement on insert, the run after it, the place of a problem and the «falta el
+   * dato» note all say it this way (§14.1). The search and a variable used as a parameter keep `nombreVariable`.
+   */
+  function nombreDePieza(pieza: PiezaVariable): string {
+    return decoracionDe(pieza)?.nombre ?? nombreVariable(pieza.nombre);
+  }
+
   function nombreTramo(indice: number): string {
     const posicion = posicionTramo(s.piezas, indice);
+    const anterior = s.piezas[indice - 1];
     return t(`editorTexto.tramo.${posicion.caso}`, {
-      variable: posicion.variable ? nombreVariable(posicion.variable) : '',
+      variable: posicion.variable && anterior?.tipo === 'variable' ? nombreDePieza(anterior) : '',
     });
   }
 
@@ -359,7 +430,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     const pieza = s.piezas[problema.pieza];
     if (!pieza) return t('editorTexto.problema.todo');
     if (pieza.tipo === 'texto') return nombreTramo(problema.pieza);
-    const partes = [nombreVariable(pieza.nombre)];
+    const partes = [nombreDePieza(pieza)];
     const indiceFuncion = problema.ubicacion?.funcion;
     const llamada = indiceFuncion === null || indiceFuncion === undefined ? undefined : pieza.funciones[indiceFuncion];
     if (llamada) {
@@ -483,6 +554,14 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     s.alertar = false;
     programar();
     pintarResumen();
+    // A page that measures the text itself gets its counter right now, without the preview's wait and round trip (§14.1).
+    if (opciones.medirLargo) pintarLargo();
+    // A page's hook is asked again for every pill, in the open panel too (the order of the pieces may have changed).
+    if (opciones.decorarPieza) {
+      actualizarPildoras();
+      pintarNombrePanel();
+      pintarNotas();
+    }
     emitir();
   }
 
@@ -498,8 +577,32 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     area.style.blockSize = `${area.scrollHeight}px`;
   }
 
-  function etiquetaPieza(pieza: PiezaVariable, conProblema: boolean): { visible: string; titulo: string; accesible: string } {
-    const variable = nombreVariable(pieza.nombre);
+  /**
+   * What the page's `decorarPieza` said for each pill, asked for all of them whenever the pieces change. The pieces are an
+   * immutable array that every edit replaces, so the answer is kept for that array and asked again only for the next one.
+   */
+  let decoradas: { de: Pieza[]; por: Map<string, DecoracionPieza | null> } | null = null;
+
+  function decoracionDe(pieza: PiezaVariable): DecoracionPieza | null {
+    const decorar = opciones.decorarPieza;
+    if (!decorar) return null;
+    if (decoradas?.de !== s.piezas) {
+      const nodos = nodoDePieza(s.piezas);
+      const pedidas = s.piezas.filter((p): p is PiezaVariable => p.tipo === 'variable');
+      decoradas = {
+        de: s.piezas,
+        por: new Map(pedidas.map((p) => [p.id, decorar({ nodo: nodos.get(p.id)!, nombre: p.nombre, funciones: p.funciones })])),
+      };
+    }
+    return decoradas.por.get(pieza.id) ?? null;
+  }
+
+  function etiquetaPieza(
+    pieza: PiezaVariable,
+    conProblema: boolean,
+    decoracion: DecoracionPieza | null,
+  ): { visible: string; titulo: string; accesible: string } {
+    const variable = decoracion?.nombre ?? nombreVariable(pieza.nombre);
     const resumen = resumenFunciones(pieza.funciones, nombreFuncion, nombreVariable);
     // The whole chain goes in the tooltip and in the accessible name; the pill itself reads short (interface rules §13.5).
     const titulo = resumen ? `${variable} · ${resumen}` : variable;
@@ -510,10 +613,14 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
           ? `${variable} · ${nombreFuncion(pieza.funciones[0].nombre).toLowerCase()}`
           : t('editorTexto.pildora.funciones', { variable, n: pieza.funciones.length });
     const accesible = [
-      // «{nombre}, no existe en este contexto»: the name says it, so it does not add «con un problema».
-      desconocida(pieza.nombre) ? t('editorTexto.pieza.desconocida', { variable }) : t('editorTexto.pieza.variable', { variable }),
-      resumen ? `, ${resumen}` : '',
-      variableDe(pieza.nombre)?.archivado ? `, ${t('camposAdicionales.archivado')}` : '',
+      // The page's own name, when it gives one, replaces what the editor builds; the problem and «Abre…» are still the editor's.
+      decoracion?.accesible ??
+        [
+          // «{nombre}, no existe en este contexto»: the name says it, so it does not add «con un problema».
+          desconocida(pieza.nombre) ? t('editorTexto.pieza.desconocida', { variable }) : t('editorTexto.pieza.variable', { variable }),
+          resumen ? `, ${resumen}` : '',
+          variableDe(pieza.nombre)?.archivado ? `, ${t('camposAdicionales.archivado')}` : '',
+        ].join(''),
       conProblema && !desconocida(pieza.nombre) ? t('editorTexto.pieza.conProblema') : '',
       '. ',
       t('editorTexto.pieza.abre'),
@@ -597,9 +704,20 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
   function pintarPildora(boton: HTMLButtonElement, pieza: PiezaVariable, conProblema: boolean): void {
     // A variable the context does not know is in error whether or not the backend has said so yet.
     const conError = conProblema || desconocida(pieza.nombre);
-    const { visible, titulo, accesible } = etiquetaPieza(pieza, conError);
+    const decoracion = decoracionDe(pieza);
+    const { visible, titulo, accesible } = etiquetaPieza(pieza, conError, decoracion);
     const texto = boton.querySelector<HTMLElement>('.editor-texto__piezaTexto')!;
     texto.textContent = visible;
+    // The page's mark goes after the name and outside the element that cuts it, so it is never cut; what it says is in `accesible`.
+    boton.querySelector('[data-insignia]')?.remove();
+    if (decoracion?.insignia) {
+      const insignia = document.createElement('span');
+      insignia.className = `mono editor-texto__insignia${decoracion.insignia.error ? ' editor-texto__insignia--error' : ''}`;
+      insignia.dataset.insignia = '';
+      insignia.setAttribute('aria-hidden', 'true');
+      insignia.textContent = decoracion.insignia.texto;
+      texto.after(insignia);
+    }
     if (variableDe(pieza.nombre)?.archivado) {
       const marca = document.createElement('span');
       marca.className = 'tag tag--advertencia editor-texto__archivado';
@@ -640,6 +758,17 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     el.linea.replaceChildren(...hijos);
     el.linea.querySelectorAll('textarea').forEach(ajustar);
     pintarProblemasLinea();
+  }
+
+  function nombreAccesible(control: HTMLElement): string {
+    const por = control.getAttribute('aria-labelledby');
+    return (
+      control.getAttribute('aria-label') ??
+      (por ? document.getElementById(por)?.textContent : null) ??
+      (control as HTMLInputElement).labels?.[0]?.textContent ??
+      control.textContent ??
+      ''
+    ).trim();
   }
 
   function enfocarPieza(indice: number): void {
@@ -831,6 +960,8 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
   function insertar(nombre: string): void {
     const disparo = s.disparo;
     if (!disparo) return;
+    // The page may give the whole node that goes in, in place of the chosen variable (§14.1).
+    const entra = opciones.piezaAlInsertar?.(nombre) ?? null;
     const area = areaDe(disparo.indice);
     const tecleando = !disparo.desdeBoton;
     const conPanel = !tecleando && admiteFunciones;
@@ -839,20 +970,27 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       const fin = area.selectionStart ?? area.value.length;
       s.piezas = editarTramo(s.piezas, disparo.indice, area.value.slice(0, disparo.inicio) + area.value.slice(fin));
     }
-    const { piezas, indiceVariable } = insertarVariable(s.piezas, disparo.indice, disparo.inicio, nombre);
-    s.piezas = piezas;
+    const insertada = insertarVariable(s.piezas, disparo.indice, disparo.inicio, entra?.nombre ?? nombre);
+    const indiceVariable = insertada.indiceVariable;
+    // The same conversion as `fijarExpresion`: the node becomes a piece (with its own id) where the chosen variable went.
+    const nodo = entra && desdeExpresion({ nodos: [entra] }).find((p): p is PiezaVariable => p.tipo === 'variable');
+    s.piezas = nodo ? insertada.piezas.map((p, i) => (i === indiceVariable ? nodo : p)) : insertada.piezas;
+    const pieza = s.piezas[indiceVariable] as PiezaVariable;
     s.ultimoTramo = { indice: indiceVariable + 1, cursor: 0 };
-    if (conPanel) s.abierta = (piezas[indiceVariable] as PiezaVariable).id;
+    if (conPanel) s.abierta = pieza.id;
     cerrarBuscador();
     pintarLinea();
-    anunciarBuscador(t('editorTexto.disparador.insertada', { variable: nombreVariable(nombre) }));
+    anunciarBuscador(t('editorTexto.disparador.insertada', { variable: nombreDePieza(pieza) }));
     if (!conPanel) {
       enfocarTramo(indiceVariable + 1, 0);
     } else {
       pintarPanel();
       mostrarPanel();
-      enfocarEnPanel('agregar-funcion');
+      // A piece that takes no functions has no «Agregar función»: the focus goes to the link and, with none, to «Cerrar».
+      (decoracionDe(pieza)?.sinFunciones ? ['enlace', 'cerrar'] : ['agregar-funcion']).some((clave) => enfocarEnPanel(clave));
     }
+    // The new pill stays whole in the box even when the focus went to the panel (§14.1).
+    el.linea.querySelector<HTMLElement>(`[data-pieza="${pieza.id}"]`)?.scrollIntoView({ block: 'nearest' });
     cambio();
   }
 
@@ -925,7 +1063,6 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       return;
     }
     const variable = variableDe(pieza.nombre);
-    const nombre = nombreVariable(pieza.nombre);
 
     const panel = document.createElement('section');
     panel.className = 'panel editor-texto__panel';
@@ -943,9 +1080,6 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     const titulo = document.createElement('h3');
     titulo.className = 'panel__title';
     titulo.id = `${id}-panel-titulo`;
-    // The same variable more than once: the panel says which one it is («Titular (2.ª vez)»).
-    const iguales = s.piezas.filter((p) => p.tipo === 'variable' && p.nombre === pieza.nombre);
-    titulo.textContent = iguales.length > 1 ? t('editorTexto.panel.vez', { variable: nombre, n: iguales.indexOf(pieza) + 1 }) : nombre;
     const tipo = document.createElement('span');
     tipo.className = 'tag tag--neutral';
     tipo.textContent = variable ? etiquetaTipo(variable.tipo) : '';
@@ -953,8 +1087,6 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     cerrar.type = 'button';
     cerrar.className = 'btn btn--icon btn--sm btn--quiet';
     cerrar.dataset.foco = 'cerrar';
-    cerrar.setAttribute('aria-label', t('editorTexto.panel.cerrar', { variable: nombre }));
-    cerrar.title = cerrar.getAttribute('aria-label')!;
     cerrar.append(icono('x'));
     cerrar.addEventListener('click', cerrarPanel);
     cabeza.append(titulo, tipo);
@@ -968,10 +1100,9 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     errorPieza.dataset.errorPieza = '';
     cuerpo.append(errorPieza);
 
-    if (pieza.funciones.length > 0) {
+    if (pieza.funciones.length > 0 && !decoracionDe(pieza)?.sinFunciones) {
       const cadena = document.createElement('ol');
       cadena.className = 'editor-texto__cadena';
-      cadena.setAttribute('aria-label', t('editorTexto.panel.cadena', { variable: nombre }));
       pieza.funciones.forEach((llamada, fi) => cadena.append(crearFuncion(pieza, llamada, fi)));
       cuerpo.append(cadena);
     }
@@ -1019,15 +1150,55 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     quitarBoton.addEventListener('click', () => quitar(pieza.id));
     pie.append(quitarBoton);
 
-    // Where the context takes no functions the piece has nothing to mark as required nor a result to show: only the page's words
-    // (above), the link and «Quitar variable».
-    if (admiteFunciones) cuerpo.append(casilla, hint, resultado);
+    // Where the context takes no functions, or the page says this piece takes none, the piece has no result to show and nothing to
+    // mark as required: only the page's words (above), the link and «Quitar variable». A context where the mark decides nothing
+    // (`admiteObligatoria: false`) drops «Obligatoria» and its hint alone.
+    const conFunciones = admiteFunciones && !decoracionDe(pieza)?.sinFunciones;
+    if (conFunciones && opciones.admiteObligatoria !== false) cuerpo.append(casilla, hint);
+    if (conFunciones) cuerpo.append(resultado);
     // A direct variable changes or clears from its select, not from here.
     if (!soloVariable) cuerpo.append(pie);
     panel.append(cabeza, cuerpo);
     el.panelHueco.replaceChildren(panel);
+    pintarNombrePanel();
+    pintarNotas();
     pintarErroresPanel();
     pintarResultadoPieza();
+  }
+
+  /**
+   * The open piece's name in its panel: the title (with «(2.ª vez)» when the variable is repeated), «Cerrar» and the list of functions.
+   * The page's `nombre` goes in whole, with no cut, and it is repainted in place when the page changes it, so the pill and its panel
+   * are never called differently (§14.1).
+   */
+  function pintarNombrePanel(): void {
+    const pieza = piezaAbierta();
+    if (!pieza) return;
+    const nombre = nombreDePieza(pieza);
+    // The same variable more than once: the panel says which one it is («Titular (2.ª vez)»).
+    const iguales = s.piezas.filter((p) => p.tipo === 'variable' && p.nombre === pieza.nombre);
+    el.panelHueco.querySelector('.panel__title')!.textContent =
+      iguales.length > 1 ? t('editorTexto.panel.vez', { variable: nombre, n: iguales.indexOf(pieza) + 1 }) : nombre;
+    const cerrar = el.panelHueco.querySelector<HTMLElement>('[data-foco="cerrar"]');
+    cerrar?.setAttribute('aria-label', t('editorTexto.panel.cerrar', { variable: nombre }));
+    if (cerrar) cerrar.title = cerrar.getAttribute('aria-label')!;
+    el.panelHueco.querySelector('.editor-texto__cadena')?.setAttribute('aria-label', t('editorTexto.panel.cadena', { variable: nombre }));
+  }
+
+  /** The page's notes for the open piece, one `.field__hint` per line, under the heading and before the functions. */
+  function pintarNotas(): void {
+    el.panelHueco.querySelectorAll('[data-nota-panel]').forEach((nota) => nota.remove());
+    const pieza = piezaAbierta();
+    const notas = (pieza && decoracionDe(pieza)?.notasPanel) || [];
+    el.panelHueco.querySelector('[data-error-pieza]')?.after(
+      ...notas.map((texto) => {
+        const nota = document.createElement('p');
+        nota.className = 'field__hint';
+        nota.dataset.notaPanel = '';
+        nota.textContent = texto;
+        return nota;
+      }),
+    );
   }
 
   /** When a piece's panel opens, the panel comes into view; a repaint of the same panel does not move the page. */
@@ -1079,6 +1250,9 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     fila.append(error);
     return fila;
   }
+
+  /** Parameters switched to «Otra variable» with no variable to take: the mode has no value to show it, so it is kept here (§2.6). */
+  const modoVariableVacio = new Set<string>();
 
   function crearParametro(
     pieza: PiezaVariable,
@@ -1167,15 +1341,18 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     leyenda.textContent = etiqueta;
     const modos = document.createElement('div');
     modos.className = 'segmented';
-    const esVariable = esReferencia(argumento);
-    const actual = esVariable ? argumento.variable : null;
+    const llave = `${pieza.id}:${clave}`;
+    const esVariable = esReferencia(argumento) || modoVariableVacio.has(llave);
+    const actual = esReferencia(argumento) ? argumento.variable : null;
     const compatibles = catalogo.contexto.variables.filter(
       (v) => (tipo === null || v.tipo === tipo) && (!v.archivado || v.nombre === actual),
     );
 
     const cambiarModo = (aVariable: boolean) => {
-      if (aVariable === esReferencia((s.piezas[indiceDe(pieza.id)] as PiezaVariable).funciones[fi].args[pi])) return;
+      if (aVariable === esVariable) return;
       const primera = compatibles[0];
+      if (aVariable && !primera) modoVariableVacio.add(llave);
+      else modoVariableVacio.delete(llave);
       const valor: Argumento | undefined = aVariable
         ? primera
           ? { variable: primera.nombre }
@@ -1205,15 +1382,32 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     }
 
     let entrada: HTMLElement;
+    let aviso: HTMLElement | null = null;
     if (esVariable) {
       const select = document.createElement('select');
       select.className = 'input';
       select.id = control;
-      select.disabled = s.soloLectura;
+      select.disabled = s.soloLectura || (compatibles.length === 0 && actual === null);
       select.dataset.controlParametro = clave;
       select.dataset.foco = `param-${fi}-${pi}`;
       select.setAttribute('aria-label', etiqueta);
-      select.setAttribute('aria-describedby', errorId);
+      // A saved variable that does not fit is shown first, chosen and disabled, with why (§2.6).
+      const guardada = actual !== null && !compatibles.some((v) => v.nombre === actual) ? actual : null;
+      if (guardada !== null) {
+        const enCatalogo = catalogo.contexto.variables.find((v) => v.nombre === guardada);
+        const opcion = document.createElement('option');
+        opcion.value = guardada;
+        opcion.selected = true;
+        opcion.disabled = true;
+        opcion.dataset.invalida = '';
+        opcion.textContent = enCatalogo
+          ? t('editorTexto.parametro.incompatible', {
+              variable: etiquetaVariable(enCatalogo),
+              tipoVariable: etiquetaTipo(enCatalogo.tipo),
+            })
+          : t('editorTexto.parametro.noExiste', { nombre: guardada });
+        select.append(opcion);
+      }
       for (const variable of compatibles) {
         const opcion = document.createElement('option');
         opcion.value = variable.nombre;
@@ -1221,34 +1415,72 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
         opcion.selected = esReferencia(argumento) && variable.nombre === argumento.variable;
         select.append(opcion);
       }
-      select.addEventListener('change', () => fijar({ variable: select.value }));
+      const clavePista =
+        tipo === null
+          ? null
+          : compatibles.length === 0
+            ? 'editorTexto.parametro.sinCompatibles'
+            : guardada !== null
+              ? 'editorTexto.parametro.incompatible.hint'
+              : null;
+      const describe = [errorId];
+      if (clavePista && tipo !== null) {
+        aviso = document.createElement('p');
+        aviso.className = 'field__hint field__hint--advertencia';
+        aviso.id = `${control}-aviso`;
+        aviso.dataset.hintParametro = clave;
+        aviso.dataset.texto = t(clavePista, { tipoPedido: etiquetaTipo(tipo) });
+        aviso.textContent = aviso.dataset.texto;
+        describe.push(aviso.id);
+      }
+      select.setAttribute('aria-describedby', describe.join(' '));
+      select.addEventListener('change', () => {
+        select.querySelector('[data-invalida]')?.remove();
+        if (aviso) {
+          aviso.dataset.texto = '';
+          aviso.textContent = '';
+        }
+        fijar({ variable: select.value });
+      });
       entrada = select;
     } else {
       const input = campoFijo();
       input.setAttribute('aria-label', etiqueta);
       entrada = input;
     }
-    grupo.append(leyenda, modos, entrada, error);
+    grupo.append(leyenda, modos, entrada, ...(aviso ? [aviso] : []), error);
     return grupo;
   }
 
   function crearAgregarFuncion(pieza: PiezaVariable): HTMLElement {
     const campo = document.createElement('div');
     campo.className = 'field editor-texto__agregarFuncion';
-    if (!admiteFunciones) {
-      const palabras = opciones.sinFunciones;
+    // A piece the page says takes no functions (§14.1) shows the text and its link as a button; the context's own words are
+    // the same text with the link inside the sentence.
+    const dePieza = decoracionDe(pieza)?.sinFunciones;
+    const palabras = dePieza ?? (admiteFunciones ? undefined : opciones.sinFunciones);
+    if (dePieza || !admiteFunciones) {
       if (!palabras) return campo;
       const nota = document.createElement('p');
       nota.className = 'field__hint';
       nota.dataset.sinFunciones = '';
       nota.textContent = palabras.texto;
+      campo.append(nota);
       if (palabras.enlace) {
         const enlace = document.createElement('a');
         enlace.href = palabras.enlace.href;
-        enlace.textContent = palabras.enlace.texto;
-        nota.append(' ', enlace);
+        const textoEnlace = document.createElement('span');
+        textoEnlace.textContent = palabras.enlace.texto;
+        if (dePieza) {
+          enlace.className = 'btn btn--sm';
+          enlace.dataset.foco = 'enlace';
+          enlace.append(icono('square-pen'), textoEnlace);
+          campo.append(enlace);
+        } else {
+          enlace.textContent = palabras.enlace.texto;
+          nota.append(' ', enlace);
+        }
       }
-      campo.append(nota);
       return campo;
     }
     const tipo = tipoEnPosicion(tipos, pieza);
@@ -1358,6 +1590,10 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       const boton = el.linea.querySelector<HTMLButtonElement>(`[data-pieza="${pieza.id}"]`);
       if (boton) pintarPildora(boton, pieza, problemasDePieza(indice).length > 0);
     });
+    // The run after a piece says that piece's name: it follows the pills, in place (the focus, the caret and the text stay).
+    el.linea.querySelectorAll<HTMLTextAreaElement>('[data-tramo]').forEach((area) => {
+      area.setAttribute('aria-label', nombreTramo(Number(area.dataset.tramo)));
+    });
   }
 
   function pintarProblemasLinea(): void {
@@ -1387,6 +1623,9 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       e.textContent = '';
     });
     panel.querySelectorAll('[data-control-parametro]').forEach((c) => c.removeAttribute('aria-invalid'));
+    panel.querySelectorAll<HTMLElement>('[data-hint-parametro]').forEach((h) => {
+      h.textContent = h.dataset.texto ?? '';
+    });
 
     for (const problema of problemasDePieza(indiceDe(pieza.id))) {
       const fi = problema.ubicacion?.funcion;
@@ -1402,7 +1641,23 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       if (!destino && fi !== null && fi !== undefined) destino = panel.querySelector(`[data-error-funcion="${fi}"]`);
       destino ??= panel.querySelector('[data-error-pieza]');
       if (destino) destino.textContent = destino.textContent ? `${destino.textContent} ${mensaje}` : mensaje;
+      // The field's own error says it already: the warning hint stays out (§2.6).
+      if (fi !== null && fi !== undefined && parametro && problema.codigo === 'parametro_invalido') {
+        const pista = panel.querySelector<HTMLElement>(`[data-hint-parametro="${CSS.escape(`${fi}:${parametro}`)}"]`);
+        if (pista) pista.textContent = '';
+      }
     }
+  }
+
+  const textoProblema = (problema: ProblemaUbicado): string => `${lugarProblema(problema)}: ${mensajeDe(problema)}`;
+
+  /** The summary's places again, in the same items: nothing is rebuilt, and only what changed is rewritten. */
+  function renombrarResumen(): void {
+    problemasActuales().forEach((problema, indice) => {
+      const texto = document.getElementById(`${id}-problema-${indice}`);
+      const nuevo = textoProblema(problema);
+      if (texto && texto.textContent !== nuevo) texto.textContent = nuevo;
+    });
   }
 
   function pintarResumen(): void {
@@ -1419,7 +1674,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
         const item = document.createElement('li');
         const texto = document.createElement('span');
         texto.id = `${id}-problema-${indice}`;
-        texto.textContent = `${lugarProblema(problema)}: ${mensajeDe(problema)}`;
+        texto.textContent = textoProblema(problema);
         const ir = document.createElement('button');
         ir.type = 'button';
         ir.className = 'editor-texto__ir';
@@ -1496,6 +1751,12 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     pintarLargo();
 
     el.sinConexion.hidden = !s.sinConexion;
+    pintarPistas();
+  }
+
+  /** What the sample says about its data, under the preview; also repainted alone when the pieces' names change. */
+  function pintarPistas(): void {
+    const columna = s.vista?.columna;
     // What the sample says about its data is not an error of what was written: it goes under the preview as hints (§13.6),
     // first «Con este producto, falta el dato de {variable}.» for each variable that came empty, then the row's own reasons.
     // Not for a context that takes no functions (its variables are the channel's, not the product's) nor for a variable the
@@ -1506,7 +1767,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
           .map((nodo) => {
             const idPieza = [...(s.vista?.nodos ?? [])].find(([, indice]) => indice === nodo.indice)?.[0];
             const pieza = s.piezas.find((p): p is PiezaVariable => p.tipo === 'variable' && p.id === idPieza);
-            return pieza && !desconocida(pieza.nombre) ? t('editorTexto.muestra.vacia', { variable: nombreVariable(pieza.nombre) }) : null;
+            return pieza && !desconocida(pieza.nombre) ? t('editorTexto.muestra.vacia', { variable: nombreDePieza(pieza) }) : null;
           })
           .filter((texto): texto is string => texto !== null)
       : [];
@@ -1531,7 +1792,10 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
   }
 
   function pintarLargo(): void {
-    const { actual, maximo, limite, sinCota } = largo();
+    const vista = largo();
+    // A page that measures the saved text (`medirLargo`) replaces the preview's length in the whole counter: its number, its level, no «· hasta» and no `sin_cota` note.
+    const medido = opciones.medirLargo?.(aExpresion(s.piezas)) ?? null;
+    const { actual, maximo, limite, sinCota } = medido === null ? vista : { ...vista, actual: medido, maximo: null, sinCota: null };
     if (actual === null) {
       el.largoTexto.textContent = '';
       el.largoNivel.hidden = true;
@@ -1688,13 +1952,34 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     pintarPanel();
   }
 
+  // The panel is rebuilt, so a focus inside it would fall to body: remember the control and give it back.
+  // `porPosicion`: the accessible name changes with the language, so the same control is found by its place.
+  function recordarFocoDelPanel(): (porPosicion: boolean) => void {
+    const controlesDelPanel = () =>
+      [...el.panelHueco.querySelectorAll<HTMLElement>('a[href], button, select, input, textarea')].filter(
+        (c) => !(c as HTMLButtonElement).disabled,
+      );
+    const enfocado = el.panelHueco.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    if (!enfocado) return () => {};
+    const rol = enfocado.tagName;
+    const nombre = nombreAccesible(enfocado);
+    const posicion = controlesDelPanel().indexOf(enfocado);
+    return (porPosicion) => {
+      const controles = controlesDelPanel();
+      const igual = porPosicion ? controles[posicion] : controles.find((c) => c.tagName === rol && nombreAccesible(c) === nombre);
+      (igual ?? controles[0])?.focus();
+    };
+  }
+
   function alCambiarIdioma(): void {
+    const devolverFoco = recordarFocoDelPanel();
     cerrarBuscador();
     pintarDirecta();
     pintarLinea();
     pintarPanel();
     pintarResumen();
     pintarVista();
+    devolverFoco(true);
   }
   document.addEventListener('languagechange', alCambiarIdioma);
 
@@ -1722,6 +2007,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       pintarLinea();
       pintarPanel();
       pintarResumen();
+      if (opciones.medirLargo) pintarLargo();
       programar();
       emitir();
     },
@@ -1753,6 +2039,56 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       // The visible note is not a live region: one that appears from hidden is not announced
       // reliably. The announcement goes to its own region, and only when the note changes.
       if (cambio) el.notaAnuncio.textContent = nueva;
+    },
+    repintarPiezas() {
+      const devolverFoco = recordarFocoDelPanel();
+      decoradas = null;
+      actualizarPildoras();
+      // The names that are on screen and stay there: the runs, the place of each problem and the «falta el dato» notes.
+      pintarProblemasLinea();
+      renombrarResumen();
+      pintarPistas();
+      pintarPanel();
+      if (opciones.medirLargo) pintarLargo();
+      devolverFoco(false);
+    },
+    fijarAviso(aviso) {
+      const texto = document.createElement('p');
+      texto.textContent = aviso?.texto ?? '';
+      texto.className = 'field__hint';
+      const nota = document.createElement('div');
+      nota.className = 'notice notice--warning';
+      nota.append(icono('triangle-alert'), texto);
+      el.aviso.replaceChildren(...(aviso ? [aviso.nivel === 'warning' ? nota : texto] : []));
+    },
+    fijarContadorExtra(contador) {
+      el.largoTexto.parentElement!.querySelectorAll('[data-contador-extra], [data-contador-separador]').forEach((nodo) => nodo.remove());
+      if (contador) {
+        const separador = document.createElement('span');
+        separador.dataset.contadorSeparador = '';
+        separador.setAttribute('aria-hidden', 'true');
+        separador.textContent = '·';
+        const extra = document.createElement('span');
+        extra.className = `mono${contador.error ? ' editor-texto__largo--error' : ''}`;
+        extra.dataset.contadorExtra = '';
+        extra.textContent = contador.texto;
+        if (contador.error) {
+          const pasa = document.createElement('span');
+          pasa.className = 'tag tag--error';
+          pasa.dataset.i18n = 'editorTexto.largo.pasa';
+          pasa.textContent = t('editorTexto.largo.pasa');
+          extra.append(' ', pasa);
+          if (!s.extraEnError) el.largoAnuncio.textContent = `${contador.texto} ${pasa.textContent}`;
+        }
+        el.largoTexto.parentElement!.append(separador, extra);
+      }
+      s.extraEnError = Boolean(contador?.error);
+    },
+    irAPieza(nodo) {
+      const idPieza = [...nodoDePieza(s.piezas)].find(([, indice]) => indice === nodo)?.[0];
+      const boton = idPieza === undefined ? null : el.linea.querySelector<HTMLElement>(`[data-pieza="${idPieza}"]`);
+      boton?.focus();
+      boton?.scrollIntoView({ block: 'nearest' });
     },
     destruir() {
       destruido = true;

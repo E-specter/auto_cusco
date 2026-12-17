@@ -67,7 +67,7 @@ El versionado agrega ~2 GB por año con ese nivel de correcciones, y eliminar ve
 
 ### 4.1 Conceptos
 
-- **Fecha de corte:** el día que representa la sábana. La elige el usuario al subir; el sistema la sugiere desde el nombre del archivo.
+- **Fecha de corte:** el día que representa la sábana. La elige el usuario al subir; el sistema la sugiere desde el nombre del archivo. La sábana que llega un día trae como fecha de corte ese mismo día (confirmado por el dueño, 2026-12-16): un día gestionable (RF-70) sin corte con su fecha es un día al que le falta la sábana.
 - **Versión:** cada archivo subido. Tiene número correlativo por fecha (v1, v2, …).
 - **Parte:** una de las sábanas que forman la asignación de una fecha, con nombre (por ejemplo, «Preventiva» o «Vencida»). Una fecha puede tener una o varias (V-11, desde el 2026-12-14).
 - **Versión vigente:** la versión que se considera para su parte. **Como máximo una por parte de cada fecha**; la asignación de la fecha es la suma de las vigentes de sus partes. Hasta el 2026-12-14 era como máximo una por fecha.

@@ -58,6 +58,7 @@ from tests.test_mowa_mes_speech import (
     ORIGINAL,
     TEXTO_V1_DEL_ORIGINAL,
     WHATSAPP,
+    ContactoFalso,
     RepositorioMowaMesFalso,
 )
 
@@ -223,14 +224,14 @@ class RepositorioCampanasMemoria:
     def reportes_ya_importados(self, mes_ids):
         return tuple(sorted(i for i in mes_ids if i in self.informes))
 
-    def guardar_reportes(self, campana_id, nombre_archivo, filas_por_id, contar_enviados):
+    def guardar_reportes(self, campana_id, nombre_archivo, filas_por_id, marcar_enviados):
         afectadas = {campana_id} | {self.informes[m][0] for m in filas_por_id if m in self.informes}
         for mes_id, filas in filas_por_id.items():
             self.informes[mes_id] = (campana_id, nombre_archivo, list(filas))
         for id_afectada in afectadas:
             filas_reporte = self.filas_reporte(id_afectada)
             enviados = (
-                contar_enviados(self.filas_cargadas(id_afectada), filas_reporte)
+                sum(marcar_enviados(self.filas_cargadas(id_afectada), filas_reporte))
                 if filas_reporte
                 else None
             )
@@ -266,14 +267,16 @@ def armar_servicio(
     whatsapp: str | None = WHATSAPP,
     cargados_mes: int = 0,
     vigente: bool = True,
+    contacto: ContactoFalso | None = None,
 ):
-    mowa_mes = RepositorioMowaMesFalso(whatsapp)
+    mowa_mes = RepositorioMowaMesFalso()
     supervision = RepositorioSupervisionFalso()
     supervision.configuracion = ConfiguracionSupervision(PROCEDENCIAS, tuple(supervisores))
     campanas = RepositorioCampanasMemoria(cargados_mes)
     servicio = CampanasMowaMesService(
         ConsultaCarteraService(RepositorioCarteraFalso(productos, vigente)),
         mowa_mes,
+        contacto or ContactoFalso(whatsapp),
         supervision,
         campanas,
         _escritor,
@@ -467,7 +470,7 @@ def test_sin_whatsapp_pero_sin_productos_en_esos_segmentos_se_crea() -> None:
     assert len(campanas.campanas) == 1
 
 
-def test_el_whatsapp_de_la_campana_reemplaza_al_configurado() -> None:
+def test_el_whatsapp_de_la_campana_reemplaza_al_compartido() -> None:
     servicio, _, _ = armar_servicio([producto(1, dias_atraso=40)])
 
     armada = servicio.previsualizar(peticion(whatsapp="900000456"))

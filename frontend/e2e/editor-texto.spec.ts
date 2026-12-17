@@ -999,7 +999,7 @@ test.describe('la línea compacta (§13.5)', () => {
     await expect(par).toHaveClass(/editor-texto__par--junto/);
   });
 
-  test('la línea mide al menos tres renglones aunque esté vacía, y desde unos diez hace scroll en vez de crecer', async ({ page }) => {
+  test('la línea mide al menos tres renglones aunque esté vacía, y pasado su tope hace scroll en vez de crecer', async ({ page }) => {
     await abrir(page);
     const vacia = await linea(page).evaluate((c) => ({ alto: c.getBoundingClientRect().height, renglon: parseFloat(getComputedStyle(c).lineHeight) }));
     expect(vacia.alto).toBeGreaterThanOrEqual(vacia.renglon * 3);
@@ -1009,8 +1009,10 @@ test.describe('la línea compacta (§13.5)', () => {
       alto: c.getBoundingClientRect().height,
       renglon: parseFloat(getComputedStyle(c).lineHeight),
       scroll: c.scrollHeight > c.clientHeight,
+      mitad: window.innerHeight / 2,
     }));
-    expect(llena.alto).toBeLessThanOrEqual(llena.renglon * 10 + 40);
+    // El tope es el mayor entre 10 renglones y media ventana (§13.5, T-HI-F24).
+    expect(llena.alto).toBeLessThanOrEqual(Math.max(llena.renglon * 10 + 40, llena.mitad + 1));
     expect(llena.scroll).toBe(true);
   });
 

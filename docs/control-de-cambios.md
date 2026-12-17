@@ -46,10 +46,10 @@ Cada `docs/modulos/<m>/cortes/<ID>.md` cierra con esta sección:
 - **OK del dueño:** <fecha>, <qué aprobó>
 ```
 
-- **El coordinator** la escribe completa, salvo la última línea.
+- **El coordinator** la escribe completa, salvo las dos últimas líneas.
 - **leader_architec:**
   - antes de commitear, compara los archivos con `git status`;
-  - escribe el OK del dueño.
+  - al cerrar la entrega, escribe el diseño y el OK del dueño en el acta de cada uno de sus cortes, en un solo commit.
 - **El commit y la versión no se escriben a mano:**
   - el commit sale de `git log --oneline -- <archivo del corte>`;
   - la versión sale de `CHANGELOG.md`.
@@ -57,20 +57,22 @@ Cada `docs/modulos/<m>/cortes/<ID>.md` cierra con esta sección:
 
 ## 3. Ramas y PR
 
-1. **El corte va en su worktree y su rama,** por ejemplo `fix-wm-f7` (`operacion-multiagente`, sección 3).
-2. **leader_architec commitea en la rama, nunca en `main`,** y lo informa.
-3. **leader_architec sube la rama:** `git push -u origin <rama>`. Desde el 2026-12-11 los push los hace él, en nombre del dueño.
-4. **leader_architec abre el PR:** `gh pr create --base main --head <rama>`. En la descripción va el acta.
-5. **El CI corre** los workflows backend, frontend y control.
-6. **Con todo en verde, el dueño fusiona el PR con «Create a merge commit».** Así se conservan los hashes ya informados y las firmas de cada commit. No se usa squash ni rebase.
-7. **leader_architec trae `main`** (`git pull --ff-only origin main`) y borra el worktree y la rama.
+Desde el 2026-12-16 el trabajo va por **entregas** (`operacion-multiagente`, sección 2): un PR por entrega, no por corte.
+
+1. **La entrega tiene su rama** `entrega-<nombre>`, en su worktree. Cada corte va en su worktree y su rama, que salen de la de la entrega (`operacion-multiagente`, sección 3).
+2. **leader_architec commitea en la rama del corte, nunca en `main`,** lo informa y la fusiona en la de la entrega con `git merge --no-ff`.
+3. **leader_architec sube la rama de la entrega:** `git push -u origin entrega-<nombre>`. Desde el 2026-12-11 los push los hace él, en nombre del dueño.
+4. **Con el primer commit, leader_architec abre el PR como borrador:** `gh pr create --draft --base main --head entrega-<nombre>`. El CI solo corre en `main` y en los PR, así que el borrador hace que pruebe todo en cada push. En la descripción van los cortes y sus actas.
+5. **El CI corre** los workflows backend, frontend y control. Si falla, se corrige antes del corte siguiente.
+6. **Al cerrar la entrega** (diseño y OK del dueño), el PR pasa a listo con `gh pr ready`. **Con todo en verde, el dueño lo fusiona con «Create a merge commit».** Así se conservan los hashes ya informados y las firmas de cada commit. No se usa squash ni rebase.
+7. **leader_architec trae `main`** (`git pull --ff-only origin main`) y borra los worktrees y las ramas de la entrega y de sus cortes.
+
+Un arreglo urgente o un cambio chico de organización puede ir en su propia rama y su PR, fuera de una entrega.
 
 `main` está protegido en GitHub:
 - nadie hace push directo ni force-push;
 - la rama no se puede borrar;
 - el PR solo se fusiona con estos checks en verde: «Formato, lint y pruebas», «Migraciones e integracion con PostgreSQL», «Contrato, build y pruebas de nucleo», «Pruebas de extremo a extremo» y «Control de cambios».
-
-Un arreglo urgente sigue el mismo camino.
 
 ## 4. Versiones
 

@@ -74,13 +74,20 @@ import {
   lineaDeEnvio,
   lineaDeSalida,
   mensajeDeError,
+  textoConfirmarToda,
   textoDeFechaEnvioAnterior,
   textoMotivo,
 } from '../lib/generar-carga-mensajes';
 import { t } from '../lib/i18n';
+import { definicionDeLaUrl, destinoSinDefinicion, enlaceEditarDefinicion, seleccionDeLaUrl } from '../lib/volver';
 import { variablesEnUso } from '../lib/variables-en-uso';
+import { reservarBarra } from './reservar-barra';
 import { EVENTO_SELECCION, montarSelector, type EstadoSeleccion } from './selector-seleccion';
 import { crearSelectorPatronFecha } from './selector-patron-fecha';
+
+/** Where Columnas de carga sends the analyst back (`?volver=`, interfaz-comun 3.8). */
+const RUTA = '/generar-carga';
+const IR_A_COLUMNAS = `/columnas?volver=${encodeURIComponent(RUTA)}`;
 
 /** Long enough that typing an amount does not fire a preview per keystroke. */
 const ESPERA_PREVIA = 600;
@@ -102,9 +109,17 @@ export async function arrancar(): Promise<void> {
     reintentar: q<HTMLButtonElement>('[data-reintentar]'),
     selector: q<HTMLElement>('[data-selector]'),
     envio: q<HTMLElement>('[data-envio]'),
+    noExiste: q<HTMLElement>('[data-seleccion-no-existe]'),
+    confirmar: q<HTMLDialogElement>('[data-confirmar]'),
+    confirmarCuerpo: q<HTMLElement>('[data-confirmar-cuerpo]'),
+    confirmarCancelar: q<HTMLButtonElement>('[data-confirmar-cancelar]'),
+    confirmarOk: q<HTMLButtonElement>('[data-confirmar-ok]'),
     envioCampo: q<HTMLInputElement>('[data-envio-campo]'),
     envioError: q<HTMLElement>('[data-envio-error]'),
-    previaEnvio: q<HTMLElement>('[data-previa-envio]'),
+    envioLinea: q<HTMLElement>('[data-envio-linea]'),
+    editar: q<HTMLAnchorElement>('[data-editar]'),
+    archivo: q<HTMLElement>('[data-archivo]'),
+    barra: q<HTMLElement>('[data-generar-barra]'),
     vacio: q<HTMLElement>('[data-vacio]'),
     camposDefinicion: q<HTMLElement>('[data-definicion-campos]'),
     definicion: q<HTMLSelectElement>('[data-definicion]'),
@@ -160,6 +175,8 @@ export async function arrancar(): Promise<void> {
   // ---- State -----------------------------------------------------------------------------
 
   let borrador: Borrador = borradorNuevo();
+  /** The saved selection chosen, or `null` for the whole day's portfolio (D-3). */
+  let guardada: { id: number; nombre: string } | null = null;
   let definiciones: ResumenDefinicion[] = [];
   /** The chosen definition as the API gave it for the chosen version: name, versions, content. */
   let definicion: DefinicionGuardadaRespuesta | null = null;
@@ -191,6 +208,8 @@ export async function arrancar(): Promise<void> {
     const hay = definiciones.length > 0;
     el.vacio.hidden = hay;
     el.camposDefinicion.hidden = !hay;
+    // GC-3: with no saved definition the screen ends at its empty state, and its only link is that one.
+    for (const parte of [el.editar, el.archivo, el.previa, el.barra]) parte.hidden = !hay;
     const opciones: HTMLOptionElement[] = [];
     const placeholder = document.createElement('option');
     placeholder.value = '';
@@ -252,6 +271,8 @@ export async function arrancar(): Promise<void> {
 
   function pintarResumenDefinicion(): void {
     void pintarArchivados();
+    el.editar.href =
+      borrador.definicionId === null ? IR_A_COLUMNAS : enlaceEditarDefinicion(borrador.definicionId, RUTA);
     if (!definicion) {
       el.resumen.hidden = true;
       return;
@@ -609,10 +630,6 @@ export async function arrancar(): Promise<void> {
       el.previaPendiente.textContent = t('generar.previa.vacia');
       return;
     }
-    el.previaEnvio.textContent = lineaDeEnvio({
-      fechaEnvio: datos.fecha_envio,
-      fechaCorte: peticionPrevia?.fecha_corte ?? borrador.fechaCorte ?? datos.fecha_envio,
-    });
     el.cifraDisponibles.textContent = formatNumber(datos.disponibles);
     el.cifraSolicitados.textContent = formatNumber(datos.solicitados);
     el.cifraMuestra.textContent = formatNumber(datos.generados);
@@ -709,6 +726,15 @@ export async function arrancar(): Promise<void> {
 
   // ---- Generate ----------------------------------------------------------------------------------
 
+  /** The `n` and the «hasta» of the action bar's line, which the confirmation dialog repeats. */
+  function datosDeSalida(peticion: PeticionGeneracion): { filas: number; esTope: boolean } {
+    const previaVigente = estadoPrevia === 'lista' && mismaPeticion(peticion, peticionPrevia) ? datosPrevia : null;
+    return {
+      filas: filasMaximas(peticion.cantidad, previaVigente?.disponibles ?? null),
+      esTope: puedeExcluir() || (previaVigente?.excluidos ?? 0) > 0,
+    };
+  }
+
   function pintarGenerar(): void {
     const motivo = motivoInactivo(borrador);
     const peticion = peticionDe(borrador);
@@ -717,17 +743,20 @@ export async function arrancar(): Promise<void> {
     } else if (fechasRechazadas) {
       el.linea.textContent = t('generar.motivo.fecha_envio_rechazada');
     } else {
-      const previaVigente = estadoPrevia === 'lista' && mismaPeticion(peticion, peticionPrevia) ? datosPrevia : null;
+      const salida = datosDeSalida(peticion);
       el.linea.textContent = lineaDeSalida({
-        filas: filasMaximas(peticion.cantidad, previaVigente?.disponibles ?? null),
-        esTope: puedeExcluir() || (previaVigente?.excluidos ?? 0) > 0,
+        ...salida,
+        seleccion: guardada?.nombre ?? null,
         formato: peticion.formato,
         version: versionEfectiva(borrador),
         nombre: definicion?.nombre ?? definiciones.find((d) => d.id === borrador.definicionId)?.nombre ?? '',
         fechaEnvio: peticion.fecha_envio ?? borrador.fechaEnvio,
       });
     }
-    el.generar.disabled = motivo !== null || fechasRechazadas !== null || generando;
+    // A reason reads as a hint; what will be generated keeps the body size and colour.
+    el.linea.classList.toggle('field__hint', Boolean(motivo || !peticion || fechasRechazadas));
+    // `aria-disabled`, never `disabled`: it stays in the tab order and its reason (the line) is read; the click is stopped below.
+    el.generar.setAttribute('aria-disabled', String(motivo !== null || fechasRechazadas !== null || generando));
     el.generar.dataset.loading = String(generando);
     q<HTMLElement>('[data-generar-texto]').textContent = t(generando ? 'generar.generando' : 'generar.generar');
     el.cancelar.hidden = !generando;
@@ -790,11 +819,35 @@ export async function arrancar(): Promise<void> {
       controladorGeneracion = null;
       bloquearFormulario(false);
       pintarGenerar();
-      el.generar.focus();
+      // The result answers the click, so it takes the focus (§0.7); with none (a refused send date, said under its field) the button keeps it.
+      ([el.exito, el.cancelado, el.error].find((aviso) => !aviso.hidden) ?? el.generar).focus();
     }
   }
 
-  el.generar.addEventListener('click', () => void generar());
+  // D-3: with no saved selection the file is the whole day's portfolio, and it is asked first.
+  el.generar.addEventListener('click', () => {
+    if (el.generar.getAttribute('aria-disabled') === 'true') return;
+    const peticion = peticionDe(borrador);
+    if (guardada || !peticion || generando) {
+      void generar();
+      return;
+    }
+    el.confirmarCuerpo.textContent = textoConfirmarToda({
+      ...datosDeSalida(peticion),
+      fechaCorte: peticion.fecha_corte,
+    });
+    // showModal() keeps the last returnValue: a new dialog must not start as "confirmed".
+    el.confirmar.returnValue = '';
+    el.confirmar.showModal();
+    el.confirmarCancelar.focus();
+  });
+  el.confirmarOk.addEventListener('click', () => el.confirmar.close('confirmar'));
+  el.confirmarCancelar.addEventListener('click', () => el.confirmar.close());
+  // Escape closes it too; either way the focus is back on the button, and a confirmation goes on to generate.
+  el.confirmar.addEventListener('close', () => {
+    el.generar.focus();
+    if (el.confirmar.returnValue === 'confirmar') void generar();
+  });
   el.cancelar.addEventListener('click', () => controladorGeneracion?.abort());
 
   // ---- Send date (RF-55) -------------------------------------------------------------------
@@ -806,7 +859,17 @@ export async function arrancar(): Promise<void> {
     el.envioError.textContent = fechasRechazadas ? textoDeFechaEnvioAnterior(fechasRechazadas) : '';
     if (fechasRechazadas) el.envioCampo.setAttribute('aria-invalid', 'true');
     else el.envioCampo.removeAttribute('aria-invalid');
+    // GC-7: from the two dates on screen, with no wait for the preview; empty if one is missing or the send is before the cut-off.
+    el.envioLinea.textContent =
+      borrador.fechaCorte && borrador.fechaEnvio
+        ? lineaDeEnvio({ fechaEnvio: borrador.fechaEnvio, fechaCorte: borrador.fechaCorte })
+        : '';
   }
+
+  document.addEventListener('languagechange', () => {
+    pintarFechaEnvio();
+    pintarGenerar();
+  });
 
   el.envioCampo.addEventListener('input', () => {
     fechaEnvioTocada = true;
@@ -834,6 +897,7 @@ export async function arrancar(): Promise<void> {
   // Subscribed before mounting, so the first emission is never missed.
   el.selector.addEventListener(EVENTO_SELECCION, (event) => {
     const seleccion = (event as CustomEvent<EstadoSeleccion>).detail;
+    guardada = seleccion.guardada ? { id: seleccion.guardada.id, nombre: seleccion.guardada.nombre } : null;
     // `conSeleccion` leaves an edited amount as written, so rewriting the field is always right.
     borrador = conSeleccion(borrador, seleccion);
     // A new cut-off date is a new question for the backend: the old refusal no longer stands.
@@ -854,6 +918,7 @@ export async function arrancar(): Promise<void> {
   // The field belongs to the «Selección» panel: it goes in, after the picker's own fields.
   el.selector.append(el.envio);
   el.envioCampo.value = borrador.fechaEnvio;
+  reservarBarra(el.barra, '(min-width: 48rem)');
 
   async function cargar(): Promise<void> {
     try {
@@ -863,14 +928,30 @@ export async function arrancar(): Promise<void> {
         borrador = conFormatos(borrador, formatos);
         const preferido = formatos.find((f) => f.formato === borrador.formato) ?? formatos[0];
         if (preferido) borrador = conFormato(borrador, preferido.formato as FormatoArchivo);
+        // Back from Columnas de carga with `?definicion=<id>&version=<n>`: that one is chosen, and the two leave the URL.
+        const pedida = definicionDeLaUrl(window.location.search);
+        const guardadaPedida = pedida && definiciones.find((d) => d.id === pedida.id);
+        if (guardadaPedida) borrador = conDefinicion(borrador, guardadaPedida.id, guardadaPedida.version_vigente);
         pintarDefiniciones();
         pintarFormatos();
         pintarOpciones();
         pintarCantidad(true);
         pintarPrevia();
         pintarGenerar();
-        await montarSelector(el.selector);
+        const definicionPedida = guardadaPedida && pedida ? cargarDefinicion(guardadaPedida.id, pedida.version) : null;
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('definicion') || params.has('version')) {
+          window.history.replaceState(null, '', destinoSinDefinicion(`${window.location.pathname}${window.location.search}`));
+        }
+        const controlador = await montarSelector(el.selector);
         montado = true;
+        await definicionPedida;
+        // `?seleccion=` (from «Usar esta selección en» of Cartera, or back from «Editar en Cartera») opens that one;
+        // if it is gone the list stays on its empty option and a notice says so.
+        if (new URLSearchParams(window.location.search).has('seleccion')) {
+          const pedida = seleccionDeLaUrl(window.location.search);
+          el.noExiste.hidden = pedida !== null && controlador.cargarGuardada(pedida);
+        }
       } else {
         pintarDefiniciones();
       }

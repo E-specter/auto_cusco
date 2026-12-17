@@ -39,6 +39,7 @@ from tests.test_mowa_mes_campana import (
 from tests.test_mowa_mes_speech import (
     TEXTO_V1_DEL_ORIGINAL,
     WHATSAPP,
+    ContactoFalso,
     RepositorioMowaMesFalso,
 )
 
@@ -56,7 +57,8 @@ class Entorno:
             productos if productos is not None else [producto(1), producto(2, telefono=None)],
             vigente,
         )
-        self.mowa_mes = RepositorioMowaMesFalso(WHATSAPP)
+        self.mowa_mes = RepositorioMowaMesFalso()
+        self.contacto = ContactoFalso(WHATSAPP)
         self.supervision = RepositorioSupervisionFalso()
         self.supervision.configuracion = ConfiguracionSupervision(PROCEDENCIAS, tuple(supervisores))
         self.campanas = RepositorioCampanasMemoria(cargados_mes)
@@ -65,6 +67,7 @@ class Entorno:
         return CampanasMowaMesService(
             ConsultaCarteraService(self.cartera),
             self.mowa_mes,
+            self.contacto,
             self.supervision,
             self.campanas,
             escribir_archivo_carga,

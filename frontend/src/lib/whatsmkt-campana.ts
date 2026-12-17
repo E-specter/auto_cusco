@@ -24,9 +24,12 @@ import type {
 } from './api-whatsmkt';
 import type { Expresion } from './expresion';
 import { textoDeContenido } from './constructor-pantalla';
+import { whatsappValido } from './contacto';
 import { formatDate } from './format';
 import { t } from './i18n';
 import type { Consulta } from './seleccion';
+import { enlaceEditarEnCartera } from './volver';
+import { destinoDeColumnas, enlaceAConfiguracion, enlaceConVolver } from './whatsmkt-vuelta';
 import {
   LARGO_MAXIMO_NOMBRE,
   esImagen,
@@ -59,6 +62,14 @@ export interface BorradorCampana {
   fotoId: number | null;
   etiquetaVcard: string;
   plantilla: string;
+  /**
+   * The number this campaign uses instead of the shared one (W-1): the last VALID one typed, which is what the requests carry; `null` when there is none.
+   * While what is typed is not valid the requests keep carrying the last valid one, and `whatsappInvalido` stops creating.
+   */
+  whatsapp: string | null;
+  whatsappInvalido: boolean;
+  /** The block of the WhatsApp is on screen (a message that enters carries the link): only then does the number travel and count as a problem. */
+  whatsappVisible: boolean;
 }
 
 /**
@@ -79,6 +90,9 @@ export function borradorInicial(configuracion: ConfiguracionWhatsmkt, segmentos:
     fotoId: null,
     etiquetaVcard: '',
     plantilla: configuracion.plantilla_nombre,
+    whatsapp: null,
+    whatsappInvalido: false,
+    whatsappVisible: false,
   };
 }
 
@@ -111,6 +125,8 @@ export function entradaDePrevisualizacion(base: SeleccionBase, borrador: Borrado
     modo: borrador.modo,
   };
   if (borrador.fechaEnvio !== '') entrada.fecha_envio = borrador.fechaEnvio;
+  // The number of this campaign only travels while its block is on screen: without it the shared one is the one that counts.
+  if (borrador.whatsappVisible && borrador.whatsapp !== null) entrada.whatsapp = borrador.whatsapp;
   if (borrador.modo === 'global') {
     if (borrador.mensajeGlobal !== null) entrada.mensaje = { texto_guardado_id: borrador.mensajeGlobal };
   } else {
@@ -204,8 +220,9 @@ export interface ProblemaLocal {
 }
 
 /**
- * What stops creating that the form knows by itself: no definition, no time slot chosen, a type of sending that lacks its
- * file or its label, a template with a variable the API does not list, or a name over the 75 characters WhatsMKT takes.
+ * What stops creating that the form knows by itself: no definition, a number for this campaign that is not valid (only while its block is
+ * on screen), no time slot chosen, a type of sending that lacks its file or its label, a template with a variable the API does not list,
+ * or a name over the 75 characters WhatsMKT takes.
  */
 export function problemasLocales(
   borrador: BorradorCampana,
@@ -215,6 +232,9 @@ export function problemasLocales(
   const problemas: ProblemaLocal[] = [];
   if (borrador.definicionId === null) {
     problemas.push({ seccion: 'archivo', codigo: 'sin_definicion', texto: t('whatsmkt.archivo.elegirDefinicion') });
+  }
+  if (borrador.whatsappVisible && borrador.whatsappInvalido) {
+    problemas.push({ seccion: 'mensaje', codigo: 'telefono_invalido', texto: t('textoEnriquecido.codigo.telefono_invalido') });
   }
   if (horariosElegidos(borrador).length === 0) {
     problemas.push({ seccion: 'programacion', codigo: 'sin_horario', texto: t('whatsmkt.codigo.sin_horario') });
@@ -288,6 +308,120 @@ export function entradaDeCreacion(
 /** The sentence beside «Crear» while there are problems: «Corrige 2 problemas para crear.» */
 export function motivoDeCrear(cantidad: number): string {
   return cantidad === 1 ? t('whatsmkt.crear.problemasUno') : t('whatsmkt.crear.problemas', { n: cantidad });
+}
+
+/**
+ * What the bar of «Crear» says when it is off (§3.3): nothing while the preview is being asked for or the lot created; the problems, as always;
+ * the error of the preview when it failed; and, with a preview that has no campaign at all, the sentence of `sin_productos`.
+ */
+export function motivoDeLaBarra(estado: { ocupado: boolean; problemas: number; errorDePrevia: string; sinCargas: string }): string {
+  if (estado.ocupado) return '';
+  if (estado.problemas > 0) return motivoDeCrear(estado.problemas);
+  return estado.errorDePrevia || estado.sinCargas;
+}
+
+// ---- «Antes de crear» (§0.1) --------------------------------------------------------------------------------
+
+/** The messages that enter the lot: the ones of the preview's campaigns when it is up to date, and the ones chosen in the form when it is not (yet). */
+export function mensajesQueEntran(
+  borrador: Pick<BorradorCampana, 'modo' | 'mensajeGlobal' | 'mensajesPorSegmento'>,
+  previa: Pick<PrevisualizacionCampanas, 'campanas'> | null,
+): number[] {
+  if (previa) return previa.campanas.flatMap((campana) => (campana.mensaje ? [campana.mensaje.texto_guardado_id] : []));
+  if (borrador.modo === 'global') return borrador.mensajeGlobal === null ? [] : [borrador.mensajeGlobal];
+  return Object.values(borrador.mensajesPorSegmento).filter((id): id is number => id !== null);
+}
+
+/** A requirement as «Antes de crear» draws it (`scripts/antes-de-crear.ts`); the text is already translated. */
+export interface RequisitoDeCampana {
+  clave: string;
+  texto: string;
+  listo: boolean;
+  /** Only a row that is missing shows it; it always brings the analyst back to this screen. */
+  enlace?: { href: string; texto: string };
+}
+
+export interface DatosDeRequisitos {
+  /** A saved selection that can be previewed: with a date and a quantity (the others say why in their own notice). */
+  seleccion: { lista: boolean; id: number | null };
+  /** How many default supervisors `GET /supervisores` brought. */
+  supervisores: number;
+  definicion: { id: number | null; hayDefiniciones: boolean };
+  /** The message of each segment (or the global one) chosen in the form, and the ids of the texts the list offers. */
+  mensajes: Pick<BorradorCampana, 'modo' | 'mensajeGlobal' | 'mensajesPorSegmento'> & { claves: readonly string[]; disponibles: ReadonlySet<number> };
+  /** The preview when it is up to date, or `null` (none yet, or one being asked for): then the form says. */
+  previa: Pick<PrevisualizacionCampanas, 'problemas'> | null;
+  /** A message that enters carries `[whatsapp]`. */
+  pideWhatsapp: boolean;
+  /** What the block of the campaign holds, and the number every channel shares. */
+  whatsapp: { numero: string | null; valido: boolean };
+  compartido: string | null;
+  /** This screen with its selection: where every link brings the analyst back to. */
+  volver: string;
+}
+
+/**
+ * The requirements to create, in order, with the link that solves each one (docs/whatsmkt-interfaz.md §0.1). Informative only: what stops creating
+ * is the problems list. The row of the WhatsApp is there only when a message that enters carries the link.
+ */
+export function requisitosDeCampana(datos: DatosDeRequisitos): RequisitoDeCampana[] {
+  const ir = (href: string, nombreDeLaBarra: string) => ({ href, texto: t('canal.antes.ir', { destino: t(nombreDeLaBarra) }) });
+  const faltante = mensajeQueFalta(datos);
+  const global = datos.mensajes.modo === 'global';
+  const requisitos: RequisitoDeCampana[] = [
+    {
+      clave: 'seleccion',
+      texto: t('canal.antes.seleccion'),
+      listo: datos.seleccion.lista,
+      enlace: ir(enlaceEditarEnCartera(datos.seleccion.id, '/whatsmkt/campana'), 'nav.cartera'),
+    },
+    {
+      clave: 'supervisores',
+      texto: t('canal.antes.supervisores'),
+      listo: datos.supervisores > 0,
+      enlace: ir(enlaceConVolver('/supervisores', datos.volver), 'nav.supervisores'),
+    },
+    {
+      clave: 'definicion',
+      texto: t('canal.antes.definicion'),
+      listo: datos.definicion.id !== null,
+      enlace: ir(destinoDeColumnas(datos.definicion.id, datos.definicion.hayDefiniciones, datos.volver).href, 'nav.columnas'),
+    },
+    {
+      clave: 'mensaje',
+      texto: global ? t('whatsmkt.mensaje.global') : t('canal.antes.mensaje'),
+      listo: faltante === null,
+      enlace: ir(
+        enlaceAConfiguracion(datos.volver, faltante === null || faltante === '' ? { tipo: 'globales' } : { tipo: 'segmento', clave: faltante }),
+        'nav.whatsmkt.configuracion',
+      ),
+    },
+  ];
+  if (datos.pideWhatsapp) {
+    const propio = datos.whatsapp.numero !== null && datos.whatsapp.valido;
+    requisitos.push({
+      clave: 'whatsapp',
+      texto: t('canal.antes.whatsapp'),
+      listo: propio || datos.compartido !== null,
+      enlace: ir(enlaceConVolver('/contacto', datos.volver), 'nav.contacto'),
+    });
+  }
+  return requisitos;
+}
+
+/**
+ * Which message is missing: `null` if none is, `''` for the global one, or the key of the first segment that lacks it. With a preview, its own
+ * problems say; without one, the form does (a message chosen that the list still offers).
+ */
+function mensajeQueFalta(datos: DatosDeRequisitos): string | null {
+  if (datos.previa) {
+    const problema = datos.previa.problemas.find((p) => p.codigo === 'sin_mensaje' || p.codigo === 'mensaje_deshabilitado');
+    return problema ? (problema.segmento ?? '') : null;
+  }
+  const { modo, mensajeGlobal, mensajesPorSegmento, claves, disponibles } = datos.mensajes;
+  const elegido = (id: number | null | undefined): boolean => id !== null && id !== undefined && disponibles.has(id);
+  if (modo === 'global') return elegido(mensajeGlobal) ? null : '';
+  return claves.find((clave) => !elegido(mensajesPorSegmento[clave])) ?? null;
 }
 
 // ---- How things read ------------------------------------------------------------------------------------------

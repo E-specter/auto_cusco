@@ -247,6 +247,72 @@ test.describe('los enlaces de la configuración a las otras herramientas', () =>
     await expect(aviso.getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', '/supervisores?volver=%2Fwhatsmkt%2Fconfiguracion');
     await expect(aviso.getByRole('link', { name: 'Calendario laboral' })).toHaveAttribute('href', '/calendario?volver=%2Fwhatsmkt%2Fconfiguracion');
   });
+
+  test('con el volver de la campaña, la vuelta es la configuración con ese volver, codificado, y sin definicion ni version', async ({ page }) => {
+    const campana = '/whatsmkt/campana?seleccion=7';
+    const vuelta = encodeURIComponent(`${CONFIGURACION}?volver=${encodeURIComponent(campana)}`);
+    await abrirConfiguracion(page, `?definicion=12&version=3&volver=${encodeURIComponent(campana)}`);
+
+    await expect(page.locator('[data-herramientas]').getByRole('link', { name: 'Supervisores' })).toHaveAttribute('href', `/supervisores?volver=${vuelta}`);
+    await expect(columnas(page)).toHaveAttribute('href', `/columnas?definicion=12&volver=${vuelta}`);
+  });
+
+  test('el aviso sin WhatsApp lleva a Datos de contacto con la vuelta codificada', async ({ page }) => {
+    const campana = '/whatsmkt/campana?seleccion=7';
+    await abrirConfiguracion(page, `?volver=${encodeURIComponent(campana)}`, apiWhatsmkt());
+
+    await expect(page.locator('[data-sin-whatsapp]').getByRole('link')).toHaveAttribute(
+      'href',
+      `/contacto?volver=${encodeURIComponent(`${CONFIGURACION}?volver=${encodeURIComponent(campana)}`)}`,
+    );
+  });
+});
+
+test.describe('salir de la configuración con cambios', () => {
+  const tope = (page: Page) => page.locator('#wm-tope-mensaje');
+  const supervisores = (page: Page) => page.locator('[data-herramientas]').getByRole('link', { name: 'Supervisores' });
+  const preguntasDelNavegador = (page: Page): string[] => {
+    const tipos: string[] = [];
+    page.on('dialog', (d) => {
+      tipos.push(d.type());
+      void d.accept();
+    });
+    return tipos;
+  };
+
+  test('recargar con un cambio pregunta el navegador; sin cambio no', async ({ page }) => {
+    await abrirConfiguracion(page);
+    const tipos = preguntasDelNavegador(page);
+    await page.reload();
+    expect(tipos).toEqual([]);
+
+    await tope(page).fill('3000');
+    await page.reload();
+    expect(tipos).toEqual(['beforeunload']);
+  });
+
+  test('«Descartar cambios» sale por el enlace sin la segunda pregunta del navegador', async ({ page }) => {
+    await abrirConfiguracion(page);
+    const tipos = preguntasDelNavegador(page);
+    await tope(page).fill('3000');
+
+    await supervisores(page).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Descartar cambios' }).click();
+
+    await page.waitForURL((url) => url.pathname === '/supervisores');
+    expect(tipos).toEqual([]);
+  });
+
+  test('con solo la definición elegida, «Editar en Columnas de carga» sale sin preguntar nada', async ({ page }) => {
+    await abrirConfiguracion(page);
+    const tipos = preguntasDelNavegador(page);
+    await select(page).selectOption({ label: 'Contactos WhatsMKT con apellido' });
+
+    await columnas(page).click();
+
+    await page.waitForURL((url) => url.pathname === '/columnas');
+    expect(tipos).toEqual([]);
+  });
 });
 
 /**

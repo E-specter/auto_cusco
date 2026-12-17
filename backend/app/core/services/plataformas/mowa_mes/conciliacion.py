@@ -49,10 +49,13 @@ def conciliar(cargadas: Sequence[FilaCarga], reporte: Sequence[FilaReporte]) -> 
 
     emparejadas: dict[bool, list[FilaReporte]] = {False: [], True: []}
     cargadas_por_grupo = Counter(fila.supervision for fila in cargadas)
+    enviadas: list[bool] = []
     for cargada in cargadas:
         cola = pendientes.get(_clave(cargada.numero, cargada.dni, cargada.mensaje))
-        if cola:
-            emparejadas[cargada.supervision].append(cola.popleft())
+        emparejada = cola.popleft() if cola else None
+        if emparejada:
+            emparejadas[cargada.supervision].append(emparejada)
+        enviadas.append(emparejada is not None and es_enviado(emparejada.estado))
 
     sobrantes = [fila for cola in pendientes.values() for fila in cola]
     productos = _cifras(cargadas_por_grupo[False], emparejadas[False])
@@ -79,6 +82,7 @@ def conciliar(cargadas: Sequence[FilaCarga], reporte: Sequence[FilaReporte]) -> 
             for cifras in por_id
             if cifras.con_correspondencia == 0
         ),
+        enviadas=tuple(enviadas),
     )
 
 

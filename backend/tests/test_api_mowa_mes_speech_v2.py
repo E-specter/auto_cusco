@@ -5,7 +5,6 @@ usa el entorno de `test_api_mowa_mes_campanas.py`. La integracion con PostgreSQL
 `test_mowa_mes_speech_v2_postgres.py`. Datos sinteticos.
 """
 
-from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -17,15 +16,15 @@ from app.core.services.plataformas.mowa_mes.campana import huella_de
 from app.core.services.plataformas.mowa_mes.configuracion import ConfiguracionMowaMesService
 from app.main import app
 from tests.test_api_mowa_mes_campanas import CUERPO, Entorno, _cliente, producto
-from tests.test_mowa_mes_speech import ORIGINAL, WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import ORIGINAL, WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 SEGMENTOS = [rango.segmento.value for rango in RANGOS_SEGMENTO]
 
 
 @pytest.fixture
 def cliente():
-    repositorio = RepositorioMowaMesFalso(WHATSAPP)
-    servicio = ConfiguracionMowaMesService(repositorio)
+    repositorio = RepositorioMowaMesFalso()
+    servicio = ConfiguracionMowaMesService(repositorio, ContactoFalso(WHATSAPP))
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: servicio
     try:
         yield TestClient(app), repositorio
@@ -322,7 +321,8 @@ def test_la_previsualizacion_v2_trae_la_lista_vacia_si_no_se_borra_nada(cliente)
 
 def test_sin_whatsapp_el_aviso_de_lo_borrado_sale_aunque_no_haya_ejemplo(cliente) -> None:
     client, repositorio = cliente
-    repositorio.configuracion = replace(repositorio.configuracion, whatsapp_contacto=None)
+    sin_contacto = ConfiguracionMowaMesService(repositorio, ContactoFalso(None))
+    app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: sin_contacto
     contacto = _variable("whatsapp_contacto", _funcion("enlace_whatsapp"))
     expresiones = _por_segmento(_texto(f"Escribe {_EMOJI} a "), contacto)
 
@@ -362,8 +362,7 @@ def test_el_nivel_sale_con_el_codigo_de_mowa_mes(cliente) -> None:
 
 
 def test_un_segmento_que_usa_el_whatsapp_sin_numero_se_marca_y_no_tiene_ejemplo() -> None:
-    repositorio = RepositorioMowaMesFalso(whatsapp=None)
-    servicio = ConfiguracionMowaMesService(repositorio)
+    servicio = ConfiguracionMowaMesService(RepositorioMowaMesFalso(), ContactoFalso(None))
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: servicio
     try:
         client = TestClient(app)
@@ -410,7 +409,7 @@ def test_un_whatsapp_invalido_o_una_forma_imposible_en_la_previsualizacion_son_4
 
 def _entorno_con_v2(expresiones=None, productos=None) -> tuple[Entorno, TestClient, int]:
     entorno = Entorno(productos)
-    servicio = ConfiguracionMowaMesService(entorno.mowa_mes)
+    servicio = ConfiguracionMowaMesService(entorno.mowa_mes, entorno.contacto)
     app.dependency_overrides[obtener_servicio_mowa_mes] = lambda: servicio
     cliente_http = _cliente(entorno)
     id_ = cliente_http.post(

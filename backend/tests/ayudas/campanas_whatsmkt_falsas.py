@@ -36,6 +36,7 @@ from app.core.services.seleccion_cartera.servicio import ConsultaCarteraService
 from tests.ayudas.calendario_falso import calendario_de_prueba
 from tests.ayudas.previa_whatsmkt_falsos import (
     DefinicionesGuardadasFalsas,
+    RepositorioContactoFalso,
     RepositorioWhatsmktFalso,
     SupervisionFalsa,
     TextosFalsos,
@@ -235,6 +236,7 @@ class Entorno:
     def __init__(self, productos: list[dict], supervisores=SUPERVISORES) -> None:
         self.textos = TextosFalsos()
         self.whatsmkt = RepositorioWhatsmktFalso()
+        self.contacto = RepositorioContactoFalso()  # se puede reasignar antes de usar el servicio
         self.adjuntos = RepositorioAdjuntosFalso(self.whatsmkt.configuracion)
         self.campanas = RepositorioCampanasFalso()
         self.calendario = calendario_de_prueba()  # se puede cambiar entre un pedido y otro
@@ -248,6 +250,7 @@ class Entorno:
         previa = PrevisualizacionWhatsmktService(
             ArchivoContactosService(generacion),
             self.whatsmkt,
+            self.contacto,
             DefinicionesGuardadasFalsas(definicion(), "whatsmkt"),
             SupervisionFalsa(self.supervisores),
             self.textos,

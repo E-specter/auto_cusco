@@ -104,7 +104,7 @@ import '../../styles/supervisores.css';
             </fieldset>
 
             <fieldset class="mm-grupo">
-              <legend class="field__label" data-i18n="mowaMes.campana.herramientas">Herramientas</legend>
+              <legend class="field__label" data-i18n="mowaMes.campana.opciones">Opciones de MES</legend>
               <label class="choice choice--check">
                 <input type="checkbox" data-herramienta-keyword />
                 <span class="choice__body">
@@ -206,7 +206,7 @@ import '../../styles/supervisores.css';
                 aria-describedby="mm-whatsapp-hint"
               />
               <p class="field__hint" id="mm-whatsapp-hint" data-i18n="mowaMes.campana.whatsapp.hint">
-                Número de 9 dígitos. Vacío: se usa el WhatsApp de contacto configurado.
+                Número de 9 dígitos. Vacío: se usa el de Datos de contacto.
               </p>
             </div>
 
@@ -446,7 +446,6 @@ import '../../styles/supervisores.css';
   <template data-icono-supervision><Icon name="user-check" size={16} /></template>
   <template data-icono-excluidos><Icon name="ban" size={16} /></template>
   <template data-icono-costo><Icon name="coins" size={16} /></template>
-  <template data-icono-editar-cartera><Icon name="square-pen" size={16} /></template>
   <template data-icono-copiado><Icon name="check" size={16} /></template>
   <template data-icono-descargar><Icon name="download" size={16} /></template>
 
@@ -531,7 +530,8 @@ import '../../styles/supervisores.css';
   import { notaVariablesDesconocidas, pintarBotonesDeVariables } from '../../lib/mowa-mes-plantilla';
   import { avisoDeCamposArchivados, leerResumenDescarga, listaDeCampos, nombreArchivo } from '../../lib/mowa-mes-seguimiento';
   import { guardarArchivo } from '../../lib/descargas';
-  import { copiarConRespaldo, copiarDesdeTextareaTemporal, copiarTexto } from '../../lib/portapapeles';
+  import { pintarDatosCopiables } from '../../scripts/mowa-mes-datos-copiables';
+  import { copiarConRespaldo, copiarDesdeTextareaTemporal } from '../../lib/portapapeles';
   import { openWhenFree } from '../../lib/dialogs';
   import { formatBytes, formatNumber, formatSoles, formatTarifa } from '../../lib/format';
   import { applyTranslations, t, traducirPorPrefijo } from '../../lib/i18n';
@@ -544,7 +544,7 @@ import '../../styles/supervisores.css';
     type BorradorEnPantalla,
     type ModoDeProgramacion,
   } from '../../lib/mowa-mes-borrador-campana';
-  import { enlaceEditarEnCartera, seleccionDeLaUrl } from '../../lib/volver';
+  import { seleccionDeLaUrl } from '../../lib/volver';
 
   /** Same debounce the speech and portfolio screens use. */
   const ESPERA_PREVISUALIZACION = 400;
@@ -608,11 +608,11 @@ import '../../styles/supervisores.css';
 
   // ---- Reading the form into a CampanaBorrador -----------------------------------
 
-  function seleccionUsable(): { usable: true } | { usable: false; motivo: string } {
+  function seleccionUsable(): { usable: true } | { usable: false; motivo: string; info?: true } {
     const sel = estado.seleccion;
     if (!sel || !sel.fechaCorte) return { usable: false, motivo: t('mowaMes.campana.guardia.sinFecha') };
     if (!sel.aplicable || sel.incompletas > 0) return { usable: false, motivo: t('mowaMes.campana.guardia.noAplica') };
-    if (sel.consulta.cantidad === null) return { usable: false, motivo: t('mowaMes.campana.guardia.sinCantidad') };
+    if (sel.consulta.cantidad === null) return { usable: false, motivo: t('mowaMes.campana.guardia.sinCantidad'), info: true };
     return { usable: true };
   }
 
@@ -680,6 +680,10 @@ import '../../styles/supervisores.css';
 
     guardia.hidden = usable.usable;
     guardia.textContent = usable.usable ? '' : usable.motivo;
+    // Not having a quantity yet is the starting state, not a fault.
+    const info = !usable.usable && usable.info === true;
+    guardia.classList.toggle('notice--info', info);
+    guardia.classList.toggle('notice--warning', !info);
     formulario.hidden = !usable.usable;
     if (!usable.usable) panelPrevisualizacion.hidden = true;
   }
@@ -1338,13 +1342,6 @@ import '../../styles/supervisores.css';
       });
   }
 
-  /** Select a text so Ctrl+C is one key away when the copy was refused. */
-  function seleccionar(nodo: HTMLElement): void {
-    const seleccion = window.getSelection();
-    if (!seleccion) return;
-    seleccion.selectAllChildren(nodo);
-  }
-
   let temporizadorCopia: number | undefined;
   /** Says it in the status region; emptied first so a second copy of the same words is read again. */
   function anunciarCopia(texto: string): void {
@@ -1358,44 +1355,7 @@ import '../../styles/supervisores.css';
 
   /** Step 2: each field of MES's form with its value and a button that copies exactly what is read. */
   function pintarDatosParaMes(campana: Campana): void {
-    const lista = $<HTMLElement>('[data-creada-datos]');
-    lista.replaceChildren();
-    datosParaMes(campana).forEach((dato) => {
-      const fila = document.createElement('div');
-      fila.className = 'mm-subir__dato';
-      const nombre = document.createElement('dt');
-      nombre.textContent = dato.etiqueta;
-      const valor = document.createElement('dd');
-      const copiar = document.createElement('dd');
-      copiar.className = 'mm-subir__copiar';
-      const texto = document.createElement('span');
-      texto.className = 'mono mm-subir__valor';
-      texto.textContent = dato.valor;
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.className = 'btn btn--sm btn--icon';
-      boton.setAttribute('aria-label', t('mowaMes.accion.copiar', { dato: dato.etiqueta }));
-      boton.title = t('mowaMes.accion.copiar', { dato: dato.etiqueta });
-      boton.append(icono('copiar'));
-      let devolver: number | undefined;
-      boton.addEventListener('click', async () => {
-        const resultado = await copiarTexto(dato.valor);
-        if (resultado === 'fallo') {
-          seleccionar(texto);
-          anunciarCopia(t('mowaMes.campana.subir.copiarFallo', { dato: dato.etiqueta }));
-          return;
-        }
-        anunciarCopia(t('mowaMes.estado.copiado', { dato: dato.etiqueta }));
-        // The icon says «copied» for 2 s, then goes back.
-        boton.replaceChildren(icono('copiado'));
-        window.clearTimeout(devolver);
-        devolver = window.setTimeout(() => boton.replaceChildren(icono('copiar')), 2000);
-      });
-      valor.append(texto);
-      copiar.append(boton);
-      fila.append(nombre, valor, copiar);
-      lista.append(fila);
-    });
+    pintarDatosCopiables($<HTMLElement>('[data-creada-datos]'), datosParaMes(campana), anunciarCopia, icono);
   }
 
   async function descargar(campana: Campana, archivo: ArchivoCampana, boton: HTMLButtonElement): Promise<void> {
@@ -1595,7 +1555,6 @@ import '../../styles/supervisores.css';
   // Subscribed before mounting, so no `seleccioncambiada` is ever missed.
   raiz.addEventListener(EVENTO_SELECCION, (event) => {
     estado.seleccion = (event as CustomEvent<EstadoSeleccion>).detail;
-    pintarEditarEnCartera();
     // Choosing another saved selection takes away the notice of the one that was gone.
     if (estado.seleccion.guardada) $<HTMLElement>('[data-seleccion-borrada]').hidden = true;
     pintarGuardia();
@@ -1604,10 +1563,7 @@ import '../../styles/supervisores.css';
 
   // ---- «Editar en Cartera» (RF-MM-09, M-F6, docs/mowa-mes-interfaz.md §4.7) ------------------------------------
 
-  /** Where Cartera sends the analyst back to: this page. */
-  const VUELTA = '/mowa-mes/campana';
   let controlador: ControladorSelector | null = null;
-  let botonEditar: HTMLButtonElement | null = null;
 
   /** Everything the form holds now, for the draft that waits while the selection is edited in Cartera. */
   function leerBorradorEnPantalla(): BorradorEnPantalla {
@@ -1673,37 +1629,11 @@ import '../../styles/supervisores.css';
     pintarSupervisoresPropios();
   }
 
-  /** The button is on only with a saved selection to edit; without one it says what to do, in its `title`. */
-  function pintarEditarEnCartera(): void {
-    if (!botonEditar) return;
-    const hay = Boolean(estado.seleccion?.guardada);
-    botonEditar.disabled = !hay;
-    if (hay) botonEditar.removeAttribute('title');
-    else botonEditar.title = t('mowaMes.campana.editarEnCartera.inactivo');
-  }
-
-  /** «Editar en Cartera» goes next to the saved-selection list, which the selector draws and knows nothing of this. */
-  function montarEditarEnCartera(): void {
-    const campo = raiz.querySelector('[data-selector-guardada]')?.closest('.field');
-    if (!campo) return;
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    boton.className = 'btn btn--sm mm-editar-cartera';
-    const etiqueta = document.createElement('span');
-    etiqueta.dataset.i18n = 'mowaMes.accion.editarEnCartera';
-    etiqueta.textContent = t('mowaMes.accion.editarEnCartera');
-    boton.append($<HTMLTemplateElement>('template[data-icono-editar-cartera]').content.cloneNode(true), etiqueta);
-    boton.addEventListener('click', () => {
-      const id = estado.seleccion?.guardada?.id;
-      if (id === undefined) return;
-      // The draft is a courtesy: if it cannot be kept the analyst still goes, and comes back to an empty form.
-      guardarBorrador(almacenDeSesion(), leerBorradorEnPantalla());
-      window.location.assign(enlaceEditarEnCartera(id, VUELTA));
-    });
-    campo.append(boton);
-    botonEditar = boton;
-    pintarEditarEnCartera();
-  }
+  // The link is the selector's own (`[data-selector-editar]`); the draft is kept on its `click`, which the mouse and Enter both fire before the
+  // page leaves. A courtesy: if it cannot be kept the analyst still goes, and comes back to an empty form.
+  raiz.addEventListener('click', (evento) => {
+    if ((evento.target as Element).closest('[data-selector-editar]')) guardarBorrador(almacenDeSesion(), leerBorradorEnPantalla());
+  });
 
   /**
    * On opening: the draft is taken back (and deleted) and put in the form, and the selection is loaded: the
@@ -1746,7 +1676,6 @@ import '../../styles/supervisores.css';
       if (!montado) {
         controlador = await montarSelector(raiz);
         montado = true;
-        montarEditarEnCartera();
         restaurarAlVolver();
       }
       sinConexion(false);
@@ -1776,7 +1705,6 @@ import '../../styles/supervisores.css';
     pintarSpeech();
     pintarSupervisoresPropios();
     pintarFechasMultiples();
-    pintarEditarEnCartera();
     pintarGuardia();
     pintarResultado();
     if (estado.campanaCreada) pintarCreada();

@@ -13,10 +13,60 @@
 
 @media (min-width: 64rem) {
   /* The golden split of the console: what is asked on the narrow side, what it
-     yields on the wide one. */
+     yields on the wide one. The bar of the result is only for the single column. */
   .cartera__grid {
     grid-template-columns: var(--phi-minor) 1fr;
   }
+
+  .cartera__grid > [data-resultado-barra] {
+    display: none;
+  }
+}
+
+/* Below 64rem the column is a flex one, not a grid: `position: sticky` of a grid child never leaves its cell, and the bar
+   of the result (CA-3) has to stay pinned while the picker above it is edited. */
+@media (max-width: 63.99rem) {
+  .cartera__grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cartera__grid > * {
+    min-inline-size: 0;
+  }
+
+  .cartera__grid > [data-resultado-barra][data-oculta] {
+    visibility: hidden;
+  }
+
+  /* The bar keeps what is focused out from under it (`--barra-alto` is measured by the page script). */
+  :root {
+    scroll-padding-block-end: calc(var(--barra-alto, 0px) + var(--space-3));
+  }
+}
+
+/* ---- «Usar esta selección en» ------------------------------------------- */
+
+.cartera-usar-en {
+  margin: 0 var(--space-4) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.cartera-usar-en__linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cartera-usar-en__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .resultados {

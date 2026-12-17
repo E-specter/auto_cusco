@@ -1,0 +1,187 @@
+---
+/**
+ * Test-only page: mounts the pieces of the frame (P-1) on their own for the e2e suite: the header of a page, the index of
+ * anchors, the «sin conexión» block, three panels with their save footer, and, with `?barra=1|64` or `?canal=1`, the fixed
+ * action bar and the scale of the channels. Injected by astro.config.mjs only when AUTO_CUSCO_RUTAS_PRUEBA=1.
+ *
+ * Typing in a field marks its footer and its index link; «Descartar cambios» puts the field back; «Guardar» keeps what is typed
+ * and says «Guardado 10:30». The panels are taller than the screen so the sticky footer has something to stick to.
+ */
+import Shell from '../layouts/Shell.astro';
+import IndiceAnclas from '../components/IndiceAnclas.astro';
+import SinConexion from '../components/SinConexion.astro';
+
+const paneles = [
+  { id: 'pr-uno', i18n: 'nav.cargas', texto: 'Sábanas' },
+  { id: 'pr-dos', i18n: 'nav.cartera', texto: 'Cartera' },
+  { id: 'pr-tres', i18n: 'nav.generarCarga', texto: 'Generar carga' },
+];
+---
+
+<Shell title="Prueba del marco — auto_cusco" noindex>
+  <div class="page" data-ruta-prueba>
+    <header class="page__head">
+      <h1 class="page__title" data-i18n="nav.cartera">Cartera</h1>
+      <p class="page__intro" data-i18n="columnas.guardar.hintNueva">Al guardar se crea la versión 1.</p>
+    </header>
+
+    <IndiceAnclas paneles={paneles} />
+    <SinConexion />
+
+    {
+      paneles.map((p) => (
+        <section class="panel prueba-panel" data-panel-prueba aria-labelledby={p.id}>
+          <div class="panel__head">
+            <h2 class="panel__title" id={p.id} tabindex="-1" data-i18n={p.i18n}>
+              {p.texto}
+            </h2>
+          </div>
+          <form class="panel__body prueba-form" data-form novalidate>
+            {[1, 2, 3, 4].map((n) => (
+              <div class="field">
+                <label class="field__label" for={`${p.id}-${n}`} data-i18n="contacto.whatsapp.numero">
+                  Número
+                </label>
+                <input class="input" id={`${p.id}-${n}`} type="text" autocomplete="off" data-campo />
+              </div>
+            ))}
+            <div class="pie-guardado" data-pie>
+              <button type="submit" class="btn btn--primary" data-guardar disabled>
+                <span class="btn__label" data-i18n="common.guardar">Guardar</span>
+              </button>
+              <button type="button" class="btn" data-descartar disabled data-i18n="common.descartar">
+                Descartar cambios
+              </button>
+              <p class="field__hint" data-i18n="columnas.guardar.hintNueva">Al guardar se crea la versión 1.</p>
+              <p class="mono muted" role="status"></p>
+            </div>
+          </form>
+        </section>
+      ))
+    }
+
+    <section class="panel" data-canal hidden aria-labelledby="pr-canal">
+      <div class="panel__head">
+        <h2 class="panel__title" id="pr-canal" data-i18n="nav.cartera">Cartera</h2>
+      </div>
+      <div class="panel__body">
+        <h3 class="canal-subtitulo" data-i18n="nav.generarCarga">Generar carga</h3>
+        <fieldset class="canal-grupo">
+          <legend data-i18n="nav.cargas">Sábanas</legend>
+          <label class="visually-hidden" for="pr-canal-campo" data-i18n="contacto.whatsapp.numero">Número</label>
+          <input class="input" id="pr-canal-campo" type="text" autocomplete="off" />
+          <button type="button" class="btn" data-i18n="common.guardar">Guardar</button>
+        </fieldset>
+        <div class="canal-form__foot pie-guardado">
+          <button type="button" class="btn btn--primary" data-i18n="common.guardar">Guardar</button>
+          <p class="mono muted" role="status" data-i18n="common.pie.sinCambios">Sin cambios</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="acciones--fijas" data-barra hidden>
+      <p class="field__hint" id="pr-barra-linea" data-i18n="columnas.guardar.hintNueva">Al guardar se crea la versión 1.</p>
+      <button type="button" class="btn btn--primary" aria-describedby="pr-barra-linea" data-i18n="common.guardar">Guardar</button>
+    </div>
+  </div>
+</Shell>
+
+<style>
+  /* The page reserves the height of the footer, so a focused field is never under it. */
+  :global(html) {
+    scroll-padding-block-end: 6rem;
+  }
+
+  .prueba-panel {
+    min-block-size: 130vh;
+  }
+
+  .prueba-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 110vh;
+  }
+
+  .prueba-form .pie-guardado {
+    margin-block-start: auto;
+  }
+</style>
+
+<script>
+  import { applyTranslations } from '../lib/i18n';
+  import { marcarEnIndice } from '../scripts/indice-anclas';
+  import { pintarPies } from '../scripts/pie-guardado';
+
+  const HORA = '10:30';
+  const parametros = new URLSearchParams(window.location.search);
+  const barra = parametros.get('barra');
+  const conBarra = barra === '1' || barra === '64';
+
+  const barraEl = document.querySelector<HTMLElement>('[data-barra]')!;
+  if (conBarra) {
+    barraEl.hidden = false;
+    if (barra === '64') barraEl.dataset.bajo = '64rem';
+  } else {
+    barraEl.remove();
+  }
+  document.querySelector<HTMLElement>('[data-canal]')!.hidden = parametros.get('canal') !== '1';
+
+  interface Panel {
+    seccion: HTMLElement;
+    titulo: string;
+    campos: HTMLInputElement[];
+    pie: HTMLElement;
+    guardar: HTMLButtonElement;
+    descartar: HTMLButtonElement;
+    inicial: string[];
+    hora: string | null;
+  }
+
+  const paneles: Panel[] = [...document.querySelectorAll<HTMLElement>('[data-panel-prueba]')].map((seccion) => ({
+    seccion,
+    titulo: seccion.querySelector('h2')!.id,
+    campos: [...seccion.querySelectorAll<HTMLInputElement>('[data-campo]')],
+    pie: seccion.querySelector<HTMLElement>('[data-pie]')!,
+    guardar: seccion.querySelector<HTMLButtonElement>('[data-guardar]')!,
+    descartar: seccion.querySelector<HTMLButtonElement>('[data-descartar]')!,
+    inicial: [],
+    hora: null,
+  }));
+  paneles.forEach((p) => (p.inicial = p.campos.map((c) => c.value)));
+
+  const hayCambios = (p: Panel) => p.campos.some((c, i) => c.value !== p.inicial[i]);
+
+  function pintar(): void {
+    // With the bar, the footers are not part of the page: only the bar is.
+    paneles.forEach((p) => (p.pie.hidden = conBarra));
+    pintarPies(paneles.map((p) => ({ pie: p.pie, titulo: p.titulo, cambios: hayCambios(p), hora: p.hora })));
+    paneles.forEach((p) => {
+      p.guardar.disabled = p.descartar.disabled = !hayCambios(p);
+      marcarEnIndice(p.titulo, hayCambios(p));
+    });
+  }
+
+  paneles.forEach((p) => {
+    p.seccion.addEventListener('input', pintar);
+    p.descartar.addEventListener('click', () => {
+      p.campos.forEach((c, i) => (c.value = p.inicial[i]));
+      pintar();
+    });
+    p.seccion.querySelector('form')!.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      if (!hayCambios(p)) return;
+      p.inicial = p.campos.map((c) => c.value);
+      p.hora = HORA;
+      pintar();
+    });
+  });
+
+  document.addEventListener('languagechange', () => {
+    applyTranslations();
+    pintar();
+  });
+
+  pintar();
+  document.body.dataset.montado = 'true';
+</script>

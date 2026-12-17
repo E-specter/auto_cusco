@@ -3,8 +3,8 @@
  * T-WM-B11), written once for the fake API and for the tests that compare it with the notice of the editor. A pure function: no network, no browser.
  *
  * - `macroN` and `[whatsapp]` pass as they are.
- * - Any other variable goes to the first column whose only content is exactly that variable (same functions), with no variants and no default
- *   value; with none, it is a new column at the end (`macro` = its position without the number, `columna` = macro + 1, the number being the 1).
+ * - Any other variable goes to the first column whose only content is exactly that variable (same functions and same mark of required: no
+ *   mark and `obligatoria: false` are the same), with no variants and no default value; with none, it is a new column at the end (`macro` = its position without the number, `columna` = macro + 1, the number being the 1).
  * - A variable repeated in the same message reuses the column it just added, and that is not «reusada»: only the columns the definition already had.
  */
 // No import from `src/`: the loader of Playwright cannot read the dictionaries (JSON) those modules bring in.
@@ -22,6 +22,8 @@ function numeroDeMacro(nombre: string): number | null {
 export interface PiezaFalsa {
   nombre: string;
   funciones: unknown[];
+  /** The mark of required of the node; absent is `false`. */
+  obligatoria?: boolean;
 }
 
 /** A column after the number: its label and what it holds (`null`: a compound column, which no variable reuses). */
@@ -30,7 +32,7 @@ export interface ColumnaFalsa {
   pieza: PiezaFalsa | null;
 }
 
-export type NodoPedido = { tipo: 'texto'; valor: string } | { tipo: 'variable'; nombre: string; funciones?: unknown[] };
+export type NodoPedido = { tipo: 'texto'; valor: string } | { tipo: 'variable'; nombre: string; funciones?: unknown[]; obligatoria?: boolean };
 
 export interface ColumnaDeResumenFalsa {
   macro: number;
@@ -51,7 +53,8 @@ export interface ResueltoFalso {
 const MARCADOR_WHATSAPP = '[whatsapp]';
 const VARIABLE_WHATSAPP = 'whatsapp';
 
-const mismaPieza = (a: PiezaFalsa, b: PiezaFalsa): boolean => JSON.stringify([a.nombre, a.funciones]) === JSON.stringify([b.nombre, b.funciones]);
+const claveDe = (pieza: PiezaFalsa): string => JSON.stringify([pieza.nombre, pieza.funciones, Boolean(pieza.obligatoria)]);
+const mismaPieza = (a: PiezaFalsa, b: PiezaFalsa): boolean => claveDe(a) === claveDe(b);
 
 /** What saving `nodos` does to `columnas`; `etiquetas` is the label of each new column by the index of its node. */
 export function resolverMacrosFalso(columnas: readonly ColumnaFalsa[], nodos: readonly NodoPedido[], etiquetas: Readonly<Record<string, string>> = {}): ResueltoFalso {
@@ -68,7 +71,7 @@ export function resolverMacrosFalso(columnas: readonly ColumnaFalsa[], nodos: re
       usadas.add(escrita);
       return `[$MACRO${escrita}$]`;
     }
-    const pieza: PiezaFalsa = { nombre: nodo.nombre, funciones: nodo.funciones ?? [] };
+    const pieza: PiezaFalsa = { nombre: nodo.nombre, funciones: nodo.funciones ?? [], ...(nodo.obligatoria ? { obligatoria: true } : {}) };
     const lugar = actuales.findIndex((columna) => columna.pieza !== null && mismaPieza(columna.pieza, pieza));
     // `macro` is the place of the column without the number, so the first of the list is the macro 1.
     const macro = lugar < 0 ? actuales.length + 1 : lugar + 1;

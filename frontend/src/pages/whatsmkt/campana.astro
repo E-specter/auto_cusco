@@ -1,14 +1,17 @@
 ---
 /**
- * WhatsMKT campaign (T-WM-F2a1, docs/whatsmkt-interfaz.md §3): the form that builds the request (the base selection, the
- * definition, the message, the programming, the sending and the name) and the preview of the lot it would give. «Crear»
- * is there but off until T-WM-F2a2, which creates the lot and shows the sheet of each campaign.
+ * WhatsMKT campaign (docs/whatsmkt-interfaz.md §0.1 and §3, W-1): the form that builds the request (the base selection with its «Antes de crear», the
+ * definition, the message, the programming, the sending, the supervision and the name) and the preview of the lot it would give. «Crear» is on the
+ * fixed bar at the end; once the lot exists the card «Para subir a WhatsMKT» takes the place of the preview.
  *
- * The behaviour lives in `scripts/whatsmkt-campana.ts`; this is the markup, one `.panel` per section in the order of §3.1.
+ * The behaviour lives in `scripts/whatsmkt-campana.ts`; this is the markup, one `.panel` per step in the order of `interfaz-comun.md` §4.2.
  */
 import Shell from '../../layouts/Shell.astro';
+import AntesDeCrear from '../../components/AntesDeCrear.astro';
 import Icon from '../../components/Icon.astro';
 import SelectorSeleccion from '../../components/SelectorSeleccion.astro';
+import SinConexion from '../../components/SinConexion.astro';
+import WhatsappCampana from '../../components/WhatsappCampana.astro';
 import '../../styles/whatsmkt.css';
 ---
 
@@ -25,45 +28,45 @@ import '../../styles/whatsmkt.css';
       </p>
     </header>
 
-    <section class="standIn" data-offline hidden aria-labelledby="wm-offline-title">
-      <h2 class="standIn__title" id="wm-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <SinConexion id="wm-offline-title" />
 
     <div class="wm__contenido" data-contenido hidden>
-      <!-- ---- 1. Base: the cut-off date and the saved selection (RF-WM-05) ---------------------------------- -->
-      <SelectorSeleccion modo="compacto" id="seleccion" />
+      <!-- A lot is created whole or not at all: when it fails nothing was created, and the reason goes here, above every panel. -->
+      <div class="notice notice--danger" data-crear-error role="alert" tabindex="-1" hidden>
+        <Icon name="circle-alert" size={20} />
+        <div data-crear-error-lista></div>
+      </div>
 
-      <!-- Back from Cartera, the selection that was being edited is gone (deleted there): none is chosen, and this says why. -->
-      <p class="notice notice--warning" data-seleccion-borrada hidden role="status">
-        <Icon name="triangle-alert" size={20} />
-        <span data-i18n="whatsmkt.campana.seleccionBorrada">
-          La selección que editaste en Cartera ya no existe. Elige otra selección guardada.
-        </span>
-      </p>
+      <!-- ---- 1. Base: the saved selection and what is needed to create (RF-WM-05) ------------------------------ -->
+      <section class="panel" id="wm-sec-base" aria-labelledby="wm-base-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="wm-base-title" tabindex="-1" data-i18n="canal.paso.base">Base</h2>
+        </div>
+        <SelectorSeleccion modo="compacto" id="seleccion" exigeGuardada />
+        <div class="panel__body wm-form">
+          <!-- Back from Cartera, the selection that was being edited is gone (deleted there): none is chosen, and this says why. -->
+          <p class="notice notice--warning" data-seleccion-borrada hidden role="status">
+            <Icon name="triangle-alert" size={20} />
+            <span data-i18n="whatsmkt.campana.seleccionBorrada">
+              La selección que editaste en Cartera ya no existe. Elige otra selección guardada.
+            </span>
+          </p>
 
-      <p class="notice notice--warning" data-guardia hidden role="status">
-        <Icon name="triangle-alert" size={20} />
-        <span data-guardia-texto></span>
-      </p>
+          <!-- Not having chosen yet is a normal state, not an error: neutral (interfaz-comun.md §3.4). -->
+          <p class="notice notice--info" data-guardia hidden role="status">
+            <Icon name="info" size={20} />
+            <span data-guardia-texto></span>
+          </p>
+
+          <AntesDeCrear />
+        </div>
+      </section>
 
       <div class="wm__contenido" data-formulario hidden>
-        <!-- A lot is created whole or not at all: when it fails nothing was created, and the reason goes here, at the top. -->
-        <div class="notice notice--danger" data-crear-error role="alert" tabindex="-1" hidden>
-          <Icon name="circle-alert" size={20} />
-          <div data-crear-error-lista></div>
-        </div>
-
         <!-- ---- 2. Load file: the definition of the WhatsMKT platform (RF-WM-09 to RF-WM-12) ---------------- -->
-        <section class="panel" id="wm-sec-archivo" tabindex="-1" aria-labelledby="wm-archivo-title">
+        <section class="panel" id="wm-sec-archivo" aria-labelledby="wm-archivo-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-archivo-title" data-i18n="whatsmkt.seccion.archivo">Archivo de carga</h2>
+            <h2 class="panel__title" id="wm-archivo-title" tabindex="-1" data-i18n="canal.paso.archivo">Archivo de carga</h2>
           </div>
           <div class="panel__body wm-form">
             <div class="field">
@@ -87,7 +90,7 @@ import '../../styles/whatsmkt.css';
             <div data-columnas-tabla></div>
 
             <!-- The link goes to the definition chosen (or creates one) and comes back to this screen: the script sets its `href`. -->
-            <div class="wm-form__foot">
+            <div class="canal-form__foot">
               <a class="btn btn--sm" href="/columnas" data-columnas>
                 <Icon name="square-pen" size={16} />
                 <span data-columnas-texto data-i18n="whatsmkt.archivo.editar">Editar en Columnas de carga</span>
@@ -97,9 +100,9 @@ import '../../styles/whatsmkt.css';
         </section>
 
         <!-- ---- 3. Message: global or by segment, chosen from the saved texts (RF-WM-17 to RF-WM-27) ---------- -->
-        <section class="panel" id="wm-sec-mensaje" tabindex="-1" aria-labelledby="wm-mensaje-title">
+        <section class="panel" id="wm-sec-mensaje" aria-labelledby="wm-mensaje-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-mensaje-title" data-i18n="whatsmkt.seccion.mensaje">Mensaje</h2>
+            <h2 class="panel__title" id="wm-mensaje-title" tabindex="-1" data-i18n="canal.paso.mensaje">Mensaje</h2>
           </div>
           <div class="panel__body wm-form">
             <div class="field">
@@ -128,13 +131,16 @@ import '../../styles/whatsmkt.css';
             <p class="field__hint" data-sin-mensajes hidden data-i18n="whatsmkt.mensaje.sinMensajes">
               No hay mensajes guardados. Se escriben en la configuración.
             </p>
+
+            <!-- Only when a message that enters the lot carries the link: the number that goes in it (D-2, interfaz-comun.md §4.2.1). -->
+            <WhatsappCampana id="wm-whatsapp" />
           </div>
         </section>
 
         <!-- ---- 4. Programming: date, time slots and «as soon as possible» (RF-WM-06 to RF-WM-08) ------------- -->
-        <section class="panel" id="wm-sec-programacion" tabindex="-1" aria-labelledby="wm-programacion-title">
+        <section class="panel" id="wm-sec-programacion" aria-labelledby="wm-programacion-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-programacion-title" data-i18n="whatsmkt.seccion.programacion">Programación</h2>
+            <h2 class="panel__title" id="wm-programacion-title" tabindex="-1" data-i18n="canal.paso.programacion">Programación</h2>
           </div>
           <div class="panel__body wm-form">
             <div class="field">
@@ -152,7 +158,7 @@ import '../../styles/whatsmkt.css';
               <button type="button" class="btn btn--sm" data-fecha-vencida-usar></button>
             </p>
 
-            <fieldset class="wm-grupo" aria-describedby="wm-horarios-hint wm-horarios-error">
+            <fieldset class="canal-grupo" aria-describedby="wm-horarios-hint wm-horarios-error">
               <legend class="field__label" data-i18n="whatsmkt.programacion.horarios">Horarios de envío</legend>
               <div class="wm-checks" data-horarios></div>
               <p class="field__hint" id="wm-horarios-hint" data-i18n="whatsmkt.programacion.horariosHint">Marca al menos uno.</p>
@@ -174,12 +180,12 @@ import '../../styles/whatsmkt.css';
         </section>
 
         <!-- ---- 5. Sending: type, file, photo and vCard label (RF-WM-28 to RF-WM-31) -------------------------- -->
-        <section class="panel" id="wm-sec-envio" tabindex="-1" aria-labelledby="wm-envio-title">
+        <section class="panel" id="wm-sec-envio" aria-labelledby="wm-envio-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-envio-title" data-i18n="whatsmkt.seccion.envio">Envío</h2>
+            <h2 class="panel__title" id="wm-envio-title" tabindex="-1" data-i18n="whatsmkt.seccion.envio">Envío</h2>
           </div>
           <div class="panel__body wm-form">
-            <fieldset class="wm-grupo">
+            <fieldset class="canal-grupo">
               <legend class="field__label" data-i18n="whatsmkt.envio.tipo">Tipo de envío</legend>
               <label class="wm-check">
                 <input type="radio" name="wm-tipo-envio" value="solo_texto" checked />
@@ -234,10 +240,27 @@ import '../../styles/whatsmkt.css';
           </div>
         </section>
 
-        <!-- ---- 6. Campaign name: the template, editable for this campaign (RF-WM-33) --------------------------- -->
-        <section class="panel" id="wm-sec-nombre" tabindex="-1" aria-labelledby="wm-nombre-title">
+        <!-- ---- 6. Supervision: who goes in the lot (WhatsMKT does not customise them per campaign, §1 principle 5) ---- -->
+        <section class="panel" id="wm-sec-supervision" aria-labelledby="wm-supervision-title">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-nombre-title" data-i18n="whatsmkt.seccion.nombre">Nombre en WhatsMKT</h2>
+            <h2 class="panel__title" id="wm-supervision-title" tabindex="-1" data-i18n="canal.paso.supervision">Supervisión</h2>
+          </div>
+          <div class="panel__body wm-form">
+            <p data-supervision-linea></p>
+            <div class="canal-form__foot">
+              <a class="btn btn--sm" href="/supervisores" data-supervision-editar>
+                <Icon name="square-pen" size={16} />
+                <span data-i18n="canal.supervision.editar">Editar en Supervisores</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---- 7. Campaign name: the template, editable for this campaign (RF-WM-33) --------------------------- -->
+        <section class="panel" id="wm-sec-nombre" aria-labelledby="wm-nombre-title">
+          <div class="panel__head">
+            <!-- «Nombre en {plataforma}»: `data-i18n` takes no parameters, so the script writes it. -->
+            <h2 class="panel__title" id="wm-nombre-title" tabindex="-1" data-titulo="canal.paso.nombre">Nombre en WhatsMKT</h2>
           </div>
           <div class="panel__body wm-form">
             <div class="field">
@@ -269,10 +292,10 @@ import '../../styles/whatsmkt.css';
           </div>
         </section>
 
-        <!-- ---- 7. Preview of the lot (RF-WM-35), with «Crear» at the foot -------------------------------------- -->
-        <section class="panel" id="wm-sec-previa" tabindex="-1" aria-labelledby="wm-previa-title" data-previa data-calculando="false" aria-busy="false">
+        <!-- ---- 8. Preview of the lot (RF-WM-35); «Crear» is on the bar at the end -------------------------------- -->
+        <section class="panel" id="wm-sec-previa" aria-labelledby="wm-previa-title" data-previa data-calculando="false" aria-busy="false">
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-previa-title" data-i18n="whatsmkt.seccion.previsualizacion">Previsualización</h2>
+            <h2 class="panel__title" id="wm-previa-title" tabindex="-1" data-i18n="canal.paso.previsualizacion">Previsualización</h2>
           </div>
           <div class="panel__body wm-form">
             <p class="wm-resumen" data-resumen role="status"></p>
@@ -300,15 +323,15 @@ import '../../styles/whatsmkt.css';
                 <p class="field__hint" data-segmentos-unidos hidden></p>
               </div>
               <div class="wm-previa__ejemplo" data-ejemplo-bloque hidden>
-                <h3 class="wm-subtitulo" data-i18n="whatsmkt.mensaje.vistaPrevia">Así lo verá el cliente</h3>
+                <h3 class="canal-subtitulo" data-i18n="whatsmkt.mensaje.vistaPrevia">Así lo verá el cliente</h3>
                 <p class="wm-ejemplo mono" data-ejemplo></p>
               </div>
 
-              <h3 class="wm-subtitulo" data-i18n="whatsmkt.previa.muestra">Muestra</h3>
+              <h3 class="canal-subtitulo" data-i18n="whatsmkt.previa.muestra">Muestra</h3>
               <p class="field__hint" data-macros-renumeradas data-i18n="whatsmkt.macros.renumeradas" hidden>Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1. Por eso los números pueden no coincidir con los de la configuración.</p>
               <div data-muestra></div>
 
-              <h3 class="wm-subtitulo" data-i18n="whatsmkt.previa.exclusiones">Exclusiones</h3>
+              <h3 class="canal-subtitulo" data-i18n="whatsmkt.previa.exclusiones">Exclusiones</h3>
               <p class="field__hint" data-exclusiones-truncadas hidden></p>
               <div data-exclusiones></div>
               <div class="pager" data-pager role="group" data-i18n-attr="aria-label:whatsmkt.previa.exclusiones" aria-label="Exclusiones" data-exclusiones-pager hidden>
@@ -326,7 +349,7 @@ import '../../styles/whatsmkt.css';
 
             <!-- The products that belong to no campaign of the lot: not part of any, so not part of the `.segmented`. -->
             <div class="wm-fuera" data-fuera hidden>
-              <h3 class="wm-subtitulo" id="wm-fuera-titulo" data-fuera-titulo></h3>
+              <h3 class="canal-subtitulo" id="wm-fuera-titulo" data-fuera-titulo></h3>
               <p class="field__hint" data-i18n="whatsmkt.previa.fuera.hint">
                 No entran en ninguna carga: no caen en ningún rango del Segmento Financiero, o su rango se quedó sin productos.
               </p>
@@ -344,21 +367,13 @@ import '../../styles/whatsmkt.css';
                 </button>
               </div>
             </div>
-
-            <div class="wm-form__foot">
-              <button type="button" class="btn btn--primary" data-crear disabled aria-describedby="wm-crear-motivo">
-                <span class="btn__spinner" aria-hidden="true"></span>
-                <span class="btn__label" data-i18n="whatsmkt.crear.una">Crear campaña</span>
-              </button>
-              <p class="field__hint" id="wm-crear-motivo" data-crear-motivo></p>
-            </div>
           </div>
         </section>
 
         <!-- ---- Para subir a WhatsMKT: what the analyst needs once the lot exists (RF-WM-36) ---------------------------- -->
-        <section class="panel" id="wm-sec-ficha" tabindex="-1" aria-labelledby="wm-ficha-title" data-ficha hidden>
+        <section class="panel" id="wm-sec-ficha" aria-labelledby="wm-ficha-title" data-ficha hidden>
           <div class="panel__head">
-            <h2 class="panel__title" id="wm-ficha-title" data-i18n="whatsmkt.subir.titulo">Para subir a WhatsMKT</h2>
+            <h2 class="panel__title" id="wm-ficha-title" tabindex="-1" data-titulo="canal.paso.subir">Para subir a WhatsMKT</h2>
           </div>
           <div class="panel__body wm-form">
             <p class="notice notice--success" role="status">
@@ -369,26 +384,35 @@ import '../../styles/whatsmkt.css';
             <p class="field__hint" data-ficha-unidos hidden></p>
             <ol class="wm-pasos">
               <li class="wm-pasos__paso">
-                <h3 class="wm-subtitulo" data-i18n="whatsmkt.subir.paso1">Descarga los archivos</h3>
+                <h3 class="canal-subtitulo" data-i18n="whatsmkt.subir.paso1">Descarga los archivos</h3>
                 <ul class="wm-ficha__archivos" data-ficha-archivos></ul>
                 <p class="field__error" data-ficha-descarga-error role="alert"></p>
               </li>
               <li class="wm-pasos__paso">
-                <h3 class="wm-subtitulo" data-i18n="whatsmkt.subir.paso2">Completa el formulario de WhatsMKT</h3>
+                <h3 class="canal-subtitulo" data-i18n="whatsmkt.subir.paso2">Completa el formulario de WhatsMKT</h3>
                 <p class="notice notice--warning" data-ficha-avisos hidden></p>
                 <dl class="wm-ficha__datos" data-ficha-datos></dl>
                 <p class="field__hint" data-ficha-copia-estado role="status"></p>
               </li>
               <li class="wm-pasos__paso">
-                <h3 class="wm-subtitulo" data-i18n="whatsmkt.subir.paso3">Después del envío, importa el informe</h3>
+                <h3 class="canal-subtitulo" data-i18n="whatsmkt.subir.paso3">Después del envío, importa el informe</h3>
                 <a class="btn" href="/whatsmkt/seguimiento" data-ficha-seguimiento data-i18n="whatsmkt.subir.irSeguimiento">Ir al seguimiento de la carga</a>
               </li>
             </ol>
-            <div class="wm-form__foot">
+            <div class="canal-form__foot">
               <button type="button" class="btn" data-creada-otra data-i18n="whatsmkt.creada.otra">Armar otra campaña</button>
             </div>
           </div>
         </section>
+
+        <!-- ---- «Crear campaña»: the fixed bar, a sibling of the panels so it can stay at the foot of the screen (interfaz-comun.md §3.3) ---- -->
+        <div class="acciones--fijas" data-barra>
+          <p class="field__hint" id="wm-crear-motivo" data-crear-motivo></p>
+          <button type="button" class="btn btn--primary" data-crear disabled aria-describedby="wm-crear-motivo">
+            <span class="btn__spinner" aria-hidden="true"></span>
+            <span class="btn__label" data-i18n="whatsmkt.crear.una">Crear campaña</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -398,7 +422,6 @@ import '../../styles/whatsmkt.css';
   <template data-icono-supervision><Icon name="user-check" size={16} /></template>
   <template data-icono-excluidos><Icon name="ban" size={16} /></template>
   <template data-icono-editar-config><Icon name="square-pen" size={16} /></template>
-  <template data-icono-editar-cartera><Icon name="square-pen" size={16} /></template>
   <template data-icono-copiar><Icon name="copy" size={16} /></template>
   <template data-icono-descargar><Icon name="download" size={16} /></template>
 

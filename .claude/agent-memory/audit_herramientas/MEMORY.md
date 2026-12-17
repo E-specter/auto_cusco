@@ -1,6 +1,10 @@
+- [Cambio de idioma por DOM](feedback_cambio_idioma_click_dom_conserva_foco.md) — para probar el foco al cambiar de idioma, click() por DOM en [data-lang]; el clic del ratón mueve el foco antes del evento
+- [Decoración de piezas y ganchos](feedback_decoracion_requiere_ganchos.md) — el hook de la página de prueba solo llega con &ganchos=; la decoración se recalcula al repintar, no al abrir
+- [Copia de mutación con cambios sin commit](feedback_copia_mutacion_con_cambios_sin_commit.md) — worktree desde HEAD + copiar lo modificado; aplicar exigiendo una sola coincidencia; restaurar desde el worktree del dev y cmp
 - [Mutaciones en worktree CRLF](feedback_mutaciones_crlf_y_rollback.md) — CRLF en el reemplazo, Thread.start() es None, y registros de dobles dentro de transaccion
 - [Hook de patrones en specs](feedback_hook_patrones_ts_en_specs.md) — specs e2e nuevos: sin números mágicos, sin for crudos, regex comentadas; si no, el hook bloquea
 - [diff --no-index y fin de línea](feedback_diff_no_index_rc_y_eol.md) — rc=1 es normal con --no-index; revisar la salida y el eol del worktree
+- [Calamine entrega float](project_calamine_float_celdas_enteras.md) — una celda entera llega como 1234567.0 (float) por el lector real; comprobado con xlsx sintetico de openpyxl
 - [Mutación: copia y alturas](feedback_mutacion_copia_y_alturas.md) — resincronizar _mut tras retoques; alto que fija la fila no lo mide .btn; tolerancia de 1 px puede tapar una rotura
 - [Marcador postgres por prueba](feedback_marcador_postgres_por_prueba.md) — en archivos de aceptacion mixtos, @postgres y skipif por decorador, nunca pytestmark de modulo
 - [Turno: soltar solo el propio](feedback_turno_soltar_solo_el_propio.md) — soltar libera el turno de cualquiera con el mismo --quien; soltar solo tras tomar concedido
@@ -37,3 +41,65 @@
 - [Lote de mutación en un turno](feedback_lote_mutacion_un_turno.md) — un turno para línea base y todas las mutaciones; restaurar y verificar por git diff; logs en Temp
 - [Esperas con Monitor y ping](feedback_esperas_monitor_y_ping.md) — Monitor no bloquea y llena el contexto; esperar con bucle de Bash y ping -n 61
 - [Fecha en hueco hasta fin de línea](feedback_fecha_en_hueco_hasta_fin_de_linea.md) — el punto de «10 set. 2026» corta un después que es un punto; leer hasta el fin de línea
+- [evaluate sin referencias de módulo](feedback_evaluate_sin_referencias_de_modulo.md) — lo que va en page.evaluate se serializa: nada de constantes ni helpers del spec; el hook no lo ve
+- [jsdom y marcado Astro](feedback_jsdom_no_monta_componentes_astro.md) — jsdom monta el .astro con marcado-astro.ts; color, cajas y recorte siguen en Playwright
+- [Nodo y tramo vacío al insertar](feedback_nodo_tramo_vacio_al_insertar.md) — el tramo vacío delante de una variable no cuenta como nodo: el titular queda en el 2; leer aExpresion
+- [Como hoy: quitar el elemento](feedback_como_hoy_quitar_el_elemento.md) — «como hoy» se mide con el nodo quitado; un aviso vacío añade un gap de 12,94 px
+- [Rechazo sin capturar no es pageerror](feedback_rechazo_sin_capturar_no_es_pageerror.md) — escuchar unhandledrejection en la página, esperar un ciclo y confirmar con la mutación que relanza
+- [Mutación con criterio ya rojo](feedback_mutacion_linea_base_roja_no_cuenta.md) — un criterio rojo en la base no puede matar mutaciones; decirlo en la tabla, no leerlo como cubierto
+- [toHaveClass con regex y hook TS](feedback_toHaveClass_regex_y_hook_ts.md) — regex sin comentario bloquea el hook; leer classList por evaluate; el aviso puede ser viejo
+- [toHaveText ya coincide](feedback_tohavetext_ya_coincide_sondear_conteo.md) — una aserción de texto ya cumplida no espera el repintado; sondear el conteo con expect.poll
+- [Muerte por el motivo y orden](feedback_muerte_por_el_motivo_y_orden.md) — una aserción añadida tras otra que falla no se ejecuta; leer el mensaje del fallo, no solo el título
+- [Capturas por píxeles](feedback_comparar_png_por_pixeles.md) — el sha de un PNG no dice si se ve distinto; comparar píxeles con el decodificador de playwright-core
+- [Retener la red para «misma tecla»](feedback_retener_red_para_misma_tecla.md) — retener vista previa y validación con page.route y soltar con fallback; sin eso la respuesta repinta y la prueba pasa por la vía lenta
+- [Contador síncrono no es señal de red](feedback_contador_sincrono_no_es_senal_de_red.md) — con medirLargo el contador repinta antes que la vista previa; esperar la petición por su cuerpo (pausadasCon)
+- [Layout: probar también sin el elemento](feedback_layout_caso_sin_el_elemento.md) — una regla de apilado con y sin el contador extra; la prueba con los dos no mata un selector demasiado amplio
+- [Forma de nodo: corte vs contrato](feedback_forma_de_nodo_corte_vs_contrato.md) — un ejemplo de funcion/argumentos en el corte no es la forma del contrato (nombre/args); contrastar antes de afirmar
+- [Escribir specs en CRLF](feedback_write_lf_y_crlf_en_specs.md) — Write deja LF en los spec del worktree; volver a CRLF con sed y revisar con --check
+- [Copia de mutación desde el worktree](feedback_copia_mutacion_desde_el_worktree.md) — git worktree add desde la ruta del corte; desde el repo principal toma main y da una base falsa
+- [Eventos de teclear antes del Enter](feedback_eventos_de_teclear_antes_del_enter.md) — en [@ lo tecleado emite eventos propios; misma palabra en los dos casos y contar desde el Enter
+- [Tramo final es al final](feedback_tramo_final_es_al_final.md) — el tramo que cierra la línea es «Texto al final»; para el «después de» de una pieza hace falta otra pieza detrás
+- [Resumen exacto, no contiene](feedback_resumen_exacto_no_contiene.md) — toContainText no mata una insignia sumada en el resumen; toHaveText con lugar y mensaje exactos
+- [Repintar pierde el foco en el panel](project_repintar_panel_pierde_el_foco.md) — repintarPiezas reconstruye el panel y el foco cae a body; observación de T-HI-F22 r3
+- [Espera con reintento tapa la mutación](feedback_espera_con_reintento_tapa_la_mutacion.md) — toHaveCount espera 5 s y el producto repone a los 500 ms; leer el estado en el mismo paso que la acción
+- [Carrera con bloqueo retenido](feedback_carrera_con_bloqueo_retenido.md) — dos hilos no fuerzan el orden; retener el FOR UPDATE desde otra conexion y medir que la llamada espera
+- [Premisas desde HEAD, no worktree](feedback_premisas_desde_head_no_worktree.md) — con el dev en el mismo worktree, «hoy» se mira en git show HEAD o en la copia del HEAD, nunca en el archivo del worktree
+- [Página de prueba: ganchos al cargar](project_pagina_prueba_ganchos_al_cargar.md) — /pruebas/editor-texto lee ganchos una vez; un cambio de gancho en caliente no se puede probar sin un gancho nuevo
+- [Lista de mutaciones al cerrar fase 1](feedback_lista_mutaciones_al_cerrar_fase.md) — guardar M y P en el corte o memoria; en T-HI-B9 se perdió y hubo que reconstruirla
+- [Criterio «no escribe» y su espejo](feedback_criterio_no_escribe_y_su_espejo.md) — un «no cambia» en el fallo pide que el exito si mueva el campo; si no, sobrevive una mutacion de actualizado_en
+- [Scratch compartido y turno tras editar](feedback_scratch_compartido_y_turno_tras_editar.md) — el scratchpad lo comparten agentes: subcarpeta propia; una prueba editada se re-corre con turno
+- [HEAD con git archive y tsc de specs](feedback_copia_head_archive_y_tsc_scratch.md) — rojas: copia con git archive fuera del worktree; tsc de specs en scratchpad con typeRoots del frontend
+- [CRLF con file, no grep](feedback_crlf_con_file_no_grep.md) — comprobar fin de línea con file -b u od -c; grep -c $'\\r' en esta shell da falso positivo
+- [Aviso sin compatibles gana al tipo](feedback_aviso_sin_compatibles_gana_al_tipo.md) — sin compatibles el aviso es «No hay variables de tipo…» aunque haya guardada; el «pide» necesita una compatible
+- [Vista previa no pinta el error del campo](project_previsualizacion_no_pinta_error_del_campo.md) — en HEAD el error de un parámetro sale solo de la validación; la regla 2.6 dice «como hoy» para la previsualización
+- [Lista Postgres de T-HI-B10](project_b10_lista_mutaciones_postgres.md) — P1–P7 y D1–D2 con la prueba que las mata; D2 sin correr, la corre leader_architec
+- [Selección por defecto salta deshabilitadas](feedback_seleccion_por_defecto_salta_deshabilitadas.md) — la primera opción deshabilitada no queda elegida sola; quitar selected mata la prueba
+- [Puerto Playwright ocupado](feedback_puerto_playwright_ocupado_ajeno.md) — PLAYWRIGHT_PUERTO con proceso ajeno aborta con already used; elegir puerto libre, no matar
+- [Copia de mutación y contrato fuera de backend](feedback_copia_mutacion_incluye_lo_que_lee_fuera_de_backend.md) — la copia también necesita contratos/ y contrato-api.d.ts; sin eso la línea base sale roja
+- [Restaurar configs antes de subir a head](feedback_restaurar_configs_antes_de_subir_head.md) — en el finally de un fixture de migración, las configuraciones antes del upgrade de cierre
+- [SQL offline con tabla temporal](feedback_sql_offline_se_prueba_con_tabla_temporal.md) — probar la rama --sql contra PG: INSERT extraído, TEMP que sombrea, rollback, SQLSTATE 21000
+- [Guardar inactivo sin cambios](feedback_guardar_inactivo_sin_cambios.md) — pie de guardado: Guardar queda inactivo sin cambios (interfaz-comun §3.2); la prueba edita antes
+- [Valor ignorado, prueba vacía](feedback_valor_ignorado_prueba_vacia.md) — ?volver= inválido se descarta y la prueba pasa en vacío; elegir un valor que el código acepte
+- [Texto con parámetros completo](feedback_texto_con_parametros_completo.md) — comparar el texto entero con los parámetros de la clave, no el prefijo; el nombre sale de es.json
+- [Aviso oculto siempre en el DOM](feedback_aviso_siempre_montado_oculto.md) — un aviso montado con hidden: ausencia con toBeHidden, no toHaveCount(0); selectores de otros avisos acotados por contenedor
+- [Log vacío mientras espera turno](feedback_log_vacio_mientras_espera_turno.md) — con_turno no escribe en el log hasta arrancar; 0 bytes no es corrida muerta, mirar la tarea o turno.py estado
+- [Icono lucide por primer trazo](feedback_icono_lucide_por_primer_trazo.md) — el svg inlineado no dice su nombre; comparar el primer d con node_modules/lucide-static/icons/X.svg
+- [Control que cambia de nombre](feedback_control_que_cambia_de_nombre.md) — Editar→Cerrar y Editar→Ver: getByRole exacto con .or(); buscar clics por el nombre viejo en HEAD
+- [Spec del dev en worktree de corte](project_spec_de_dev_en_worktree_de_corte.md) — un spec de aceptación sin commit que escribió el dev aparece en hi-co1; avisar al coordinator, no tocar
+- [Leer DOM sin reintento](feedback_leer_dom_sin_reintento.md) — all(), textContent() y boundingBox() no esperan; afirmar el estado (toHaveCount, tag) antes de leer
+- [Mutación equivalente: subrayado de a](feedback_mutacion_equivalente_subrayado_ua.md) — quitar un subrayado que el navegador ya pone no mata nada; la rotura real es text-decoration none
+- [Valores de tabla con sed en la copia](feedback_valores_de_tabla_sed_en_copia.md) — para medir razones sin tocar el worktree: console.log inyectado en la copia de mutación, restaurado después
+- [git archive y CRLF al comparar](feedback_git_archive_crlf_al_comparar.md) — la copia de git archive tiene CRLF y git show no; comparar quitando los \r o sale diferencia falsa
+- [Premisa de datos con documento compartido](feedback_premisa_de_datos_documento_compartido.md) — un caso que afirma que un dato no sale debe probar que ninguna carga vigente lo trae
+- [locator.evaluate, un argumento](feedback_locator_evaluate_un_argumento.md) — más datos van en un objeto; «Too many arguments» es de firma, no de la app
+- [Bajo la cabecera es lo que se ve](feedback_bajo_la_cabecera_es_lo_que_se_ve.md) — tapado = elementFromPoint en puntos del foco; un skip-link con z-index por encima no cuenta
+- [Localizador antes que el código](feedback_localizador_antes_de_culpar_al_codigo.md) — «element(s) not found» suele ser premisa mía de la estructura; mirar el marcado antes
+- [Anuncios por texto de región viva](feedback_anuncios_region_viva_por_texto.md) — un anuncio es un cambio de texto no vacío; repintar igual exige innerHTML igual; «X o Y» se acepta una y se exige una sola vez
+- [Selector de vista previa montado al elegir](feedback_selector_vista_previa_se_monta_al_elegir.md) — en Columnas el enlace existe oculto hasta elegir muestra real; afirmar ausencia tras montar
+- [getByText ambiguo con región viva](feedback_getbytext_ambiguo_con_region_viva.md) — un anuncio repetido en summary y role=status da strict mode; usar el locator del elemento
+- [Criterios literales y contar](feedback_criterios_literales_y_contar.md) — leer el texto de cada criterio y contar 1..N; P-5-6 perdió los criterios 13 a 15 de memoria
+- [Fecha de corte es un select](feedback_select_fecha_corte_y_defecto.md) — en Generar carga fill no vale; con dos vigentes el corte por defecto es el más nuevo; fijarlo con selectOption
+- [Desborde negativo](feedback_desborde_scrollwidth_negativo.md) — scrollWidth - clientWidth da -10 sin desborde; afirmar ≤ 0, no toBe(0)
+- [Tomar turno una sola vez](feedback_tomar_turno_una_sola_vez.md) — un tomar suelto concede el turno; el tomar encadenado después dice ocupado por mí
+- [Medir select con clon](feedback_medir_select_con_clon.md) — el ancho de una opción nativa se mide clonando el select con max-content; el canvas no descuenta flecha ni relleno
+- [Umbral de observer y banda de redondeo](feedback_umbral_observador_banda_redondeo.md) — umbral 0,99 vs 1 solo se distingue en [0,99, 1) sin pasar por 1; un caso a medias no lo separa

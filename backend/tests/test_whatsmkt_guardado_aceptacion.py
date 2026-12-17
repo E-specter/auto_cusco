@@ -40,7 +40,8 @@ def test_criterio_20_un_digito_no_ascii_tras_el_primero_no_cambia_el_numero() ->
 
 
 def test_criterio_20_los_marcadores_ascii_siguen_contando() -> None:
-    assert marcadores_del_texto("[$MACRO12$] [$MACRO3$]").macros == (3, 12)
+    # En orden de aparicion (T-WM-B15, D1): el 12 se nombra antes que el 3.
+    assert marcadores_del_texto("[$MACRO12$] [$MACRO3$]").macros == (12, 3)
 
 
 def test_criterio_20_el_tope_no_cuenta_un_digito_no_ascii() -> None:
@@ -60,11 +61,13 @@ def test_criterio_20_la_vista_deja_el_digito_no_ascii_como_esta() -> None:
     assert vista(texto, ["Ana"]) == texto
 
 
-# --- Criterio 21: CodigoWhatsmkt con 32 codigos y el texto en es y en -------------------------
+# --- Criterio 21: CodigoWhatsmkt con 31 codigos y el texto en es y en -------------------------
+# T-WM-B17 quita `whatsapp_invalido` (nadie lo emite: el numero sale de `contacto`), asi que el
+# conteo pasa de 32 a 31. Antes de T-WM-B17 eran 32.
 
 
-def test_criterio_21_codigo_whatsmkt_tiene_32_codigos_con_definicion_desactualizada() -> None:
-    assert len(CodigoWhatsmkt) == 32
+def test_criterio_21_codigo_whatsmkt_tiene_31_codigos_con_definicion_desactualizada() -> None:
+    assert len(CodigoWhatsmkt) == 31  # 32 menos whatsapp_invalido (T-WM-B17)
     assert CodigoWhatsmkt("definicion_desactualizada") == "definicion_desactualizada"
 
 

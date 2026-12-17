@@ -65,7 +65,7 @@ from tests.test_mowa_mes_campana import (
     peticion,
     producto,
 )
-from tests.test_mowa_mes_speech import WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 ZONA, MONTO, VISITA, ANTIGUO = TEXTO.nombre, NUMERO.nombre, FECHA.nombre, ARCHIVADO.nombre
 ENVIO = date(2026, 9, 14)  # + 4 dias de atraso hasta el envio = 8: segmento 1 a 8
@@ -307,8 +307,8 @@ def test_el_tope_se_exige_por_nodo_aunque_otro_nodo_acote_el_mismo_campo() -> No
 
 
 def test_guardar_una_v2_con_el_problema_no_la_guarda() -> None:
-    repositorio = RepositorioMowaMesFalso(WHATSAPP)
-    servicio = ConfiguracionMowaMesService(repositorio, catalogo_con())
+    repositorio = RepositorioMowaMesFalso()
+    servicio = ConfiguracionMowaMesService(repositorio, ContactoFalso(WHATSAPP), catalogo_con())
     sin_tope = _v2(_var(ZONA))
 
     with pytest.raises(SpeechInvalido) as error:
@@ -319,8 +319,9 @@ def test_guardar_una_v2_con_el_problema_no_la_guarda() -> None:
 
 
 def test_guardar_una_v2_acotada_la_guarda_con_el_catalogo_y_no_sin_el() -> None:
-    con = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP), catalogo_con())
-    sin = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP))
+    contacto = ContactoFalso(WHATSAPP)
+    con = ConfiguracionMowaMesService(RepositorioMowaMesFalso(), contacto, catalogo_con())
+    sin = ConfiguracionMowaMesService(RepositorioMowaMesFalso(), contacto)
 
     guardada = con.crear_speech_v2("Acotada", COMPLETO.expresiones, None)
 
@@ -443,7 +444,7 @@ def _servicio(productos, adicionales=None, datos=COMPLETO):
     repositorio_adicionales = CamposAdicionalesEnMemoria(
         adicionales or (TEXTO, NUMERO, FECHA, ARCHIVADO)
     )
-    mowa_mes = RepositorioMowaMesFalso(WHATSAPP)
+    mowa_mes = RepositorioMowaMesFalso()
     supervision = RepositorioSupervisionFalso()
     supervision.configuracion = ConfiguracionSupervision(PROCEDENCIAS, tuple(SUPERVISORES))
     version = VersionSpeech(2, datos, False, None, None, MOMENTO)
@@ -454,6 +455,7 @@ def _servicio(productos, adicionales=None, datos=COMPLETO):
     servicio = CampanasMowaMesService(
         consulta,
         mowa_mes,
+        ContactoFalso(WHATSAPP),
         supervision,
         RepositorioCampanasMemoria(),
         _escritor,
@@ -518,7 +520,9 @@ def test_renombrar_el_campo_cambia_lo_que_se_muestra_y_no_lo_guardado() -> None:
 
 
 def test_con_un_archivado_en_la_expresion_sale_su_nombre_y_su_etiqueta() -> None:
-    servicio = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP), catalogo_con())
+    servicio = ConfiguracionMowaMesService(
+        RepositorioMowaMesFalso(), ContactoFalso(WHATSAPP), catalogo_con()
+    )
     datos = _v2(_var(ANTIGUO, _f("a_texto"), _f("primeros", 5)), NodoTexto(" "), ZONA_ACOTADA)
 
     *_, archivados = servicio.previsualizar_speech_v2(datos.expresiones, None)
@@ -527,7 +531,9 @@ def test_con_un_archivado_en_la_expresion_sale_su_nombre_y_su_etiqueta() -> None
 
 
 def test_sin_archivados_sale_vacio_y_nunca_bloquea() -> None:
-    servicio = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP), catalogo_con())
+    servicio = ConfiguracionMowaMesService(
+        RepositorioMowaMesFalso(), ContactoFalso(WHATSAPP), catalogo_con()
+    )
 
     *_, archivados = servicio.previsualizar_speech_v2(COMPLETO.expresiones, None)
     guardada = servicio.crear_speech_v2(

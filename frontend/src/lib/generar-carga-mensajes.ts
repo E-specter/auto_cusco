@@ -12,7 +12,7 @@
  */
 
 import { ApiError } from './api';
-import { formatDate } from './format';
+import { citar, formatDate, formatNumber } from './format';
 import {
   diasEntre,
   type ElementoDeProblemas,
@@ -89,10 +89,17 @@ export function lineaDeSalida(datos: {
   nombre: string;
   /** `YYYY-MM-DD`: the day the file is meant to go out (RF-55). */
   fechaEnvio: string;
+  /** The name of the saved selection the file is made of, or `null` for the whole day's portfolio (D-3). */
+  seleccion: string | null;
 }): string {
   const clave = datos.esTope ? 'generar.linea.hasta' : 'generar.linea.exacta';
+  const origen =
+    datos.seleccion === null
+      ? t('generar.linea.origen.todaLaCartera')
+      : t('generar.linea.origen.seleccion', { nombre: datos.seleccion });
   return t(clave, {
-    n: datos.filas,
+    n: formatNumber(datos.filas),
+    origen,
     formato: etiquetaDeFormato(datos.formato),
     version: datos.version ?? '—',
     nombre: datos.nombre,
@@ -101,11 +108,24 @@ export function lineaDeSalida(datos: {
 }
 
 /**
- * Above the preview: «Fecha de envío: 21 oct. 2026, 2 días después del corte» (1 día; el mismo día del
- * corte). The dates are the ones of the preview, written with `format.ts`.
+ * The text of the dialog asked before generating with the whole day's portfolio (D-3): the same `n` as the line of
+ * the action bar, «hasta» when that line is, and the singular when it is 1.
+ */
+export function textoConfirmarToda(datos: { filas: number; esTope: boolean; fechaCorte: string }): string {
+  const uno = datos.filas === 1;
+  const clave = datos.esTope
+    ? uno ? 'generar.confirmarToda.cuerpoHasta.uno' : 'generar.confirmarToda.cuerpoHasta'
+    : uno ? 'generar.confirmarToda.cuerpo.uno' : 'generar.confirmarToda.cuerpo';
+  return t(clave, { n: formatNumber(datos.filas), fecha: formatDate(datos.fechaCorte) });
+}
+
+/**
+ * Under the send date field: «Fecha de envío: 21 oct. 2026, 2 días después del corte» (1 día; el mismo día del
+ * corte). Written with `format.ts`. Empty when the send date is before the cut-off: there the error speaks.
  */
 export function lineaDeEnvio(datos: { fechaEnvio: string; fechaCorte: string }): string {
   const dias = diasEntre(datos.fechaCorte, datos.fechaEnvio);
+  if (dias < 0) return '';
   const clave = dias === 0 ? 'generar.envio.linea.cero' : dias === 1 ? 'generar.envio.linea.uno' : 'generar.envio.linea.otros';
   return t(clave, { fecha: formatDate(datos.fechaEnvio), n: dias });
 }
@@ -205,7 +225,7 @@ export function avisoDeExito(datos: {
   } else {
     lineas.push(t('generar.exito.sinResumen', { archivo: datos.archivo }));
   }
-  lineas.push(t('generar.exito.usada', { version: datos.version ?? '—', nombre: datos.nombre }));
+  lineas.push(t('generar.exito.usada', { version: datos.version ?? '—', nombreCitado: citar(datos.nombre) }));
   return lineas;
 }
 

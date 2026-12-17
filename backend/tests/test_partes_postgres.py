@@ -42,6 +42,7 @@ CARGA, FILA, AUDITORIA = Carga.__table__, CargaFila.__table__, CargaAuditoria.__
 D1, D2, D3 = date(2099, 6, 1), date(2099, 6, 2), date(2099, 6, 3)
 RANGO = (date(2099, 6, 1), date(2099, 6, 30))
 BACKEND = Path(__file__).resolve().parents[1]
+REVISION_ANTERIOR = "c4e8a1d7f362"  # la de antes de las partes (d7b3f9a1e254)
 
 
 def _limpiar(engine) -> None:
@@ -281,14 +282,14 @@ def test_bajar_con_dos_vigentes_falla_sin_cambiar_nada_y_sin_ellas_baja_y_vuelve
         b = _carga(cx, D1, "Beta", range(10, 12), version=2)
 
     with pytest.raises(RuntimeError, match="mas de una version vigente"):
-        command.downgrade(configuracion, "-1")
+        command.downgrade(configuracion, REVISION_ANTERIOR)
     columnas = {c["name"] for c in inspect(engine).get_columns("carga")}
     assert {"parte", "parte_clave", "bloqueo_vigencia"} <= columnas  # no cambio nada
     assert _vigentes_por_fecha(engine) == [a, b]
 
     with engine.begin() as cx:
         cx.execute(text("UPDATE carga SET vigente = false WHERE id = :b"), {"b": b})
-    command.downgrade(configuracion, "-1")
+    command.downgrade(configuracion, REVISION_ANTERIOR)
     try:
         columnas = {c["name"] for c in inspect(engine).get_columns("carga")}
         assert {"parte", "parte_clave", "bloqueo_vigencia"}.isdisjoint(columnas)

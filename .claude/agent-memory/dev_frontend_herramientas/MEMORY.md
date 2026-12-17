@@ -4,3 +4,12 @@
 - [No cortar una corrida de Playwright](feedback_no_cortar_corrida_playwright.md) — TaskStop mata el preview: los fallos de 0 ms no son del cambio; soltar el turno a mano
 - [Import de JSON en specs](feedback_import_json_en_specs_playwright.md) — `import x from '*.json'` sin atributo en e2e/ hace que no corra ninguna prueba
 - [Specs con textos y subidas en vacío](feedback_specs_con_textos_y_subidas_en_vacio.md) — buscar en e2e/ los textos cambiados y los helpers de subida antes de correr
+- [Python de Windows no ve /tmp de bash](feedback_python_windows_no_ve_tmp_de_bash.md) — mutación a mano: guardar el original en memoria y restaurar con try/finally
+- [Región viva vacía fuera del layout](feedback_region_viva_vacia_fuera_del_layout.md) — `:empty{position:absolute}`; ni margen negativo ni display:none
+- [Vitest DOM: import.meta.url no es file](feedback_vitest_dom_import_meta_url_no_es_file.md) — leer CSS/fuentes con ruta relativa a frontend/, no con new URL
+- [AvisoVolver siempre en el DOM](feedback_aviso_volver_siempre_en_el_dom.md) — suma un .notice--info oculto: grep de .notice--info y [data-volver] en e2e/ antes de montarlo
+- [data-* chocan con la barra](feedback_atributos_data_chocan_con_la_barra.md) — [data-panel] ya es del desplegable de la barra; usar nombres propios; sed -i quita CRLF
+- [pytest en worktree importa app del principal](feedback_pytest_en_worktree_importa_app_del_principal.md) — PYTHONPATH al backend del worktree y sin -I, o falla la colección
+- [Option disabled inicial](feedback_option_disabled_primera_no_se_elige_sola.md) — marcarla selected a mano o el select arranca en otra
+- [Playwright no clica aria-disabled](feedback_playwright_no_clica_aria_disabled.md) — click() espera "enabled": probar el clic inactivo con force:true
+- [Turno en scripts: ruta absoluta](feedback_turno_en_script_con_rutas_absolutas.md) — un cd antes del trap deja el turno tomado; verificar con estado

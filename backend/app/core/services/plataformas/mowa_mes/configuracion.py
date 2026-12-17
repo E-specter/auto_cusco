@@ -1,4 +1,4 @@
-"""Casos de uso de configuracion del conector MOWA MES: limite, WhatsApp y speech.
+"""Casos de uso de configuracion del conector MOWA MES: limite y speech.
 
 Una version de speech usada por una campana no se modifica (RF-MM-17), y el
 Speech original tampoco: es la referencia de RF-MM-18. Editar cualquiera de las
@@ -32,6 +32,7 @@ from app.core.entities.mowa_mes import (
 )
 from app.core.entities.mowa_mes_costo import PlantillaInvalida, TarifaInvalida
 from app.core.entities.texto_enriquecido import TipoValor
+from app.core.ports.repositorio_contacto_port import RepositorioContactoPort
 from app.core.ports.repositorio_mowa_mes_port import RepositorioMowaMesPort
 from app.core.services.plataformas.mowa_mes import costos, nombre_archivo, speech
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
@@ -51,9 +52,13 @@ def nombre_siguiente(nombres: list[str]) -> str:
 
 class ConfiguracionMowaMesService:
     def __init__(
-        self, repositorio: RepositorioMowaMesPort, catalogo: CatalogoCartera | None = None
+        self,
+        repositorio: RepositorioMowaMesPort,
+        contacto: RepositorioContactoPort,
+        catalogo: CatalogoCartera | None = None,
     ) -> None:
         self._repositorio = repositorio
+        self._contacto = contacto  # el WhatsApp compartido de Datos de contacto (T-MM-B19)
         # El catalogo de la cartera da los campos adicionales que una v2 puede leer (D-CA-0); sin
         # el, una v2 solo ve las variables del mensaje.
         self._catalogo = catalogo
@@ -67,12 +72,6 @@ class ConfiguracionMowaMesService:
         if configuracion.limite_mensual < 1:
             raise ConfiguracionInvalida(
                 "El limite mensual debe ser mayor que cero", CampoConfiguracion.LIMITE_MENSUAL
-            )
-        whatsapp = (configuracion.whatsapp_contacto or "").strip() or None
-        if whatsapp is not None and not speech.whatsapp_valido(whatsapp):
-            raise ConfiguracionInvalida(
-                "El WhatsApp de contacto debe tener 9 digitos y empezar con 9",
-                CampoConfiguracion.WHATSAPP_CONTACTO,
             )
         if not 1 <= configuracion.registros_por_archivo <= REGISTROS_POR_ARCHIVO:
             raise ConfiguracionInvalida(
@@ -98,7 +97,6 @@ class ConfiguracionMowaMesService:
         return self._repositorio.guardar_configuracion(
             ConfiguracionMowaMes(
                 limite_mensual=configuracion.limite_mensual,
-                whatsapp_contacto=whatsapp,
                 registros_por_archivo=configuracion.registros_por_archivo,
                 bytes_por_archivo=configuracion.bytes_por_archivo,
                 tarifa_sms=tarifa,
@@ -219,7 +217,7 @@ class ConfiguracionMowaMesService:
         """
         if whatsapp is not None and not speech.whatsapp_valido(whatsapp):
             raise ConfiguracionInvalida("El WhatsApp debe tener 9 digitos y empezar con 9")
-        numero = whatsapp or self._repositorio.obtener_configuracion().whatsapp_contacto
+        numero = whatsapp or self._contacto.obtener_whatsapp()
         adicionales = speech.campos_de(self._catalogo)
         problemas = speech.problemas_de(
             DatosSpeech(nombre="previsualizacion", expresiones=expresiones),

@@ -1,12 +1,26 @@
 # Planificación
 
-## Estado actual (2026-12-15)
+## Plan de cierre de 2026 (decidido el 2026-12-16)
+
+El dueño pide todo funcional al 31 de diciembre de 2026, sin bajar la calidad, y que las revisiones completas vayan una vez por entrega (`.claude/skills/operacion-multiagente`, sección 2; `docs/control-de-cambios.md`, sección 3). Las cuatro entregas son imprescindibles:
+
+| Días | Entrega | Qué cubre |
+|---|---|---|
+| 16 al 18 | Integración | PR de T-HI-F22 y T-WM-F5 grupo B; resto de la fase B de WhatsMKT (F6, B15, B16, T-HI-B9, T-HI-F23); Cisvox fuera de `docs/` |
+| 17 al 20 | Base común de gestiones | Un historial de gestiones de todos los canales (MOWA MES, WhatsMKT y Konnexia), que destraba RF-07, el buscador de gestiones y los reportes |
+| 18 al 24 | Konnexia | Cargas VoIP (RF-16 a RF-19), con su formato confirmado por el dueño con ejemplos y su explicación |
+| 19 al 28 | Reportes y seguimiento | RF-20 a RF-24 y el buscador de gestiones, que reutilizan el constructor de columnas y las selecciones guardadas |
+| desde el 16 | Estructura de páginas | leader_designer revisa la estructura de todas las pantallas, para que se entiendan mejor |
+| 26 al 30 | Pulido | Las tareas de pulido de los módulos y de herramientas, con la revisión de páginas |
+| 30 y 31 | Cierre | Revisión completa del dueño |
+
+## Estado actual (2026-12-16)
 
 - [x] Fases 0 y 1 cerradas, con su complemento: mapeador de encabezados, campos adicionales y asignación del día en partes (RF-57 a RF-66 y RF-75 a RF-77)
 - [x] Fase 2 hecha salvo RF-07, con el filtro de valores y el orden de los filtros (RF-67 y RF-68)
 - [x] Fase 3: motor de texto enriquecido, herramientas compartidas (RF-69 a RF-74) y conector SMS MOWA MES
-- [ ] Fase 3: conector de WhatsApp WhatsMKT, en main hasta su fase A; la fase B arrancó el 2026-12-15
-- [ ] Fases 4 (VoIP) y 5 (reportes): sin empezar
+- [ ] Fase 3: conector de WhatsApp WhatsMKT, en main hasta su fase A; de la fase B, F5 y T-HI-F22 están en el PR #30 y faltan F6, B15, B16, T-HI-B9 y T-HI-F23
+- [ ] Fases 4 (VoIP, Konnexia) y 5 (reportes, seguimiento y buscador de gestiones): sin empezar
 - [x] Frontend Astro: scaffold, sistema visual sobre `docs/design_ui/brand_guide.json` y las pantallas de las Fases 1 a 3 (`frontend/`)
 - [x] Estructura de carpetas de datos (`data/sabanas/`, `data/output/gestiones/`, `data/output/reportes/`)
 - [x] `.gitignore` protegiendo datos sensibles
@@ -17,7 +31,7 @@
 - [x] Motor de base de datos decidido: **PostgreSQL**
 - [x] Mecanismo de comunicación frontend-backend decidido: **API REST separada con FastAPI**
 - [x] Disparador de procesamiento decidido: **bajo demanda desde el frontend** (sin cron)
-- [x] Primeras plataformas objetivo decididas: **SMS y WhatsApp** (digitales) y **Cisvox / Kontactus** (VoIP)
+- [x] Primeras plataformas objetivo decididas: **SMS y WhatsApp** (digitales) y **Konnexia** (VoIP, desde el 2026-12-16)
 - [x] Backend Python: esqueleto real implementado con **uv** — proyecto FastAPI, arquitectura de puertos/adaptadores, `ruff`/`pytest` en verde (ver `backend/`)
 - [x] Base de datos PostgreSQL real creada (PostgreSQL 18, base `auto_cusco`, rol `auto_cusco_app`); `GET /health` reporta `database: true`
 - [x] Commit inicial del repositorio, publicado en GitHub (`E-specter/auto_cusco`, rama `main`). Desde el 2026-12-11, `main` está protegido: todo cambio entra por PR con el CI en verde (T-ORG-3, `docs/control-de-cambios.md`)
@@ -148,7 +162,7 @@ Avance:
 
 ## Fase 4 — Cargas para plataformas VoIP (RF-16 – RF-19)
 
-- Generación de estructuras de datos requeridas por plataformas de llamadas VoIP. **Plataforma objetivo de la primera integración: Cisvox, de la empresa peruana Kontactus** (decidido); su estructura exacta de cabeceras/campos debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
+- Generación de estructuras de datos requeridas por plataformas de llamadas VoIP. **Plataforma objetivo de la primera integración: Konnexia** (decidido el 2026-12-16); su estructura exacta de cabeceras/campos debe levantarse con el usuario o su documentación antes de implementar el adaptador (RF-18).
 - Composición de cargas a partir de múltiples tablas/archivos de origen, reutilizando el motor de mapeo de campos de la Fase 3 (RF-12).
 - Adaptación automática a cabeceras, campos y formatos específicos de cada plataforma VoIP.
 - Reglas de generación independientes por plataforma, para mantenibilidad y evolución aislada.
@@ -161,6 +175,7 @@ Avance:
 - Control de presencia: identificar si un producto/registro/atributo aparece o no en las distintas sábanas y procesos.
 - Módulo de reportes configurable desde interfaz gráfica (sin desarrollo), para formatos estándar y solicitudes ocasionales, con definiciones reutilizables y guardables.
 - Soporte de múltiples fuentes de datos: sábanas cargadas, reportes descargados de plataformas de contactabilidad (SMS, WhatsApp, correo) y reportes de gestiones VoIP (manual, progresiva, predictiva).
+- **Buscador de gestiones** (pedido del dueño del 2026-12-16): buscar las gestiones de un producto o de un cliente en todos los canales. Sus requerimientos se escriben en `atomics-requirements.md` con el dueño, sobre la base común de gestiones, que comparte con RF-07.
 
 ## Fase 6 — Integración frontend y experiencia de usuario (RF-34, transversal)
 
@@ -189,5 +204,5 @@ Ya satisfecho como práctica continua, no como fase cerrada:
 - Al cerrar una fase se corta una versión: `docs/control-de-cambios.md`, sección 4.
 - `docs/atomics-requirements.md` es la fuente de verdad funcional (RF-01 a RF-77); este documento traduce esos requerimientos en fases de ejecución.
 - Las Fases 3 y 4 comparten el motor de reglas de mapeo/expresión de campos (RF-12) — debe diseñarse una sola vez y reutilizarse, no duplicarse por plataforma.
-- Motor de BD (PostgreSQL) y comunicación frontend-backend (API REST) ya están decididos (ver Fase 0). Las estructuras de MOWA MES (SMS) y WhatsMKT (WhatsApp) ya se confirmaron con ejemplos; lo que sigue pendiente para la Fase 4 es la estructura exacta de campos de Cisvox/Kontactus.
-- No iniciar implementación de un módulo con reglas de negocio de plataforma (p. ej. estructura exacta de Cisvox o de un proveedor SMS/WhatsApp concreto) asumidas sin confirmar — levantar con el usuario o su documentación si `docs/atomics-requirements.md` no las detalla.
+- Motor de BD (PostgreSQL) y comunicación frontend-backend (API REST) ya están decididos (ver Fase 0). Las estructuras de MOWA MES (SMS) y WhatsMKT (WhatsApp) ya se confirmaron con ejemplos; lo que sigue pendiente para la Fase 4 es la estructura exacta de la carga y del reporte de Konnexia.
+- No iniciar implementación de un módulo con reglas de negocio de plataforma (p. ej. estructura exacta de Konnexia o de un proveedor SMS/WhatsApp concreto) asumidas sin confirmar — levantar con el usuario o su documentación si `docs/atomics-requirements.md` no las detalla.

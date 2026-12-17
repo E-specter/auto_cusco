@@ -240,6 +240,17 @@ test.describe('crear, guardar una versión y ver una anterior', () => {
     expect(await page.evaluate(() => (window as unknown as { rechazosPrueba?: string[][] }).rechazosPrueba ?? [])).toEqual([]);
   });
 
+  test('un texto nuevo sin nombre dice qué falta junto al nombre, con el foco ahí y sin la frase general', async ({ page }) => {
+    await abrir(page, conDosTextos());
+    await page.getByRole('button', { name: 'Nuevo' }).click();
+    await contenido(page).fill('algo');
+    await guardar(page).click();
+    await expect(raiz(page).locator('[data-textos-nombre-error]')).toHaveText('Escribe un nombre de 1 a 120 caracteres.');
+    await expect(page.getByLabel('Nombre', { exact: true })).toBeFocused();
+    await expect(page.getByLabel('Nombre', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(raiz(page)).not.toContainText('Revisa el nombre');
+  });
+
   test('un nombre repetido al crear se explica bajo el campo, sin cerrar nada', async ({ page }) => {
     await abrir(page, conDosTextos());
     await page.getByRole('button', { name: 'Nuevo' }).click();

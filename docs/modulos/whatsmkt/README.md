@@ -29,7 +29,7 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 - **El plan de la fase B** está en el §6 de [plan.md](plan.md).
 - **Auditoría de completitud:** las 24 filas hechas tienen su commit. Quedan dos pedidos a medias: ir y volver a la configuración (T-WM-F8, con su regla ya escrita en el §5 de la interfaz) y la lista con tope de 500 campañas (T-WM-B12).
 - **T-WM-F7 (2026-12-10):** el error del texto de la foto con medidas incorrectas está corregido en la rama `fix-wm-f7`. `textoDeErrorAdjunto` llena `ancho` y `alto`, y si falta un parámetro muestra el `detail` del servidor. Las specs del audit cubren los errores de la foto y de `adjunto_peso`. Corte: [cortes/T-WM-F7.md](cortes/T-WM-F7.md); las tareas cerradas desde hoy están en [historial/tareas-hechas.md](historial/tareas-hechas.md).
-- **T-WM-F8 (2026-12-11):** ir y volver a la configuración desde la campaña, en la rama `feat-wm-f8`. «Editar en la configuración» va en cada fila de mensajes y junto al `select` global; la configuración acepta `?volver=` con su aviso y la confirmación de descartar, y `?ir=` lleva al segmento, a los mensajes globales o al WhatsApp. Corte: [cortes/T-WM-F8.md](cortes/T-WM-F8.md). Quedan como deuda la carrera al montar los mensajes (T-WM-F9) y el viaje encadenado configuración → herramienta → configuración (T-WM-F10).
+- **T-WM-F8 (2026-12-11):** ir y volver a la configuración desde la campaña, en la rama `feat-wm-f8`. «Editar en la configuración» va en cada fila de mensajes y junto al `select` global; la configuración acepta `?volver=` con su aviso y la confirmación de descartar, y `?ir=` lleva al segmento, a los mensajes globales o al WhatsApp. Corte: [cortes/T-WM-F8.md](cortes/T-WM-F8.md). La carrera al montar los mensajes (T-WM-F9) y el viaje encadenado (T-WM-F10) se cerraron en T-WM-F14.
 - **T-WM-F11 (2026-12-13):** los segmentos de WhatsMKT son los 6 rangos del Segmento Financiero, en la rama `feat-wm-f11`. Ya no hay tabla propia de límites: los rangos salen de `TABLA_RANGOS_POR_DEFECTO`, y `whatsmkt_segmento` guarda solo el mensaje de cada rango. Más de 120 días ajustados se excluye con `sin_dias_atraso`, y un lote tiene hasta 6 campañas. La migración `f6a2c9e4b138`:
   - renombra las 3 claves;
   - copia el mensaje de 9 a 30 días a 31 a 60, 61 a 90 y 91 a 120, con « (2)» si el nombre se repite;
@@ -65,11 +65,48 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
   - Con columnas pendientes, «Guardar» pide el resumen y lo muestra en un diálogo antes de `guardar-con-columnas`. Cubre el 409 con definición y sin ella, `soloDefinicion`, `definicion_invalida` (`whatsmkt.guardado.definicionInvalida`) y el error de red.
   - La lógica de números por aparición, el tope, el reuso y los avisos está en `lib/whatsmkt-mensaje-macros.ts`.
   - En la campaña, más de 5 macros es el error `demasiadas_macros`, y se retira `previa.cincoMacros`.
-  - **El grupo B** (insignia, panel, aviso y contador de macros dentro del editor, «Ir al problema» a la sexta, y el contador de caracteres sobre el texto guardado) espera el gancho del editor común: T-HI-F22, de herramientas, más `medirLargo`.
 
   Corte: [cortes/T-WM-F5.md](cortes/T-WM-F5.md).
+- **T-WM-F5, grupo B (2026-12-15):** las macros dibujadas en el editor, en la rama `feat-hi-f22-wm-f5b`, con los ganchos de T-HI-F22 y en el mismo PR.
+  - Cada píldora lleva su número en el archivo (M1…), el panel dice su columna en la definición, y una línea avisa qué pasará al guardar.
+  - Dos contadores: el de macros, con tope de 5, y el de caracteres, que mide el texto como se va a guardar.
+  - Una columna se reusa solo si coincide también la marca `obligatoria`, como en el backend.
+  - La vista previa nombra las columnas pendientes entre paréntesis, y los tres enlaces a Columnas de carga piden confirmar si hay cambios sin guardar.
+
+  OK del dueño el 2026-12-16. Corte: [cortes/T-WM-F5.md](cortes/T-WM-F5.md).
 - **Decisiones del dueño del 2026-12-15:** las macros del archivo van por orden de aparición en el mensaje (RF-WM-53, tarea B15), y el constructor no deja borrar ni mover una macro en uso (RF-WM-56, tarea B16).
+
+- **T-WM-B15 (2026-12-16):** las macros del archivo de cada campaña van por orden de aparición en el mensaje, y `macros_renumeradas` es verdadero también si solo cambia el orden (RF-WM-53). Suma el backend de F6: `GET /whatsmkt/mensajes/uso-macros` (`uso_macros.py`) dice qué mensajes usan cada número de macro, en su versión vigente, habilitados o no. Rama `feat-wm-b15`, sobre `entrega-integracion`. B16 espera un punto de extensión del constructor de herramientas. Corte: [cortes/T-WM-B15.md](cortes/T-WM-B15.md).
+
+- **T-WM-F6 (2026-12-16):** la configuración muestra, en el panel de la definición por defecto, el bloque «Macros de …»: cada macro de la definición guardada con los mensajes que la usan (`GET /whatsmkt/mensajes/uso-macros`), el deshabilitado marcado y `uso.ninguno`. Se relee al guardar, habilitar o deshabilitar un mensaje y al guardar la definición. Sin definición por defecto, la píldora conserva el nombre que la página ya leyó. En la rama `feat-wm-f6`. Corte: [cortes/T-WM-F6.md](cortes/T-WM-F6.md).
+
+- **T-WM-B16 (2026-12-16):** el constructor no deja borrar ni mover una columna si cambia el número de una macro en uso (RF-WM-56), con el gancho `revisar_cambio` de T-HI-B10 y `macros_en_uso.py`. En la rama `feat-wm-b16`.
+  - El orden de los bloqueos es el candado del guardado conjunto, la fila de la definición y la fila del texto. El revisor solo lee los textos y nunca toma el candado.
+  - El guardado conjunto manda `version_base`: ya no queda el límite que anotaba T-WM-B11, salvo cuando solo reusa columnas.
+  - Una columna sin `origen` («Guardar los míos» tras un 409 y «Usar como base») se reconoce por su contenido, y solo si no alcanza, por su nombre y su posición.
+
+  Corte: [cortes/T-WM-B16.md](cortes/T-WM-B16.md).
+
+- **T-WM-B17 (2026-12-17):** WhatsMKT lee el WhatsApp de contacto de Herramientas › Datos de contacto (`RepositorioContactoPort`, `GET /contacto`).
+  - La configuración ya no tiene el campo. Si falta el número y un mensaje habilitado lleva el enlace, el bloque «Mensaje de cada segmento» lo avisa.
+  - La migración `d4f8b1e6a273` quita la columna, y se detiene sin cambiar nada si su número no es el compartido.
+  - `whatsmkt_campana.whatsapp_contacto` sigue: una campaña creada conserva su número.
+  - Si falla `GET /contacto` al abrir la configuración, sale el diálogo de error y no se pinta nada a medias, como en MOWA MES.
+
+  Corte: [cortes/T-WM-B17.md](cortes/T-WM-B17.md).
+- **T-WM-F14, con F10 y F9 (2026-12-17):** en la configuración, nadie pierde cambios ni el camino de vuelta. En la rama `feat-wm-f14`.
+  - Recargar, cerrar la pestaña o usar la barra pregunta con `beforeunload`. Los enlaces propios, también los del aviso de herramientas y «Datos de contacto», preguntan con el diálogo de siempre. La marca `saliendo` evita la segunda pregunta, y `pageshow` la quita.
+  - `vueltaDeConfiguracion()` (`scripts/whatsmkt-vuelta.ts`) es el `volver` de todos esos enlaces: la ruta de la configuración con su consulta, sin `definicion` ni `version`.
+  - El montaje de los mensajes no cambia el texto si el analista ya lo editó. Queda un límite, en T-WM-F16.
+
+  Corte: [cortes/T-WM-F14.md](cortes/T-WM-F14.md).
+- **W-1, con T-WM-B18 y T-WM-P1 (2026-12-17):** la campaña en el patrón común de los canales y con su propio WhatsApp. En la rama `feat-wm-w1`.
+  - `POST /whatsmkt/campanas/previsualizacion` y `POST /whatsmkt/campanas` aceptan `whatsapp`; sin él vale el de Datos de contacto, y la campaña congela el que usó.
+  - El bloque del número es compartido: `WhatsappCampana.astro` y `scripts/whatsapp-campana.ts`, con las reglas en `lib/contacto.ts`. El corte dice cómo lo adopta otro canal.
+  - «Antes de crear» solo informa; lo que impide crear sigue siendo la lista de problemas. Sus filas salen de `requisitosDeCampana` (`lib/whatsmkt-campana.ts`).
+
+  Corte: [cortes/W-1.md](cortes/W-1.md).
 
 ## Qué sigue
 
-La fase B sigue con B11 y F5, que entran a `main` en el mismo PR, y después F6. B15 y B16 no dependen de la fase B y pueden ir entre medio. Cierra C1. Detalle en [tareas.md](tareas.md).
+La fase B queda completa, y la cierra C1. Detalle en [tareas.md](tareas.md).

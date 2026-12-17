@@ -7,3 +7,12 @@
 - [TextosGuardados sin gancho de guardado](project_textos_guardados_sin_gancho_de_guardado.md) — F5 intercepta el click en captura; proponer antesDeGuardar/abrirTexto
 - [Falsa fiel cambia el flujo](feedback_falsa_fiel_cambia_el_flujo_del_criterio.md) — escribir la definición en la falsa hace que Guardar no abra resumen; criterio 17 necesita otra variable nueva
 - [Validación del motor trae origen usuario](feedback_validacion_del_motor_trae_origen_usuario.md) — origen 'usuario' no basta: comparar la expresión con la anterior (H1)
+- [Parámetro: por evento, no por foco](feedback_parametro_se_detecta_por_evento_no_por_foco.md) — input/change en captura; agregar función enfoca el campo antes de emitir
+- [largoGuardado y [whatsapp] literal](project_largo_guardado_literal_whatsapp.md) — cuenta 26 como el backend; la prueba del audit espera 10
+- [Marca obligatoria cuenta para reusar](feedback_marca_obligatoria_cuenta_para_reusar.md) — el nodo entero se compara; cada copia de nodo lleva la marca (solo si es true)
+- [Falsa completa filas; [@ no abre panel](project_falsa_completa_filas_y_corchete_no_abre_panel.md) — filaCompleta en la falsa; el botón sí abre el panel, [@ no
+- [Captura de elemento alta](feedback_captura_de_elemento_mas_alto_que_el_viewport.md) — locator.screenshot corta «Guardar» si el bloque pasa el viewport; 1300 de alto, el diálogo a 900
+- [Fake registrado después no deja rastro](feedback_fake_registrado_despues_no_deja_rastro_en_pedidos.md) — api.pedidos no ve lo que atiende el fake de mensajes; contar con page.on('request')
+- [sed -i quita CR](feedback_sed_i_en_git_bash_quita_cr.md) — sed -i en Git Bash pasa CRLF a LF; editar con Python y contar \r\n al final
+- [Falsa con regla nueva rompe specs](feedback_fake_con_regla_nueva_rompe_specs_viejos.md) — correr todos los specs que usan montarCampanaWhatsmkt; contacto por page.route solo en campaña
+- [Panel anidado y h2 en specs](feedback_panel_anidado_y_h2_en_specs.md) — Base + Selección oculto en la lista de h2; raiz.inert se conserva

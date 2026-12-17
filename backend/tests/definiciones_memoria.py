@@ -14,8 +14,10 @@ from app.core.entities.definiciones_columnas import (
     NombreDeDefinicionRepetido,
     ResumenDefinicion,
     VersionDefinicion,
+    VersionVigenteCambio,
 )
 from app.core.entities.nombres import normalizar_nombre
+from app.core.ports.repositorio_definiciones_port import BajoBloqueo
 
 
 class RepositorioEnMemoria:
@@ -70,11 +72,19 @@ class RepositorioEnMemoria:
         return definicion
 
     def agregar_version(
-        self, definicion_id: int, contenido: Mapping[str, Any]
+        self,
+        definicion_id: int,
+        contenido: Mapping[str, Any],
+        version_base: int | None = None,
+        bajo_bloqueo: BajoBloqueo | None = None,
     ) -> VersionDefinicion | None:
         definicion = self.definiciones.get(definicion_id)
         if definicion is None:
             return None
+        if version_base is not None and version_base != definicion.vigente.numero:
+            raise VersionVigenteCambio(definicion_id, version_base, definicion.vigente.numero)
+        if bajo_bloqueo is not None:
+            bajo_bloqueo(definicion.vigente)
         ahora = self._ahora()
         version = VersionDefinicion(definicion.vigente.numero + 1, dict(contenido), None, ahora)
         self.definiciones[definicion_id] = replace(

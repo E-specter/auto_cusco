@@ -9,6 +9,7 @@ import { variablesEnUso } from '../../src/lib/variables-en-uso';
 const columna = (nodos: Borrador['columnas'][number]['expresion']['nodos'], variantes: Borrador['columnas'][number]['variantes'] = []) =>
   ({
     id: 'c',
+    origen: null,
     nombre: 'n',
     tipo: 'texto',
     formato_fecha: null,

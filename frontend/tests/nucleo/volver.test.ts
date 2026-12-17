@@ -21,6 +21,35 @@ import {
 
 const ORIGEN = 'http://localhost:4321';
 
+describe('volverValido con Generar carga', () => {
+  it('acepta /generar-carga como ruta exacta, con su consulta', () => {
+    expect(volverValido('/generar-carga', ORIGEN)).toBe('/generar-carga');
+    expect(volverValido('/generar-carga?x=1', ORIGEN)).toBe('/generar-carga?x=1');
+  });
+
+  it('no acepta lo que solo se le parece ni otro origen', () => {
+    for (const malo of [
+      '/generar-cargas',
+      '/generar-carga/',
+      '/generar-carga/x',
+      '/generar-carga/../cartera',
+      '//evil.example/generar-carga',
+      'https://evil.example/generar-carga',
+      'javascript:alert(1)',
+    ]) {
+      expect(volverValido(malo, ORIGEN), malo).toBeNull();
+    }
+  });
+
+  it('su origen es generar-carga, con o sin consulta, y lo de hoy sigue igual', () => {
+    expect(origenDeVolver('/generar-carga')).toBe('generar-carga');
+    expect(origenDeVolver('/generar-carga?x=1')).toBe('generar-carga');
+    expect(origenDeVolver('/generar-cargas')).toBeNull();
+    expect(origenDeVolver('/contacto')).toBe('contacto');
+    expect(origenDeVolver('/whatsmkt/campana')).toBe('whatsmkt');
+  });
+});
+
 describe('volverValido con WhatsMKT', () => {
   it('acepta una ruta de /whatsmkt/ del mismo origen, y sigue aceptando las de /mowa-mes/', () => {
     expect(volverValido('/whatsmkt/campana', ORIGEN)).toBe('/whatsmkt/campana');
@@ -114,6 +143,10 @@ describe('los enlaces de ida a Columnas de carga', () => {
     expect(enlaceEditarEnCartera(7, '/mowa-mes/campana')).toBe('/cartera?seleccion=7&volver=%2Fmowa-mes%2Fcampana');
     expect(enlaceEditarEnCartera(7, '/whatsmkt/campana')).toBe('/cartera?seleccion=7&volver=%2Fwhatsmkt%2Fcampana');
   });
+
+  it('sin selección guardada el enlace a Cartera lleva solo la vuelta', () => {
+    expect(enlaceEditarEnCartera(null, '/generar-carga')).toBe('/cartera?volver=%2Fgenerar-carga');
+  });
 });
 
 describe('leer ?definicion= y ?plataforma=', () => {
@@ -170,5 +203,38 @@ describe('el destino al volver de una definición', () => {
     const con = destinoConDefinicion(volver, 7, 3);
     expect(volverValido(con, ORIGEN)).toBe(con);
     expect(new URL(con, ORIGEN).origin).toBe(ORIGEN);
+  });
+});
+
+describe('Datos de contacto como destino de vuelta (T-HI-F28)', () => {
+  it('acepta /contacto como ruta exacta, con su consulta', () => {
+    expect(volverValido('/contacto', ORIGEN)).toBe('/contacto');
+    expect(volverValido('/contacto?x=1', ORIGEN)).toBe('/contacto?x=1');
+    expect(volverValido(`${ORIGEN}/contacto`, ORIGEN)).toBe('/contacto');
+  });
+
+  it('no acepta lo que solo se le parece, ni otro origen', () => {
+    for (const malo of [
+      '/contactos',
+      '/contactoX',
+      '/contacto/',
+      '/contacto/x',
+      '/contacto/../cartera',
+      '//evil.example/contacto',
+      'https://evil.example/contacto',
+      'javascript:/contacto',
+    ]) {
+      expect(volverValido(malo, ORIGEN), malo).toBeNull();
+    }
+  });
+
+  it('el origen de /contacto es contacto, con o sin consulta, y lo de hoy sigue igual', () => {
+    expect(origenDeVolver('/contacto')).toBe('contacto');
+    expect(origenDeVolver('/contacto?x=1')).toBe('contacto');
+    expect(origenDeVolver('/contactos')).toBeNull();
+    expect(origenDeVolver('/contacto/')).toBeNull();
+    expect(origenDeVolver('/cartera')).toBeNull();
+    expect(origenDeVolver('/whatsmkt/campana')).toBe('whatsmkt');
+    expect(origenDeVolver('/mowa-mes/campana')).toBe('mowa-mes');
   });
 });

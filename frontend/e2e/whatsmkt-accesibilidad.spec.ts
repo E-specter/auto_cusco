@@ -10,6 +10,7 @@ import { apiWhatsmkt, errorWhatsmkt, montarApiWhatsmkt } from './api-falsa-whats
 import { mensajeFalso, mensajesFalsos, montarMensajesWhatsmkt } from './api-falsa-whatsmkt-mensajes';
 import { campanaFalsa, montarCampanaWhatsmkt, texto } from './api-falsa-whatsmkt-campana';
 import { informeFalso, montarSeguimientoWhatsmkt, seguimientoFalso } from './api-falsa-whatsmkt-seguimiento';
+import { json } from './apoyo';
 import { montarSeleccion } from './apoyo-seleccion';
 
 const REGLAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -77,6 +78,8 @@ for (const tema of ['light', 'dark'] as const) {
       });
 
       test('campaña, con la ficha del lote creado, con su aviso y la subida de un archivo archivado', async ({ page }) => {
+        // A message with the link needs the shared WhatsApp to be created (W-1); the card's notice is the one the fake scripts.
+        await page.route('**/api/contacto', (route) => json(route, 200, { whatsapp: '900000123' }));
         await montarCampanaWhatsmkt(page, campanaFalsa({ avisosFicha: ['sin_whatsapp'] }));
         await montarSeleccion(page);
         await page.goto('/whatsmkt/campana');
@@ -102,6 +105,7 @@ for (const tema of ['light', 'dark'] as const) {
       // Back from Columnas de carga (T-WM-F2b): the announcement of the definition chosen, the notice of one that is gone, the error of one that is not WhatsMKT's.
       // T-WM-F12: a campaign whose file was renumbered, in the preview and on its card.
       test('campaña, con la previsualización de un archivo renumerado y la ficha con su aviso', async ({ page }) => {
+        await page.route('**/api/contacto', (route) => json(route, 200, { whatsapp: '900000123' }));
         await montarCampanaWhatsmkt(
           page,
           campanaFalsa({ definicion: 4, textos: [texto(101, 'Preventivo'), texto(102, 'Tramo 2')], usadas: { 101: [1, 2, 4], 102: [1, 2, 3, 4] } }),
@@ -247,22 +251,21 @@ for (const tema of ['light', 'dark'] as const) {
         await sinViolaciones(page);
       });
 
-      test('configuración, con todos sus paneles', async ({ page }) => {
+      test('configuración, con todos sus paneles y el aviso del WhatsApp de contacto a la vista', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('[data-contenido]')).toBeVisible();
+        // Without a shared number and with enabled messages that carry the link, the notice with its link shows (T-WM-B17).
+        await expect(page.locator('[data-sin-whatsapp]')).toBeVisible();
+        await expect(page.locator('[data-sin-whatsapp] a')).toHaveText('Datos de contacto');
         await sinViolaciones(page);
       });
 
-      test('configuración, con los archivados abiertos y los errores del WhatsApp y de la subida', async ({ page }) => {
+      test('configuración, con los archivados abiertos y el error de la subida', async ({ page }) => {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('[data-contenido]')).toBeVisible();
         // The library fold open, with its table of archived attachments.
         await page.locator('[data-biblioteca-archivados] summary').click();
         await expect(page.getByRole('table', { name: 'Adjuntos archivados' })).toBeVisible();
-
-        await page.locator('#wm-whatsapp').fill('812345678');
-        await page.locator('#wm-whatsapp').blur();
-        await expect(page.locator('[data-whatsapp-error]')).not.toBeEmpty();
 
         await page.locator('#wm-adjunto').setInputFiles({ name: 'datos.txt', mimeType: 'text/plain', buffer: Buffer.from('sintetico') });
         await page.getByRole('button', { name: 'Subir un archivo' }).click();
@@ -296,7 +299,7 @@ for (const tema of ['light', 'dark'] as const) {
         const api = apiWhatsmkt();
         api.configuracion.definicion_defecto_id = 11;
         api.configuracion.tope_mensaje = 30;
-        api.configuracion.whatsapp_contacto = '900000123';
+        api.contacto.whatsapp = '900000123';
         api.segmentos[0].texto_guardado_id = 101;
         api.segmentos[1].texto_guardado_id = 102;
         const mensajes = mensajesFalsos();
@@ -323,12 +326,36 @@ for (const tema of ['light', 'dark'] as const) {
         await page.goto('/whatsmkt/configuracion');
         await expect(page.locator('#wm-mensajes-segmento')).toHaveAttribute('data-montado', 'true');
         await expect(page.locator('#wm-msg-segmento-editor [data-tramo="2"]')).toHaveValue(/tu cuota vence el/);
-        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /Variable Titular\./ }).click();
+        await page.locator('#wm-msg-segmento-editor [data-linea]').getByRole('button', { name: /^Titular, macro 1\./ }).click();
         await expect(page.locator('#wm-msg-segmento-editor').getByRole('button', { name: 'Agregar función', exact: true })).toBeVisible();
         await sinViolaciones(page);
         await page.locator('#wm-msg-segmento-editor [data-tramo="6"]').click();
         await page.keyboard.type('[@');
         await expect(page.locator('#wm-msg-segmento-editor').getByRole('listbox', { name: 'Elegir una variable' })).toBeVisible();
+        await sinViolaciones(page);
+      });
+
+      // T-WM-F6: the block of the macros of the saved definition, with a macro used by an enabled message and a disabled one, and one that nobody uses.
+      test('configuración, con el bloque de las macros y los mensajes que las usan', async ({ page }) => {
+        const api = apiWhatsmkt();
+        api.configuracion.definicion_defecto_id = 11;
+        api.segmentos[0].texto_guardado_id = 101;
+        const mensajes = mensajesFalsos();
+        mensajes.definicion.nombre = 'Contactos WhatsMKT';
+        mensajes.definicion.columnas = [
+          { etiqueta: 'Nombres del titular', pieza: { nombre: 'titular', funciones: [] } },
+          { etiqueta: 'Fecha de vencimiento', pieza: { nombre: 'fecha_vencimiento_cuota', funciones: [] } },
+          { etiqueta: 'Monto de la cuota', pieza: { nombre: 'monto_cuota', funciones: [] } },
+        ];
+        mensajes.textos.textos = [
+          mensajeFalso(101, 'Preventivo', ['Hola [$MACRO1$], tu cuota de [$MACRO3$]. INFO por [whatsapp]']),
+          mensajeFalso(102, 'Tramo 1 a 8', ['Hola [$MACRO1$].'], { deshabilitado_en: '2026-10-10T10:00:00-05:00' }),
+        ];
+        await montarApiWhatsmkt(page, api);
+        await montarMensajesWhatsmkt(page, mensajes, api);
+        await page.goto('/whatsmkt/configuracion');
+        await expect(page.locator('[data-uso-macros] li')).toHaveCount(3);
+        await expect(page.locator('[data-uso-macros] li').first().locator('.field__hint')).toContainText('(deshabilitado)');
         await sinViolaciones(page);
       });
     });

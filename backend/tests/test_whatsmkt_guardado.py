@@ -257,9 +257,9 @@ def test_la_definicion_se_escribe_antes_que_el_mensaje() -> None:
     version_de_la_definicion = e.repo_definiciones.agregar_version
     version_del_mensaje = e.repo_textos.agregar_version
 
-    def definicion(*args):
+    def definicion(*args, **kwargs):
         eventos.append("definicion")
-        return version_de_la_definicion(*args)
+        return version_de_la_definicion(*args, **kwargs)
 
     def texto_(*args):
         eventos.append(f"mensaje con la definicion en v{e.definicion.version}")
@@ -481,11 +481,13 @@ class _DefinicionesQueEspera(RepositorioEnMemoria):
         self.escribiendo = threading.Event()
         self.seguir = threading.Event()
         self.seguir.set()
+        self._escritura = threading.Lock()  # el repositorio en memoria no es de varios hilos
 
-    def agregar_version(self, definicion_id, contenido):
+    def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
         self.escribiendo.set()
         assert self.seguir.wait(10)
-        return super().agregar_version(definicion_id, contenido)
+        with self._escritura:
+            return super().agregar_version(definicion_id, contenido, version_base, bajo_bloqueo)
 
 
 def _carrera(candado):
@@ -525,14 +527,62 @@ def test_dos_guardados_a_la_vez_terminan_en_200_y_409_y_no_se_pisan() -> None:
     assert textos == {"A": "[$MACRO3$]"}  # B no escribio nada
 
 
-def test_sin_candado_la_misma_carrera_si_se_pisa() -> None:
-    # La prueba de la prueba: sin el candado, el cruce deja a B sobre una version que no vio.
+def test_sin_candado_la_version_base_frena_igual_al_segundo_guardado() -> None:
+    # La prueba de la prueba: sin el candado, el cruce llega a la escritura y es la version base de
+    # la definicion (D9) la que frena a uno, sin dejarle columna, version ni mensaje. Cual gana es
+    # de los hilos.
     e, resultados = _carrera(nullcontext)
 
-    assert not isinstance(resultados["a"], Exception)
-    assert not isinstance(resultados["b"], Exception)
-    # Los dos mensajes apuntan a la macro 3, pero la definicion solo guardo una de las dos.
-    assert [t.vigente.contenido["texto"] for t in e.repo_textos.textos.values()] == [
-        "[$MACRO3$]"
-    ] * 2
-    assert len(e.columnas()) == 4 and e.definicion.version == 3
+    ganadores = [clave for clave, r in resultados.items() if not isinstance(r, Exception)]
+    perdedores = [r for r in resultados.values() if isinstance(r, DefinicionDesactualizada)]
+    assert len(ganadores) == 1 and len(perdedores) == 1
+    assert (perdedores[0].definicion_id, perdedores[0].nombre, perdedores[0].version) == (
+        1,
+        "Contactos WhatsMKT",
+        2,
+    )
+    assert len(e.columnas()) == 4 and e.definicion.version == 2
+    assert [t.nombre for t in e.repo_textos.textos.values()] == [ganadores[0].upper()]
+
+
+# --- La version base y el 409 de la escritura (T-WM-B16, criterios 15 y 16) ---------------------
+
+
+def test_la_definicion_se_escribe_con_la_version_base_del_plan() -> None:
+    e = Entorno()
+    llamadas = []
+    escribir = e.repo_definiciones.agregar_version
+    e.repo_definiciones.agregar_version = lambda *args, **kwargs: (
+        llamadas.append(kwargs.get("version_base")) or escribir(*args, **kwargs)
+    )
+
+    e.guardado.guardar(pedido(AGENCIA, nombre="A", base=e.definicion))
+
+    assert llamadas == [1]
+
+
+class _DefinicionesQueCambian(RepositorioEnMemoria):
+    """Otro guardado de la definicion (el constructor) llega entre la comparacion y la escritura."""
+
+    def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
+        if version_base is not None and self.definiciones[definicion_id].vigente.numero == 1:
+            super().agregar_version(
+                definicion_id, self.definiciones[definicion_id].vigente.contenido
+            )
+        return super().agregar_version(definicion_id, contenido, version_base, bajo_bloqueo)
+
+
+def test_si_la_definicion_cambia_antes_de_la_escritura_es_409_y_no_se_escribe_nada() -> None:
+    e = Entorno(repo_definiciones=_DefinicionesQueCambian())
+    base = e.definicion
+
+    with pytest.raises(DefinicionDesactualizada) as error:
+        e.guardado.guardar(pedido(AGENCIA, nombre="Nuevo", base=base))
+
+    assert (error.value.definicion_id, error.value.nombre, error.value.version) == (
+        1,
+        "Contactos WhatsMKT",
+        2,
+    )
+    assert len(e.columnas()) == 3 and e.definicion.version == 2  # solo la del otro guardado
+    assert e.repo_textos.textos == {}

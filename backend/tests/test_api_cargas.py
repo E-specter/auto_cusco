@@ -126,7 +126,7 @@ class ServicioFalso:
             codigo="telefono_invalido",
             severidad=severidad or Severidad.ADVERTENCIA,
             detalle="Se esperaban 9 digitos iniciando en 9",
-            valor_original=98765432.0,
+            valor_original=1234567.0,
         )
         return 5, [incidencia]
 
@@ -318,7 +318,7 @@ def test_incidencias_con_total_y_filtro(cliente) -> None:
     cuerpo = respuesta.json()
     assert cuerpo["total"] == 5
     assert cuerpo["incidencias"][0]["severidad"] == "error"
-    assert cuerpo["incidencias"][0]["valor_original"] == "98765432.0"
+    assert cuerpo["incidencias"][0]["valor_original"] == "1234567"
     assert cuerpo["incidencias"][0]["parametros"] is None
 
 

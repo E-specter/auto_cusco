@@ -89,6 +89,8 @@ function apiConfigurada(): ApiFalsaWhatsmkt {
   api.configuracion.definicion_defecto_id = DEFINICION_POR_DEFECTO;
   api.segmentos[0].texto_guardado_id = TEXTO_PREVENTIVO;
   api.segmentos[1].texto_guardado_id = TEXTO_TRAMO_2;
+  // Ajuste de fase 2 (W-1): la falsa ya no inventa el número; sale el de Datos de contacto, y el mensaje con [whatsapp] lo pide.
+  api.contacto = { whatsapp: '900000123' };
   return api;
 }
 

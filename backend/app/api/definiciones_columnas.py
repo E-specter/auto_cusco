@@ -36,6 +36,7 @@ from app.adapters.persistence.repositorio_definiciones_postgres import (
 )
 from app.api.respuestas import ModeloRespuesta
 from app.api.texto_enriquecido import (
+    ColumnaEntrada,
     DefinicionColumnasEntrada,
     DetalleErrorTexto,
     ProblemaTextoRespuesta,
@@ -44,6 +45,10 @@ from app.api.texto_enriquecido import (
     problema_respuesta,
     respuesta_de_error,
 )
+from app.api.textos_guardados import (
+    obtener_registro_contextos_guardados,
+    obtener_servicio_textos_guardados,
+)
 from app.core.entities.definiciones_columnas import (
     DefinicionGuardada,
     DefinicionNoEncontrada,
@@ -51,6 +56,7 @@ from app.core.entities.definiciones_columnas import (
     ResumenDefinicion,
     VersionDefinicion,
     VersionNoEncontrada,
+    VersionVigenteCambio,
 )
 from app.core.entities.plataformas import ReglasPlataforma
 from app.core.entities.texto_enriquecido import CodigoTexto
@@ -62,6 +68,7 @@ from app.core.services.definiciones_columnas.servicio import (
     VistaDefinicion,
 )
 from app.core.services.mapeo_campos.serializacion import ProblemaDeDefinicion
+from app.core.services.plataformas.whatsmkt.macros_en_uso import revisor_de_macros
 from app.core.services.plataformas.whatsmkt.plataforma import REGLAS_WHATSMKT
 
 router = APIRouter(prefix="/definiciones-columnas", tags=["definiciones de columnas"])
@@ -69,7 +76,14 @@ router = APIRouter(prefix="/definiciones-columnas", tags=["definiciones de colum
 
 # Las plataformas que la aplicacion conoce: cada modulo agrega aqui las suyas (RF-72). El nucleo
 # no importa ninguna; los tests sustituyen `obtener_registro_plataformas`.
-_REGISTRO_PLATAFORMAS = RegistroPlataformas([REGLAS_WHATSMKT])
+_REGISTRO_PLATAFORMAS = RegistroPlataformas()
+_REGISTRO_PLATAFORMAS.registrar(
+    REGLAS_WHATSMKT,
+    # Los textos se arman al revisar un cambio que lo necesita, no al importar (T-WM-B16).
+    revisor_de_macros(
+        lambda: obtener_servicio_textos_guardados(obtener_registro_contextos_guardados())
+    ),
+)
 
 
 def obtener_registro_plataformas() -> RegistroPlataformas:
@@ -106,6 +120,22 @@ RESPUESTAS_ESCRITURA: dict[int | str, dict[str, Any]] = {
     },
     404: {"model": DetalleErrorTexto, "description": "No existe la definicion"},
     409: {"model": DetalleErrorTexto, "description": "Ya hay una definicion con ese nombre"},
+}
+
+
+class DetalleVersionDesactualizadaColumnas(DetalleErrorTexto):
+    """Un `409` al guardar una version: la `vigente` ya no es la `version_base` que se pidio."""
+
+    version_base: int
+    vigente: int
+
+
+RESPUESTAS_VERSION: dict[int | str, dict[str, Any]] = {
+    **RESPUESTAS_ESCRITURA,
+    409: {
+        "model": DetalleVersionDesactualizadaColumnas,
+        "description": "La version vigente cambio desde la `version_base` pedida (T-HI-B10)",
+    },
 }
 RESPUESTAS_LECTURA: dict[int | str, dict[str, Any]] = {
     404: {"model": DetalleErrorTexto, "description": "No existe la definicion o su version"},
@@ -349,6 +379,23 @@ def _repetido(error: NombreDeDefinicionRepetido) -> JSONResponse:
     return respuesta_de_error(409, CodigoTexto.NOMBRE_REPETIDO, str(error))
 
 
+class ColumnaVersionEntrada(ColumnaEntrada):
+    """Una columna al guardar una version: con su `origen` en la version base (T-HI-B10)."""
+
+    origen: int | None = None  # indice desde 0 en las columnas de la base; None = columna nueva
+
+
+class DefinicionVersionEntrada(DefinicionColumnasEntrada):
+    """La definicion de siempre y, solo al guardar una version, la base sobre la que se edito.
+
+    `version_base` y `origen` no se guardan: el servicio los comprueba bajo el bloqueo de la
+    definicion y los pasa al revisor de su plataforma.
+    """
+
+    version_base: int | None = None
+    columnas: list[ColumnaVersionEntrada]
+
+
 def _a_json(entrada: DefinicionColumnasEntrada) -> Any:
     """Lo que el cliente envio, sin lo que no mando: el lector estricto decide que es valido."""
     return entrada.model_dump(exclude_unset=True, exclude_none=True)
@@ -433,20 +480,36 @@ def renombrar_definicion(
     "/{definicion_id}/versiones",
     status_code=201,
     response_model=DefinicionRespuesta,
-    responses=RESPUESTAS_ESCRITURA,
+    responses=RESPUESTAS_VERSION,
 )
 def agregar_version(
     definicion_id: int,
-    entrada: DefinicionColumnasEntrada,
+    entrada: DefinicionVersionEntrada,
     servicio: DefinicionesColumnasService = Depends(obtener_servicio_definiciones),
 ) -> Any:
     """Guarda el cambio como una version nueva, que pasa a ser la vigente.
 
     El nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).
+
+    Con `version_base` guarda solo si sigue siendo la vigente; si no, `409 version_desactualizada`
+    con la `version_base` pedida y la `vigente` de ahora. `origen` de cada columna es su indice
+    en la version base (`null` si es nueva); uno fuera de rango o repetido es un `400`, y la
+    plataforma de la definicion puede vetar el cambio con problemas `regla_de_la_plataforma`.
+    Ninguno de los dos se guarda.
     """
+    dato = _a_json(entrada)
+    version_base = dato.pop("version_base", None)
     try:
-        return _vista(servicio.agregar_version(definicion_id, _a_json(entrada)))
+        return _vista(servicio.agregar_version(definicion_id, dato, version_base=version_base))
     except DefinicionNoEncontrada as error:
         return _no_existe(error)
     except DefinicionInvalida as error:
         return _invalida(error)
+    except VersionVigenteCambio as error:
+        return respuesta_de_error(
+            409,
+            CodigoTexto.VERSION_DESACTUALIZADA,
+            str(error),
+            version_base=error.version_base,
+            vigente=error.vigente,
+        )

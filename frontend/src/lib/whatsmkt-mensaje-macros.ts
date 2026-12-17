@@ -13,12 +13,13 @@
 
 import { resumenFunciones } from './editor-texto';
 import type { Expresion, LlamadaFuncion, Nodo } from './expresion';
+import { largoDelMensaje, partesDeLaVista, type ParteDeLaVista } from './whatsmkt-mensaje';
 import { VARIABLE_WHATSAPP, expresionDeMensaje, numeroDeMacro, textoDeMensaje } from './whatsmkt-mensaje-expresion';
 
 /** A function of a pill, with its arguments. */
 export type Funcion = LlamadaFuncion;
-type NodoVariable = Extract<Nodo, { tipo: 'variable' }>;
-type VariableConFunciones = { nombre: string; funciones: readonly Funcion[] };
+export type NodoVariable = Extract<Nodo, { tipo: 'variable' }>;
+type VariableConFunciones = { nombre: string; funciones: readonly Funcion[]; obligatoria?: boolean };
 
 /** What WhatsMKT admits in one message (RF-WM-47). */
 export const MAXIMO_MACROS = 5;
@@ -30,23 +31,24 @@ export interface MacroDeDefinicion {
   /** Its position in the load columns, counting `número` as the first (`macro + 1`). */
   columna: number;
   etiqueta: string | null;
-  /** The variable with its functions when the column is reusable (a direct variable, no text and no fixed value); `null` otherwise. */
-  variable: { nombre: string; funciones: Funcion[] } | null;
+  /** The variable with its functions and its mark of required when the column is reusable (a direct variable, no text and no fixed value); `null` otherwise. */
+  variable: { nombre: string; funciones: Funcion[]; obligatoria?: boolean } | null;
 }
 
 export type Aviso =
-  | { clave: 'whatsmkt.aviso.reusa'; n: number; expresion: Nodo }
-  | { clave: 'whatsmkt.aviso.nueva'; expresion: Nodo }
-  | { clave: 'whatsmkt.aviso.repetida'; expresion: Nodo }
-  | { clave: 'whatsmkt.aviso.quitada'; n: number; expresion: Nodo }
+  | { clave: 'whatsmkt.aviso.reusa'; n: number; expresion: NodoVariable }
+  | { clave: 'whatsmkt.aviso.nueva'; expresion: NodoVariable }
+  | { clave: 'whatsmkt.aviso.repetida'; expresion: NodoVariable }
+  | { clave: 'whatsmkt.aviso.quitada'; n: number; expresion: NodoVariable }
   | { clave: 'whatsmkt.aviso.sexta'; n: number };
 
 export type AvisoDelCambio = Aviso | { clave: 'whatsmkt.aviso.anterior'; n: number };
 
 // ---- What a pill is --------------------------------------------------------------------------------------------
 
-/** What makes two variables the same column: the variable, its functions in order and their arguments. */
-const claveDe = (variable: VariableConFunciones): string => JSON.stringify([variable.nombre, variable.funciones.map((f) => [f.nombre, f.args])]);
+/** What makes two variables the same column: the variable, its functions in order with their arguments, and the mark of required (no mark is `false`: the backend compares the whole node). */
+const claveDe = (variable: VariableConFunciones): string =>
+  JSON.stringify([variable.nombre, variable.funciones.map((f) => [f.nombre, f.args]), Boolean(variable.obligatoria)]);
 
 const esVariable = (nodo: Nodo): nodo is NodoVariable => nodo.tipo === 'variable';
 /** The variables of an expression that are macros or columns to be: not the link of WhatsApp, which is no column. */
@@ -60,7 +62,7 @@ export function columnaQueReusa(variable: VariableConFunciones, macros: readonly
 }
 
 /** The saved macro a piece stands for: the one it names (`macroN`) or the one that is already the column of its variable; `null` for a pending one. */
-function macroGuardada(nodo: NodoVariable, macros: readonly MacroDeDefinicion[]): MacroDeDefinicion | null {
+export function macroGuardada(nodo: NodoVariable, macros: readonly MacroDeDefinicion[]): MacroDeDefinicion | null {
   const escrita = numeroDeMacro(nodo.nombre);
   return escrita === null ? columnaQueReusa(nodo, macros) : (macros.find((macro) => macro.macro === escrita) ?? null);
 }
@@ -104,14 +106,27 @@ export function pendientesDelMensaje(expresion: Expresion, macros: readonly Macr
 /**
  * The text the message has today: every piece that already has a column is its `[$MACROn$]` (the pill of a reusable column and the macro written by
  * number alike) and `[whatsapp]` stays. A pending piece has no number yet and says nothing: saving asks the backend, which adds its column.
+ * With `conPendientes`, each pending piece is the marker the save would write (`resolver_macros`): the first distinct one is the next after the
+ * definition's last macro, the second the one after that, and a repeated one the same; that is the text the counter measures.
  */
-export function textoDeColumnas(expresion: Expresion, macros: readonly MacroDeDefinicion[]): string {
+export function textoDeColumnas(expresion: Expresion, macros: readonly MacroDeDefinicion[], conPendientes = false): string {
+  const numerosDeLasPendientes = new Map<string, number>();
   return textoDeMensaje({
-    nodos: expresion.nodos.map((nodo) => {
-      const guardada = esVariable(nodo) && nodo.nombre !== VARIABLE_WHATSAPP ? macroGuardada(nodo, macros) : null;
-      return guardada ? { tipo: 'variable', nombre: `macro${guardada.macro}`, funciones: [] } : nodo;
+    nodos: expresion.nodos.map((nodo): Nodo => {
+      if (!esVariable(nodo) || nodo.nombre === VARIABLE_WHATSAPP) return nodo;
+      const guardada = macroGuardada(nodo, macros);
+      if (guardada) return { tipo: 'variable', nombre: `macro${guardada.macro}`, funciones: [] };
+      if (!conPendientes || numeroDeMacro(nodo.nombre) !== null) return nodo;
+      const clave = claveDe(nodo);
+      if (!numerosDeLasPendientes.has(clave)) numerosDeLasPendientes.set(clave, macros.length + numerosDeLasPendientes.size + 1);
+      return { tipo: 'variable', nombre: `macro${numerosDeLasPendientes.get(clave)}`, funciones: [] };
     }),
   });
+}
+
+/** The length of the message as it will be saved (RF-WM-26, DU-WM-3): its text, each pill as its `[$MACROn$]`, the pending ones too, and `[whatsapp]` as 26. */
+export function largoGuardado(expresion: Expresion, macros: readonly MacroDeDefinicion[]): number {
+  return largoDelMensaje(textoDeColumnas(expresion, macros, true));
 }
 
 // ---- The notice after a change ---------------------------------------------------------------------------------
@@ -125,6 +140,13 @@ function restantes(a: readonly NodoVariable[], b: readonly NodoVariable[]): Nodo
     disponibles.splice(lugar, 1);
     return false;
   });
+}
+
+/** Whether an edit added or removed a macro (a piece, or the same piece with other functions): typing text, the link of WhatsApp and moving pieces are not. */
+export function cambiaronLasMacros(antes: Expresion, despues: Expresion): boolean {
+  const piezasAntes = piezasDe(antes);
+  const piezasDespues = piezasDe(despues);
+  return restantes(piezasDespues, piezasAntes).length > 0 || restantes(piezasAntes, piezasDespues).length > 0;
 }
 
 /**
@@ -177,9 +199,53 @@ export function expresionConColumnas(texto: string, macros: readonly MacroDeDefi
     nodos: expresionDeMensaje(texto).nodos.map((nodo) => {
       if (!esVariable(nodo) || numeroDeMacro(nodo.nombre) === null) return nodo;
       const variable = macros.find((macro) => `macro${macro.macro}` === nodo.nombre)?.variable;
-      return variable ? { tipo: 'variable', nombre: variable.nombre, funciones: structuredClone(variable.funciones) } : nodo;
+      return variable ? { tipo: 'variable', nombre: variable.nombre, funciones: structuredClone(variable.funciones), ...(variable.obligatoria ? { obligatoria: true } : {}) } : nodo;
     }),
   };
+}
+
+/**
+ * What `piezaAlInsertar` of the editor answers when the person chooses a macro in «Columnas del archivo»: a reusable column enters as the pill of its
+ * variable, with its functions and its mark, a copy, as when a saved message is opened (§17.2); anything else (a compound column, a macro the definition
+ * lacks, a variable of the portfolio, the link) is `null` and the chosen variable enters as it is.
+ */
+export function piezaDeMacro(nombre: string, macros: readonly MacroDeDefinicion[]): NodoVariable | null {
+  const escrita = numeroDeMacro(nombre);
+  const variable = escrita === null ? undefined : macros.find((macro) => macro.macro === escrita)?.variable;
+  return variable
+    ? { tipo: 'variable', nombre: variable.nombre, funciones: structuredClone(variable.funciones), ...(variable.obligatoria ? { obligatoria: true } : {}) }
+    : null;
+}
+
+/**
+ * «Así lo verá el cliente» with the pieces that have no column yet (§17.13): each one is its name between brackets and muted, in its place (the form of
+ * «(sin WhatsApp configurado)»), never a value of the example, which comes from another record. The rest is the preview of always.
+ */
+export function partesDeLaVistaConPendientes(
+  expresion: Expresion,
+  macros: readonly MacroDeDefinicion[],
+  valoresDeLaFila: ReadonlyArray<string | null>,
+  whatsapp: string | null,
+  sinWhatsapp: string,
+  nombreDeLaPieza: (pieza: NodoVariable) => string,
+): ParteDeLaVista[] {
+  const pendientes = new Set(pendientesDelMensaje(expresion, macros).map(({ nodo }) => nodo));
+  const partes: ParteDeLaVista[] = [];
+  let tramo: Nodo[] = [];
+  const cerrarTramo = (): void => {
+    if (tramo.length > 0) partes.push(...partesDeLaVista(textoDeColumnas({ nodos: tramo }, macros), valoresDeLaFila, whatsapp, sinWhatsapp));
+    tramo = [];
+  };
+  expresion.nodos.forEach((nodo, indice) => {
+    if (!pendientes.has(indice) || !esVariable(nodo)) {
+      tramo.push(nodo);
+      return;
+    }
+    cerrarTramo();
+    partes.push({ texto: `(${nombreDeLaPieza(nodo)})`, apagado: true });
+  });
+  cerrarTramo();
+  return partes;
 }
 
 /** The columns of a saved definition as macros: the first is the number (fixed), and the others are numbered from 1 by position (RF-WM-11). */
@@ -199,7 +265,7 @@ export function macrosDeLaDefinicionGuardada(
       macro,
       columna: macro + 1,
       etiqueta: columna.etiqueta?.trim() ? columna.etiqueta.trim() : null,
-      variable: reusable ? { nombre: unica.nombre, funciones: structuredClone(unica.funciones) } : null,
+      variable: reusable ? { nombre: unica.nombre, funciones: structuredClone(unica.funciones), ...(unica.obligatoria ? { obligatoria: true } : {}) } : null,
     };
   });
 }

@@ -35,7 +35,7 @@ from app.core.services.plataformas.mowa_mes.contexto_texto import contexto_speec
 from app.core.services.seleccion_cartera.campos import CatalogoCartera
 from tests.test_mowa_mes_adicionales import _peticion_v2, _servicio
 from tests.test_mowa_mes_campana import FECHA_CORTE, producto
-from tests.test_mowa_mes_speech import WHATSAPP, RepositorioMowaMesFalso
+from tests.test_mowa_mes_speech import WHATSAPP, ContactoFalso, RepositorioMowaMesFalso
 
 SALDO, REGION = "saldo_soles_corte", "region"
 ENVIO = date(2026, 9, 14)  # + 4 dias de atraso = 8: segmento 1 a 8
@@ -202,7 +202,9 @@ def test_los_campos_si_no_no_se_ofrecen_en_ningun_lado() -> None:
 def test_un_speech_con_un_campo_si_no_da_variable_desconocida_al_guardar_y_al_previsualizar() -> (
     None
 ):
-    servicio = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP), CatalogoCartera())
+    servicio = ConfiguracionMowaMesService(
+        RepositorioMowaMesFalso(), ContactoFalso(WHATSAPP), CatalogoCartera()
+    )
     datos = _v2(NodoTexto("Fallecido: "), _var("cliente_fallecido"))
 
     _, problemas, _, _ = servicio.previsualizar_speech_v2(datos.expresiones, None)
@@ -296,7 +298,9 @@ def test_la_campana_lee_los_campos_base_del_producto_y_excluye_al_que_no_los_tra
 
 
 def test_guardar_y_previsualizar_aceptan_un_campo_base_acotado_y_rechazan_uno_sin_tope() -> None:
-    servicio = ConfiguracionMowaMesService(RepositorioMowaMesFalso(WHATSAPP), CatalogoCartera())
+    servicio = ConfiguracionMowaMesService(
+        RepositorioMowaMesFalso(), ContactoFalso(WHATSAPP), CatalogoCartera()
+    )
     acotado = _v2(_var(REGION, False, _f("primeros", 10)))
     sin_tope = _v2(_var(REGION))
 

@@ -3,3 +3,15 @@
 - [Referencia helpers e2e MOWA MES](referencia-helpers-e2e-mowa-mes.md) — montarConfiguracion, apiMowaMes, axe local sin exportar, app:appearance
 - [Mutación de textos y copia](feedback_mutacion_textos_y_copia.md) — romper con texto sin marcador; romper en copia, borrar junctions antes del worktree
 - [PowerShell y el INDICE](feedback_powershell_reemplazos_en_indice.md) — Replace con un elemento suelto corrompió INDICE.md; usar @() y comprobar LF/CRLF
+- [Barrido de json por valor y clave](feedback_barrido_json_por_valor_y_clave.md) — un tema en es/en se barre por clave O por valor; fijar claves concretas del corte
+- [dd por fila en datos copiables](feedback_dd_por_fila_datos_copiables.md) — cada fila de MES tiene dos dd (valor y copiar); leer por .mm-subir__valor, no dd.nth
+- [Filas de supervision sin enlace](feedback_filas_supervision_sin_enlace.md) — en campanas, la supervision no lleva wa.me; comprobar el enlace solo en las filas de producto
+- [Error SQL con eco](feedback_error_sql_con_eco.md) — en un RAISE de PostgreSQL mirar sqlstate y diag.message_primary; str(error) repite el SQL
+- [Mutador acumula cambios](feedback_mutador_varios_cambios_por_archivo.md) — varios cambios al mismo archivo se acumulan; cada mutacion imprime su motivo
+- [No mirar el worktree del dev](feedback_no_mirar_worktree_del_dev.md) — al escribir la prueba desde el corte, helpers y dobles se buscan en el worktree «antes», no en el del dev
+- [Textos por idioma en helpers](feedback_textos_por_idioma_en_helpers.md) — un helper que abre en inglés no espera encabezados ni regiones en español; usar TEXTOS[idioma]
+- [Fixture de otra prueba](feedback_fixture_de_otra_prueba.md) — reusar cliente con cliente = base.cliente; importarlo da F811 en cada test
+- [Mutante que depende del plan](feedback_mutante_que_depende_del_plan.md) — un ORDER BY quitado puede sobrevivir con indice; marcarlo y pedir la corrida con base
+- [posicion empieza en 1](feedback_posicion_empieza_en_uno.md) — posicion de fila cargada es 1-based; indice de lista + 1 al armar SQL
+- [Estado en cada consumidor](feedback_estado_en_cada_consumidor.md) — un mutante de estado necesita prueba en salida, cambio de versión y guardado; S8 sobrevivió solo en una
+- [Caché atrás-adelante en Playwright](referencia-bfcache-playwright.md) — Playwright quita la caché; S11 (pageshow) no se mide con el arnés: decirlo

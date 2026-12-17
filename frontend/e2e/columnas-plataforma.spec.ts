@@ -263,11 +263,15 @@ test.describe('las columnas fijas (RF-72)', () => {
       [...document.querySelectorAll<HTMLElement>('[data-filas] .cl-acciones button')].map((b) => {
         const caja = b.getBoundingClientRect();
         const icono = b.querySelector('svg')?.getBoundingClientRect();
-        return [Math.round(caja.width), Math.round(caja.height), Math.round(icono?.width ?? 0)];
+        const conTexto = b.classList.contains('cl-abrir');
+        return [Math.round(caja.width), Math.round(caja.height), Math.round(icono?.width ?? 0), conTexto && b.scrollWidth > b.clientWidth ? 1 : 0, conTexto ? 1 : 0];
       }),
     );
     expect(medidas.length).toBe(1 + 5 * 3);
-    expect(new Set(medidas.map((m) => m.join('x')))).toEqual(new Set(['40x40x16']));
+    // «Editar» lleva texto (CO-1): ese no mide lo mismo que los iconos, pero su icono es entero y su texto no se corta.
+    const iconos = medidas.filter((m) => m[4] === 0).map((m) => m.slice(0, 3).join('x'));
+    expect(new Set(iconos)).toEqual(new Set(['40x40x16']));
+    expect(medidas.filter((m) => m[4] === 1).every((m) => m[2] === 16 && m[3] === 0)).toBe(true);
     // Y ninguno queda recortado por el desplazamiento de la tabla.
     const sobra = await page.evaluate(() => {
       const c = document.querySelector<HTMLElement>('[data-tabla-contenedor]')!;

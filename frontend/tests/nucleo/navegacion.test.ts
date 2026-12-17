@@ -40,18 +40,23 @@ const MOWA = NAVEGACION.flatMap((s) => s.entradas).find(
   (e): e is { tipo: 'modulo'; modulo: ModuloNav } => e.tipo === 'modulo' && e.modulo.id === 'mowa-mes',
 )!.modulo;
 
+const HERRAMIENTAS = NAVEGACION.flatMap((s) => s.entradas).find(
+  (e): e is { tipo: 'modulo'; modulo: ModuloNav } => e.tipo === 'modulo' && e.modulo.id === 'herramientas',
+)!.modulo;
+
 describe('estructura de la navegación', () => {
   it('agrupa el flujo diario, los canales y las herramientas en secciones separadas', () => {
-    expect(NAVEGACION.map((s) => s.id)).toEqual(['flujo', 'canales', 'herramientas']);
+    expect(NAVEGACION.map((s) => s.id)).toEqual(['flujo', 'canales', 'consultas', 'herramientas']);
   });
 
-  it('las herramientas listan las columnas, los supervisores y el calendario, en ese orden (L-F7)', () => {
+  it('la sección de consultas existe y está vacía, así que la barra no la dibuja', () => {
+    expect(NAVEGACION.find((s) => s.id === 'consultas')!.entradas).toEqual([]);
+  });
+
+  it('las herramientas son un desplegable con las columnas, los supervisores, el calendario y los datos de contacto, en ese orden', () => {
     const herramientas = NAVEGACION.find((s) => s.id === 'herramientas')!;
-    expect(herramientas.entradas.map((e) => (e.tipo === 'enlace' ? e.enlace.ruta : e.modulo.prefijo))).toEqual([
-      '/columnas',
-      '/supervisores',
-      '/calendario',
-    ]);
+    expect(herramientas.entradas.map((e) => (e.tipo === 'modulo' ? e.modulo.id : e.enlace.ruta))).toEqual(['herramientas']);
+    expect(HERRAMIENTAS.enlaces.map((e) => e.ruta)).toEqual(['/columnas', '/supervisores', '/calendario', '/contacto']);
   });
 
   it('cada ruta apunta a una página que existe', () => {
@@ -112,6 +117,14 @@ describe('dónde está el analista', () => {
   it('marca el módulo en cualquiera de sus rutas', () => {
     expect(moduloActivo(MOWA, '/mowa-mes/seguimiento')).toBe(true);
     expect(moduloActivo(MOWA, '/mowa-mes')).toBe(true);
+  });
+
+  it('un módulo sin prefijo está activo en cualquiera de sus enlaces y solo en ellos', () => {
+    expect(HERRAMIENTAS.prefijo).toBeUndefined();
+    expect(moduloActivo(HERRAMIENTAS, '/contacto')).toBe(true);
+    expect(moduloActivo(HERRAMIENTAS, '/supervisores/')).toBe(true);
+    expect(moduloActivo(HERRAMIENTAS, '/cartera')).toBe(false);
+    expect(moduloActivo(HERRAMIENTAS, '/contacto-2')).toBe(false);
   });
 
   it('no confunde un módulo con otro de nombre parecido', () => {

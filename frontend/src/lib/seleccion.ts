@@ -18,6 +18,9 @@
  */
 
 import type { Campos, Problema, SeleccionGuardada } from './api';
+import { etiquetaEnCatalogo } from './campos';
+import { formatNumber } from './format';
+import { t } from './i18n';
 
 export type TipoCampo = 'texto' | 'numero' | 'fecha' | 'booleano';
 export type Funcion = 'suma' | 'conteo' | 'promedio' | 'minimo' | 'maximo';
@@ -294,6 +297,26 @@ export function leerCantidad(texto: string): number | null {
   if (!/^\d+$/.test(limpio)) return null;
   const n = Number(limpio);
   return n >= 1 && n <= CANTIDAD_MAXIMA ? n : null;
+}
+
+/**
+ * The line a compact selector shows under the saved list (docs/interfaz-comun.md 3.7): the filters and the products it
+ * brings, «3 filtros · primeros 500 por Días de atraso, de mayor a menor» or «Sin filtros · todos los productos».
+ */
+export function resumenDeSeleccion(borrador: SeleccionBorrador, campos: Campos): string {
+  const n = borrador.filtros.length;
+  const filtros = n === 0 ? t('selector.resumen.filtros.ninguno') : n === 1 ? t('selector.resumen.filtros.uno') : t('selector.resumen.filtros', { n });
+  const { orden, cantidad } = borrador;
+  const porOrden = orden
+    ? t(orden.descendente ? 'selector.resumen.orden.desc' : 'selector.resumen.orden.asc', { campo: etiquetaEnCatalogo(campos, orden.campo) })
+    : t('selector.resumen.orden.ninguno');
+  const productos =
+    cantidad === null
+      ? t(n === 0 ? 'selector.resumen.todos' : 'selector.resumen.todosLosQueCumplen')
+      : cantidad === 1
+        ? t('selector.resumen.primeros.uno', { orden: porOrden })
+        : t('selector.resumen.primeros', { cantidad: formatNumber(cantidad), orden: porOrden });
+  return t('selector.resumen.linea', { filtros, productos });
 }
 
 // ---- Problems reported by the API ---------------------------------------------

@@ -57,6 +57,33 @@ const pedidosA = (api: ApiFalsaWhatsmkt, metodo: string, ruta: string) =>
 /** The options of a select, in order, as text. */
 const opciones = (select: ReturnType<typeof selectDe>) => select.locator('option').allTextContents();
 
+test.describe('el montaje de los mensajes', () => {
+  test('lo que se escribe antes de que termine el montaje no se pisa ni pregunta', async ({ page }) => {
+    // The message of the first segment is not the first text of the list, so finishing the assembly would open another one over what is typed.
+    const api = apiConfigurada();
+    api.segmentos[0].texto_guardado_id = 102;
+    await montarApiWhatsmkt(page, api);
+    await montarMensajesWhatsmkt(page, mensajesFalsos(), api);
+    // The first list is the panel's own; the ones after it (the other panel's, the page's for the names) finish the assembly late.
+    let pedidas = 0;
+    await page.route('**/api/textos-guardados?*', async (route) => {
+      pedidas += 1;
+      if (pedidas > 1) await new Promise((resolver) => setTimeout(resolver, 1500));
+      await route.fallback();
+    });
+    await page.goto(RUTA);
+    // The list is alphabetical: the panel opens «Aviso de pago» by itself.
+    await expect(tramo(page, 2)).toHaveValue(/recuerda pagar/);
+
+    await tramo(page, 0).fill('Escrito a mano');
+
+    await expect(vinculo(page)).toHaveText('Mensaje de Preventiva: «Tramo 2 inicial»');
+    await expect(selectDe(segmentos(page))).toHaveValue('104');
+    await expect(tramo(page, 0)).toHaveValue('Escrito a mano');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+});
+
 test.describe('los dos paneles', () => {
   test('el panel 1 trae un botón por rango, y el del rango elegido abre su mensaje', async ({ page }) => {
     await abrir(page);
@@ -144,8 +171,8 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     const { mensajes } = await abrir(page);
 
     // The macros 1 and 2 of the definition hold only the titular and the saldo: the message opens with those variables (§17.3), and the link as before.
-    await expect(pildora(page, /Variable Titular\./)).toBeVisible();
-    await expect(pildora(page, /Variable Saldo de capital pendiente\./)).toBeVisible();
+    await expect(pildora(page, /^Titular, macro 1\./)).toBeVisible();
+    await expect(pildora(page, /^Saldo de capital pendiente, macro 2\./)).toBeVisible();
     await expect(pildora(page, /Enlace de WhatsApp/)).toBeVisible();
     // The text saved before the editor was this one opens as it was: text, pill, text, pill, text, pill.
     await expect(tramo(page, 0)).toHaveValue('Hola ');
@@ -159,7 +186,7 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
   test('con funciones: el panel de una píldora de la cartera deja agregarlas, sin la nota de «las funciones van en la columna»', async ({ page }) => {
     await abrir(page);
 
-    await pildora(page, /Variable Titular\./).click();
+    await pildora(page, /^Titular, macro 1\./).click();
 
     await expect(editor(page).getByRole('button', { name: 'Agregar función', exact: true })).toBeVisible();
     await expect(editor(page).locator('[data-sin-funciones]')).toHaveCount(0);
@@ -219,7 +246,7 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
   test('el contador es el del editor común y cuenta [whatsapp] como el enlace de 26 caracteres', async ({ page }) => {
     await abrir(page);
 
-    await expect(contador(page)).toContainText('90 / 4096 caracteres');
+    await expect(contador(page)).toContainText('82 / 4096 caracteres');
     await expect(etiquetaTope(page)).toBeHidden();
   });
 
@@ -228,7 +255,7 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     api.configuracion.tope_mensaje = 30;
     await abrir(page, api);
 
-    await expect(contador(page)).toContainText('90 / 30 caracteres');
+    await expect(contador(page)).toContainText('82 / 30 caracteres');
     await expect(etiquetaTope(page)).toBeVisible();
     await expect(etiquetaTope(page)).toHaveText('Pasa el tope');
     await expect(etiquetaTope(page)).toHaveClass(/tag--error/);
@@ -240,21 +267,21 @@ test.describe('el editor del mensaje (el editor común, T-WM-F4)', () => {
     api.configuracion.tope_mensaje = 95;
     await abrir(page, api);
 
-    await expect(contador(page)).toContainText('90 / 95 caracteres');
+    await expect(contador(page)).toContainText('82 / 95 caracteres');
     await expect(etiquetaTope(page)).toBeHidden();
     await expect(editor(page).locator('.tag--advertencia:visible')).toHaveCount(0);
   });
 
   test('un tope guardado en el panel de Topes lo toma el editor sin recargar: el contexto se pide otra vez', async ({ page }) => {
     const { mensajes } = await abrir(page);
-    await expect(contador(page)).toContainText('90 / 4096 caracteres');
+    await expect(contador(page)).toContainText('82 / 4096 caracteres');
     const antes = mensajes.editor.filter((p) => p.ruta.startsWith('/texto-enriquecido/catalogo')).length;
 
     await page.locator('#wm-tope-mensaje').fill('2000');
     await page.locator('#wm-tope-mensaje').blur();
     await page.getByRole('button', { name: 'Guardar topes' }).click();
 
-    await expect(contador(page)).toContainText('90 / 2000 caracteres');
+    await expect(contador(page)).toContainText('82 / 2000 caracteres');
     expect(mensajes.editor.filter((p) => p.ruta.startsWith('/texto-enriquecido/catalogo')).length).toBeGreaterThan(antes);
     // The text on screen is the one that was: mounting the editor again does not lose it.
     await expect(tramo(page, 2)).toHaveValue(', tu cuota vence el ');
@@ -429,16 +456,16 @@ test.describe('la vista previa', () => {
     await abrir(page);
     await expect(segmentos(page).locator('.wm-vista h3')).toHaveText('Así lo verá el cliente');
 
-    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 05/10/2026. INFO por (sin WhatsApp configurado)');
+    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 480.00. INFO por (sin WhatsApp configurado)');
     await expect(vista(page).locator('.muted')).toHaveText('(sin WhatsApp configurado)');
   });
 
   test('con el WhatsApp configurado, [whatsapp] sale como el enlace', async ({ page }) => {
     const api = apiConfigurada();
-    api.configuracion.whatsapp_contacto = '900000123';
+    api.contacto.whatsapp = '900000123';
     await abrir(page, api);
 
-    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 05/10/2026. INFO por https://wa.me/+51900000123');
+    await expect(vista(page)).toHaveText('Hola Maria Perez, tu cuota vence el 480.00. INFO por https://wa.me/+51900000123');
     await expect(vista(page).locator('.muted')).toHaveCount(0);
   });
 
@@ -450,7 +477,7 @@ test.describe('la vista previa', () => {
     // By label: a bare «1» would match the value of the second option before the label of the first.
     await fila.selectOption({ label: '2' });
 
-    await expect(vista(page)).toContainText('Hola Jose Rojas, tu cuota vence el 12/10/2026.');
+    await expect(vista(page)).toContainText('Hola Jose Rojas, tu cuota vence el 135.50.');
     // It asked the preview of the definition once, with the columns of the definition and the example rows of the engine.
     expect(mensajes.previas).toHaveLength(1);
     expect(mensajes.previas[0]).toMatchObject({ contexto: 'cartera', muestra: { tipo: 'ejemplos_por_segmento' } });
@@ -466,7 +493,7 @@ test.describe('la vista previa', () => {
     // The editor goes on: what is typed shows in the preview, and the macros are still there to insert.
     await tramo(page, 0).fill('Adiós ');
     await expect(vista(page)).toContainText('Adiós [$MACRO1$], tu cuota vence el [$MACRO2$].');
-    await expect(pildora(page, /Variable Titular\./)).toBeVisible();
+    await expect(pildora(page, /^Titular, macro 1\./)).toBeVisible();
   });
 });
 
@@ -482,7 +509,7 @@ test.describe('en inglés', () => {
     await expect(pildora(page, /Account holder/)).toBeVisible();
     await expect(pildora(page, /WhatsApp link/)).toBeVisible();
     await expect(tramo(page, 2)).toHaveValue(/tu cuota vence el/);
-    await expect(contador(page)).toContainText('90 / 4096 characters');
+    await expect(contador(page)).toContainText('82 / 4096 characters');
     await tramo(page, 0).click();
     await page.keyboard.type('[@');
     await expect(page.locator('#wm-msg-segmento-editor [data-disparador-anuncio]')).toHaveText('Variable search. Type to filter, Enter inserts and Escape cancels.');

@@ -14,6 +14,93 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de las tres pantallas. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.10 y §5.11).
+
+Lo común a todos los canales está en [interfaz-comun.md](interfaz-comun.md) §4: los pasos de la campaña (§4.2), el seguimiento (§4.3) y la configuración (§4.4). Aquí va solo lo propio de WhatsMKT.
+
+### 0.1 Campaña (`/whatsmkt/campana`)
+
+Sigue los pasos de `interfaz-comun.md` §4.2. Frente a §3.1 cambia una cosa: se suma el panel **Supervisión** (WC-1), y «Antes de crear» se suma a la Base.
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1), con la etiqueta «Canales · WhatsMKT».
+2. **Error de crear,** arriba, en `role="alert"`. Ya es así hoy.
+3. **Base** (§3.2):
+   - Contiene `SelectorSeleccion` en modo compacto (`interfaz-comun.md` §3.7) y «Antes de crear» (§3.5).
+   - **Los requisitos de WhatsMKT:**
+     - una selección guardada con cantidad (`canal.antes.seleccionConCantidad`, como MOWA MES): sin cantidad, la fila dice «Falta» y el aviso es `whatsmkt.campana.sinCantidad`;
+     - al menos un supervisor por defecto;
+     - una definición de archivo (la de la campaña o la de la configuración);
+     - un mensaje para cada segmento que entra, o el mensaje global. En modo global, la fila dice `whatsmkt.mensaje.global` «Mensaje»;
+     - el WhatsApp de contacto, si algún mensaje usa `[whatsapp]`: el de Datos de contacto o el de la campaña (D-2, `interfaz-comun.md` §4.2.1).
+   - **Sin selección,** el aviso `whatsmkt.campana.sinSeleccion` es neutro (`interfaz-comun.md` §3.4) y no rojo (WC-3).
+   - **Si al abrir falla la lectura** de Datos de contacto o de los supervisores, sale el diálogo de error, como en la configuración (§5, panel 3), y «Antes de crear» no se pinta con un estado que no se sabe.
+4. **Archivo de carga** (§3.3).
+5. **Mensaje** (§3.4). Si algún mensaje usa `[whatsapp]`, lleva al final el WhatsApp de la campaña, con el bloque común de `interfaz-comun.md` §4.2.1 (D-2).
+6. **Programación** (§3.5).
+7. **Envío** (§3.6). Es el paso «Opciones de la plataforma» del patrón, con su nombre propio.
+8. **Supervisión** (nuevo, WC-1): el bloque común de `interfaz-comun.md` §4.2. Lleva una línea con los supervisores que van («Van los 3 supervisores por defecto») y «Editar en Supervisores», que vuelve (§3.8). En WhatsMKT no se personalizan por campaña (§1, principio 5). La línea de supervisión de la previsualización se queda.
+9. **Nombre de la campaña** (§3.7).
+10. **Previsualización** (§3.8). Ya sigue el orden común:
+    1. resumen;
+    2. «Así lo verá el cliente»;
+    3. muestra;
+    4. exclusiones;
+    5. fuera de la campaña.
+
+    «Crear» (§3.9) pasa a la barra de acción fija (`interfaz-comun.md` §3.3), con el motivo como hint, como hoy.
+11. **«Para subir a WhatsMKT»** (§3.10). Reemplaza a la previsualización al crear, como hoy.
+
+### 0.2 Seguimiento (`/whatsmkt/seguimiento`)
+
+Sigue `interfaz-comun.md` §4.3:
+
+1. **Encabezado de página.**
+2. **«Cargas»** (§4.1 y §16.3):
+   - Activas y Descartadas, la fila de filtros (que ya vale en las dos vistas), pendientes, tabla y paginador.
+   - **Mientras carga,** los controles se muestran inactivos con su texto, no vacíos (WS-2): el `.segmented` con sus dos vistas sin conteo y los `select` con «Todos».
+3. **Detalle** (§4.2), **siempre visible,** con el estado vacío «Elige una carga de la lista para ver su detalle» (`whatsmkt.seguimiento.detalle.vacio`, nueva). Hoy está oculto hasta que se elige una fila; pasa a comportarse como en MOWA MES (MS-3). El orden de adentro no cambia: ya es el común.
+
+WS-1: las claves prestadas de MOWA MES (`mowaMes.seguimiento.vista.etiqueta`, `mowaMes.seguimiento.reporte.elegir`, `mowaMes.seguimiento.reporte.sinArchivo` y `mowaMes.confirmar.cancelar`) pasan a las claves comunes de `interfaz-comun.md` §3.10.
+
+WS-3, la vista por campaña en lugar de por carga, se decide cuando haya datos para verla. No cambia esta estructura.
+
+### 0.3 Configuración (`/whatsmkt/configuracion`)
+
+Sigue `interfaz-comun.md` §4.4. **Lo que cambia frente al orden de §5:** «Definición por defecto» (el panel 6, «Archivo de carga») sube al primer lugar, porque los mensajes toman de ella sus variables (WK-1). Hoy el mensaje dice «Elige una más abajo», cinco paneles antes de llegar a ella. Los demás paneles guardan su orden relativo.
+
+1. **Arriba:**
+   - `AvisoVolver`;
+   - el aviso de las herramientas compartidas, con la clave común de `interfaz-comun.md` §3.10;
+   - el **índice de anclas** (§3.6, WK-2).
+2. **«Definición por defecto»:** el panel 6 de §5, sin cambios en su contenido.
+3. **«Mensaje de cada segmento»:**
+   - Es el panel 1 de §5, con un título nuevo (WK-3), porque los segmentos no se editan aquí. Se va el `h3` «Mensaje de cada segmento» que hoy repite el título del panel.
+   - **Sin definición** (WK-1), el aviso `whatsmkt.mensaje.sinMacros` ya no manda «más abajo». Dice que falta la definición y lleva el enlace «Elegir la definición» (`whatsmkt.mensaje.irDefinicion`, nueva), que lleva el foco al título del panel 2.
+   - **Cuando el nombre del texto guardado es el del segmento** (WK-4), la línea dice «Usa el mensaje {nombreCitado}» (`whatsmkt.configuracion.mensajeElegido`, nueva) y no repite el segmento.
+4. **«Mensajes globales»:** el panel 2 de §5.
+5. **«Horarios de envío»:** el panel 4 de §5.
+6. **«Nombre de la campaña»:** el panel 5 de §5.
+7. **«Topes»:** el panel 7 de §5.
+8. **«Biblioteca de adjuntos»:** el panel 8 de §5, con los archivados en su `<details>`.
+
+**El panel 3 de §5, «WhatsApp de contacto», sale de la configuración** (D-2, decisión del dueño del 2026-12-16). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales, y cada campaña puede usar otro (`interfaz-comun.md` §4.2.1). Si falta y algún mensaje habilitado lleva el enlace de WhatsApp, el aviso `whatsmkt.configuracion.sinWhatsapp` va bajo «Mensaje de cada segmento», con el enlace a Datos de contacto y vuelta.
+
+Cada panel se guarda por separado, con el pie de guardado fijo del panel que tiene cambios (`interfaz-comun.md` §3.2).
+
+### 0.4 Textos (es / en)
+
+| Clave | es | en |
+|---|---|---|
+| `whatsmkt.configuracion.segmentos` (cambia) | Mensaje de cada segmento | Message for each segment |
+| `whatsmkt.mensaje.sinMacros` (cambia) | Falta la definición del archivo, que da las variables. El enlace de WhatsApp sí se puede insertar. | The file definition, which provides the variables, is missing. The WhatsApp link can still be inserted. |
+| `whatsmkt.mensaje.irDefinicion` (nueva) | Elegir la definición | Choose the definition |
+| `whatsmkt.configuracion.mensajeElegido` (nueva) | Usa el mensaje {nombreCitado} | Uses the message {nombreCitado} |
+| `whatsmkt.seguimiento.detalle.vacio` (nueva) | Elige una carga de la lista para ver su detalle. | Choose a load from the list to see its details. |
+
+---
+
 ## 1. Principios
 
 1. **Igual que MOWA MES donde el flujo es igual.** Campaña, Seguimiento y Configuración se leen como en MOWA: mismas secciones, mismos estados, mismos iconos, mismas confirmaciones. Lo distinto de WhatsMKT (macros por posición, lote por segmento, adjuntos y horarios) se nota por lo que dice, no por un estilo propio.
@@ -34,6 +121,8 @@ Responsable: `designer`. Un cambio a estas reglas se acuerda con `designer` ante
 ## 3. Campaña (`/whatsmkt/campana`)
 
 ### 3.1 Orden de las secciones
+
+> En parte reemplazado por §0.1 (T-UX-1, 2026-12-16): se suma el panel «Supervisión» entre «Envío» y «Nombre de la campaña», «Antes de crear» va en la Base y «Crear» pasa a la barra de acción fija. Lo demás sigue valiendo.
 
 Un `.panel` por sección, en el orden del flujo:
 
@@ -228,12 +317,14 @@ Cada bloque se guarda por separado, como en MOWA.
 - **Con cambios sin guardar** en cualquier bloque, el enlace pasa antes por la confirmación de siempre (`selector.descartar.*`, con «Seguir editando»). Sin cambios, vuelve directo a `volver` tal como llegó.
 - **Adónde llega:**
   - «Editar en la configuración» de un segmento lleva al panel «Segmentos y mensajes», con el `.segmented` en ese segmento; el del `select` global, al panel «Mensajes globales». El panel queda a la vista (`scrollIntoView`) y el foco en su título (`tabindex="-1"`).
-  - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo.
+  - «Configurar el WhatsApp de contacto» lleva al panel del WhatsApp, con el foco en el campo. **Con D-2** lleva a `/contacto?volver=…`, con el foco en el campo, y `?ir=whatsapp` deja de reconocerse.
   - El destino viaja como `?ir=segmento:<clave>`, `?ir=globales` o `?ir=whatsapp`. Un valor que no se reconoce se ignora: la página se abre arriba, con el aviso. Las claves de antes de T-WM-F11 (`preventivo`, `tramo_2`, `mayores_2`) ya no se reconocen.
   - No se abre un mensaje concreto en el editor: el analista elige cuál editar. Si el usuario lo pide, se suma después.
 - **Un `volver` inválido** se ignora: sin aviso, y `ir` sigue valiendo.
 
 Los paneles van en este orden:
+
+> El orden de esta lista está reemplazado por §0.3 (T-UX-1, 2026-12-16): «Definición por defecto» (el panel 6, «Archivo de carga») va primero, y el panel 1 se llama «Mensaje de cada segmento». El contenido de cada panel sigue valiendo.
 
 1. **Segmentos y mensajes** (RF-WM-20 y RF-WM-21):
    - **Sin tabla de segmentos (T-WM-F11).** Los rangos son los del Segmento Financiero y no se editan en WhatsMKT: se van la tabla con «Desde (días)» y «Hasta (días)», «Guardar segmentos» y los errores `segmentos_superpuestos` y `segmentos_con_hueco`. En su lugar, bajo el título del panel, un `.field__hint` con `whatsmkt.configuracion.segmentosHint` (§13.6).
@@ -241,10 +332,7 @@ Los paneles van en este orden:
    - Bajo el `.segmented`, la línea «Mensaje de {segmento}: {nombre}», o «{segmento} no tiene un mensaje elegido». Si el texto elegido en el componente no es el de ese segmento, al lado va «Usar como mensaje de {segmento}», que lo vincula. Si ya es el suyo, el botón no aparece. No hay desvincular: se cambia por otro.
    - La vista previa del editor usa las 3 filas de ejemplo del motor, no una por segmento de WhatsMKT. Si el usuario pide una por segmento, se suma después.
 2. **Mensajes globales** (RF-WM-19): `TextosGuardados`, con el título «Mensajes globales» y el hint «Para las campañas especiales, con un solo mensaje para toda la selección».
-3. **WhatsApp de contacto** (DU-WM-11, regla provisional a): un panel propio, después de los mensajes, porque es lo que usa `[whatsapp]`. Es el campo de MOWA MES (RF-MM-16) con los textos de WhatsMKT:
-   - un `input` «WhatsApp de contacto», `inputmode="numeric"`, `maxlength="9"`, `autocomplete="off"`, con el hint «Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número». Puede quedar vacío;
-   - el error `whatsapp_invalido`, bajo el campo;
-   - vacío, un `.notice--warning` dentro del panel: «Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar»;
+3. **WhatsApp de contacto.** **Salió de la configuración con T-WM-B17** (D-2): el número se edita y se valida en Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Aquí queda solo el aviso `whatsmkt.configuracion.sinWhatsapp` de §0.3, con el enlace a esa pantalla y la vuelta. Si falla `GET /contacto` al abrir la configuración, sale el diálogo de error y no se pinta nada más, igual que en MOWA MES: con el resto pintado, la vista previa diría «(sin WhatsApp configurado)» sin saberlo.
    - el número no vive en el repositorio: los mensajes sembrados llevan el marcador `[whatsapp]`, y el sistema lo cambia por el enlace al mostrar y copiar (vista previa, ficha y «Copiar»).
 4. **Horarios de envío** (RF-WM-07): las dos franjas, cada una con dos `input type="time"` (desde y hasta). Una franja cuyo inicio no es anterior a su fin (14:00 a 08:00, o la misma hora) se rechaza con `horario_invalido`, bajo esa franja; `{horario}` es su nombre, «Horario 1» o «Horario 2».
 5. **Nombre de la campaña** (RF-WM-33): la plantilla, con sus fichas de variables, el contador «/ 75» y los nombres resultantes en un `dl`: el segmento en `dt` y el nombre en `dd`, en mono y con `overflow-wrap: anywhere`, para que a 360 px la etiqueta no se parta en medio del nombre del segmento.
@@ -316,7 +404,6 @@ Los códigos los define el backend en su enum (`whatsmkt.codigo.*`, RF-WM-43) y 
 | `informe_ya_importado` | Diálogo de reemplazo | Esta campaña ya tiene un informe; confirma para reemplazarlo. | This campaign already has a report; confirm to replace it. |
 | `campana_descartada` | Bajo el informe | La campaña está descartada. Restáurala primero. | The campaign is discarded. Restore it first. |
 | `campana_no_descartada` | (respaldo) | Solo se puede eliminar una campaña descartada. Descártala primero. | Only a discarded campaign can be deleted. Discard it first. |
-| `whatsapp_invalido` | Configuración, bajo el WhatsApp de contacto | El WhatsApp debe tener 9 dígitos y empezar con 9. | WhatsApp must have 9 digits and start with 9. |
 | `sin_mensaje` | Bajo el `select` del mensaje de su segmento, y en el resumen | No tiene mensaje: elige uno, o configura el del segmento. | It has no message: choose one, or set up the segment's message. |
 | `sin_whatsapp` | Resumen de la previsualización y «Crear» | El mensaje usa [whatsapp] y no hay WhatsApp de contacto configurado. | The message uses [whatsapp] and no contact WhatsApp is set up. |
 
@@ -332,7 +419,7 @@ El Detalle se pinta con `whatsmkt.exclusiones.<codigo>` y los datos de la exclus
 
 `sin_mensaje` también deja «Crear» inactivo, pero lleva «Ir al campo», al `select` del mensaje de su segmento: ahí se resuelve, en la propia campaña. Con `segmento` en `null` (modo global), el texto es otro, `whatsmkt.problema.sin_mensaje.global`: «Elige el mensaje de la campaña.» / "Choose the campaign's message." Al crear, el mismo código arriba, en `role="alert"`.
 
-`sin_whatsapp` sigue el mismo patrón: en el resumen de la previsualización, con «Crear» inactivo, y en lugar de «Ir al campo», «Configurar el WhatsApp de contacto» (`whatsmkt.previa.irWhatsapp`), que abre la configuración en ese campo, con ir y volver. Al crear, el mismo código arriba, en `role="alert"`.
+`sin_whatsapp` sigue el mismo patrón: en el resumen de la previsualización, con «Crear» inactivo, y en lugar de «Ir al campo», «Configurar el WhatsApp de contacto» (`whatsmkt.previa.irWhatsapp`), que abre la configuración en ese campo, con ir y volver. **Con D-2** abre Datos de contacto (`/contacto`), con ir y volver; y como la campaña puede usar otro número (`interfaz-comun.md` §4.2.1), el resumen suma «Usar otro en esta campaña», que muestra ese campo en el paso Mensaje con el foco en él. Al crear, el mismo código arriba, en `role="alert"`.
 
 ## 8. Textos de la interfaz (es / en)
 
@@ -422,12 +509,10 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.campana.sinSeleccion` | Elige una selección guardada para armar la campaña. | Choose a saved selection to build the campaign. |
 | `whatsmkt.campana.sinCantidad` | La selección no dice cuántos productos lleva. Elige una con «Cantidad (primeros n)» para armar la campaña. | The selection does not say how many products it takes. Choose one with “Count (first n)” to build the campaign. |
 | `whatsmkt.campana.seleccionBorrada` | La selección que editaste en Cartera ya no existe. Elige otra selección guardada. | The selection you edited in Portfolio no longer exists. Choose another saved selection. |
-| `whatsmkt.base.editarEnCartera` | Editar en Cartera | Edit in Portfolio |
-| `whatsmkt.base.editarInactivo` | Elige una selección guardada para editarla en Cartera. | Choose a saved selection to edit it in Portfolio. |
 | `whatsmkt.previa.irWhatsapp` | Configurar el WhatsApp de contacto | Set up the contact WhatsApp |
 | `whatsmkt.mensaje.insertarWhatsapp` | Enlace de WhatsApp | WhatsApp link |
 | `whatsmkt.mensaje.sinWhatsapp` | (sin WhatsApp configurado) | (no WhatsApp set up) |
-| `whatsmkt.mensaje.sinMacros` | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar macros. | There is no default definition. Choose one below, under Default definition, to insert macros. |
+| `whatsmkt.mensaje.sinMacros` | Reemplazado: vale hoy el texto de §17.9, y con el pulido W-3 el de §0.4. | Replaced: §17.9 holds today, and §0.4 with the W-3 polish. |
 | `whatsmkt.mensaje.sinFilasEjemplo` | No hay filas de ejemplo para la vista previa. | There are no sample rows for the preview. |
 | `whatsmkt.mensaje.pasoElTope` | El mensaje pasó el tope: {largo} / {maximo} caracteres. | The message went over the limit: {largo} / {maximo} characters. |
 | `whatsmkt.configuracion.segmentoDelMensaje` | Segmento del mensaje | Segment of the message |
@@ -554,18 +639,14 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.confirmar.eliminar.titulo` | Eliminar definitivamente la campaña {id} | Delete campaign {id} permanently |
 | `whatsmkt.confirmar.eliminar.cuerpo` | Se borran la campaña, su lista de contactos, sus filas, exclusiones e informe. La biblioteca de adjuntos y los mensajes no cambian. No se puede deshacer. | The campaign, its contact list, rows, exclusions and report are deleted. The attachment library and the messages do not change. This cannot be undone. |
 | `whatsmkt.configuracion.titulo` | Configuración de WhatsMKT | WhatsMKT settings |
-| `whatsmkt.configuracion.herramientas` | Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla: | Load columns, Supervisors and Working calendar have their own screens: |
+| `whatsmkt.configuracion.herramientas` (se borra en W-3: pasa a `canal.herramientas`, `interfaz-comun.md` §3.10) | Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla: | Load columns, Supervisors and Working calendar have their own screens: |
 | `whatsmkt.configuracion.segmentos` | Segmentos y mensajes | Segments and messages |
 | `whatsmkt.configuracion.horario.desde` | Desde | From |
 | `whatsmkt.configuracion.horario.hasta` | Hasta | To |
 | `whatsmkt.configuracion.pronto` | Disponible pronto. | Available soon. |
 | `whatsmkt.configuracion.nombre.variablesHint` | {fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el rango del Segmento Financiero, como «9 a 30 días», siempre en español; queda vacío en una campaña global. | {fecha_corte}: the cut-off date, as YYYY.MM.DD. {segmento}: the Financial Segment range, such as “9 a 30 días”, always in Spanish; empty in a global campaign. |
 | `whatsmkt.configuracion.globalesHint` | Para las campañas especiales, con un solo mensaje para toda la selección. | For special campaigns, with a single message for the whole selection. |
-| `whatsmkt.configuracion.whatsapp` | WhatsApp de contacto | Contact WhatsApp |
-| `whatsmkt.configuracion.whatsapp.numero` | Número | Number |
-| `whatsmkt.configuracion.whatsapp.hint` | Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número. | A 9-digit number that starts with 9. Where a message says [whatsapp], https://wa.me/+51 followed by the number is written. |
-| `whatsmkt.configuracion.sinWhatsapp` | Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar. | Without a contact WhatsApp, the messages that use [whatsapp] cannot be sent. |
-| `whatsmkt.configuracion.guardarWhatsapp` | Guardar WhatsApp | Save WhatsApp |
+| `whatsmkt.configuracion.sinWhatsapp` (cambia, T-WM-B17) | Sin WhatsApp de contacto, los mensajes que usan el enlace de WhatsApp no se pueden enviar. Agrégalo en {enlace}. | Without a contact WhatsApp, messages that use the WhatsApp link cannot be sent. Add it in {enlace}. |
 | `whatsmkt.configuracion.horarios` | Horarios de envío | Send time slots |
 | `whatsmkt.configuracion.nombre.resultantes` | Nombres resultantes | Resulting names |
 | `whatsmkt.configuracion.tope.invalidoSinMaximo` | Escribe un número entero de 1 en adelante. | Enter a whole number from 1 up. |
@@ -646,7 +727,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
   - los seis rangos del Segmento Financiero, sin tabla que editar (§13.5);
   - mensajes con `TextosGuardados`: insertar macro, el contador, el emoji en su posición, la macro inexistente y la vista previa;
   - horarios, plantilla con su tope, definición por defecto y topes;
-  - el WhatsApp de contacto: vacío con su aviso, `whatsapp_invalido`, y guardar;
+  - sin WhatsApp de contacto, el aviso `whatsmkt.configuracion.sinWhatsapp` con su enlace a Datos de contacto y la vuelta (desde T-WM-B17, el número se valida en `/contacto`);
   - salir de un campo inválido directo a su «Guardar»: un solo clic basta, y el foco va al primer error;
   - la biblioteca: subir, archivo repetido, archivar y restaurar.
 - **T-WM-F2 (campaña):**
@@ -1166,12 +1247,12 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **Insertar una variable no toca la definición.** La columna nueva queda **pendiente** y se crea al guardar, junto con el mensaje (RF-WM-48). Por eso el aviso dice «Al guardar se agrega…» y no «Se agregó…», como el ejemplo de RF-WM-46: decir que ya se agregó sería falso hasta guardar.
 - **La columna pendiente no tiene número en la definición** hasta guardar: el resumen lo da (§17.6). En el editor no hace falta, porque la píldora muestra el número del archivo de la campaña (§17.3), que no depende de la definición.
 - **«Descartar cambios»** descarta también las columnas pendientes, porque no se escribió nada.
-- **Una sola regla para todos los avisos:** la del guardado (RF-WM-46 y §6.1 del plan). Una columna se reusa si tiene la misma variable, las mismas funciones en el mismo orden y los mismos parámetros. Si F5 calcula los avisos en el cliente, una prueba compara su resultado con el resumen de B11 en los mismos casos: el aviso y el resumen nunca pueden decir cosas distintas.
+- **Una sola regla para todos los avisos:** la del guardado (RF-WM-46 y §6.1 del plan). Una columna se reusa si tiene la misma variable, las mismas funciones en el mismo orden, los mismos parámetros y la misma marca de obligatoria (§17.3). Si F5 calcula los avisos en el cliente, una prueba compara su resultado con el resumen de B11 en los mismos casos: el aviso y el resumen nunca pueden decir cosas distintas.
 
 ### 17.2 El buscador
 
 - **Qué ofrece,** por tema (§13.3 del motor):
-  - en «Columnas del archivo», las macros de la definición por defecto, como hasta ahora;
+  - en «Columnas del archivo», las macros de la definición por defecto, como hasta ahora. Una reusable **entra como la píldora de su variable,** con sus funciones, igual que al abrir un mensaje guardado (§17.3), con `piezaAlInsertar` (§14.1 del motor). Así admite funciones y da los avisos de §17.4 como cualquier otra. Una compuesta entra como su macro;
   - en los demás temas, las variables de la cartera, las mismas que en Columnas de carga;
   - el «Enlace de WhatsApp».
 - **La línea de alcance se retira** (`textoEnriquecido.alcance.whatsmkt.mensaje`): ya no hay variables que falten.
@@ -1199,6 +1280,11 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **La insignia:** en mono, chica y apagada, después del nombre y fuera del recorte de 24 letras (§13.5 del motor), para que el número no se corte nunca.
   - Es `aria-hidden`. El nombre accesible lo dice completo, con `whatsmkt.macro.nombreAccesible`: «Nombres del titular, mayúsculas, macro 1».
 - **Desde F5, una columna no reusable deja de verse como «MACRO3 · etiqueta»** y pasa a su etiqueta con la insignia: «MACROn» con el número de la definición sería un número que el usuario no verá en el archivo.
+- **El título del panel** es el nombre de la píldora, sin «MACROn» (`nombre`, §14.1 del motor): «Saludo compuesto» en la línea y en el panel. Los dos números van debajo, cada uno con su frase.
+- **El panel de una compuesta no lleva «Resultado con el registro de la vista previa»** (`sinFunciones`, §14.1 del motor). En este contexto, el valor de ejemplo de una macro es su propio marcador, con el número de la definición: diría `[$MACRO3$]` debajo de «En el archivo de la campaña: [$MACRO1$].». Su valor se ve en «Así lo verá el cliente».
+- **Sin la casilla «Obligatoria»** en ninguna píldora (`admiteObligatoria: false`, §14.1 del motor). Aquí una macro vacía ya excluye el producto (`macro_vacia`, D2-2), y marcarla solo agregaría otra columna igual.
+  - **Una columna marcada en Columnas de carga** conserva su marca en la píldora, también si le cambian las funciones. Su panel lo dice con una línea más en `notasPanel`, `whatsmkt.macro.obligatoria`, «Marcada como obligatoria en Columnas de carga.».
+  - Hace falta decirlo: la marca cuenta para reusar una columna. Sin esa línea, dos píldoras «Titular» con números distintos se verían idénticas.
 - **El «Enlace de WhatsApp»** sigue igual y sin insignia: no es una columna.
 - **Un mensaje guardado antes de la fase B** se abre con cada macro reusable ya como la píldora de su expresión. Abrirlo no cambia nada: solo se escribe si se edita y se guarda.
 - **El gancho del editor común** que dibuja la insignia, las notas del panel, el aviso, el segundo contador e «ir a la píldora» está en §14 del motor. Lo implementa herramientas; F5 no toca `editor-texto.ts`.
@@ -1275,10 +1361,11 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - El diálogo cambia la lista por un `.notice--warning` con el foco: `whatsmkt.codigo.definicion_desactualizada_sinDefinicion`, «La configuración ya no tiene una definición por defecto: la quitaron mientras tanto. Elige una en «Archivo de carga» y vuelve a guardar.».
   - Solo queda «Seguir editando»: «Guardar» se quita, porque no hay dónde agregar las columnas.
   - Al cerrar, la página vuelve a leer la configuración. El editor queda como en §17.2 sin definición, con `whatsmkt.mensaje.sinMacros`, y las píldoras de la cartera siguen en el texto para cuando se elija una.
+  - **Conservan su nombre** (T-WM-F6): «Teléfono», el mismo de antes, en la píldora, en su nombre accesible y entre paréntesis en «Así lo verá el cliente». Sin definición, el catálogo del contexto ya no trae la variable, así que la página recuerda las etiquetas que leyó. Nunca se muestra el nombre técnico (`telefono`, `TELEFONO`). Solo una macro que no existe se nombra por su marcador, «MACRO7» (§17.3).
 - **`definicion_invalida` (400):** la definición con las columnas nuevas no pasa las reglas del constructor, por ejemplo una regla de plataforma. No se escribió nada.
   - El diálogo cambia la lista por un `role="alert"` con `whatsmkt.guardado.definicionInvalida`: «La definición no admite las columnas nuevas: no pasa las reglas de Columnas de carga. Revísala allí y vuelve a guardar.».
   - Debajo van los problemas que trae, en un `ul`, cada uno con el texto de su código en el constructor y la frase del servidor como respaldo.
-  - El enlace «Editar en Columnas de carga» (`whatsmkt.archivo.editar`, ir y volver) va debajo, junto con «Seguir editando». «Guardar» se quita.
+  - El enlace «Editar en Columnas de carga» (`whatsmkt.archivo.editar`, ir y volver) va debajo, junto con «Seguir editando». «Guardar» se quita. Al pulsarlo, pide confirmación (§17.13).
   - Si llega en el resumen y no en el guardado, se muestra igual: en el diálogo, en lugar de la lista. No es un error del texto, así que no va al resumen de errores del editor.
 
 ### 17.8 En la configuración: qué mensajes usan cada macro (T-WM-F6, RF-WM-50 y RF-WM-52)
@@ -1286,10 +1373,12 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **Dónde:** en el panel «Archivo de carga» (§5, panel 6), bajo el `select` de la definición por defecto y «Editar en Columnas de carga». Un bloque con su `h3`, `whatsmkt.uso.titulo`, «Macros de «Contactos WhatsMKT»», y un `ul` con una fila por columna de macro de la definición **guardada**, en su orden.
 - **Cada fila:**
   - el nombre, con `whatsmkt.mensaje.macro` («MACRO1 · Nombres del titular»), con la numeración de la definición, la del constructor;
+  - **sin etiqueta** (D2 de T-WM-F6, confirmado el 2026-12-16): en una columna reutilizable, «MACROn · {nombre de la pieza}»; en una compuesta, «MACROn» sola. La compuesta no tiene otro nombre que mostrar: su encabezado en el archivo ya es «MACROn». En el pulido (W-3), esa fila suma un hint: «Ponle una etiqueta en Columnas de carga para reconocerla.» (`whatsmkt.uso.sinEtiqueta`);
   - debajo, en `.field__hint`, `whatsmkt.uso.mensajes`: «La usan: «Preventivo» y «Tramo 1 a 8».» (`Intl.ListFormat`). Un mensaje deshabilitado se nombra con `uso.deshabilitado`, «…(deshabilitado)»;
   - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.» El constructor lo controla (§17.12, D2-1).
 - **Qué se cuenta:** la versión vigente de cada mensaje del contexto `whatsmkt.mensaje`, los de segmento y los globales, habilitados o no. No se cuentan las versiones anteriores: cada campaña creada congela su versión de definición, así que un cambio en la definición no la toca.
 - **Sin definición por defecto,** el bloque no se muestra.
+- **Mientras carga y si falla la lectura del uso** (`GET /whatsmkt/mensajes/uso-macros`), el bloque no se muestra (D4 de T-WM-F6, confirmado el 2026-12-16). No es un dato que bloquee: el constructor protege igual las macros en uso (§17.12). En el pulido (W-3), si la lectura falla, en lugar del bloque va una línea `.field__hint`: «No se pudo ver qué mensajes usan cada macro.» (`whatsmkt.uso.error`), con «Reintentar» (`whatsmkt.uso.reintentar`, `.btn--sm`), que vuelve a pedirlo. Al reintentar, el foco queda en el botón hasta que el bloque aparece.
 - **Se actualiza** al guardar un mensaje con columnas nuevas, sin recargar.
 - **A 360 px,** las filas se apilan, y los nombres se parten con `overflow-wrap: anywhere`.
 
@@ -1305,6 +1394,8 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.macro.definicionNueva` | En la definición: columna nueva, se agrega al guardar. | In the definition: new column, added when you save. |
 | `whatsmkt.macro.nombreAccesible` | {pieza}, macro {n} | {pieza}, macro {n} |
 | `whatsmkt.macro.compuesta` | Esta columna combina texto, otras variables o un valor fijo: se edita en Columnas de carga. | This column combines text, other variables or a fixed value: it is edited in Load columns. |
+| `whatsmkt.macro.obligatoria` | Marcada como obligatoria en Columnas de carga. | Marked as required in Load columns. |
+| `whatsmkt.mensaje.vistaPendientes` | Después de guardar se ve aquí el valor de {lista}. | After you save, the value of {lista} is shown here. |
 | `whatsmkt.aviso.reusa` | Usa la columna {n} de la definición, que ya lleva {expresion}. | It uses column {n} of the definition, which already holds {expresion}. |
 | `whatsmkt.aviso.nueva` | Al guardar se agrega a la definición una columna nueva con {expresion}. | When you save, a new column with {expresion} is added to the definition. |
 | `whatsmkt.aviso.repetida` | {expresion} ya está en este mensaje: usa la misma columna. | {expresion} is already in this message: it uses the same column. |
@@ -1333,14 +1424,17 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.uso.mensajes` | La usan: {lista}. | Used by: {lista}. |
 | `whatsmkt.uso.deshabilitado` | {nombreCitado} (deshabilitado) | {nombreCitado} (disabled) |
 | `whatsmkt.uso.ninguno` | Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa. | No message uses it. You can delete it in Load columns if that does not change the number of one that is used. |
-| `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
-| `whatsmkt.codigo.macro_en_uso_mover` | No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be moved: it would change the macros of {lista}. Edit those messages first. |
+| `whatsmkt.uso.sinEtiqueta` (nueva, pulido W-3) | Ponle una etiqueta en Columnas de carga para reconocerla. | Give it a label in Load columns to recognise it. |
+| `whatsmkt.uso.error` (nueva, pulido W-3) | No se pudo ver qué mensajes usan cada macro. | Could not see which messages use each macro. |
+| `whatsmkt.uso.reintentar` (nueva, pulido W-3) | Reintentar | Retry |
+| `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n} de la versión guardada: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} of the saved version cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
+| `whatsmkt.codigo.macro_en_uso_mover` | Este cambio movería la columna {n} de la versión guardada: cambiaría las macros de {lista}. Edita primero esos mensajes. | This change would move column {n} of the saved version: it would change the macros of {lista}. Edit those messages first. |
 
 **Cambia:**
 
 | Clave | es | en |
 |---|---|---|
-| `whatsmkt.mensaje.sinMacros` | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar. | There is no default definition. Choose one below, in Default definition, to insert variables. The WhatsApp link can still be inserted. |
+| `whatsmkt.mensaje.sinMacros` (vale hasta el pulido W-3, que trae el de §0.4) | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar. | There is no default definition. Choose one below, in Default definition, to insert variables. The WhatsApp link can still be inserted. |
 | `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición. | This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition. |
 
 **Se retiran:**
@@ -1353,7 +1447,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - `{lista}` se arma con `Intl.ListFormat` del idioma.
 - `{macro}` es el marcador tal cual, `[$MACRO1$]`, en mono.
 - **`whatsmkt.guardado.definicionInvalida`** no es la clave del código `definicion_invalida`: `textoEnriquecido.codigo.definicion_invalida` ya existe y la usa el constructor para una columna mal armada. El diálogo usa su propio texto, y los problemas de debajo, los del constructor.
-- **Los códigos** `macro_en_uso_borrar` y `macro_en_uso_mover` (D2-1) van en el constructor, donde hoy se muestran las reglas de plataforma de WhatsMKT (RF-WM-10 y RF-WM-11, RF-72). `{lista}` son los mensajes afectados, por su nombre y entre comillas, con `Intl.ListFormat`. No enlazan: el usuario los edita en la configuración, con «Editar en la configuración» si llegó de ahí.
+- **Los códigos** `macro_en_uso_borrar` y `macro_en_uso_mover` (D2-1) van en el constructor, donde hoy se muestran las reglas de plataforma de WhatsMKT (RF-WM-10 y RF-WM-11, RF-72). `{lista}` son los mensajes afectados, por su nombre y entre comillas. La arma el servidor, separada por comas y sin «y» antes del último, para que sirva igual en es y en; la pantalla la usa tal cual (confirmado tras T-WM-B16). No enlazan: el usuario los edita en la configuración, con «Editar en la configuración» si llegó de ahí.
+  - **`{n}` es el número de la columna en la versión guardada,** y el texto lo dice («de la versión guardada»). El resumen de problemas nombra la fila por su lugar en lo que se está editando, que puede ser otro; con esa aclaración, los dos números no se contradicen.
+  - **Insertar o duplicar una columna antes de una macro en uso** también la mueve. Por eso `macro_en_uso_mover` no dice «No se puede mover»: dice «Este cambio movería…», que vale para mover, insertar y duplicar sin un texto propio.
 - **Los códigos** `demasiadas_macros` y `definicion_desactualizada` son una propuesta, como en §7: si B10 o B11 usan otro nombre, se cambia el nombre y se conserva el texto.
 
 ### 17.10 Pruebas mínimas
@@ -1370,6 +1466,10 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **El 409 sin definición por defecto** (`nombre` y `version` en `null`) muestra `definicion_desactualizada_sinDefinicion`, sin «Guardar», y al cerrar el editor queda con `sinMacros`.
   - **`definicion_invalida`,** en el resumen o en el guardado, muestra su alerta con los problemas del constructor y «Editar en Columnas de carga», sin «Guardar» y sin escribir nada.
   - **«Columna n» usa `columna`, no `macro`:** con la cuota como `[$MACRO3$]`, el panel, el aviso y el resumen dicen «columna 4».
+  - **El panel:** su título es el nombre de la píldora. Ninguno tiene «Obligatoria», y el de la compuesta tampoco «Resultado». Una columna marcada dice `macro.obligatoria`, y cambiarle una función conserva la marca en lo que se guarda.
+  - **Elegir una macro reusable** en «Columnas del archivo» inserta la píldora de su variable con sus funciones, da `aviso.reusa` y admite otra función. Guardar sin cambiarla no agrega ninguna columna.
+  - **La vista previa con una pendiente** dice su nombre entre paréntesis, en su lugar, y `vistaPendientes` debajo. Después de guardar, los dos se van y sale el valor (§17.13).
+  - **Salir a Columnas de carga** con cambios pide confirmar desde los tres enlaces. «Seguir editando» deja el texto y las píldoras como estaban; sin cambios, sale directo (§17.13).
   - **Sin definición por defecto,** el buscador ofrece solo el WhatsApp.
   - **Descartar** deja la definición como estaba.
 - **F5, la campaña:** un mensaje con 6 macros da `demasiadas_macros` en la previsualización, con «Crear» inactivo y «Editar en la configuración».
@@ -1399,3 +1499,18 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - `uso.ninguno` vuelve a invitar a borrar la columna, con el límite de esta regla.
 - **D2-2: la columna nueva sigue sin valor por defecto.** Un producto sin el dato se excluye con `macro_vacia`, y se ve en la previsualización. Para que salga, se pone un valor por defecto a esa columna en el constructor.
 - **RF-WM-53 cambia:** el archivo numera las macros por orden de aparición en el mensaje (§14). Por eso el editor muestra ese número (§17.3).
+
+### 17.13 La vista previa con columnas pendientes y la salida a Columnas de carga (2026-12-15)
+
+**«Así lo verá el cliente» con píldoras pendientes.** Una columna pendiente no está en la definición, así que la fila de ejemplo no tiene su valor. Hoy se omite, y la frase se lee completa cuando no lo está.
+- **En su lugar va su nombre entre paréntesis,** en texto apagado: «Hola Maria Perez, tu cuota es (Monto de la cuota)». Es la forma que ya usa «(sin WhatsApp configurado)». El nombre es la misma {expresion} de los avisos (§17.4), con sus funciones. No lleva clave propia: son los paréntesis y el nombre.
+- **Debajo,** en el `.field__hint` de la vista previa, `whatsmkt.mensaje.vistaPendientes`: «Después de guardar se ve aquí el valor de «Monto de la cuota».». Con varias, `{lista}` las nombra una vez cada una, entre las comillas del idioma, con `Intl.ListFormat`.
+- **Sin filas de ejemplo o sin definición por defecto,** el nombre va igual, pero no `vistaPendientes`: prometería un valor que no se va a ver. Queda la nota que corresponda (`sinFilasEjemplo` o `sinMacros`).
+- **No se usa el valor de ejemplo del panel.** Sale de otro registro: mezclarlo con la fila elegida mostraría un cliente que no existe. Para ver cómo queda una función antes de guardar, está «Resultado con el registro de la vista previa», en el panel de la píldora.
+
+**«Editar en Columnas de carga» con cambios sin guardar.** Sale de la página, y lo que no se guardó se pierde. Es la misma salida que «Volver a la campaña» (§5), así que pide lo mismo: la confirmación de siempre (`selector.descartar.*`), con el foco en «Seguir editando».
+- **Vale para los tres enlaces de la configuración:** el de «Archivo de carga» (§5, panel 6), el del panel de una compuesta (§17.3) y el del diálogo con `definicion_invalida` (§17.7).
+- **Qué cuenta como cambio:** lo de toda la página, como en «Volver a la campaña». En el de «Archivo de carga» no cuenta la definición elegida en su propio `select`: es la que el enlace abre, y al guardar allí vuelve elegida.
+- **«Descartar cambios»** sale a Columnas de carga. **«Seguir editando»** no cambia nada, y el foco vuelve al enlace.
+- **Desde el diálogo,** el del guardado se cierra primero y después se abre la confirmación: dos diálogos no se abren a la vez (`openWhenFree`). Con «Seguir editando», el foco va a «Guardar» del panel, con el texto y las píldoras como estaban.
+- **Sin cambios,** sale directo. Un clic con modificador abre otra pestaña y no pregunta: no se pierde nada.

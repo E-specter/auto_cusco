@@ -68,8 +68,8 @@
   /* ---- Semantic state -------------------------------------------------- */
   --color-accent: var(--primary-500);
   --color-accent-hover: var(--primary-600);
-  /* Green legible as text on paper: 4.65:1. The 500 step is fill-only. */
-  --color-accent-text: var(--primary-700);
+  /* Green legible as text on paper and on the surface: darker than the 700 step, which is 4.3:1 on the surface. The 500 step is fill-only. */
+  --color-accent-text: hsl(155 75% 26%);
   --color-accent-wash: var(--primary-50);
 
   --color-signal: var(--secondary-500);

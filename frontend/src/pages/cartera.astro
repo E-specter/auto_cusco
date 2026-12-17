@@ -12,18 +12,19 @@ import Shell from '../layouts/Shell.astro';
 import AvisoVolver from '../components/AvisoVolver.astro';
 import Icon from '../components/Icon.astro';
 import SelectorSeleccion from '../components/SelectorSeleccion.astro';
+import SinConexion from '../components/SinConexion.astro';
 import '../styles/cartera.css';
 ---
 
 <Shell
-  title="Selección de cartera — auto_cusco"
+  title="Cartera — auto_cusco"
   description="Filtra la cartera vigente, elige los primeros n productos y compara sus métricas con el universo filtrado."
 >
   <div class="page">
     <header class="page__head">
-      <h1 class="page__title" data-i18n="cartera.title">Selección de cartera</h1>
+      <h1 class="page__title" data-i18n="cartera.title">Cartera</h1>
       <p class="page__intro" data-i18n="cartera.intro">
-        Filtra la cartera vigente del día, elige cuántos productos van a gestión y compara lo que llevas con todo lo que cumple los filtros.
+        Arma la selección del día y guárdala para usarla en una carga o una campaña.
       </p>
     </header>
 
@@ -39,26 +40,35 @@ import '../styles/cartera.css';
       </span>
     </p>
 
-    <section class="standIn" data-offline hidden aria-labelledby="offline-title">
-      <h2 class="standIn__title" id="offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <!-- CA-1: once a selection is saved, where to use it; the script puts it under the save actions of the picker. With
+         unsaved changes the hint takes its place. -->
+    <div class="cartera-usar-en" data-usar-en hidden>
+      <p class="field__hint" data-usar-en-guardar hidden></p>
+      <div class="cartera-usar-en__linea" data-usar-en-linea hidden>
+        <p id="usar-en-etiqueta" data-usar-en-etiqueta></p>
+        <ul class="cartera-usar-en__lista" aria-labelledby="usar-en-etiqueta">
+          <li><a href="/generar-carga" data-usar-en-destino data-i18n="nav.generarCarga">Generar carga</a></li>
+          <li><a href="/mowa-mes/campana" data-usar-en-destino data-i18n="nav.mowaMes.campanaLargo">MOWA MES: campaña</a></li>
+          <li><a href="/whatsmkt/campana" data-usar-en-destino data-i18n="nav.whatsmkt.campanaLargo">WhatsMKT: campaña</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <SinConexion />
 
     <div class="cartera__grid" data-contenido>
       <SelectorSeleccion modo="completo" id="seleccion" partes />
+
+      <!-- CA-3: below 64rem, what the filters yield stays at the foot while «Métricas» is out of view. It lives in the grid, between
+           the picker and the results, so it is pinned while the analyst edits and sits in its place before the figures. -->
+      <div class="acciones--fijas" data-bajo="64rem" data-resultado-barra hidden></div>
 
       <div class="resultados">
         <section class="standIn" data-aviso hidden aria-labelledby="aviso-title">
           <h2 class="standIn__title" id="aviso-title" data-aviso-titulo></h2>
           <p class="standIn__body" data-aviso-cuerpo></p>
           <a class="btn btn--primary" href="/cargas" data-aviso-cargas hidden>
-            <span data-i18n="cartera.aviso.irCargas">Ir a la consola de cargas</span>
+            <span data-i18n="cartera.aviso.irCargas">Ir a Sábanas</span>
           </a>
         </section>
 
@@ -175,6 +185,7 @@ import '../styles/cartera.css';
     formatNumber,
     formatParticipacion,
   } from '../lib/format';
+  import { textoBarraResultado } from '../lib/cartera-barra';
   import { leerIndicador, tipoDe, type TipoCampo } from '../lib/seleccion';
   import { archivadosEnUso, avisoDeArchivados, etiquetaEnCatalogo, opcionesDeCampos, ordenarCampos } from '../lib/campos';
   import { llenarSelect } from '../scripts/lista-de-campos';
@@ -185,8 +196,9 @@ import '../styles/cartera.css';
     type ControladorSelector,
     type EstadoSeleccion,
   } from '../scripts/selector-seleccion';
-  import { destinoConSeleccion, destinoSinSeleccion, seleccionDeLaUrl, volverValido } from '../lib/volver';
+  import { destinoConSeleccion, destinoSinSeleccion, origenDeVolver, seleccionDeLaUrl, volverValido } from '../lib/volver';
   import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
+  import { reservarBarra } from '../scripts/reservar-barra';
 
   /** Long enough to let a value be typed, short enough to feel live (RF-28). */
   const ESPERA_RECALCULO = 400;
@@ -239,6 +251,20 @@ import '../styles/cartera.css';
 
   // ---- Stand-ins -----------------------------------------------------------------
 
+  /**
+   * The bar under 64rem (CA-3): there is a result to say, and «Métricas» is out of view. With the figures in view it keeps its
+   * place in the flow (`visibility`, not `display`): leaving would shorten the page and shift what is on screen.
+   */
+  const barra = $<HTMLElement>('[data-resultado-barra]');
+  let hayResultado = false;
+  let cifrasAlaVista = false;
+
+  function pintarBarra(): void {
+    barra.hidden = !hayResultado;
+    barra.toggleAttribute('data-oculta', cifrasAlaVista);
+    if (hayResultado && estado.resumen) barra.textContent = textoBarraResultado(estado.resumen);
+  }
+
   type Aviso = 'sinFechas' | 'sinVigente' | 'noAplica' | 'consulta' | null;
 
   function mostrarAviso(tipo: Aviso, detalle = ''): void {
@@ -248,6 +274,8 @@ import '../styles/cartera.css';
     $<HTMLElement>('[data-metricas]').hidden = hayAviso;
     $<HTMLElement>('[data-segmentos]').hidden = hayAviso;
     $<HTMLElement>('[data-productos]').hidden = hayAviso;
+    hayResultado = tipo === null && estado.resumen !== null;
+    pintarBarra();
     if (!tipo) return;
 
     const fecha = estado.seleccion?.fechaCorte;
@@ -346,6 +374,7 @@ import '../styles/cartera.css';
     $<HTMLElement>('[data-disponibles]').textContent = formatNumber(resumen.disponibles);
     $<HTMLElement>('[data-solicitados]').textContent =
       conTope && resumen.solicitados !== null ? formatNumber(resumen.solicitados) : t('cartera.flujo.todos');
+    pintarBarra();
     $<HTMLElement>('[data-flujo-seleccion]').textContent = conTope
       ? t('cartera.flujo.seleccion')
       : t('cartera.flujo.sinTope');
@@ -731,13 +760,47 @@ import '../styles/cartera.css';
     void cargarProductos();
   });
 
+  // ---- «Usar esta selección en» (CA-1, CA-2) --------------------------------------------------
+
+  const usarEn = $<HTMLElement>('[data-usar-en]');
+  // Under the save actions of the picker.
+  $<HTMLElement>('[data-selector-error]').after(usarEn);
+
+  /** Saved and unchanged: where to use it. With changes pending: save first. Not saved and nothing changed: nothing. */
+  function pintarUsarEn(sel: EstadoSeleccion): void {
+    // With a `volver` the notice of the tools is the only way out: neither the line nor its hint (interfaz-comun 3.8).
+    if (volver) {
+      usarEn.hidden = true;
+      return;
+    }
+    const linea = sel.guardada !== null && !sel.sucio;
+    $<HTMLElement>('[data-usar-en-linea]').hidden = !linea;
+    $<HTMLElement>('[data-usar-en-guardar]').hidden = !sel.sucio;
+    usarEn.hidden = !linea && !sel.sucio;
+    // The words are only in the page while they apply.
+    $<HTMLElement>('[data-usar-en-guardar]').textContent = sel.sucio ? t('cartera.usarEn.guardar') : '';
+    $<HTMLElement>('[data-usar-en-etiqueta]').textContent = linea ? t('cartera.usarEn') : '';
+    if (!linea) return;
+    usarEn.querySelectorAll<HTMLAnchorElement>('[data-usar-en-destino]').forEach((enlace) => {
+      enlace.href = destinoConSeleccion(enlace.getAttribute('href')!.split('?')[0], sel.guardada!.id);
+    });
+  }
+
   // ---- Wiring ------------------------------------------------------------------------
+
+  reservarBarra(barra, '(max-width: 63.99rem)');
+  // The bar leaves only once the figures are fully in view (0.99 absorbs rounding), so there is no span with neither.
+  new IntersectionObserver((entradas) => {
+    cifrasAlaVista = entradas[entradas.length - 1].intersectionRatio >= 0.99;
+    pintarBarra();
+  }, { threshold: 0.99 }).observe($<HTMLElement>('[data-flujo]'));
 
   const raiz = $<HTMLElement>('[data-selector]');
 
   raiz.addEventListener(EVENTO_SELECCION, (event) => {
     const sel = (event as CustomEvent<EstadoSeleccion>).detail;
     estado.seleccion = sel;
+    pintarUsarEn(sel);
 
     if (!estado.segmentoListo) {
       estado.segmentoListo = true;
@@ -771,22 +834,24 @@ import '../styles/cartera.css';
 
   const parametros = new URLSearchParams(window.location.search);
   /**
-   * Where a channel's «Editar en Cartera» came from; `null` unless `volver` is a page of a channel (MOWA MES, WhatsMKT) of this very
-   * site, which is ignored otherwise. A path with no channel (`canalDeVolver` is `null`) shows no notice either: never a «{canal}» left over.
+   * Where the «Editar en Cartera» of a channel (MOWA MES, WhatsMKT) or of Generar carga came from; `null` unless `volver` is a page of
+   * one of them of this very site, which is ignored otherwise. A path with no name in the bar (`canalDeVolver` is `null`) shows no
+   * notice either: never a «{canal}» left over. Generar carga says its own line (`cartera.volver.avisoGenerar`), not the campaign's.
    */
   const aceptado = volverValido(parametros.get('volver'), window.location.origin);
   const volver = aceptado !== null && canalDeVolver(aceptado) !== null ? aceptado : null;
   let controlador: ControladorSelector | null = null;
 
   if (volver) {
+    const generar = origenDeVolver(volver) === 'generar-carga';
     // The way back is the notice of the tools (`AvisoVolver`), with this screen's own words; unsaved edits ask first, with the
     // selector's own dialog, and «Seguir editando» stays here.
     montarAvisoVolver(document, {
       volver,
       destino: destinoSinSeleccion(volver),
-      linea: () => ({ clave: 'cartera.volver.aviso' }),
+      linea: () => ({ clave: generar ? 'cartera.volver.avisoGenerar' : 'cartera.volver.aviso' }),
       enlace: 'sinGuardar',
-      claveEnlace: 'cartera.volver.sinGuardar',
+      claveEnlace: generar ? undefined : 'cartera.volver.sinGuardar',
       antesDeVolver: async () => !controlador || (await controlador.confirmarDescartar()),
     });
     // Saved, as it was or as a new one: back to the campaign, which loads it.
@@ -839,6 +904,7 @@ import '../styles/cartera.css';
     pintarResumen();
     pintarProductos();
     pintarCalculando(false);
+    if (estado.seleccion) pintarUsarEn(estado.seleccion);
   });
 
   void arrancar();

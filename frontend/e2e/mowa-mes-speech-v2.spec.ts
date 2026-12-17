@@ -137,7 +137,7 @@ test.describe('una versión v2 guardada', () => {
     await editor(page).getByRole('textbox').last().fill(', pague ya y evite el cobro.');
     await page.locator('#mm-speech-nombre').fill('Speech 2 corregido');
 
-    await guardarYEsperar(page, 'Versión guardada.');
+    await guardarYEsperar(page, /^Guardado \d{1,2}:\d{2}$/);
     const [edicion] = pedidosV2(v2, 'PUT', '/mowa-mes/speech/20');
     const cuerpo = edicion.cuerpo as { nombre: string; expresiones: Array<{ segmento: string; expresion: { nodos: Array<{ tipo: string; valor?: string }> } }> };
     expect(cuerpo.nombre).toBe('Speech 2 corregido');
@@ -166,7 +166,7 @@ test.describe('una versión v2 guardada', () => {
 
   test('sin WhatsApp de contacto, el segmento que lo usa dice «Falta WhatsApp» y se avisa', async ({ page }) => {
     await abrir(page, (api) => {
-      api.configuracion.whatsapp_contacto = null;
+      api.contacto.whatsapp = null;
       api.versiones.push(versionV2Sintetica(api.versiones[0]));
     });
     await version(page).selectOption({ label: 'Speech v2' });

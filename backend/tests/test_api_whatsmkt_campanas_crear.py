@@ -36,7 +36,7 @@ def cliente():
     e = Entorno([producto(1, titular="Ana"), producto(2, titular="Bea")])
     e.textos.agregar(10, HOLA, nombre="Cobranza")
     textos_por_segmento(e.textos, HOLA, "Cobranza")
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto="900000123")
+    e.contacto.numero = "900000123"
     app.dependency_overrides[obtener_servicio_creacion_whatsmkt] = e.servicio
     app.dependency_overrides[obtener_repositorio_campanas_whatsmkt] = lambda: e.campanas
     try:
@@ -235,7 +235,7 @@ def test_sin_supervisores_responde_422(cliente) -> None:
 
 def test_un_mensaje_que_usa_whatsapp_sin_numero_de_contacto_responde_422(cliente) -> None:
     _, e = cliente
-    e.whatsmkt.configuracion = replace(e.whatsmkt.configuracion, whatsapp_contacto=None)
+    e.contacto.numero = None
 
     assert crear(cliente).json()["codigo"] == "sin_whatsapp"
 
@@ -315,10 +315,10 @@ def test_la_descarga_da_los_bytes_guardados_aunque_cambien_la_configuracion_y_el
 
     # Cambia la configuracion (horarios, WhatsApp, tope, plantilla) Y el mensaje (version nueva y
     # el texto de la anterior).
+    e.contacto.numero = "900000999"
     e.whatsmkt.configuracion = replace(
         e.whatsmkt.configuracion,
         horario_1=Horario(time(9), time(10)),
-        whatsapp_contacto="900000999",
         tope_mensaje=5,
         plantilla_nombre="Otra {fecha_corte}",
     )
@@ -374,3 +374,27 @@ def test_el_contrato_declara_la_creacion_y_la_descarga() -> None:
     descarga = esquema["paths"][f"{RUTA}/{{campana_id}}/archivo"]["get"]["responses"]
     assert {"200", "404"} <= set(descarga)
     assert "Content-Disposition" in descarga["200"]["headers"]
+
+
+# --- El WhatsApp propio de la campana (T-WM-B18) -----------------------------------------------
+
+
+def test_crear_con_whatsapp_propio_lo_congela_en_la_ficha_y_no_toca_datos_de_contacto(
+    cliente,
+) -> None:
+    _, e = cliente
+
+    [campana] = crear(cliente, whatsapp="900000456").json()
+
+    assert campana["ficha"]["mensaje"].endswith("INFO por https://wa.me/+51900000456")
+    assert e.contacto.numero == "900000123"
+
+
+def test_crear_con_whatsapp_propio_invalido_responde_400_y_no_guarda_nada(cliente) -> None:
+    _, e = cliente
+
+    respuesta = crear(cliente, whatsapp="12345")
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["codigo"] == "telefono_invalido"
+    assert e.campanas.lotes == []

@@ -11,6 +11,7 @@
 import Shell from '../layouts/Shell.astro';
 import Icon from '../components/Icon.astro';
 import SelectorSeleccion from '../components/SelectorSeleccion.astro';
+import SinConexion from '../components/SinConexion.astro';
 import '../styles/generar-carga.css';
 ---
 
@@ -22,22 +23,21 @@ import '../styles/generar-carga.css';
     <header class="page__head">
       <h1 class="page__title" data-i18n="generar.title">Generar carga</h1>
       <p class="page__intro" data-i18n="generar.intro">
-        «Cargas» es lo que entra, las sábanas diarias; «Generar carga» es el archivo que sale hacia una plataforma, armado con una selección y una definición de columnas.
+        Arma el archivo que sale hacia una plataforma con una selección guardada y una definición de columnas. Revisa la vista previa antes de generarlo.
       </p>
     </header>
 
-    <section class="standIn" data-offline hidden aria-labelledby="gc-offline-title">
-      <h2 class="standIn__title" id="gc-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <SinConexion />
 
     <div class="gc__contenido" data-contenido hidden>
+      <!-- `?seleccion=` names one that is gone: the list stays on its empty option, with this notice (same as Cartera). -->
+      <p class="notice notice--warning" data-seleccion-no-existe role="status" hidden>
+        <Icon name="triangle-alert" size={20} />
+        <span data-i18n="cartera.volver.noExiste">
+          La selección que abriste ya no existe. Arma una nueva o elige otra de la lista.
+        </span>
+      </p>
+
       <SelectorSeleccion modo="compacto" id="seleccion" />
 
       <!-- RF-55: read together with the cut-off date, so it lives in the «Selección» panel; the script
@@ -50,8 +50,10 @@ import '../styles/generar-carga.css';
           data-envio-campo
           type="date"
           required
-          aria-describedby="gc-envio-hint gc-envio-error"
+          aria-describedby="gc-envio-linea gc-envio-hint gc-envio-error"
         />
+        <!-- GC-7: the date in the words of the app, whatever the language of the native control; it comes from the two dates on screen. -->
+        <p class="field__hint" id="gc-envio-linea" data-envio-linea></p>
         <p class="field__hint" id="gc-envio-hint" data-i18n="generar.envio.hint">
           Los días de atraso se cuentan hasta esta fecha para calcular el segmento. Por defecto, hoy.
         </p>
@@ -61,7 +63,7 @@ import '../styles/generar-carga.css';
       <section class="panel" aria-labelledby="gc-definicion-title">
         <div class="panel__head">
           <h2 class="panel__title" id="gc-definicion-title" data-i18n="generar.definicion.title">Definición de columnas</h2>
-          <a class="btn btn--sm" href="/columnas" data-editar>
+          <a class="btn btn--sm" href="/columnas?volver=%2Fgenerar-carga" data-editar>
             <span data-i18n="generar.definicion.editar">Editar en Columnas de carga</span>
           </a>
         </div>
@@ -69,7 +71,7 @@ import '../styles/generar-carga.css';
           <div class="empty" data-vacio hidden>
             <p class="empty__title" data-i18n="generar.vacio.title">Todavía no hay definiciones guardadas</p>
             <p data-i18n="generar.vacio.cuerpo">Arma la primera en Columnas de carga para poder generar archivos.</p>
-            <a class="btn btn--primary" href="/columnas">
+            <a class="btn btn--primary" href="/columnas?volver=%2Fgenerar-carga">
               <span data-i18n="generar.vacio.enlace">Ir a Columnas de carga</span>
             </a>
           </div>
@@ -104,7 +106,7 @@ import '../styles/generar-carga.css';
         </div>
       </section>
 
-      <section class="panel" aria-labelledby="gc-archivo-title">
+      <section class="panel" aria-labelledby="gc-archivo-title" data-archivo>
         <div class="panel__head">
           <h2 class="panel__title" id="gc-archivo-title" data-i18n="generar.archivo.title">Archivo</h2>
         </div>
@@ -188,8 +190,6 @@ import '../styles/generar-carga.css';
               </p>
             </div>
 
-            <p class="gc-envio-linea" data-previa-envio></p>
-
             <div class="table-scroll" data-tabla-contenedor>
               <table class="table gc-tabla">
                 <caption class="visually-hidden" id="gc-tabla-caption" data-tabla-caption></caption>
@@ -214,38 +214,53 @@ import '../styles/generar-carga.css';
         </div>
       </section>
 
-      <section class="panel gc-generar" aria-label="Generar">
-        <div class="panel__body gc-form">
-          <p class="gc-linea" data-linea></p>
-          <div class="gc-acciones">
-            <button type="button" class="btn btn--primary" data-generar>
-              <span class="btn__spinner" aria-hidden="true"></span>
-              <Icon name="download" size={16} />
-              <span class="btn__label" data-generar-texto data-i18n="generar.generar">Generar y descargar</span>
-            </button>
-            <button type="button" class="btn" data-cancelar hidden data-i18n="generar.cancelar">Cancelar</button>
+      <!-- GC-5: pinned from 48rem, the last child of the content (a sibling of the panels, because sticky never leaves its parent). The
+           result goes first so it reads above the line; it takes the focus when it shows. -->
+      <section class="acciones--fijas gc-generar" aria-label="Generar y descargar" data-i18n-attr="aria-label:generar.generar" data-generar-barra>
+        <div class="gc-resultado" data-resultado aria-live="polite">
+          <div class="notice notice--success" data-resultado-exito hidden tabindex="-1">
+            <Icon name="circle-check" size={20} />
+            <div class="gc-aviso__texto" data-resultado-exito-texto></div>
           </div>
-
-          <div class="gc-resultado" data-resultado aria-live="polite">
-            <div class="notice notice--success" data-resultado-exito hidden tabindex="-1">
-              <Icon name="circle-check" size={20} />
-              <div class="gc-aviso__texto" data-resultado-exito-texto></div>
-            </div>
-            <div class="notice notice--info" data-resultado-cancelado hidden tabindex="-1">
-              <Icon name="info" size={20} />
-              <span class="gc-aviso__texto" data-resultado-cancelado-texto></span>
-            </div>
-            <div class="notice notice--danger" data-resultado-error hidden tabindex="-1">
-              <Icon name="triangle-alert" size={20} />
-              <div class="gc-aviso__texto">
-                <strong data-i18n="generar.error.titulo">No se pudo generar el archivo</strong>
-                <span data-resultado-error-texto></span>
-              </div>
+          <div class="notice notice--info" data-resultado-cancelado hidden tabindex="-1">
+            <Icon name="info" size={20} />
+            <span class="gc-aviso__texto" data-resultado-cancelado-texto></span>
+          </div>
+          <div class="notice notice--danger" data-resultado-error hidden tabindex="-1">
+            <Icon name="triangle-alert" size={20} />
+            <div class="gc-aviso__texto">
+              <strong data-i18n="generar.error.titulo">No se pudo generar el archivo</strong>
+              <span data-resultado-error-texto></span>
             </div>
           </div>
         </div>
+        <p class="gc-linea" id="gc-linea" data-linea></p>
+        <div class="gc-acciones">
+          <button type="button" class="btn btn--primary" data-generar aria-disabled="true" aria-describedby="gc-linea">
+            <span class="btn__spinner" aria-hidden="true"></span>
+            <Icon name="download" size={16} />
+            <span class="btn__label" data-generar-texto data-i18n="generar.generar">Generar y descargar</span>
+          </button>
+          <button type="button" class="btn" data-cancelar hidden data-i18n="common.cancel">Cancelar</button>
+        </div>
       </section>
     </div>
+
+    <!-- D-3: generating with no saved selection asks first. The common dialog, as V-4 and V-8 of Sábanas. -->
+    <dialog class="dialog gc-confirmar" data-confirmar aria-labelledby="gc-confirmar-title" aria-describedby="gc-confirmar-cuerpo">
+      <div class="dialog__head">
+        <h2 id="gc-confirmar-title" data-i18n="generar.confirmarToda.titulo">¿Generar con toda la cartera del día?</h2>
+      </div>
+      <div class="dialog__body">
+        <p id="gc-confirmar-cuerpo" data-confirmar-cuerpo></p>
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" data-confirmar-cancelar autofocus data-i18n="common.cancel">Cancelar</button>
+        <button type="button" class="btn btn--primary" data-confirmar-ok data-i18n="generar.confirmarToda.confirmar">
+          Generar con toda la cartera
+        </button>
+      </div>
+    </dialog>
 
     <template data-icono-abrir><Icon name="chevron-down" size={16} /></template>
   </div>

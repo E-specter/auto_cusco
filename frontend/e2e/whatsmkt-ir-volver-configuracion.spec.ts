@@ -51,7 +51,7 @@ const PESO_DEL_BOTON = '600';
 const TOLERANCIA_PX = 0.5;
 const REGLAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const BASE = 'http://localhost';
-const NUMERO_WHATSAPP = '900000123';
+const TOPE_DE_PRUEBA = '3000';
 const DEFINICION_POR_DEFECTO = 11;
 const TEXTO_PREVENTIVO = 101;
 const TEXTO_TRAMO_2 = 102;
@@ -84,6 +84,8 @@ const seleccionesFalsas = () =>
 function apiConfigurada(): ApiFalsaWhatsmkt {
   const api = apiWhatsmkt();
   api.configuracion.definicion_defecto_id = DEFINICION_POR_DEFECTO;
+  // The WhatsApp every channel shares: a message with the link needs one to be created (W-1).
+  api.contacto.whatsapp = '900000123';
   api.segmentos.find((s) => s.clave === 'preventiva')!.texto_guardado_id = TEXTO_PREVENTIVO;
   api.segmentos.find((s) => s.clave === '1_a_8')!.texto_guardado_id = TEXTO_TRAMO_2;
   return api;
@@ -164,7 +166,6 @@ const fuenteDeVariable = (page: Page, variable: string) =>
 
 /** The settings' own state of each block that can be changed without saving: a change in it is what the way back asks about. */
 const CAMBIOS: ReadonlyArray<{ bloque: string; cambiar: (page: Page) => Promise<unknown> }> = [
-  { bloque: 'el WhatsApp de contacto', cambiar: (page) => page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP) },
   { bloque: 'los horarios', cambiar: (page) => page.locator('#wm-h1-inicio').fill('08:30') },
   { bloque: 'la plantilla del nombre', cambiar: (page) => page.locator('#wm-plantilla').fill('CUZCO_Vencida ({segmento}) whatsapp {fecha_corte} v2') },
   { bloque: 'la definición por defecto', cambiar: (page) => page.locator('#wm-definicion').selectOption({ label: 'Contactos WhatsMKT con apellido' }) },
@@ -177,7 +178,8 @@ const VOLVER_INVALIDOS = ['//evil.com', 'https://evil.com/whatsmkt/', 'javascrip
 
 /** The values of `ir` the page does not recognise: the page opens at the top, as before. */
 // `segmento:tramo_2` is a key from before T-WM-F11: it is not one of the six ranges any more, so it is ignored like any other.
-const IR_IGNORADOS = ['ir=otro', `ir=${encodeURIComponent('segmento:no_existe')}`, `ir=${encodeURIComponent('segmento:tramo_2')}`, 'ir='];
+// `ir=whatsapp` stopped being a destination with T-WM-B17: the number is Datos de contacto's.
+const IR_IGNORADOS = ['ir=otro', 'ir=whatsapp', `ir=${encodeURIComponent('segmento:no_existe')}`, `ir=${encodeURIComponent('segmento:tramo_2')}`, 'ir='];
 
 test.describe('la campaña, en modo por segmento', () => {
   SEGMENTOS.forEach(({ clave }) => {
@@ -250,7 +252,7 @@ test.describe('la campaña, en modo global', () => {
 });
 
 test.describe('«Configurar el WhatsApp de contacto», en el resumen de la previsualización', () => {
-  test('apunta a la configuración con ir=whatsapp y la misma vuelta', async ({ page }) => {
+  test('apunta a Datos de contacto (sin ir) y trae a la misma campaña, con su selección', async ({ page }) => {
     await abrirCampana(
       page,
       campanaFalsa({ problemasExtra: [{ codigo: 'sin_whatsapp', detalle: 'Sin WhatsApp', segmento: '1_a_8', parametros: {} }] }),
@@ -259,7 +261,26 @@ test.describe('«Configurar el WhatsApp de contacto», en el resumen de la previ
     await expect(enlaceWhatsapp(page)).toBeVisible();
     await expect
       .poll(async () => leerEnlace(await enlaceWhatsapp(page).getAttribute('href')), { message: 'destino de «Configurar el WhatsApp de contacto»' })
-      .toEqual({ ruta: CONFIGURACION, volver: VOLVER_CON_SELECCION, ir: 'whatsapp' });
+      .toEqual({ ruta: '/contacto', volver: VOLVER_CON_SELECCION, ir: null });
+  });
+});
+
+test.describe('la configuración abierta desde Datos de contacto', () => {
+  test('con volver=/contacto dice los textos de Datos de contacto y su enlace vuelve a /contacto', async ({ page }) => {
+    await abrirConfiguracion(page, '?volver=/contacto');
+
+    await expect(aviso(page)).toBeVisible();
+    await expect(aviso(page)).toContainText('Llegaste desde Datos de contacto.');
+    await expect(aviso(page)).not.toContainText('campaña');
+    await expect(enlaceAviso(page)).toHaveText('Volver a Datos de contacto');
+    await expect(enlaceAviso(page)).toHaveAttribute('href', '/contacto');
+  });
+
+  test('con la ruta de la campaña, dice el aviso de hoy', async ({ page }) => {
+    await abrirConfiguracion(page, `?volver=${encodeURIComponent(VOLVER_CON_SELECCION)}`);
+
+    await expect(aviso(page)).toContainText('Llegaste desde la campaña.');
+    await expect(aviso(page)).not.toContainText('Datos de contacto');
   });
 });
 
@@ -385,19 +406,19 @@ test.describe('con cambios sin guardar, el enlace pide confirmar', () => {
 
   test('«Seguir editando» se queda en la configuración con el cambio', async ({ page }) => {
     await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION)));
-    await page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP);
+    await page.locator('#wm-tope-mensaje').fill(TOPE_DE_PRUEBA);
 
     await enlaceAviso(page).click();
     await dialogoDescartar(page).getByRole('button', { name: 'Seguir editando' }).click();
 
     await expect(dialogoDescartar(page)).toBeHidden();
     await expect(page).toHaveURL((url) => url.pathname === CONFIGURACION);
-    await expect(page.locator('#wm-whatsapp')).toHaveValue(NUMERO_WHATSAPP);
+    await expect(page.locator('#wm-tope-mensaje')).toHaveValue(TOPE_DE_PRUEBA);
   });
 
   test('«Descartar cambios» vuelve a volver sin guardar nada', async ({ page }) => {
     const api = await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION)));
-    await page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP);
+    await page.locator('#wm-tope-mensaje').fill(TOPE_DE_PRUEBA);
 
     await enlaceAviso(page).click();
     await dialogoDescartar(page).getByRole('button', { name: 'Descartar cambios' }).click();
@@ -410,9 +431,9 @@ test.describe('con cambios sin guardar, el enlace pide confirmar', () => {
 
   test('un bloque guardado deja de contar como cambio: el enlace vuelve directo', async ({ page }) => {
     await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION)));
-    await page.locator('#wm-whatsapp').fill(NUMERO_WHATSAPP);
-    await page.getByRole('button', { name: 'Guardar WhatsApp' }).click();
-    await expect(page.locator('[data-whatsapp-estado]')).toHaveText('Guardado.');
+    await page.locator('#wm-tope-mensaje').fill(TOPE_DE_PRUEBA);
+    await page.getByRole('button', { name: 'Guardar topes' }).click();
+    await expect(page.locator('[data-topes-estado]')).toHaveText('Guardado.');
 
     await enlaceAviso(page).click();
 
@@ -449,13 +470,6 @@ test.describe('ir= lleva el foco al destino', () => {
     const titulo = page.getByRole('heading', { name: 'Mensajes globales', exact: true });
     await expect(titulo).toBeFocused();
     await expect(titulo).toBeInViewport();
-  });
-
-  test('ir=whatsapp deja el foco en el campo del WhatsApp de contacto', async ({ page }) => {
-    await abrirConfiguracion(page, consulta(volverA(VOLVER_CON_SELECCION), irA('whatsapp')));
-
-    await expect(page.locator('#wm-whatsapp')).toBeFocused();
-    await expect(page.locator('#wm-whatsapp')).toBeInViewport();
   });
 });
 

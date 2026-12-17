@@ -23,6 +23,11 @@
   }
 }
 
+/* «Editar en Cartera» under the saved list, at its natural width and at the start. */
+.selector__editar {
+  align-self: flex-start;
+}
+
 .selector__partes {
   grid-column: 1 / -1;
   margin: 0;
@@ -238,16 +243,6 @@ textarea.input {
   grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: var(--space-3);
-}
-
-@media (min-width: 30rem) {
-  .selector__orden {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .selector__cantidad {
-    grid-column: 1 / -1;
-  }
 }
 
 .selector__direccion {

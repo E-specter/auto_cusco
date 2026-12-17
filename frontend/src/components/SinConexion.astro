@@ -1,0 +1,24 @@
+---
+/**
+ * The «Sin conexión con la API» block (docs/interfaz-comun.md 3.9): the one that every screen that reads the API shows under
+ * its `.page__head`, in place of its panels. Hidden until the screen's script lifts `hidden`; the screen also wires its own
+ * `[data-reintentar]`. Its markup is the one the screens had copied: `section.standIn[data-offline]`.
+ */
+interface Props {
+  /** The id of the title, for `aria-labelledby`; one per page is enough. */
+  id?: string;
+}
+
+const { id = 'sin-conexion-title' } = Astro.props;
+---
+
+<section class="standIn" data-offline hidden aria-labelledby={id}>
+  <h2 class="standIn__title" id={id} data-i18n="console.offline.title">Sin conexión con la API</h2>
+  <p class="standIn__body" data-i18n="console.offline.body">
+    No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
+  </p>
+  <button type="button" class="btn btn--primary" data-reintentar>
+    <span class="btn__spinner" aria-hidden="true"></span>
+    <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
+  </button>
+</section>

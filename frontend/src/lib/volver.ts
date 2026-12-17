@@ -11,6 +11,12 @@
 /** The channels a tool may go back to. A new channel is one more prefix here, and nothing else. */
 const PREFIJOS = ['/mowa-mes/', '/whatsmkt/'] as const;
 
+/** Datos de contacto is where a channel's configuration sends the analyst back to (T-HI-F28): an exact path, never a prefix, so `/contactos` does not pass. */
+const CONTACTO = '/contacto';
+
+/** Generar carga is also a way back (Cartera's «Editar en Cartera»): an exact path too, so `/generar-cargas` and `/generar-carga/` do not pass. */
+const GENERAR_CARGA = '/generar-carga';
+
 /**
  * The path `volver` names, or `null` when it is not one the app may go back to, in which case it is
  * ignored as if it had not come. Accepted only if, once the browser's own URL parser has resolved it
@@ -29,16 +35,20 @@ export function volverValido(volver: string | null | undefined, origen: string):
     return null;
   }
   if (url.origin !== new URL(origen).origin) return null;
-  if (!PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo)) || url.pathname.startsWith('//')) return null;
+  const esExacta = url.pathname === CONTACTO || url.pathname === GENERAR_CARGA;
+  if (!(esExacta || PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo))) || url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}`;
 }
 
 /**
- * The channel a `volver` that `volverValido` accepted belongs to: the screen says «Volver a WhatsMKT» or «Volver a MOWA MES» from it.
+ * The origin a `volver` that `volverValido` accepted belongs to: the screen says «Volver a WhatsMKT» or «Volver a MOWA MES» from a channel,
+ * and `contacto` (Datos de contacto, not a channel) has its own texts.
  * It reads the prefix and nothing else, so anything that is not a path of a channel (what did not pass `volverValido`, an empty text)
  * is `null`: it never guesses.
  */
-export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | null {
+export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | 'contacto' | 'generar-carga' | null {
+  if (volver === CONTACTO || volver.startsWith(`${CONTACTO}?`)) return 'contacto';
+  if (volver === GENERAR_CARGA || volver.startsWith(`${GENERAR_CARGA}?`)) return 'generar-carga';
   if (volver.startsWith('/whatsmkt/')) return 'whatsmkt';
   if (volver.startsWith('/mowa-mes/')) return 'mowa-mes';
   return null;
@@ -111,9 +121,12 @@ export function destinoSinDefinicion(destino: string): string {
   return `${url.pathname}${url.search}`;
 }
 
-/** The link that sends the analyst to Cartera to edit selection `id`, coming back to `volver` (`/mowa-mes/campana`). */
-export function enlaceEditarEnCartera(id: number, volver: string): string {
-  return `/cartera?${new URLSearchParams({ seleccion: String(id), volver }).toString()}`;
+/**
+ * The link that sends the analyst to Cartera to edit selection `id`, coming back to `volver` (`/mowa-mes/campana`). With no
+ * selection saved (`null`) it carries only `volver`: Cartera opens empty, to build one and come back with it.
+ */
+export function enlaceEditarEnCartera(id: number | null, volver: string): string {
+  return `/cartera?${new URLSearchParams(id === null ? { volver } : { seleccion: String(id), volver }).toString()}`;
 }
 
 /**

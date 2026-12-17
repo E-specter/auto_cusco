@@ -3,3 +3,8 @@
 - [Campos por fila en el contrato](feedback_campos_por_fila_en_el_contrato.md) — lo que la pantalla muestra por fila debe estar en la respuesta y en la tabla
 - [Código nuevo cambia el contrato](feedback_codigo_nuevo_cambia_contrato.md) — un valor nuevo en CodigoWhatsmkt pide openapi.json, npm run tipos y la clave i18n
 - [Firma del servicio en el corte](feedback_firma_del_servicio_en_el_corte.md) — fijar la firma del constructor en la interfaz; fixtures por el validador real
+- [Columnas sin identidad entre versiones](project_columnas_sin_identidad.md) — sin `origen` se reconocen por contenido (D1 de T-WM-B16); el nombre por defecto es la posición
+- [Criterio que invierte otro corte](feedback_criterio_que_invierte_otro_corte.md) — nombrar en el corte las pruebas de aceptación viejas que cambian; las actualiza el audit
+- [@postgres sin correr](feedback_postgres_sin_correr_revisar_a_ojo.md) — revisar a ojo estados y conteos, y pedir al audit el ensayo en memoria
+- [El audit entrega sin terminar](feedback_audit_entrega_sin_terminar.md) — pedir corridas en primer plano; un turno ocupado no es motivo para entregar
+- [Relevo: M solo por fin de línea](feedback_relevo_m_solo_por_fin_de_linea.md) — comparar el contenido antes de contar como hecho lo de un dev que se cortó

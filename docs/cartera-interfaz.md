@@ -6,6 +6,60 @@ Responsable: leader_designer.
 
 ---
 
+## 0. Estructura (T-UX-1, 2026-12-16)
+
+El orden completo de la pantalla. Manda sobre el orden de las secciones que siguen; el contenido de cada panel sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.4), y las piezas comunes se citan por su sección en [interfaz-comun.md](interfaz-comun.md).
+
+1. **Encabezado de página** (`interfaz-comun.md` §3.1):
+   - el `h1` pasa de «Selección de cartera» a «Cartera», el mismo nombre que la barra (CA-4);
+   - la introducción dice qué hacer y que hay que guardar (CA-1).
+2. **Avisos de llegada:** `AvisoVolver`, si se llegó desde otra pantalla (`interfaz-comun.md` §3.8), y el de «la selección ya no existe». Siguen como hoy.
+3. **Desde 64rem, en dos columnas**, como hoy:
+   - **A la izquierda, «Selección»** (`SelectorSeleccion` en modo completo), en el orden de hoy:
+     - fecha de corte;
+     - selección guardada;
+     - filtros;
+     - orden y cantidad;
+     - indicadores propios;
+     - acciones de guardar.
+
+     El `select` «Ordenar por» toma el ancho de su campo (CA-5). **Cerrado, puede cortar la opción más larga,** «Segmento financiero de la sábana», a 360 y, en inglés, también a 1024. Se acepta sin etiqueta corta: un `select` cerrado no parte el texto, lo que se lee sigue siendo único entre las opciones y la lista abierta la muestra entera.
+   - **Después de guardar,** bajo las acciones de guardar (CA-1 y CA-2), va la línea «Usar esta selección en:» (`cartera.usarEn`), con tres enlaces:
+     - «Generar carga» (`nav.generarCarga`);
+     - «MOWA MES: campaña» (`nav.mowaMes.campanaLargo`);
+     - «WhatsMKT: campaña» (`nav.whatsmkt.campanaLargo`).
+
+     Cada enlace lleva `?seleccion=<id>` (`interfaz-comun.md` §3.8). La línea aparece solo con una selección guardada y sin cambios pendientes. Con cambios, la reemplaza el hint «Guarda los cambios para usar esta selección en una carga o una campaña» (`cartera.usarEn.guardar`).
+   - **Si se llegó desde un canal** (`?volver=`), la línea no se muestra: la reemplaza `AvisoVolver`, como dice `interfaz-comun.md` §3.8 (corregido tras T-UX-2; antes decía que se veían las dos). Quien llega desde una campaña viene a elegir o ajustar la selección de esa campaña, y la única salida es volver a ella; tres enlaces a otros destinos lo distraen y lo sacan del camino. Va en el pulido. **Prueba:** con `?volver=`, una selección guardada y sin cambios, se ve `AvisoVolver` y no `cartera.usarEn`.
+   - **A la derecha:**
+     - «Métricas»;
+     - «Segmentación» (§1).
+4. **Bajo 64rem,** el mismo orden en una columna. La **barra de acción fija** (`interfaz-comun.md` §3.3) muestra «{n} cumplen · {m} van» (`cartera.resultado.barra`) y se actualiza con cada recálculo (CA-3). Cuando las cifras de «Métricas» están a la vista, la barra no se muestra.
+   - **Son dos mitades,** cada una con su singular (`interfaz-comun.md` §3.10): «1 cumple · 1 va», «120 cumplen · 1 va».
+   - **Al ocultarse, la barra deja libre su lugar** (unos 49 px en blanco al pie): se acepta, porque así la página no salta al aparecer y desaparecer.
+5. **«Productos de la selección»**, a todo el ancho (§2). Sigue como hoy.
+
+**Qué cambia frente a hoy:**
+- el `h1` y la introducción;
+- la línea «Usar esta selección en…»;
+- la barra del resultado bajo 64rem.
+
+El destino de los enlaces depende de que Generar carga lea `?seleccion=` (GC-1, en `generar-carga-interfaz.md`). Esa parte no depende de D-3.
+
+**Textos** (es / en):
+
+| Clave | es | en |
+|---|---|---|
+| `cartera.title` (cambia) | Cartera | Portfolio |
+| `cartera.intro` (cambia) | Arma la selección del día y guárdala para usarla en una carga o una campaña. | Build the day's selection and save it to use in a load or a campaign. |
+| `cartera.usarEn` (nueva) | Usar esta selección en: | Use this selection in: |
+| `cartera.usarEn.guardar` (nueva) | Guarda los cambios para usar esta selección en una carga o una campaña. | Save your changes to use this selection in a load or a campaign. |
+| `cartera.resultado.barra` (cambia tras P-5) | {cumplen} · {van} | {cumplen} · {van} |
+| `cartera.resultado.cumplen` / `.uno` (nuevas) | {n} cumplen / 1 cumple | {n} match / 1 matches |
+| `cartera.resultado.van` / `.uno` (nuevas) | {n} van / 1 va | {n} go / 1 goes |
+
+---
+
 ## 1. El segmento por días de atraso en la segmentación (T-NUC-F1, RF-26)
 
 ### 1.1 Qué cambia
@@ -44,7 +98,7 @@ Responsable: leader_designer.
 | Clave | es | en |
 |---|---|---|
 | `cartera.segmentos.calculado` | Segmento Financiero | Financial Segment |
-| `cartera.segmentos.calculado.hint` | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the source file on the cut-off date; it is not the "Financial segment from the source file" field. Loads use the same ranges, with the days adjusted to their send date. |
+| `cartera.segmentos.calculado.hint` | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the sheet on the cut-off date; it is not the “Financial segment from the sheet” field. Loads use the same ranges, with the days adjusted to their send date. |
 | `cartera.segmentos.rango.preventiva` | Preventiva | Preventive |
 | `cartera.segmentos.rango.dias` | {desde} a {hasta} días | {desde} to {hasta} days |
 | `cartera.segmentos.fuera.masDe120` | Más de 120 días | More than 120 days |
@@ -137,7 +191,7 @@ Decisión del dueño del 2026-12-12: el segmento calculado se llama **«Segmento
 ### 3.1 Cómo se escribe
 
 - **«Segmento Financiero», con las dos mayúsculas,** como nombre propio del calculado, tal como lo fijó el dueño. En inglés, **«Financial Segment»**. Es lo que lo distingue a simple vista del campo de la sábana, que sigue en minúscula.
-- **El campo de la sábana pasa a llamarse «Segmento financiero de la sábana»** («Financial segment from the source file»). «De la sábana» dice de dónde viene, igual que el resto de la pantalla llama a la sábana. El nombre técnico (`segmento_financiero`) no cambia.
+- **El campo de la sábana pasa a llamarse «Segmento financiero de la sábana»** («Financial segment from the sheet»; antes «Financial segment from the source file», cambia tras P-5 para nombrar la sábana como la barra, «Sheets»). «De la sábana» dice de dónde viene, igual que el resto de la pantalla llama a la sábana. El nombre técnico (`segmento_financiero`) no cambia.
 - **«Segmento», a secas, se queda donde nombra un segmento cualquiera:** los segmentos de una definición de columnas, que pueden salir de un campo (`variantes.*`, `columnas.previa.segmento`), y el modo «Por segmento». Solo cambia donde el valor es siempre el calculado.
 
 ### 3.2 Claves que cambian
@@ -145,10 +199,10 @@ Decisión del dueño del 2026-12-12: el segmento calculado se llama **«Segmento
 | Clave | Dónde se ve | es | en |
 |---|---|---|---|
 | `cartera.segmentos.calculado` | Cartera: opción de «Segmentar por» y cabecera de la tabla de productos | Segmento Financiero | Financial Segment |
-| `cartera.segmentos.calculado.hint` | Cartera: hint de la segmentación | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the source file on the cut-off date; it is not the "Financial segment from the source file" field. Loads use the same ranges, with the days adjusted to their send date. |
+| `cartera.segmentos.calculado.hint` | Cartera: hint de la segmentación | Se calcula con los días de atraso de la sábana a la fecha de corte; no es el campo «Segmento financiero de la sábana». Las cargas usan los mismos rangos, con los días ajustados a su fecha de envío. | Calculated from the days overdue in the sheet on the cut-off date; it is not the “Financial segment from the sheet” field. Loads use the same ranges, with the days adjusted to their send date. |
 | `columnas.segmentacion.calculado` | Columnas de carga: criterio de segmentación | Segmento Financiero | Financial Segment |
 | `mowaMes.campana.muestra.col.segmento` | MOWA MES: columna de la muestra de la campaña, que muestra el calculado con los días ajustados | Segmento Financiero | Financial Segment |
-| `campo.segmento_financiero` | Todo lugar que nombre el campo de la sábana: filtros, «Columnas», «Segmentar por», el mapeador | Segmento financiero de la sábana | Financial segment from the source file |
+| `campo.segmento_financiero` | Todo lugar que nombre el campo de la sábana: filtros, «Columnas», «Segmentar por», el mapeador | Segmento financiero de la sábana | Financial segment from the sheet |
 
 - **El hint cambia** porque el nombre ya no dice cómo se calcula: antes lo decía «por días de atraso», y ahora el hint lo dice y lo separa del campo de la sábana, que también aparece en la misma lista de «Segmentar por».
 - **`columnas.astro` tiene el texto fijo en el HTML** («Segmento financiero calculado por días de atraso», en la opción del criterio): pasa a salir de la clave, con su `data-i18n`, como el resto de la pantalla.

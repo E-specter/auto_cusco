@@ -95,6 +95,50 @@ Nada depende de arrastrar. Una variable se mueve de lugar quitándola e insertá
 - **El largo** se anuncia en una región `aria-live="polite"`, y solo cuando cambia el nivel (dentro del límite, cerca, excedido), no en cada tecla.
 - Contraste AA en todos los estados, incluida la pieza con problema y la pieza abierta. Se prueba con axe en los estados de la sección 7.
 
+### 2.6 Un parámetro que guarda una variable que no sirve (T-HI-F26, 2026-12-16)
+
+Es el punto (2) de T-HI-F24. Un parámetro en modo «Otra variable» (§2.3) muestra en su `select` solo las variables compatibles: las del tipo que pide el parámetro y las que no están archivadas. Si la variable guardada no está entre ellas, hoy ninguna opción queda elegida, el navegador muestra la primera, y parece que el parámetro usa una variable que no usa.
+
+Pasa en tres casos:
+- la variable guardada es de otro tipo;
+- ya no existe en el catálogo;
+- un texto viejo, guardado antes de que el tipo del parámetro se fijara.
+
+**Qué muestra:**
+- **La variable guardada va primero en la lista, elegida y con `disabled`.** Así se ve lo que de verdad está guardado, y no se puede volver a elegir una vez cambiada. Su texto dice por qué no sirve:
+  - **de otro tipo:** «{variable} · es {tipoVariable}, no sirve aquí» (`editorTexto.parametro.incompatible`), con la etiqueta del catálogo (`etiquetaVariable`) y el tipo con `editorTexto.tipo.*`;
+  - **que ya no existe:** «{nombre} · ya no existe» (`editorTexto.parametro.noExiste`), con el nombre guardado tal cual.
+- **Debajo de la lista,** un `field__hint` con el tono de advertencia (`--color-warning-text`): «Este valor pide una variable de tipo {tipoPedido}. Elige otra o usa un valor fijo.» (`editorTexto.parametro.incompatible.hint`). Se une al `select` por `aria-describedby`, junto con el error.
+- **Si el guardado ya trae un problema** de ese parámetro (`parametro_invalido`), su texto va en el error del campo, como hoy, y el hint no se muestra, para no decir lo mismo dos veces. **El de la previsualización** sigue donde está hoy, en los problemas de la fila, y en el campo se ve el hint (confirmado tras T-HI-F26). Los dos dicen lo mismo con palabras distintas, en lugares distintos, así que no se apilan.
+- **Las compatibles** siguen debajo, en el orden de hoy.
+- **Al elegir una compatible,** la opción de la variable guardada desaparece y el hint se va.
+- **Al pasar a «Valor fijo»,** igual que hoy. Si después vuelve a «Otra variable», entra la primera compatible, como hoy, y no la que no servía.
+
+**Un parámetro que no pide un tipo fijo** acepta cualquier variable, así que nunca hay una «de otro tipo» y los hints, que nombran `{tipoPedido}`, no se muestran. Si la variable guardada ya no existe, basta la opción «{nombre} · ya no existe», elegida y con `disabled`: dice qué pasa, y las demás variables están debajo para elegir otra (confirmado tras T-HI-F26). No lleva texto propio.
+
+**Sin ninguna variable compatible:** la lista solo lleva la opción de la guardada, si la hay, y el hint dice «No hay variables de tipo {tipoPedido}. Usa un valor fijo.» (`editorTexto.parametro.sinCompatibles`). En modo «Otra variable» sin variable guardada, la lista queda vacía y con `disabled`, con ese mismo hint. Hoy queda vacía sin explicación.
+
+**En solo lectura,** igual, con el `select` inactivo.
+
+**Textos** (claves nuevas, es / en):
+
+| Clave | es | en |
+|---|---|---|
+| `editorTexto.parametro.incompatible` | {variable} · es {tipoVariable}, no sirve aquí | {variable} · it is {tipoVariable}, it doesn't fit here |
+| `editorTexto.parametro.noExiste` | {nombre} · ya no existe | {nombre} · no longer exists |
+| `editorTexto.parametro.incompatible.hint` | Este valor pide una variable de tipo {tipoPedido}. Elige otra o usa un valor fijo. | This value needs a variable of type {tipoPedido}. Choose another one or use a fixed value. |
+| `editorTexto.parametro.sinCompatibles` | No hay variables de tipo {tipoPedido}. Usa un valor fijo. | There are no variables of type {tipoPedido}. Use a fixed value. |
+
+`{tipoVariable}` y `{tipoPedido}` salen de `editorTexto.tipo.*`. Para un tipo sin clave, va el nombre del tipo tal cual. Los cambios de es y en corren los espejos i18n del backend.
+
+**Pruebas mínimas:**
+- Un parámetro que guarda una variable de fecha donde se pide un número: la lista muestra esa variable elegida, con «es fecha, no sirve aquí», y el hint. La primera compatible no aparece elegida.
+- Una variable guardada que no está en el catálogo dice «ya no existe».
+- Al elegir una compatible, la opción vieja y el hint desaparecen, y la expresión guarda la nueva.
+- Con un `parametro_invalido` del servidor en ese campo, se ve el error y no el hint.
+- Sin compatibles, la lista queda inactiva con «No hay variables de tipo…».
+- axe con la opción inválida elegida, en claro y oscuro.
+
 ## 3. Previsualización (RF-47)
 
 - **Siempre visible bajo el editor,** no detrás de un botón. Se recalcula con una espera de 500 ms tras cada cambio y cancela el pedido anterior, igual que el resumen de la cartera. Mientras llega la respuesta, el resultado anterior se atenúa en su lugar.
@@ -345,6 +389,7 @@ Las dos piezas se prueban solas en `/pruebas/editor-texto`, una página que exis
 - En el speech de MOWA MES vale lo mismo: el resumen de la pantalla nombra el segmento.
 - Un editor suelto, sin pantalla que lo agregue, usa `resumen: 'propio'`.
 - Nunca dos `role="alert"` a la vez.
+- **Los problemas del guardado que no son del contenido:** la versión desactualizada (409) y el veto de una plataforma (`regla_de_la_plataforma`) están en §17.
 
 ### 9.5 Selectores compartidos (D-8)
 
@@ -632,6 +677,7 @@ Un `.notice--info` bajo el encabezado de la página y antes de todo lo demás, c
 | Columnas de carga, definición nueva con plataforma | `herramientas.volver.columnasNueva` | `herramientas.volver.sinGuardar` |
 | Supervisores | `herramientas.volver.supervisores` | `herramientas.volver.volver` |
 | Calendario laboral | `herramientas.volver.alMomento` | `herramientas.volver.volver` |
+| Datos de contacto (T-HI-F28) | `herramientas.volver.contacto` | `herramientas.volver.volver` |
 
 - **Con cambios sin guardar,** «Volver a {canal} sin guardar» pasa por la confirmación de siempre del selector (`selector.descartar.*`, con «Seguir editando»). Nada se pierde sin aviso.
 - **«Volver sin guardar»** vuelve a `volver` tal como llegó, sin agregar nada.
@@ -667,6 +713,7 @@ Un `.notice--info` bajo el encabezado de la página y antes de todo lo demás, c
 | `herramientas.volver.columnasNueva` | Estás creando una definición de {plataforma}. Al guardarla, vuelves a {canal}. | You are creating a {plataforma} definition. Once you save it, you go back to {canal}. |
 | `herramientas.volver.alMomento` | Llegaste desde {canal}. Cada cambio se guarda al hacerlo; cuando termines, vuelve. | You came from {canal}. Each change is saved as you make it; when you are done, go back. |
 | `herramientas.volver.supervisores` | Llegaste desde {canal}. Guarda los supervisores antes de volver: lo que no guardes se pierde. | You came from {canal}. Save the supervisors before going back: anything you do not save is lost. |
+| `herramientas.volver.contacto` (nueva, T-HI-F28) | Llegaste desde {canal}. Guarda el WhatsApp de contacto antes de volver: lo que no guardes se pierde. | You came from {canal}. Save the contact WhatsApp before going back: anything you do not save is lost. |
 | `herramientas.volver.sinGuardar` | Volver a {canal} sin guardar | Back to {canal} without saving |
 | `herramientas.volver.volver` | Volver a {canal} | Back to {canal} |
 | `herramientas.volver.elegida` | Se eligió {nombre}, versión {n}. | {nombre}, version {n}, was chosen. |
@@ -802,6 +849,8 @@ A1 no depende de nada. A2 y A3 van después de A1.
   - la cadena completa va en `title` y en el nombre accesible, separada por comas: «Titular, mayúsculas, primeros caracteres 8»;
   - un ancho máximo de unas 24 letras, con puntos suspensivos; el nombre accesible no se corta.
 - **La línea, compacta (T-HI-F11):** crece en alto con el texto, de 3 líneas mínimo a unas 10, y sigue siendo `input` en su borde y su foco.
+  - **El tope es el mayor entre 10 líneas y la mitad de la ventana** (T-HI-F24): `max-block-size: max(calc(10lh + 2 * var(--space-2)), 50dvh)`. Un renglón con píldoras es más alto que uno de texto: con solo `10lh`, a 360 px la caja se corta al quinto o sexto renglón, y un mensaje normal ya no se ve entero.
+  - Pasado el tope, se desplaza por dentro. Lo que tiene el foco queda siempre a la vista dentro de la caja: la píldora o el tramo donde quedó el cursor después de insertar.
   - Tramos y píldoras van **en línea mientras caben**: cada tramo mide lo que su texto (`field-sizing: content` o una medida equivalente) y se parte en renglones solo si no cabe en uno. Un tramo largo ocupa su renglón.
   - Un tramo vacío o de un solo signo («.», «,») queda pegado a la píldora de antes (no se separa en renglón propio) y conserva un blanco mínimo clicable de 24 px, para poder poner el cursor.
   - **Criterio de las capturas,** con «Hola [Titular · mayúsculas], vence el [Vencimiento de la cuota].»: a 1280, en 1 renglón; a 360, en 3 renglones como máximo, y ningún renglón con solo un signo de puntuación.
@@ -907,6 +956,7 @@ La fase B de WhatsMKT ([whatsmkt-interfaz.md](whatsmkt-interfaz.md) §17) necesi
 - una línea de aviso;
 - un segundo contador;
 - llevar el foco a una píldora;
+- medir el largo a su manera;
 - decidir cómo se guarda.
 
 Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier contexto puede usarlos, y los que no los pasan quedan exactamente como hoy. Los implementa herramientas, con la revisión de §13.
@@ -916,9 +966,12 @@ Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier co
 ```ts
 // OpcionesEditor
 decorarPieza?: (pieza: { nodo: number; nombre: string; funciones: readonly Funcion[] }) => DecoracionPieza | null;
+medirLargo?: (expresion: Expresion) => number | null;
+admiteObligatoria?: boolean;                         // por defecto, true
+piezaAlInsertar?: (nombre: string) => NodoVariable | null;
 
 interface DecoracionPieza {
-  nombre?: string;                                   // en lugar de la etiqueta del catálogo; entra en el recorte de 24 letras
+  nombre?: string;                                   // en lugar de la etiqueta del catálogo: en la píldora, con el recorte de 24 letras, y en su panel, entero
   insignia?: { texto: string; error?: boolean };     // span.mono chico y apagado, aria-hidden, fuera del recorte
   accesible?: string;                                // nombre accesible completo; el editor sigue sumando «con un problema» y «Abre…»
   notasPanel?: string[];                             // líneas .field__hint bajo el encabezado del panel, ya traducidas
@@ -938,19 +991,41 @@ La forma que pidió F5 vale, con estas reglas:
   - `nodo` es el índice en `expresion()`. La página saca de ahí la variable y los parámetros, así que no hace falta pasarlos aparte.
   - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
   - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
-- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-error-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
+- **`nombre`** reemplaza la etiqueta del catálogo en la píldora y en todo su panel: el título, con su «(2.ª vez)» de §13.4 si corresponde, y los nombres accesibles de «Cerrar» y de la lista de funciones. En el panel va entero, sin el recorte. La píldora y su panel nunca pueden llamarse distinto.
+  - **Vale en todo lugar donde el editor nombra una pieza ya puesta en la línea,** siempre entero y sin la insignia: el anuncio al insertarla («Se insertó {variable}.»), el nombre accesible del tramo que la sigue («Texto después de {variable}»), el lugar de un problema en el resumen y la nota «Con este producto, falta el dato de {variable}.».
+  - `repintarPiezas()` actualiza también los nombres de los tramos, que se quedan en pantalla. Un anuncio ya dicho no se repite.
+  - **No cambia** el buscador, que nombra la variable antes de insertarla, ni una variable usada como parámetro de una función: las dos siguen con la etiqueta del catálogo.
+- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-danger-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
 - **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
 - **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
-- **`sinFunciones`** cambia el contenido del panel: sin «Agregar función» ni lista, solo el texto y, si lo hay, el enlace (`.btn--sm`, `square-pen`). Es el patrón de §13.7, con el texto que da la página.
+- **`sinFunciones`** cambia el contenido del panel: solo el texto, el enlace si lo hay (`.btn--sm`, `square-pen`, a su ancho natural y no al del panel) y «Quitar variable». Es el patrón de §13.7, con el texto que da la página.
+  - No lleva «Agregar función», ni lista, ni «Obligatoria», ni «Resultado con el registro de la vista previa». Es lo mismo que ya pasa en un contexto que no admite funciones.
+  - Al insertarla desde el botón, el foco va al enlace del panel y, si no hay enlace, a «Cerrar». Hoy el editor busca «Agregar función», que aquí no existe, y el foco se pierde.
+- **`admiteObligatoria: false`** quita del panel la casilla «Obligatoria» y su hint, en todas las píldoras del editor. Es para un contexto donde la marca no decide nada.
+  - **Solo quita el control.** Una pieza que ya viene marcada conserva `obligatoria: true` en `expresion()`, también al cambiar sus funciones. Una nueva entra sin marcar.
+  - Sin la opción, la casilla queda como hoy.
+- **`piezaAlInsertar(nombre)`** se llama al elegir una variable en el buscador, antes de insertarla, con el botón o con `[@`.
+  - Si devuelve un nodo, entra ese, con su variable, sus funciones y su marca, en lugar de la variable elegida. El anuncio, la píldora y el panel hablan del que entró.
+  - Con `null`, o sin la opción, entra la variable elegida, como hoy.
+  - Es una sola inserción: un solo cambio de la expresión y un solo evento. Es síncrona.
 - **`repintarPiezas()`** vuelve a pedir `decorarPieza` sin que cambie la expresión: al terminar un guardado o al cambiar de idioma.
 - **`fijarAviso`:**
   - Un solo lugar, entre la línea de piezas y la vista previa. Es un contenedor con `aria-live="polite"` que siempre está en el DOM: así, los dos niveles se anuncian, y ninguno usa `role="alert"`.
+  - **Vacío, queda fuera del flujo** y no con `display: none`. Así no ocupa lugar: con `display: none`, el `gap` de la rejilla bajaba la vista previa unos 13 px. Además, la región viva no sale del árbol de accesibilidad, y el primer aviso se anuncia.
   - `hint` es un `p.field__hint`. `warning`, un `.notice--warning` compacto, con `triangle-alert`.
   - `null` lo vacía. El editor nunca lo vacía solo: lo maneja la página.
 - **`fijarContadorExtra`:**
   - Un segundo contador en la misma línea que el de caracteres, después de él y con un `·` entre los dos. Tiene la forma de §13.6: en error, en color de error sin caja y con el tag `tag--error` «Pasa el tope» (`editorTexto.largo.pasa`).
+  - **Bajo 48rem** (`max-width: 47.99rem`), los dos contadores van uno debajo del otro, cada uno en su línea y sin el `·`, para que el separador no quede colgando al final de una línea. El `·` es `aria-hidden`.
   - Se anuncia solo al pasar de `error: false` a `true`, no en cada cambio.
   - `null` lo quita.
+- **`medirLargo`** reemplaza el largo que el contador toma de la vista previa del backend (`vista.columna.largo`). Es para un contexto que mide el texto guardado y no el resultado con datos, como WhatsMKT, que mide `[$MACROn$]` sin reemplazar y `[whatsapp]` como 26 (RF-WM-26 y DU-WM-3).
+  - **Se llama en cada cambio de la expresión,** al escribir, insertar, quitar o cambiar funciones, y el contador se repinta en el momento, sin esperar la vista previa. La vista previa sigue con su espera y su ida y vuelta al servidor. Para eso tiene que ser síncrona y barata: no pide nada al servidor.
+  - Los anuncios siguen siendo solo al cruzar el umbral o el tope, no en cada tecla.
+  - **Con un número,** el editor lo usa en todo el contador: el texto «{n} / {tope} caracteres», el nivel (`cerca` o `excedido`, contra el `limite_largo` y el `umbral_advertencia` del contexto, que no cambian), el color, los tags y el anuncio al cruzar (§13.6).
+  - Además, sin «· hasta {maximo}» ni la nota de `sin_cota`: medir el texto guardado no depende de los datos.
+  - **Con `null`, o sin la opción,** el contador queda como hoy.
+  - **Solo cambia el contador.** La vista previa, sus valores y los errores del backend siguen como están. El error `mensaje_largo` del servidor lo sigue diciendo el resumen de errores, con su propia cuenta.
 - **`irAPieza(nodo)`** lleva el foco a la píldora del nodo, con `scrollIntoView({block: 'nearest'})`, **sin abrir su panel**: es «Ir al problema» de §13.6, y el panel se abre con Enter. Si el nodo no es una píldora, no hace nada.
 
 ### 14.2 `TextosGuardados`
@@ -981,12 +1056,306 @@ abrirTexto(id: number): Promise<void>;
   - la insignia queda fuera del recorte y `aria-hidden`, y con `error` cambia de color;
   - `accesible` reemplaza el nombre y conserva el sufijo del problema;
   - `notasPanel` y `sinFunciones` cambian el panel;
+  - con `nombre`, el título del panel, «Cerrar», el anuncio al insertar y el tramo que sigue dicen ese nombre, entero y sin la insignia;
+  - con `sinFunciones` no hay «Agregar función», «Obligatoria» ni «Resultado», y al insertarla desde el botón el foco queda en el enlace o en «Cerrar», nunca en `body`;
   - con `null` no cambia nada.
+- **`medirLargo`:**
+  - con un número, el contador dice ese número contra el tope, sin «· hasta», y cambia de nivel, de color y de tag con él;
+  - se anuncia una vez al cruzar el umbral y una vez al cruzar el tope;
+  - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy;
+  - con `medirLargo`, el contador cambia en la misma tecla que alarga el texto, sin esperar la vista previa (por ejemplo, con la red de la vista previa en pausa).
+- **`admiteObligatoria: false`:** ningún panel tiene la casilla ni su hint, y una pieza marcada sale de `expresion()` marcada después de cambiarle una función. Sin la opción, la casilla sigue.
+- **`piezaAlInsertar`:** con un nodo, entra ese con sus funciones, y la expresión cambia una sola vez, con el botón y con `[@`. Con `null`, entra la variable elegida.
 - **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
-- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error.
+- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error. A 360 px, cada contador va en su línea y no se ve el `·`.
+- **El aviso vacío** no cambia la posición de la vista previa: entre «sin aviso» y «nunca hubo aviso», la vista previa queda en la misma `y`.
 - **`irAPieza`** enfoca la píldora sin abrir el panel.
 - **`TextosGuardados`:**
   - con `antesDeGuardar` en `false`, no se escribe nada;
   - mientras la promesa no se resuelve, «Guardar» está ocupado;
   - `abrirTexto` abre la versión vigente, sin la confirmación de cambios, con el foco en el `select`.
 - **axe** en claro, oscuro y 360 px con insignia, aviso `warning` y contador extra en error.
+
+## 15. Columnas: la fila se abre por su contenido (CO-1, T-UX-1, 2026-12-16)
+
+**[antes del 26].** Hoy el contenido de una columna solo se abre con un chevrón sin texto, entre cinco iconos redondos iguales: editar, subir, bajar, duplicar y quitar. El resumen «Sin contenido» no se puede pulsar, y nada dice dónde se escribe el contenido (propuesta T-UX-1, [design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.6). Esta sección cambia solo la celda «Contenido» y el botón que abre la fila de §5.2. El resto de Columnas (CO-2 a CO-10) se escribe para la entrega de pulido.
+
+Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas, en `pages/columnas.astro` y su CSS.
+
+### 15.1 La celda «Contenido» es un botón
+
+- **El resumen pasa a ser un `button`** que abre y cierra la misma fila expandida que «Editar» (§5.3 y §9.6). Lleva `aria-expanded` y `aria-controls` hacia el mismo `cl-detalle-{id}`. No se crea otra fila ni otro estado: es un segundo disparador del mismo.
+- **Se ve como texto que se puede pulsar,** no como un botón con caja:
+  - `.btn--quiet`, alineado a la izquierda, con el texto en `--color-text` y no en el gris de `.btn--quiet`, y subrayado al pasar el puntero y con el foco;
+  - el `.tag` «6 variantes» sigue al lado, dentro del botón;
+  - el texto se parte en renglones (`overflow-wrap: anywhere`) y no se corta con «…» más allá de lo que ya recorta `columnas.contenido.textoRecortado`.
+- **Su nombre accesible empieza por el texto visible,** para que quien usa voz lo nombre como lo ve: `columnas.contenido.abrir`, «{resumen}, contenido de {nombre}».
+- **Sin contenido:** el botón dice «Agregar contenido» (`columnas.contenido.agregar`), con el icono `plus` delante y el color de acción (`--color-accent-text`). Es la llamada que hoy falta. Su nombre accesible es «Agregar contenido a {nombre}» (`columnas.contenido.agregarA`).
+  - **Solo cuando se puede agregar.** Una columna vacía con variantes, o con el contenido bloqueado por la plataforma, dice «Sin contenido», sin icono ni color de acción (confirmado tras CO-1). Con variantes, el contenido está en ellas, y el tag «· {n} variantes» al lado lo dice; la fila se abre igual para verlas. Bloqueada, no hay nada que agregar, y una llamada que no se puede cumplir confunde.
+  - **Sobre la fila con puntero o abierta,** el verde sigue el token común (`interfaz-comun.md` §3.4). La mezcla propia de `columnas.css` sale cuando cambie el token.
+- **El error de la expresión** (`field__error`) sigue debajo del botón, fuera de él, unido por `aria-describedby`.
+
+### 15.2 «Editar» lleva texto
+
+- **«Editar» pasa a ser el primero de las acciones de la fila,** con el icono `pencil` y el texto «Editar» visible (`columnas.editar.corto`): `btn btn--sm`, no `btn--icon`.
+- **Con la fila abierta** dice «Cerrar» (`columnas.cerrar.corto`), con el icono `chevron-up`.
+- **En una versión de solo lectura** (§5.1) dice «Ver» (`columnas.ver.corto`), con el icono `eye`, porque la fila se abre sin editar. El resumen de Contenido también la abre, y «Agregar contenido» no aparece: una columna vacía dice «Sin contenido», como hoy, sin color de acción.
+- **El nombre accesible** sigue siendo el de hoy, que empieza por el texto visible: `columnas.editar`, «Editar {nombre}», y `columnas.cerrar`. En solo lectura, «Ver {nombre}» (`columnas.ver`).
+- **Subir, bajar, duplicar y quitar** quedan como iconos, como hoy, después de «Editar».
+
+### 15.3 Foco
+
+- **Al abrir** con cualquiera de los dos botones, el foco queda en el botón que se pulsó, como hoy con «Editar». Los dos pasan a `aria-expanded="true"`.
+- **Al cerrar,** el foco vuelve al botón que la cerró.
+- **Abrir otra fila** cierra la que estaba abierta, como hoy (§5.3).
+
+### 15.4 A 360 px
+
+- **En la tabla apilada,** el botón de Contenido ocupa el ancho de la celda, con su etiqueta «Contenido» arriba, como las demás celdas.
+- **«Editar»** va primero en la fila de acciones, con su texto. Los iconos siguen a su lado y bajan de renglón si no caben. Ninguno queda por debajo de 44 × 44 px de área táctil.
+
+### 15.5 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.contenido.abrir` | {resumen}, contenido de {nombre} | {resumen}, content of {nombre} | nueva |
+| `columnas.contenido.agregar` | Agregar contenido | Add content | nueva |
+| `columnas.contenido.agregarA` | Agregar contenido a {nombre} | Add content to {nombre} | nueva |
+| `columnas.editar.corto` | Editar | Edit | nueva |
+| `columnas.cerrar.corto` | Cerrar | Close | nueva |
+| `columnas.ver.corto` | Ver | View | nueva |
+| `columnas.ver` | Ver {nombre} | View {nombre} | nueva |
+
+Los cambios de es y en corren los espejos i18n del backend.
+
+### 15.6 Pruebas mínimas
+
+- **Pulsar el resumen de Contenido** abre la fila, y los dos botones quedan con `aria-expanded="true"`. Pulsarlo otra vez la cierra, y el foco queda en él.
+- **Una columna sin contenido** muestra «Agregar contenido» con su icono, y pulsarlo abre la fila con el editor.
+- **«Editar»** tiene texto visible y es la primera acción de la fila. Con la fila abierta dice «Cerrar».
+- **Una versión de solo lectura** muestra «Ver», sin «Agregar contenido», y el resumen igual abre la fila.
+- **El nombre accesible** del resumen empieza por su texto visible.
+- **A 360,** ningún botón de la fila mide menos de 44 px de alto, y «Editar» no se corta.
+- **axe** en claro y oscuro, a 360 y a 1280, con una fila abierta.
+- **Capturas para leader_designer,** en la ronda del corte: una definición con una columna con contenido, una vacía y una con variantes; una fila abierta; una versión de solo lectura. En claro y oscuro, a 1280 y a 360, en es y en.
+
+## 16. Columnas: estructura de la pantalla (CO-2 a CO-10, T-UX-1, 2026-12-16)
+
+El orden completo de Columnas de carga para la entrega de pulido. Manda sobre el orden de §5.1 a §5.3 donde no coincidan, y el contenido de cada pieza sigue en su sección. Viene de la propuesta T-UX-1 ([design_ui/T-UX-1-propuesta.md](design_ui/T-UX-1-propuesta.md) §5.6), contrastada con `pages/columnas.astro`. CO-1 está en §15 y va antes, en T-UX-2.
+
+Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas (corte P-8 de la propuesta, §8).
+
+**Lo que esta sección no toca: los problemas.** El resumen de problemas arriba del panel «Columnas» (§9.4), los errores en su lugar (§4) y sus textos siguen como los dejen T-HI-F23 (el texto por código) y el corte de herramientas que muestra los problemas del gancho de plataforma. Aquí solo cambia **dónde** está un campo. Si el campo se mueve, su error se mueve con él (§16.3).
+
+### 16.0 Orden
+
+1. **Encabezado de página,** como hoy: `h1` «Columnas de carga» y su intro (`interfaz-comun.md` §3.1).
+2. **Avisos de llegada:** `AvisoVolver` (§12.2) y el de `?definicion=` que no existe, como hoy.
+3. **Sin conexión** (`interfaz-comun.md` §3.9), en lugar de lo que sigue.
+4. **La barra de elección** (CO-4, CO-9, CO-10), §16.1.
+5. **Panel «Definición»** (CO-4, CO-8), §16.2.
+6. **Plegable «Segmentación»,** como hoy (§5.1), cerrado si la definición no segmenta.
+7. **Panel «Columnas»** (CO-2, CO-3, CO-6, CO-7), §16.3.
+8. **Plegable «Opciones del archivo»** (CO-8), §16.4.
+9. **Panel «Vista previa»,** como hoy (§5.5).
+10. **El pie de guardado fijo** (CO-5), §16.5.
+11. **Diálogos:** renombrar, confirmar y error, como hoy.
+
+### 16.1 La barra de elección
+
+Elegir **qué** se edita va separado de editarlo. Es una fila sin panel, entre los avisos y el panel «Definición», con:
+- **«Definición guardada»:** el `select` de hoy (`columnas.definicion.elegir`).
+- **«Versión»:** el `select` de hoy. Si la versión elegida ya se usó en una carga, a su lado va un `.tag` «Usada» (`columnas.version.usadaTag`), con el texto oculto «en una carga o más». Reemplaza a la línea «Versión 3 · usada en una carga» (`columnas.version.lineaUsada`), que hoy repite la versión (CO-9). Esa línea se va.
+- **«Nueva definición»:** el botón de hoy, que sale de la cabecera del panel «Definición» y queda al final de la fila, junto a lo que reemplaza.
+- **Los avisos de solo lectura** («Estás viendo la versión 2…», con «Ir a la vigente» y «Usar como base», y el de «Partes de la versión 2…», §5.1) van pegados bajo la fila, porque hablan de lo que se eligió en ella.
+
+**Sin definiciones guardadas** (CO-10): la fila no muestra los dos `select`. En su lugar va una línea `.muted`: «Todavía no hay definiciones guardadas. Arma la primera aquí abajo» (`columnas.vacio.linea`). El estado vacío de hoy (`.empty` con `columnas.vacio.title` y `columnas.vacio.cuerpo`) se va: el formulario de abajo ya es la acción.
+
+**A 360:** cada control en su renglón, a todo el ancho, y «Nueva definición» al final, a su ancho natural.
+
+### 16.2 Panel «Definición»
+
+- **Nombre,** con «Renombrar», como hoy (§10.1).
+- **Plataforma,** con sus reglas (§11.2), como hoy.
+- **El aviso de la segmentación sin ajuste** (`columnas.version.sinAjuste`), como hoy.
+- **«Proteger fórmulas en CSV» sale de aquí** y pasa a «Opciones del archivo» (§16.4).
+
+### 16.3 Panel «Columnas»
+
+**La tabla** pasa de siete columnas a seis. «Por defecto» sale de la tabla:
+
+| N.º | Encabezado en el archivo | Tipo | Contenido | Formato | Acciones |
+|---|---|---|---|---|---|
+
+- **«Encabezado en el archivo»** (CO-2): `columnas.col.nombre` cambia de «Nombre» a «Encabezado en el archivo». Así quedan:
+  - «Nombre», solo para la definición;
+  - «Encabezado en el archivo», que es lo que sale en el archivo;
+  - «Etiqueta», que no sale en él y lo dice su hint.
+
+  El nombre accesible de cada campo, `columnas.col.nombreDe`, pasa a «Encabezado de la columna {numero}».
+- **Contenido y Acciones:** como §15.
+
+**La fila abierta,** en este orden:
+1. **Etiqueta (opcional):** `columnas.etiqueta` pasa a «Etiqueta (opcional)». El hint sigue.
+2. **Qué lleva la columna** (CO-7). Son las dos opciones de radio de §5.3, con nombres sin jerga:
+   - «Una variable, tal cual» (`columnas.modo.variable`), con el hint de hoy, «Conserva el valor original, sin pasarlo por texto»;
+   - «Un texto con variables» (`columnas.modo.texto`).
+
+   La propuesta decía «Un dato tal cual» y «Un texto con datos». Se usa «variable», porque es la palabra del editor: «Insertar variable», el buscador de variables y el resumen «Variable: Saldo capital».
+3. **El editor,** como hoy.
+4. **«Si sale vacío»** (CO-3, `columnas.siVacio`, nueva): el `input` que hoy es la columna «Por defecto» de la tabla, con el hint «Lo que se escribe en la celda cuando la variable no trae valor. Vacío: la celda queda vacía» (`columnas.siVacio.hint`, nueva). Su nombre accesible es su etiqueta visible, y `columnas.col.defectoDe` se deja de usar.
+5. **Variar por segmento** (CO-6):
+   - con la segmentación activa, la casilla de hoy;
+   - **sin la segmentación,** la casilla no se muestra inactiva. En su lugar va el hint de hoy (`columnas.variar.sinSegmentacion`), con un botón `.btn--sm` «Activar la segmentación» (`columnas.variar.irSegmentacion`, nueva). El botón abre el plegable «Segmentación», lo deja a la vista y lleva el foco a la casilla «Segmentar las columnas». No la marca: activar sigue siendo del analista.
+6. **Formato,** como hoy.
+
+**Los errores** de un campo que se mueve a la fila abierta van bajo ese campo, en la fila. Si el resumen de problemas lleva a un campo de una fila cerrada («Ir al campo», §9.4), la fila se abre y el foco va al campo. Es lo que ya pasa con los campos del contenido, y vale también para «Si sale vacío».
+
+**«Por defecto» deja de nombrar cuatro cosas** (CO-3):
+- **la celda vacía** pasa a «Si sale vacío»;
+- **el contenido de los segmentos sin variante propia** pasa a «Los demás segmentos». Esos textos también los usa el speech de MOWA MES (`VariantesSegmento`), así que allí cambian igual;
+- **la política del producto sin segmento** dice «Usar el contenido de los demás segmentos»;
+- **el contenido inicial de una columna de plataforma** sigue sin nombre visible. Se recupera con «Restaurar», como hoy (§11.2).
+
+Los textos están en §16.6. En la aplicación siguen siendo «por defecto», con sentido propio, la definición por defecto de WhatsMKT y los supervisores por defecto. No son de esta pantalla.
+
+### 16.4 Plegable «Opciones del archivo»
+
+- **Un `<details>` cerrado,** entre «Columnas» y «Vista previa», con el resumen «Opciones del archivo» (`columnas.opcionesArchivo`, nueva). Dentro va «Proteger fórmulas en CSV», con su hint (CO-8).
+- **Si la casilla está desmarcada,** que no es lo normal, el resumen lo dice sin abrirlo: «Opciones del archivo · fórmulas sin proteger» (`columnas.opcionesArchivo.sinProteger`, nueva). Un valor distinto del habitual no queda escondido.
+- Si más adelante llegan otras opciones del archivo (separador, codificación), van aquí.
+
+### 16.5 El pie de guardado fijo
+
+`.cl-pie` pasa al pie común de `interfaz-comun.md` §3.2 (CO-5):
+- «Guardar», «Descartar cambios», el estado y el hint «Al guardar se crea la versión N» (§5.1) quedan pegados al pie mientras hay cambios sin guardar;
+- sin cambios, el pie queda en su lugar, al final.
+
+No cambian sus textos ni su comportamiento.
+
+### 16.6 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.col.nombre` | Encabezado en el archivo | Header in the file | cambia |
+| `columnas.col.nombreDe` | Encabezado de la columna {numero} | Header of column {numero} | cambia |
+| `columnas.etiqueta` | Etiqueta (opcional) | Label (optional) | cambia |
+| `columnas.modo.variable` | Una variable, tal cual | A variable, as is | cambia |
+| `columnas.modo.texto` | Un texto con variables | A text with variables | cambia |
+| `columnas.modo.perder.cuerpo` | «Una variable, tal cual» no lleva texto: se queda con la primera variable de cada contenido. | “A variable, as is” carries no text: it keeps the first variable of each content. | cambia |
+| `columnas.modo.perder.confirmar` | Usar una variable, tal cual | Use a variable, as is | cambia |
+| `columnas.siVacio` | Si sale vacío | If it comes out empty | nueva |
+| `columnas.siVacio.hint` | Lo que se escribe en la celda cuando la variable no trae valor. Vacío: la celda queda vacía. | What is written in the cell when the variable has no value. Empty: the cell stays empty. | nueva |
+| `columnas.variar.irSegmentacion` | Activar la segmentación | Turn on segmentation | nueva |
+| `columnas.opcionesArchivo` | Opciones del archivo | File options | nueva |
+| `columnas.opcionesArchivo.sinProteger` | Opciones del archivo · fórmulas sin proteger | File options · formulas not protected | nueva |
+| `columnas.version.usadaTag` | Usada | Used | nueva |
+| `columnas.version.usadaTag.oculto` | en una carga o más | in one load or more | nueva |
+| `columnas.vacio.linea` | Todavía no hay definiciones guardadas. Arma la primera aquí abajo. | No saved definitions yet. Build the first one below. | nueva |
+| `variantes.porDefecto` | Los demás segmentos | Other segments | cambia |
+| `variantes.estado.por_defecto` | Usa el de los demás | Uses the others' | cambia |
+| `variantes.etiqueta.porDefecto` | {campo} de los demás segmentos | {campo} for other segments | cambia |
+| `variantes.usarDefecto` | Usar el de los demás segmentos | Use the other segments' content | cambia |
+| `columnas.segmentacion.politica.usar_por_defecto` | Usar el contenido de los demás segmentos | Use the other segments' content | cambia |
+| `generar.definicion.segmentacion.defecto` | Con segmentación: los productos sin segmento usan el contenido de los demás segmentos | With segmentation: products with no segment use the other segments' content | cambia |
+
+Se dejan de usar: `columnas.col.defecto`, `columnas.col.defectoDe`, `columnas.version.lineaUsada`, `columnas.vacio.title` y `columnas.vacio.cuerpo`. Los cambios de es y en corren los espejos i18n del backend.
+
+### 16.7 A 360 px y accesibilidad
+
+- **A 360:** la tabla apilada pierde la celda «Por defecto». La fila abierta lleva sus campos en una columna, en el orden de §16.3. «Activar la segmentación» va bajo su hint, a su ancho natural.
+- **El plegable «Opciones del archivo»** es un `<details>` nativo, y su resumen cambiado se lee al recorrer la página.
+- **«Activar la segmentación»** mueve el foco a una casilla dentro del plegable, que se abre antes de moverlo. Si el plegable estaba cerrado, el foco no se pierde.
+- **El `.tag` «Usada»** lleva su texto oculto, para que se lea «Usada en una carga o más».
+
+### 16.8 Pruebas mínimas
+
+- **La barra de elección** está fuera del panel «Definición», y «Nueva definición» está en ella. Los avisos de solo lectura van justo debajo.
+- **Sin definiciones,** no hay `.empty`, y la barra muestra la línea «Todavía no hay definiciones guardadas…».
+- **Una versión usada** muestra el tag «Usada» junto a su `select`, y la línea «Versión N · usada en una carga» ya no está.
+- **La tabla** tiene seis columnas, sin «Por defecto». «Si sale vacío» está en la fila abierta, después del editor, y lo que se escribe ahí sale en la vista previa cuando la variable viene vacía.
+- **Un problema de «Si sale vacío»** en una fila cerrada: «Ir al campo» abre la fila y deja el foco en el campo.
+- **Sin segmentación,** «Variar por segmento» no se ve inactivo. «Activar la segmentación» abre el plegable y deja el foco en «Segmentar las columnas», sin marcarla.
+- **«Proteger fórmulas en CSV»** está dentro de «Opciones del archivo», que arranca cerrado. Desmarcada, el resumen dice «fórmulas sin proteger».
+- **Con cambios sin guardar,** el pie queda fijo al desplazar la página, y ningún control enfocado queda debajo de él.
+- **En es** no queda «Por defecto» en Columnas, ni «Variable directa» ni «Texto compuesto». En el speech de MOWA MES, el botón del segmento común dice «Los demás segmentos».
+- **axe** en claro y oscuro, a 360 y a 1280: sin definiciones, con una fila abierta y con la segmentación apagada.
+- **Capturas para leader_designer,** en la ronda de la entrega:
+  - sin definiciones;
+  - una definición con una fila abierta y la segmentación activa;
+  - la segmentación apagada, con «Activar la segmentación»;
+  - «Opciones del archivo» abierto;
+  - el pie fijo con cambios;
+  - en claro y oscuro, a 1280 y a 360, en es y en.
+
+## 17. Guardar una versión: otra versión de por medio y el veto de una plataforma (T-HI-B10, 2026-12-16)
+
+Lo que ve el constructor de Columnas cuando el guardado choca con algo que no está en la pantalla. Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas, con T-HI-B10. La interfaz de la API la fijó leader_architec:
+- el guardado lleva `version_base`;
+- si la vigente cambió entretanto, la API responde **409 `version_desactualizada`**;
+- si una plataforma veta el cambio, responde **400** con problemas de código `regla_de_la_plataforma` y un `codigo_contexto` propio de la plataforma.
+
+**Principio:** el guardado que falla nunca toca lo que el analista editó. Las versiones no se modifican (§5.1), así que nada de lo que guardó otro se pierde tampoco.
+
+### 17.1 Otra versión se guardó mientras editaba (409 `version_desactualizada`)
+
+Pasa cuando otra persona, u otra pestaña, guardó una versión de la misma definición después de que esta pantalla la abrió.
+
+**Qué ve:**
+- **Un aviso `notice--warning` con `role="alert"`,** pegado bajo la barra de elección (§16.1), donde se ve la versión, y no en el resumen de problemas: no es un error del contenido. Hasta que el pulido haga esa barra, va arriba del panel «Definición», bajo los avisos de llegada. El foco va al aviso (`tabindex="-1"`).
+- **Título:** «Alguien guardó otra versión mientras editabas» (`columnas.desactualizada.titulo`).
+- **Texto:** «La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}.» (`columnas.desactualizada.cuerpo`).
+- **Dos acciones,** en este orden:
+  1. «Guardar los míos como versión {siguiente}» (`columnas.desactualizada.guardar`), `.btn--primary btn--sm`. Guarda lo que está en pantalla con `version_base` igual a la vigente nueva. La versión de la otra persona no se pierde: queda en la lista de versiones, como toda versión.
+  2. «Descartar los míos y abrir la versión {vigente}» (`columnas.desactualizada.descartar`), `.btn--sm`. Pasa antes por la confirmación de descartar de siempre (`selector.descartar.*`, con «Seguir editando»). Si confirma, abre la vigente nueva, editable.
+- **Mientras el aviso está,** el hint del pie dice «Al guardar se crea la versión {siguiente}; la {vigente} no cambia», con los números nuevos (§5.1). «Guardar» del pie hace lo mismo que la primera acción del aviso.
+- **El aviso se va** al guardar, al descartar o al elegir otra definición o versión en la barra. Elegir otra pasa por la confirmación de descartar, como hoy.
+
+**De dónde salen los números:** del cuerpo del 409, que siempre trae `version_base` y `vigente`. `{base}` es `version_base`, `{vigente}` es `vigente` y `{siguiente}` es la vigente más uno. La pantalla no pide nada más a la API.
+
+**Lo que no hace:**
+- **No recarga la definición** en lugar de lo editado: es la forma segura de perder trabajo.
+- **No muestra qué cambió la otra persona.** Comparar dos versiones es otra pieza. Si el dueño la pide, se suma después.
+- **No vuelve solo a un canal** (`?volver=`, §12.3): el analista decide primero.
+
+**Si el segundo guardado choca otra vez,** sale el mismo aviso con los números nuevos. Si choca con un veto de la plataforma (§17.2), el aviso se va y quedan los problemas.
+
+### 17.2 Una plataforma veta el cambio (400 `regla_de_la_plataforma`)
+
+Es un problema más del guardado: va en el resumen de problemas de la pantalla (§9.4), con su columna si la trae, e «Ir al problema», como cualquier 400. Lo editado queda en pantalla.
+
+**El texto,** en este orden:
+1. **El de la plataforma:** `<plataforma>.codigo.<codigo_contexto>`, con los parámetros del problema. La plataforma es la de la definición, en minúsculas, como `whatsmkt`. Por ejemplo, `whatsmkt.codigo.macro_en_uso_borrar` (`whatsmkt-interfaz.md` §17.9). Es la misma pauta que `regla_del_contexto`.
+2. **Si la plataforma no tiene ese texto,** la frase del servidor (`detalle`), como en T-HI-F23.
+3. **Si tampoco hay frase,** el texto de respaldo `textoEnriquecido.codigo.regla_de_la_plataforma`: «La plataforma de esta definición no permite este cambio.» / "This definition's platform does not allow this change.".
+
+El resumen nombra la columna como hoy, «Columna {numero} ({nombre})». Para un veto que no es de una columna, dice «En la definición» (`columnas.problemas.enDefinicion`).
+
+### 17.3 Textos (es / en)
+
+| Clave | es | en | |
+|---|---|---|---|
+| `columnas.desactualizada.titulo` | Alguien guardó otra versión mientras editabas | Someone saved another version while you were editing | nueva |
+| `textoEnriquecido.codigo.version_desactualizada` | Alguien guardó otra versión mientras editabas | Someone saved another version while you were editing | nueva; la piden los espejos de códigos. Repite el título: la pantalla muestra el aviso, y este texto solo sale si el código llega a otro lugar (confirmado tras T-HI-B10) |
+| `columnas.desactualizada.cuerpo` | La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}. | The current one is now version {vigente}. Your changes are still here, unsaved, and start from version {base}. | nueva |
+| `columnas.desactualizada.guardar` | Guardar los míos como versión {siguiente} | Save mine as version {siguiente} | nueva |
+| `columnas.desactualizada.descartar` | Descartar los míos y abrir la versión {vigente} | Discard mine and open version {vigente} | nueva |
+| `textoEnriquecido.codigo.regla_de_la_plataforma` | La plataforma de esta definición no permite este cambio. | This definition's platform does not allow this change. | nueva |
+
+Los cambios de es y en corren los espejos i18n del backend. `regla_de_la_plataforma` es un código nuevo de `CodigoTexto`: los espejos de códigos (`test_codigos_*`) lo piden en los dos idiomas.
+
+### 17.4 A 360 px y accesibilidad
+
+- **A 360,** las dos acciones del aviso van una debajo de la otra, a todo el ancho, primero «Guardar los míos».
+- **El aviso** es el único `role="alert"` de la pantalla mientras está (§9.4: nunca dos a la vez). Si el mismo guardado trae problemas, manda el resumen de problemas.
+- **Al descartar,** el foco va al `select` de la definición, como al abrir una.
+
+### 17.5 Pruebas mínimas
+
+- **Dos pestañas sobre la misma definición:** la segunda que guarda recibe el aviso, y lo editado sigue en pantalla, campo por campo.
+- **«Guardar los míos»** crea la versión vigente + 1 con lo de la pantalla, y la versión de la otra persona sigue en la lista de versiones.
+- **«Descartar los míos»** pide confirmar; con «Seguir editando», nada cambia. Al confirmar, abre la vigente nueva.
+- **Un veto de WhatsMKT** sale en el resumen con el texto de `whatsmkt.codigo.macro_en_uso_borrar`, en la fila de la columna, y lo editado sigue en pantalla.
+- **Un veto de una plataforma sin texto propio y sin `detalle`** dice «La plataforma de esta definición no permite este cambio».
+- **axe** con el aviso a la vista, en claro y oscuro, a 360 y a 1280.
+- **Capturas para leader_designer,** en la ronda del corte: el aviso y un veto en el resumen, en claro y oscuro, a 1280 y a 360, en es y en.
