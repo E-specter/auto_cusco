@@ -3,3 +3,5 @@
 - [Mutación en copia, no en worktree](mutacion_en_copia_no_en_worktree.md) — encargar la fase 2 del audit con copia desechable y tabla de mutaciones detallada
 - [La regla de interfaz describe el futuro](regla_de_interfaz_describe_el_futuro.md) — dar al audit los nombres de panel y botón de hoy, no los del pulido
 - [Mutar un ORDER BY invirtiéndolo](mutar_order_by_invirtiendo.md) — DESC, no quitarlo: sin él, el índice puede dar el mismo orden
+- [Medir el pie fijo a 360](pie_fijo_medir_a_360.md) — pedir al dev el alto en el peor caso; un botón largo lo parte en tres renglones y tapa el foco
+- [Huecos del audit, verificar](huecos_del_audit_verificar.md) — cruzar los «sin cubrir» con la spec y el registro antes del cierre

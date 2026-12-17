@@ -13,3 +13,5 @@
 - [Fixture de otra prueba](feedback_fixture_de_otra_prueba.md) — reusar cliente con cliente = base.cliente; importarlo da F811 en cada test
 - [Mutante que depende del plan](feedback_mutante_que_depende_del_plan.md) — un ORDER BY quitado puede sobrevivir con indice; marcarlo y pedir la corrida con base
 - [posicion empieza en 1](feedback_posicion_empieza_en_uno.md) — posicion de fila cargada es 1-based; indice de lista + 1 al armar SQL
+- [Estado en cada consumidor](feedback_estado_en_cada_consumidor.md) — un mutante de estado necesita prueba en salida, cambio de versión y guardado; S8 sobrevivió solo en una
+- [Caché atrás-adelante en Playwright](referencia-bfcache-playwright.md) — Playwright quita la caché; S11 (pageshow) no se mide con el arnés: decirlo
