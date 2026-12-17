@@ -4,6 +4,7 @@ Las filas que salen de [tareas.md](../tareas.md) al cerrarse, en el mismo commit
 
 | ID | Qué | Rol | Cerrada | Corte | Notas |
 |---|---|---|---|---|---|
+| T-HI-B12 | Sale el `shortcut:` de `definiciones_columnas/servicio.py`: guardar una versión llama siempre al repositorio con la versión base y la comprobación bajo el bloqueo | dev_backend, audit | 2026-12-16 | [T-HI-B12](../cortes/T-HI-B12.md) | Entrega de integración. 538 `@postgres` en verde. Una consulta más por guardado |
 | T-HI-F30 | Un enlace dentro de un aviso toma el color del aviso y va subrayado, con una sola regla en `ui.css`; `--color-accent-text` cumple AA sobre el fondo y la superficie en el tema claro; al cambiar de idioma, el foco del panel del editor vuelve al mismo control | dev_frontend, audit | 2026-12-16 | [T-HI-F30](../cortes/T-HI-F30.md) | Entrega de integración. Queda el foco en la línea del editor: T-HI-F29 (3) |
 | T-HI-B9 | `version_base` opcional en `agregar_version` y su repositorio (`VersionVigenteCambio` si la vigente cambió, comprobado bajo el bloqueo), y `validar_version`, público | dev_backend, audit | 2026-12-16 | [T-HI-B9](../cortes/T-HI-B9.md) | Entrega de integración. leader_architec corrió las `@postgres` y las mutaciones P2 a P7 (todas mueren) y sumó al criterio 8 la aserción que mata P7. La API la cambia T-HI-B10 |
 | T-HI-F23 | Columnas de carga muestra los problemas que no son `plataforma_*` con el texto de `textoEnriquecido.codigo.*` por su código | dev_frontend, audit | 2026-12-16 | [T-HI-F23](../cortes/T-HI-F23.md) | Entrega de integración |

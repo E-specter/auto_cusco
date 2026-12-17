@@ -273,11 +273,13 @@ class RepositorioConOtroGuardado(RepositorioEnMemoria):
         super().__init__()
         self.ajenas = 0
 
-    def agregar_version(self, definicion_id, contenido, version_base=None):
+    def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
         if self.ajenas == 0:
             self.ajenas += 1
             super().agregar_version(definicion_id, {"columnas": [{"nombre": "ajena"}]})
-        return super().agregar_version(definicion_id, contenido, version_base=version_base)
+        return super().agregar_version(
+            definicion_id, contenido, version_base=version_base, bajo_bloqueo=bajo_bloqueo
+        )
 
 
 def test_la_comparacion_usa_la_vigente_del_momento_de_escribir() -> None:
