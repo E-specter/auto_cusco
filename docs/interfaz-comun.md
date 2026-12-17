@@ -174,8 +174,14 @@ Para pantallas cuya acción o cuyo resultado quedan lejos de lo que se edita.
   - Debe pasar AA de contraste (4.5:1) en los dos temas, en `.tag` y en `.notice`.
   - Los valores los fija el corte, contra `docs/design_ui/brand_guide.json`, y los apruebo en la ronda de la entrega.
 - **La severidad nunca va solo por color.** Cada `.tag` lleva su texto, como hoy, y cada `.notice` su icono: info `info`, advertencia `triangle-alert`, error `circle-x`, éxito `check`.
+- **Un enlace dentro de un aviso** (confirmado tras T-MM-F20, 2026-12-16) toma el color del aviso y va subrayado. Una sola regla en `ui.css`, para los cuatro tonos: `.notice a:not(.btn) { color: inherit; text-decoration: underline; }`. Sale la de `mowa-mes.css`.
+  - **Por qué:** el verde de los enlaces (`--color-accent-text`) sobre el fondo de `.notice--warning` da 3.82:1 en claro, por debajo de AA. El color del aviso ya cumple sobre su fondo, porque es el de su texto. El subrayado es lo que lo distingue como enlace, así que el color no hace falta (§3.4: nada solo por color).
+  - **Excepción:** un enlace con forma de botón (`.btn`, como «Volver a…» de `AvisoVolver`) queda como su botón. Por eso el `:not(.btn)`.
+  - El `:hover` (se separa el subrayado) y el foco visible son los de siempre.
+  - Vale para los avisos con enlace de hoy y los que vengan: «Agrégalo en {enlace}» de MOWA MES y WhatsMKT, `canal.contacto.*` de §4.2.1.
 - **Pruebas:**
   - en las tres pantallas citadas, el estado inicial no tiene `notice--danger`;
+  - un enlace dentro de un `.notice` de cada tono tiene al menos 4.5:1 sobre su fondo, en claro y oscuro, y va subrayado; un `.btn` dentro de un aviso se ve como su botón;
   - el contraste de `.tag--advertencia` y `.notice--warning` es al menos 4.5:1 en claro y oscuro;
   - el color de fondo de `.tag--advertencia` es distinto del de `.tag--error`.
 
