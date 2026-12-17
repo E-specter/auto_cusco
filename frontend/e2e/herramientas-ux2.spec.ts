@@ -351,11 +351,28 @@ test.describe('Cartera: «Usar esta selección en» (CA-1, CA-2)', () => {
     await expect(usarEn(page).getByText('Guarda los cambios')).toBeHidden();
   });
 
-  test('con ?volver= de un canal, la línea se ve además del aviso de vuelta', async ({ page }) => {
-    await abrirCartera(page, '/cartera?seleccion=1&volver=%2Fmowa-mes%2Fcampana');
+  for (const volver of ['%2Fmowa-mes%2Fcampana', '%2Fgenerar-carga']) {
+    test(`con ?volver=${decodeURIComponent(volver)}, se ve el aviso de vuelta y no la línea ni su aviso`, async ({ page }) => {
+      await abrirCartera(page, `/cartera?seleccion=1&volver=${volver}`);
 
-    await expect(page.locator('[data-volver]')).toBeVisible();
-    await expect(usarEn(page).getByRole('link', { name: 'Generar carga' })).toHaveAttribute('href', '/generar-carga?seleccion=1');
+      await expect(page.locator('[data-volver]')).toBeVisible();
+      await expect(usarEn(page)).toBeHidden();
+
+      await page.getByLabel('Cantidad (primeros n)').fill('250');
+
+      await expect(page.locator('[data-volver]')).toBeVisible();
+      await expect(usarEn(page)).toBeHidden();
+      await expect(page.getByText('Guarda los cambios para usar esta selección')).toBeHidden();
+    });
+  }
+
+  test('con un ?volver= inválido, la línea y su aviso salen como siempre', async ({ page }) => {
+    await abrirCartera(page, '/cartera?seleccion=1&volver=%2Fotra-pantalla');
+
+    await expect(page.locator('[data-volver]')).toBeHidden();
+    await expect(usarEn(page).getByRole('link', { name: 'Generar carga' })).toBeVisible();
+    await page.getByLabel('Cantidad (primeros n)').fill('250');
+    await expect(usarEn(page)).toContainText('Guarda los cambios para usar esta selección');
   });
 
   test('de punta a punta: el enlace a Generar carga llega con la selección elegida', async ({ page }) => {

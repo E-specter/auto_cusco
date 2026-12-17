@@ -118,13 +118,14 @@ test.describe('criterios 17 y 18: el enlace de punta a punta y el aviso de vuelt
     await expect(selectorDeSeleccion(page).locator('option:checked')).toHaveText(NOMBRE_SELECCION);
   });
 
-  test('criterio 18: con ?volver= de un canal, la línea se ve además del aviso de vuelta', async ({ page }) => {
+  test('criterio 18: con ?volver= de un canal, se ve el aviso de vuelta y no la línea «Usar esta selección en»', async ({ page }) => {
+    // Se invierte por P-5-6, criterio 7: con un ?volver= válido, la línea no sale nunca.
     await montarApi(page, apiCartera([guardadaVacia()]));
 
     await page.goto(`/cartera?seleccion=${ID_SELECCION}&volver=/mowa-mes/campana`);
 
     await expect(page.locator('[data-volver]')).toBeVisible();
-    await expect(usarEn(page)).toBeVisible();
+    await expect(usarEn(page)).toBeHidden();
   });
 });
 

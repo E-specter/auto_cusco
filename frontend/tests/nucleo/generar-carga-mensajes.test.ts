@@ -237,7 +237,7 @@ describe('avisos', () => {
     const lineas = avisoDeExito({ archivo: 'sms.xlsx', resumen: RESUMEN, version: 4, nombre: 'SMS preventivo' });
     expect(lineas).toEqual([
       'Se descargó «sms.xlsx»: 497 filas generadas y 3 excluidas.',
-      'La versión 4 de “SMS preventivo” queda marcada como usada.',
+      'La versión 4 de «SMS preventivo» queda marcada como usada.',
     ]);
   });
 
@@ -314,6 +314,10 @@ describe('lineaDeEnvio', () => {
     );
     expect(lineaDeEnvio({ fechaCorte: corte, fechaEnvio: '2026-10-20' })).toContain('1 day after the cut-off');
     expect(lineaDeEnvio({ fechaCorte: corte, fechaEnvio: corte })).toContain('the same day as the cut-off');
+  });
+
+  it('con un envío anterior al corte queda vacía: ahí habla el error, no una cuenta de días negativos', () => {
+    expect(lineaDeEnvio({ fechaCorte: corte, fechaEnvio: '2026-10-18' })).toBe('');
   });
 
   it('cruza el fin de mes', () => {

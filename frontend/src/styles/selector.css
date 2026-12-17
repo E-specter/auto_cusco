@@ -245,13 +245,10 @@ textarea.input {
   gap: var(--space-3);
 }
 
-@media (min-width: 30rem) {
-  .selector__orden {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .selector__cantidad {
-    grid-column: 1 / -1;
+/* Under 30rem the longest English option ("No order (by promissory note)") needs the width the side padding takes. */
+@media (max-width: 29.99rem) {
+  .selector__orden .input {
+    padding-inline: var(--space-2);
   }
 }
 

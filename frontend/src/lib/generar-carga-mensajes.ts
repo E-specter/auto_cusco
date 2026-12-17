@@ -12,7 +12,7 @@
  */
 
 import { ApiError } from './api';
-import { formatDate, formatNumber } from './format';
+import { citar, formatDate, formatNumber } from './format';
 import {
   diasEntre,
   type ElementoDeProblemas,
@@ -120,11 +120,12 @@ export function textoConfirmarToda(datos: { filas: number; esTope: boolean; fech
 }
 
 /**
- * Above the preview: «Fecha de envío: 21 oct. 2026, 2 días después del corte» (1 día; el mismo día del
- * corte). The dates are the ones of the preview, written with `format.ts`.
+ * Under the send date field: «Fecha de envío: 21 oct. 2026, 2 días después del corte» (1 día; el mismo día del
+ * corte). Written with `format.ts`. Empty when the send date is before the cut-off: there the error speaks.
  */
 export function lineaDeEnvio(datos: { fechaEnvio: string; fechaCorte: string }): string {
   const dias = diasEntre(datos.fechaCorte, datos.fechaEnvio);
+  if (dias < 0) return '';
   const clave = dias === 0 ? 'generar.envio.linea.cero' : dias === 1 ? 'generar.envio.linea.uno' : 'generar.envio.linea.otros';
   return t(clave, { fecha: formatDate(datos.fechaEnvio), n: dias });
 }
@@ -224,7 +225,7 @@ export function avisoDeExito(datos: {
   } else {
     lineas.push(t('generar.exito.sinResumen', { archivo: datos.archivo }));
   }
-  lineas.push(t('generar.exito.usada', { version: datos.version ?? '—', nombre: datos.nombre }));
+  lineas.push(t('generar.exito.usada', { version: datos.version ?? '—', nombreCitado: citar(datos.nombre) }));
   return lineas;
 }
 

@@ -12,16 +12,17 @@ import Shell from '../layouts/Shell.astro';
 import AvisoVolver from '../components/AvisoVolver.astro';
 import Icon from '../components/Icon.astro';
 import SelectorSeleccion from '../components/SelectorSeleccion.astro';
+import SinConexion from '../components/SinConexion.astro';
 import '../styles/cartera.css';
 ---
 
 <Shell
-  title="Selección de cartera — auto_cusco"
+  title="Cartera — auto_cusco"
   description="Filtra la cartera vigente, elige los primeros n productos y compara sus métricas con el universo filtrado."
 >
   <div class="page">
     <header class="page__head">
-      <h1 class="page__title" data-i18n="cartera.title">Selección de cartera</h1>
+      <h1 class="page__title" data-i18n="cartera.title">Cartera</h1>
       <p class="page__intro" data-i18n="cartera.intro">
         Arma la selección del día y guárdala para usarla en una carga o una campaña.
       </p>
@@ -53,19 +54,14 @@ import '../styles/cartera.css';
       </div>
     </div>
 
-    <section class="standIn" data-offline hidden aria-labelledby="offline-title">
-      <h2 class="standIn__title" id="offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
-      <p class="standIn__body" data-i18n="console.offline.body">
-        No se pudo contactar con el backend. Comprueba que esté en marcha y vuelve a intentarlo.
-      </p>
-      <button type="button" class="btn btn--primary" data-reintentar>
-        <span class="btn__spinner" aria-hidden="true"></span>
-        <span class="btn__label" data-i18n="console.offline.retry">Reintentar</span>
-      </button>
-    </section>
+    <SinConexion />
 
     <div class="cartera__grid" data-contenido>
       <SelectorSeleccion modo="completo" id="seleccion" partes />
+
+      <!-- CA-3: below 64rem, what the filters yield stays at the foot while «Métricas» is out of view. It lives in the grid, between
+           the picker and the results, so it is pinned while the analyst edits and sits in its place before the figures. -->
+      <div class="acciones--fijas" data-bajo="64rem" data-resultado-barra hidden></div>
 
       <div class="resultados">
         <section class="standIn" data-aviso hidden aria-labelledby="aviso-title">
@@ -189,6 +185,7 @@ import '../styles/cartera.css';
     formatNumber,
     formatParticipacion,
   } from '../lib/format';
+  import { textoBarraResultado } from '../lib/cartera-barra';
   import { leerIndicador, tipoDe, type TipoCampo } from '../lib/seleccion';
   import { archivadosEnUso, avisoDeArchivados, etiquetaEnCatalogo, opcionesDeCampos, ordenarCampos } from '../lib/campos';
   import { llenarSelect } from '../scripts/lista-de-campos';
@@ -201,6 +198,7 @@ import '../styles/cartera.css';
   } from '../scripts/selector-seleccion';
   import { destinoConSeleccion, destinoSinSeleccion, origenDeVolver, seleccionDeLaUrl, volverValido } from '../lib/volver';
   import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
+  import { reservarBarra } from '../scripts/reservar-barra';
 
   /** Long enough to let a value be typed, short enough to feel live (RF-28). */
   const ESPERA_RECALCULO = 400;
@@ -253,6 +251,20 @@ import '../styles/cartera.css';
 
   // ---- Stand-ins -----------------------------------------------------------------
 
+  /**
+   * The bar under 64rem (CA-3): there is a result to say, and «Métricas» is out of view. With the figures in view it keeps its
+   * place in the flow (`visibility`, not `display`): leaving would shorten the page and shift what is on screen.
+   */
+  const barra = $<HTMLElement>('[data-resultado-barra]');
+  let hayResultado = false;
+  let cifrasAlaVista = false;
+
+  function pintarBarra(): void {
+    barra.hidden = !hayResultado;
+    barra.toggleAttribute('data-oculta', cifrasAlaVista);
+    if (hayResultado && estado.resumen) barra.textContent = textoBarraResultado(estado.resumen);
+  }
+
   type Aviso = 'sinFechas' | 'sinVigente' | 'noAplica' | 'consulta' | null;
 
   function mostrarAviso(tipo: Aviso, detalle = ''): void {
@@ -262,6 +274,8 @@ import '../styles/cartera.css';
     $<HTMLElement>('[data-metricas]').hidden = hayAviso;
     $<HTMLElement>('[data-segmentos]').hidden = hayAviso;
     $<HTMLElement>('[data-productos]').hidden = hayAviso;
+    hayResultado = tipo === null && estado.resumen !== null;
+    pintarBarra();
     if (!tipo) return;
 
     const fecha = estado.seleccion?.fechaCorte;
@@ -360,6 +374,7 @@ import '../styles/cartera.css';
     $<HTMLElement>('[data-disponibles]').textContent = formatNumber(resumen.disponibles);
     $<HTMLElement>('[data-solicitados]').textContent =
       conTope && resumen.solicitados !== null ? formatNumber(resumen.solicitados) : t('cartera.flujo.todos');
+    pintarBarra();
     $<HTMLElement>('[data-flujo-seleccion]').textContent = conTope
       ? t('cartera.flujo.seleccion')
       : t('cartera.flujo.sinTope');
@@ -753,6 +768,11 @@ import '../styles/cartera.css';
 
   /** Saved and unchanged: where to use it. With changes pending: save first. Not saved and nothing changed: nothing. */
   function pintarUsarEn(sel: EstadoSeleccion): void {
+    // With a `volver` the notice of the tools is the only way out: neither the line nor its hint (interfaz-comun 3.8).
+    if (volver) {
+      usarEn.hidden = true;
+      return;
+    }
     const linea = sel.guardada !== null && !sel.sucio;
     $<HTMLElement>('[data-usar-en-linea]').hidden = !linea;
     $<HTMLElement>('[data-usar-en-guardar]').hidden = !sel.sucio;
@@ -767,6 +787,13 @@ import '../styles/cartera.css';
   }
 
   // ---- Wiring ------------------------------------------------------------------------
+
+  reservarBarra(barra, '(max-width: 63.99rem)');
+  // The bar leaves only once the figures are fully in view (0.99 absorbs rounding), so there is no span with neither.
+  new IntersectionObserver((entradas) => {
+    cifrasAlaVista = entradas[entradas.length - 1].intersectionRatio >= 0.99;
+    pintarBarra();
+  }, { threshold: 0.99 }).observe($<HTMLElement>('[data-flujo]'));
 
   const raiz = $<HTMLElement>('[data-selector]');
 

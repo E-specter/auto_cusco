@@ -59,7 +59,11 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - **P-2, piezas de canal** (rama `hi-p2`): lo que comparten las campañas y Generar carga. [cortes/P-2.md](cortes/P-2.md) dice cómo adopta cada una una pantalla.
     - Son `AntesDeCrear`, `exigeGuardada` en `SelectorSeleccion`, `citar` y las claves `canal.antes.*`, `canal.paso.*`, `canal.contacto.*`, `canal.seguimiento.*` y `common.quitar`.
     - El selector compacto dice qué trae la selección y lleva «Editar en Cartera», también sin selección guardada. Salió el enlace propio de Generar carga y de las dos campañas.
-  - **Sigue:** P-3, P-5, P-6 y P-7, en el orden que convenga; P-4 va detrás de P-3, y P-8 y P-9, al final.
+  - **P-5-6, Cartera y Generar carga** (rama `hi-p56`): [cortes/P-5-6.md](cortes/P-5-6.md).
+    - Cartera se llama «Cartera», fija el resultado al pie bajo 64rem, no corta «Ordenar por» y, con `?volver=`, solo ofrece volver.
+    - Generar carga termina en el estado vacío si no hay definiciones, fija la barra de acción, muestra la fecha de envío bajo su campo y recibe la definición guardada al volver de Columnas.
+    - `scripts/reservar-barra.ts` mide el alto de una barra fija y lo deja en `--barra-alto`, para que no tape el foco. Sirve a las campañas (M-1 y W-1).
+  - **Sigue:** P-3 y P-7, en el orden que convenga; P-4 va detrás de P-3, y P-8 y P-9, al final.
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

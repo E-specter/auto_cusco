@@ -129,14 +129,19 @@ test.describe('carga inicial', () => {
   });
 
   test('sin definiciones guardadas lo dice y lleva a armar la primera', async ({ page }) => {
-    await abrir(page, ({ definiciones }) => {
+    const { cargas } = await abrir(page, ({ definiciones }) => {
       definiciones.definiciones = [];
     });
 
     await expect(page.getByText('Todavía no hay definiciones guardadas')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ir a Columnas de carga' })).toHaveAttribute('href', '/columnas');
+    await expect(page.getByRole('link', { name: 'Ir a Columnas de carga' })).toHaveAttribute('href', '/columnas?volver=%2Fgenerar-carga');
     await expect(page.getByLabel('Definición guardada')).toBeHidden();
-    await expect(generar(page)).toBeDisabled();
+    // GC-3: the screen ends there: no second link to Columnas, no file panel, no preview, no bar.
+    await expect(page.locator('[data-contenido] a[href^="/columnas"]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-archivo], [data-previa], [data-generar-barra]')).toHaveCount(3);
+    for (const parte of ['[data-archivo]', '[data-previa]', '[data-generar-barra]']) await expect(page.locator(parte)).toBeHidden();
+    await expect(page.locator('[data-editar]')).toBeHidden();
+    expect(cargas.pedidos.filter((p) => p.ruta === PREVIA)).toEqual([]);
   });
 
   test('sin conexión lo dice y recupera al reintentar', async ({ page }) => {
@@ -166,7 +171,10 @@ test.describe('definición y versión', () => {
 
     await conPreviaLista(page);
     expect(ultimaPrevia(cargas)?.definicion_guardada).toEqual({ id: 7 });
-    await expect(page.getByRole('link', { name: 'Editar en Columnas de carga' })).toHaveAttribute('href', '/columnas');
+    await expect(page.getByRole('link', { name: 'Editar en Columnas de carga' })).toHaveAttribute(
+      'href',
+      '/columnas?definicion=7&volver=%2Fgenerar-carga',
+    );
   });
 
   test('una versión anterior se envía con su número; volver a la vigente la suelta', async ({ page }) => {
@@ -611,7 +619,7 @@ test.describe('generar', () => {
     expect(descarga.suggestedFilename()).toBe('sms_preventivo.csv');
     const aviso = page.locator('[data-resultado-exito]');
     await expect(aviso).toContainText('Se descargó «sms_preventivo.csv»: 497 filas generadas y 3 excluidas.');
-    await expect(aviso).toContainText('La versión 4 de “SMS preventivo” queda marcada como usada.');
+    await expect(aviso).toContainText('La versión 4 de «SMS preventivo» queda marcada como usada.');
     expect(descargas(cargas)).toHaveLength(1);
     expect(descargas(cargas)[0].cuerpo).toEqual(ultimaPrevia(cargas));
     await expect(generar(page)).toBeEnabled();
@@ -770,7 +778,7 @@ test.describe('generar', () => {
 test.describe('fecha de envío (RF-55)', () => {
   const campo = (page: Page) => page.getByLabel('Fecha de envío');
   const errorDeFecha = (page: Page) => page.locator('[data-envio-error]');
-  const lineaDeEnvio = (page: Page) => page.locator('[data-previa-envio]');
+  const lineaDeEnvio = (page: Page) => page.locator('[data-envio-linea]');
 
   // Lima is UTC-5: 02:30 UTC on the 20th is 21:30 in Lima on the 19th.
   const NOCHE_DE_LIMA = '2026-10-20T02:30:00Z';
@@ -831,10 +839,10 @@ test.describe('fecha de envío (RF-55)', () => {
     await expect(linea(page)).toContainText('2026');
   });
 
-  test('la vista previa dice la fecha de envío y cuántos días pasaron desde el corte: varios, uno o el mismo día', async ({ page }) => {
+  test('la línea bajo el campo dice la fecha de envío y cuántos días pasaron desde el corte: varios, uno o el mismo día', async ({ page }) => {
     await abrir(page);
-    await elegirDefinicion(page);
-    await conPreviaLista(page);
+    // GC-7: it does not wait for a definition or a preview.
+    await expect(page.locator('[data-previa-contenido]')).toBeHidden();
 
     await campo(page).fill('2026-09-14');
     await expect(lineaDeEnvio(page)).toContainText('Fecha de envío:');
@@ -844,9 +852,37 @@ test.describe('fecha de envío (RF-55)', () => {
     await expect(lineaDeEnvio(page)).not.toContainText('1 días');
     await campo(page).fill('2026-09-10');
     await expect(lineaDeEnvio(page)).toContainText('el mismo día del corte');
+    // Under the control, before the hint, and part of the field's description.
+    await expect(page.locator('[data-envio] > *:nth-child(3)')).toHaveAttribute('id', 'gc-envio-linea');
+    await expect(campo(page)).toHaveAccessibleDescription(/el mismo día del corte.+Los días de atraso/);
   });
 
-  test('en inglés la línea de la vista previa sale en inglés', async ({ page }) => {
+  test('con un envío anterior al corte la línea queda vacía y habla el error', async ({ page }) => {
+    await abrir(page);
+    await elegirDefinicion(page);
+    await conPreviaLista(page);
+
+    await campo(page).fill('2026-09-01');
+
+    await expect(errorDeFecha(page)).toContainText('es anterior a la fecha de corte');
+    await expect(lineaDeEnvio(page)).toBeEmpty();
+    await campo(page).fill('');
+    await expect(lineaDeEnvio(page)).toBeEmpty();
+  });
+
+  test('la línea de la fecha de envío cambia de idioma sin recargar', async ({ page }) => {
+    await abrir(page);
+    await campo(page).fill('2026-09-12');
+    await expect(lineaDeEnvio(page)).toContainText('2 días después del corte');
+
+    await page.locator('[data-lang="en"]').click();
+    await expect(lineaDeEnvio(page)).toContainText('Send date:');
+    await expect(lineaDeEnvio(page)).toContainText('2 days after the cut-off');
+    await page.locator('[data-lang="es"]').click();
+    await expect(lineaDeEnvio(page)).toContainText('2 días después del corte');
+  });
+
+  test('en inglés la línea bajo el campo sale en inglés', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('app:appearance', JSON.stringify({ language: 'en' }));
     });
@@ -864,8 +900,8 @@ test.describe('fecha de envío (RF-55)', () => {
 
     await page.getByLabel('Send date').fill('2026-09-12');
 
-    await expect(page.locator('[data-previa-envio]')).toContainText('Send date:');
-    await expect(page.locator('[data-previa-envio]')).toContainText('2 days after the cut-off');
+    await expect(page.locator('[data-envio-linea]')).toContainText('Send date:');
+    await expect(page.locator('[data-envio-linea]')).toContainText('2 days after the cut-off');
   });
 
   test('una fecha anterior al corte la rechaza el backend: el error va bajo el campo con las dos fechas, sin llaves, y lo escrito se queda', async ({ page }) => {
@@ -977,5 +1013,160 @@ test.describe('fecha de envío (RF-55)', () => {
 
     await expect(campo(page)).toHaveValue('2026-09-30');
     expect(ultimaPrevia(cargas)!.fecha_envio).toBe('2026-09-30');
+  });
+});
+
+test.describe('ir a Columnas y volver, y el botón inactivo (P-5-6)', () => {
+  const campo = (page: Page) => page.getByLabel('Fecha de envío');
+
+  test('«Editar en Columnas de carga» lleva la definición elegida y la vuelta', async ({ page }) => {
+    await abrir(page);
+    await expect(page.locator('[data-editar]')).toHaveAttribute('href', '/columnas?volver=%2Fgenerar-carga');
+
+    await elegirDefinicion(page);
+
+    await expect(page.locator('[data-editar]')).toHaveAttribute('href', '/columnas?definicion=7&volver=%2Fgenerar-carga');
+  });
+
+  test('al volver de Columnas quedan elegidas la definición y su versión, y los dos parámetros salen de la URL sin tocar los demás', async ({ page }) => {
+    const base = apiVacia();
+    base.versiones = [version({ fecha_corte: '2026-09-10', vigente: true })];
+    base.selecciones = [seleccionGuardada({ id: 1, nombre: 'Preventiva top 500', cantidad: 500 })];
+    const definiciones = apiDefiniciones();
+    definiciones.definiciones = [definicionFalsa({ id: 7, nombre: 'SMS preventivo', versiones: 4 })];
+    base.manejadores = [manejadorDefiniciones(definiciones), manejadorArchivosCarga(apiArchivosCarga())];
+    await montarApi(page, base);
+
+    await page.goto(`${RUTA}?definicion=7&version=2&seleccion=1`);
+
+    await expect(page.getByLabel('Definición guardada')).toHaveValue('7');
+    await expect(page.getByLabel('Versión', { exact: true })).toHaveValue('2');
+    await expect(page.getByLabel('Selección guardada')).toHaveValue('1');
+    await expect.poll(() => new URL(page.url()).search).toBe('?seleccion=1');
+  });
+
+  test('una definición que ya no está deja la pantalla sin definición y sin error', async ({ page }) => {
+    await abrir(page);
+    await page.goto(`${RUTA}?definicion=99&version=1`);
+    await expect(page.locator('[data-contenido]')).toBeVisible();
+
+    await expect(page.getByLabel('Definición guardada')).toHaveValue('');
+    await expect(page.locator('[data-definicion-error]')).toBeEmpty();
+    await expect.poll(() => new URL(page.url()).search).toBe('');
+  });
+
+  test('inactivo es aria-disabled, no disabled; se llega con Tab, lo describe su motivo y pulsarlo no hace nada', async ({ page }) => {
+    const { cargas } = await abrir(page);
+
+    await expect(generar(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(generar(page)).not.toHaveAttribute('disabled', /.*/);
+    await expect(generar(page)).toHaveAccessibleDescription('Elige una definición de columnas para poder generar.');
+    await expect(linea(page)).toHaveClass(/field__hint/);
+    await generar(page).focus();
+    await expect(generar(page)).toBeFocused();
+
+    // `force`: Playwright does not click what is aria-disabled, and what is under test is the click of a person.
+    await generar(page).click({ force: true });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+
+    await expect(page.locator('[data-confirmar]')).toBeHidden();
+    expect(descargas(cargas)).toEqual([]);
+  });
+
+  test('con la fecha de envío rechazada tampoco genera, y al corregirla sí', async ({ page }) => {
+    const { cargas } = await abrir(page);
+    await elegirDefinicion(page);
+    await conPreviaLista(page);
+    await campo(page).fill('2026-09-01');
+    await expect(generar(page)).toHaveAttribute('aria-disabled', 'true');
+
+    await generar(page).click({ force: true });
+
+    await expect(page.locator('[data-confirmar]')).toBeHidden();
+    expect(descargas(cargas)).toEqual([]);
+    await campo(page).fill('2026-09-10');
+    await expect(generar(page)).toHaveAttribute('aria-disabled', 'false');
+    await conPreviaLista(page);
+    await pulsarGenerar(page);
+    await expect.poll(() => descargas(cargas).length).toBe(1);
+  });
+
+  test('inactivo, pasar el ratón no lo muestra como activo', async ({ page }) => {
+    await abrir(page);
+    const fondo = () => generar(page).evaluate((nodo) => getComputedStyle(nodo).backgroundColor);
+    const antes = await fondo();
+
+    await generar(page).hover();
+
+    expect(await fondo()).toBe(antes);
+  });
+});
+
+test.describe('la barra de acción (GC-5)', () => {
+  const barra = (page: Page) => page.locator('[data-generar-barra]');
+
+  async function conBarra(page: Page, ancho: number, alto: number) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await abrir(page);
+    await elegirDefinicion(page);
+    await conPreviaLista(page);
+  }
+
+  test('desde 48rem está pegada al pie con la página arriba, y es la última hija del contenido', async ({ page }) => {
+    await conBarra(page, 1280, 800);
+
+    await expect(page.locator('[data-contenido] > :last-child')).toHaveAttribute('data-generar-barra', '');
+    const caja = (await barra(page).boundingBox())!;
+    expect(caja.y + caja.height).toBeGreaterThan(799);
+    await expect(generar(page)).toBeInViewport();
+    await expect(linea(page)).toBeInViewport();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('al final de la página la barra queda en su lugar', async ({ page }) => {
+    await conBarra(page, 1280, 800);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    const caja = (await barra(page).boundingBox())!;
+    const ultimo = (await page.locator('[data-previa]').boundingBox())!;
+    expect(caja.y).toBeGreaterThanOrEqual(ultimo.y + ultimo.height - 1);
+  });
+
+  test('a 360 va en el flujo, no es fija', async ({ page }) => {
+    await conBarra(page, 360, 800);
+
+    expect(await barra(page).evaluate((nodo) => getComputedStyle(nodo).position)).toBe('static');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom)).toBe('auto');
+  });
+
+  test('la página reserva el alto real de la barra, también con un resultado a la vista', async ({ page }) => {
+    await conBarra(page, 1280, 800);
+    const reserva = () =>
+      page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
+    const sinResultado = await reserva();
+    expect(sinResultado).toBeGreaterThan((await barra(page).boundingBox())!.height - 1);
+
+    await pulsarGenerar(page);
+    await expect(page.locator('[data-resultado-exito]')).toBeVisible();
+
+    await expect.poll(reserva).toBeGreaterThan(sinResultado);
+    expect(await reserva()).toBeGreaterThan((await barra(page).boundingBox())!.height - 1);
+  });
+
+  test('con una ventana baja no pasa de 40vh y el resultado, dentro de la barra, recibe el foco', async ({ page }) => {
+    await conBarra(page, 1280, 400);
+
+    await pulsarGenerar(page);
+
+    await expect(page.locator('[data-resultado-exito]')).toBeFocused();
+    await expect(barra(page).locator('[data-resultado-exito]')).toBeVisible();
+    expect((await barra(page).boundingBox())!.height).toBeLessThanOrEqual(400 * 0.4 + 1);
+    expect(await barra(page).evaluate((nodo) => nodo.scrollHeight >= nodo.clientHeight)).toBe(true);
+    // The result reads above the line.
+    const resultado = (await page.locator('[data-resultado-exito]').boundingBox())!;
+    const lineaCaja = await linea(page).boundingBox();
+    expect(resultado.y).toBeLessThan(lineaCaja!.y + 1);
   });
 });

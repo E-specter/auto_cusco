@@ -254,11 +254,51 @@
   font-size: var(--text-sm);
 }
 
-/* ---- Generate -------------------------------------------------------------- */
+/* ---- Generate: the action bar (GC-5) ------------------------------------------ */
+
+/* The bar of ui.css (pinned from 48rem, in the flow below it), as a column: result, line, buttons. Its content is never squeezed:
+   what does not fit scrolls inside it. */
+.gc-generar {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.gc-generar > * {
+  flex: none;
+}
+
+@media (min-width: 48rem) {
+  .gc-generar {
+    max-block-size: 40vh;
+    overflow-y: auto;
+  }
+
+  /* Whatever the height of the bar, with its result too (`--barra-alto`, measured by the script), what is focused stays above it. */
+  :root {
+    scroll-padding-block-end: calc(var(--barra-alto, 0px) + var(--space-3));
+  }
+}
 
 .gc-linea {
   max-inline-size: 70ch;
+}
+
+/* Without `field__hint` (it says what will be generated): the body size, not the hint's. */
+.gc-linea:not(.field__hint) {
   font-size: var(--text-sm);
+}
+
+.gc-linea:empty {
+  display: none;
+}
+
+/* `aria-disabled` keeps the button in the tab order, so the hover must not show it as live (ui.css only skips `:disabled`). */
+.gc-generar .btn--primary[aria-disabled='true']:hover,
+.gc-generar .btn--primary[aria-disabled='true']:active {
+  background-color: var(--color-surface-sunken);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-muted);
 }
 
 .gc-acciones {
@@ -289,11 +329,7 @@
   max-inline-size: 14rem;
 }
 
-.gc-envio-linea {
-  font-size: var(--text-sm);
-}
-
-.gc-envio-linea:empty {
+[data-envio-linea]:empty {
   display: none;
 }
 
