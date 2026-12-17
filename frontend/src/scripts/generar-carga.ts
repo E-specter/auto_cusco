@@ -74,13 +74,18 @@ import {
   lineaDeEnvio,
   lineaDeSalida,
   mensajeDeError,
+  textoConfirmarToda,
   textoDeFechaEnvioAnterior,
   textoMotivo,
 } from '../lib/generar-carga-mensajes';
 import { t } from '../lib/i18n';
+import { enlaceEditarEnCartera, seleccionDeLaUrl } from '../lib/volver';
 import { variablesEnUso } from '../lib/variables-en-uso';
 import { EVENTO_SELECCION, montarSelector, type EstadoSeleccion } from './selector-seleccion';
 import { crearSelectorPatronFecha } from './selector-patron-fecha';
+
+/** Where «Editar en Cartera» brings the analyst back to. */
+const VUELTA = '/generar-carga';
 
 /** Long enough that typing an amount does not fire a preview per keystroke. */
 const ESPERA_PREVIA = 600;
@@ -102,6 +107,13 @@ export async function arrancar(): Promise<void> {
     reintentar: q<HTMLButtonElement>('[data-reintentar]'),
     selector: q<HTMLElement>('[data-selector]'),
     envio: q<HTMLElement>('[data-envio]'),
+    editarCartera: q<HTMLAnchorElement>('[data-editar-cartera]'),
+    editarCarteraCampo: q<HTMLElement>('[data-editar-cartera-campo]'),
+    noExiste: q<HTMLElement>('[data-seleccion-no-existe]'),
+    confirmar: q<HTMLDialogElement>('[data-confirmar]'),
+    confirmarCuerpo: q<HTMLElement>('[data-confirmar-cuerpo]'),
+    confirmarCancelar: q<HTMLButtonElement>('[data-confirmar-cancelar]'),
+    confirmarOk: q<HTMLButtonElement>('[data-confirmar-ok]'),
     envioCampo: q<HTMLInputElement>('[data-envio-campo]'),
     envioError: q<HTMLElement>('[data-envio-error]'),
     previaEnvio: q<HTMLElement>('[data-previa-envio]'),
@@ -160,6 +172,8 @@ export async function arrancar(): Promise<void> {
   // ---- State -----------------------------------------------------------------------------
 
   let borrador: Borrador = borradorNuevo();
+  /** The saved selection chosen, or `null` for the whole day's portfolio (D-3). */
+  let guardada: { id: number; nombre: string } | null = null;
   let definiciones: ResumenDefinicion[] = [];
   /** The chosen definition as the API gave it for the chosen version: name, versions, content. */
   let definicion: DefinicionGuardadaRespuesta | null = null;
@@ -709,6 +723,15 @@ export async function arrancar(): Promise<void> {
 
   // ---- Generate ----------------------------------------------------------------------------------
 
+  /** The `n` and the «hasta» of the action bar's line, which the confirmation dialog repeats. */
+  function datosDeSalida(peticion: PeticionGeneracion): { filas: number; esTope: boolean } {
+    const previaVigente = estadoPrevia === 'lista' && mismaPeticion(peticion, peticionPrevia) ? datosPrevia : null;
+    return {
+      filas: filasMaximas(peticion.cantidad, previaVigente?.disponibles ?? null),
+      esTope: puedeExcluir() || (previaVigente?.excluidos ?? 0) > 0,
+    };
+  }
+
   function pintarGenerar(): void {
     const motivo = motivoInactivo(borrador);
     const peticion = peticionDe(borrador);
@@ -717,10 +740,10 @@ export async function arrancar(): Promise<void> {
     } else if (fechasRechazadas) {
       el.linea.textContent = t('generar.motivo.fecha_envio_rechazada');
     } else {
-      const previaVigente = estadoPrevia === 'lista' && mismaPeticion(peticion, peticionPrevia) ? datosPrevia : null;
+      const salida = datosDeSalida(peticion);
       el.linea.textContent = lineaDeSalida({
-        filas: filasMaximas(peticion.cantidad, previaVigente?.disponibles ?? null),
-        esTope: puedeExcluir() || (previaVigente?.excluidos ?? 0) > 0,
+        ...salida,
+        seleccion: guardada?.nombre ?? null,
         formato: peticion.formato,
         version: versionEfectiva(borrador),
         nombre: definicion?.nombre ?? definiciones.find((d) => d.id === borrador.definicionId)?.nombre ?? '',
@@ -790,11 +813,34 @@ export async function arrancar(): Promise<void> {
       controladorGeneracion = null;
       bloquearFormulario(false);
       pintarGenerar();
-      el.generar.focus();
+      // The result answers the click, so it takes the focus (§0.7); with none (a refused send date, said under its field) the button keeps it.
+      ([el.exito, el.cancelado, el.error].find((aviso) => !aviso.hidden) ?? el.generar).focus();
     }
   }
 
-  el.generar.addEventListener('click', () => void generar());
+  // D-3: with no saved selection the file is the whole day's portfolio, and it is asked first.
+  el.generar.addEventListener('click', () => {
+    const peticion = peticionDe(borrador);
+    if (guardada || !peticion || generando) {
+      void generar();
+      return;
+    }
+    el.confirmarCuerpo.textContent = textoConfirmarToda({
+      ...datosDeSalida(peticion),
+      fechaCorte: peticion.fecha_corte,
+    });
+    // showModal() keeps the last returnValue: a new dialog must not start as "confirmed".
+    el.confirmar.returnValue = '';
+    el.confirmar.showModal();
+    el.confirmarCancelar.focus();
+  });
+  el.confirmarOk.addEventListener('click', () => el.confirmar.close('confirmar'));
+  el.confirmarCancelar.addEventListener('click', () => el.confirmar.close());
+  // Escape closes it too; either way the focus is back on the button, and a confirmation goes on to generate.
+  el.confirmar.addEventListener('close', () => {
+    el.generar.focus();
+    if (el.confirmar.returnValue === 'confirmar') void generar();
+  });
   el.cancelar.addEventListener('click', () => controladorGeneracion?.abort());
 
   // ---- Send date (RF-55) -------------------------------------------------------------------
@@ -834,6 +880,8 @@ export async function arrancar(): Promise<void> {
   // Subscribed before mounting, so the first emission is never missed.
   el.selector.addEventListener(EVENTO_SELECCION, (event) => {
     const seleccion = (event as CustomEvent<EstadoSeleccion>).detail;
+    guardada = seleccion.guardada ? { id: seleccion.guardada.id, nombre: seleccion.guardada.nombre } : null;
+    el.editarCartera.href = guardada ? enlaceEditarEnCartera(guardada.id, VUELTA) : `/cartera?volver=${encodeURIComponent(VUELTA)}`;
     // `conSeleccion` leaves an edited amount as written, so rewriting the field is always right.
     borrador = conSeleccion(borrador, seleccion);
     // A new cut-off date is a new question for the backend: the old refusal no longer stands.
@@ -852,7 +900,7 @@ export async function arrancar(): Promise<void> {
   let montado = false;
 
   // The field belongs to the «Selección» panel: it goes in, after the picker's own fields.
-  el.selector.append(el.envio);
+  el.selector.append(el.editarCarteraCampo, el.envio);
   el.envioCampo.value = borrador.fechaEnvio;
 
   async function cargar(): Promise<void> {
@@ -869,8 +917,14 @@ export async function arrancar(): Promise<void> {
         pintarCantidad(true);
         pintarPrevia();
         pintarGenerar();
-        await montarSelector(el.selector);
+        const controlador = await montarSelector(el.selector);
         montado = true;
+        // `?seleccion=` (from «Usar esta selección en» of Cartera, or back from «Editar en Cartera») opens that one;
+        // if it is gone the list stays on its empty option and a notice says so.
+        if (new URLSearchParams(window.location.search).has('seleccion')) {
+          const pedida = seleccionDeLaUrl(window.location.search);
+          el.noExiste.hidden = pedida !== null && controlador.cargarGuardada(pedida);
+        }
       } else {
         pintarDefiniciones();
       }

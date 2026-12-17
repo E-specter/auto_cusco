@@ -23,7 +23,7 @@ import '../styles/cartera.css';
     <header class="page__head">
       <h1 class="page__title" data-i18n="cartera.title">Selección de cartera</h1>
       <p class="page__intro" data-i18n="cartera.intro">
-        Filtra la cartera vigente del día, elige cuántos productos van a gestión y compara lo que llevas con todo lo que cumple los filtros.
+        Arma la selección del día y guárdala para usarla en una carga o una campaña.
       </p>
     </header>
 
@@ -38,6 +38,20 @@ import '../styles/cartera.css';
         La selección que abriste ya no existe. Arma una nueva o elige otra de la lista.
       </span>
     </p>
+
+    <!-- CA-1: once a selection is saved, where to use it; the script puts it under the save actions of the picker. With
+         unsaved changes the hint takes its place. -->
+    <div class="cartera-usar-en" data-usar-en hidden>
+      <p class="field__hint" data-usar-en-guardar hidden></p>
+      <div class="cartera-usar-en__linea" data-usar-en-linea hidden>
+        <p id="usar-en-etiqueta" data-usar-en-etiqueta></p>
+        <ul class="cartera-usar-en__lista" aria-labelledby="usar-en-etiqueta">
+          <li><a href="/generar-carga" data-usar-en-destino data-i18n="nav.generarCarga">Generar carga</a></li>
+          <li><a href="/mowa-mes/campana" data-usar-en-destino data-i18n="nav.mowaMes.campanaLargo">MOWA MES: campaña</a></li>
+          <li><a href="/whatsmkt/campana" data-usar-en-destino data-i18n="nav.whatsmkt.campanaLargo">WhatsMKT: campaña</a></li>
+        </ul>
+      </div>
+    </div>
 
     <section class="standIn" data-offline hidden aria-labelledby="offline-title">
       <h2 class="standIn__title" id="offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
@@ -58,7 +72,7 @@ import '../styles/cartera.css';
           <h2 class="standIn__title" id="aviso-title" data-aviso-titulo></h2>
           <p class="standIn__body" data-aviso-cuerpo></p>
           <a class="btn btn--primary" href="/cargas" data-aviso-cargas hidden>
-            <span data-i18n="cartera.aviso.irCargas">Ir a la consola de cargas</span>
+            <span data-i18n="cartera.aviso.irCargas">Ir a Sábanas</span>
           </a>
         </section>
 
@@ -731,6 +745,27 @@ import '../styles/cartera.css';
     void cargarProductos();
   });
 
+  // ---- «Usar esta selección en» (CA-1, CA-2) --------------------------------------------------
+
+  const usarEn = $<HTMLElement>('[data-usar-en]');
+  // Under the save actions of the picker.
+  $<HTMLElement>('[data-selector-error]').after(usarEn);
+
+  /** Saved and unchanged: where to use it. With changes pending: save first. Not saved and nothing changed: nothing. */
+  function pintarUsarEn(sel: EstadoSeleccion): void {
+    const linea = sel.guardada !== null && !sel.sucio;
+    $<HTMLElement>('[data-usar-en-linea]').hidden = !linea;
+    $<HTMLElement>('[data-usar-en-guardar]').hidden = !sel.sucio;
+    usarEn.hidden = !linea && !sel.sucio;
+    // The words are only in the page while they apply.
+    $<HTMLElement>('[data-usar-en-guardar]').textContent = sel.sucio ? t('cartera.usarEn.guardar') : '';
+    $<HTMLElement>('[data-usar-en-etiqueta]').textContent = linea ? t('cartera.usarEn') : '';
+    if (!linea) return;
+    usarEn.querySelectorAll<HTMLAnchorElement>('[data-usar-en-destino]').forEach((enlace) => {
+      enlace.href = destinoConSeleccion(enlace.getAttribute('href')!.split('?')[0], sel.guardada!.id);
+    });
+  }
+
   // ---- Wiring ------------------------------------------------------------------------
 
   const raiz = $<HTMLElement>('[data-selector]');
@@ -738,6 +773,7 @@ import '../styles/cartera.css';
   raiz.addEventListener(EVENTO_SELECCION, (event) => {
     const sel = (event as CustomEvent<EstadoSeleccion>).detail;
     estado.seleccion = sel;
+    pintarUsarEn(sel);
 
     if (!estado.segmentoListo) {
       estado.segmentoListo = true;
@@ -839,6 +875,7 @@ import '../styles/cartera.css';
     pintarResumen();
     pintarProductos();
     pintarCalculando(false);
+    if (estado.seleccion) pintarUsarEn(estado.seleccion);
   });
 
   void arrancar();

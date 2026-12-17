@@ -81,7 +81,7 @@ test.describe('fechas sin cartera', () => {
     await page.goto('/cartera');
 
     await expect(page.getByRole('heading', { name: /no tiene cartera/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ir a la consola de cargas' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a Sábanas' })).toBeVisible();
     await expect(page.getByText('Ningún producto cumple los filtros.')).toBeHidden();
   });
 

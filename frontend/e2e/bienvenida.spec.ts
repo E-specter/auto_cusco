@@ -101,7 +101,7 @@ test('la llamada a la acción lleva a la consola', async ({ page }) => {
   await montarApi(page, apiVacia());
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Abrir la consola de cargas' }).click();
+  await page.getByRole('link', { name: 'Ir a Sábanas' }).click();
 
   await expect(page).toHaveURL(/\/cargas/);
   await expect(page.getByRole('heading', { name: 'Fechas de corte' })).toBeVisible();
