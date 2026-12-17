@@ -1091,6 +1091,8 @@ Lo implementa dev_frontend_herramientas, por medio de coordinator_herramientas, 
   - el texto se parte en renglones (`overflow-wrap: anywhere`) y no se corta con «…» más allá de lo que ya recorta `columnas.contenido.textoRecortado`.
 - **Su nombre accesible empieza por el texto visible,** para que quien usa voz lo nombre como lo ve: `columnas.contenido.abrir`, «{resumen}, contenido de {nombre}».
 - **Sin contenido:** el botón dice «Agregar contenido» (`columnas.contenido.agregar`), con el icono `plus` delante y el color de acción (`--color-accent-text`). Es la llamada que hoy falta. Su nombre accesible es «Agregar contenido a {nombre}» (`columnas.contenido.agregarA`).
+  - **Solo cuando se puede agregar.** Una columna vacía con variantes, o con el contenido bloqueado por la plataforma, dice «Sin contenido», sin icono ni color de acción (confirmado tras CO-1). Con variantes, el contenido está en ellas, y el tag «· {n} variantes» al lado lo dice; la fila se abre igual para verlas. Bloqueada, no hay nada que agregar, y una llamada que no se puede cumplir confunde.
+  - **Sobre la fila con puntero o abierta,** el verde sigue el token común (`interfaz-comun.md` §3.4). La mezcla propia de `columnas.css` sale cuando cambie el token.
 - **El error de la expresión** (`field__error`) sigue debajo del botón, fuera de él, unido por `aria-describedby`.
 
 ### 15.2 «Editar» lleva texto
