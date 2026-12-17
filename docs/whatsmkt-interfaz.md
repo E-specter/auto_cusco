@@ -1343,8 +1343,8 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.uso.mensajes` | La usan: {lista}. | Used by: {lista}. |
 | `whatsmkt.uso.deshabilitado` | {nombreCitado} (deshabilitado) | {nombreCitado} (disabled) |
 | `whatsmkt.uso.ninguno` | Ningún mensaje la usa. | No message uses it. |
-| `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
-| `whatsmkt.codigo.macro_en_uso_mover` | No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be moved: it would change the macros of {lista}. Edit those messages first. |
+| `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n} de la versión guardada: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} of the saved version cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
+| `whatsmkt.codigo.macro_en_uso_mover` | Este cambio movería la columna {n} de la versión guardada: cambiaría las macros de {lista}. Edita primero esos mensajes. | This change would move column {n} of the saved version: it would change the macros of {lista}. Edit those messages first. |
 
 **Cambia:**
 
@@ -1363,7 +1363,9 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - `{lista}` se arma con `Intl.ListFormat` del idioma.
 - `{macro}` es el marcador tal cual, `[$MACRO1$]`, en mono.
 - **`whatsmkt.guardado.definicionInvalida`** no es la clave del código `definicion_invalida`: `textoEnriquecido.codigo.definicion_invalida` ya existe y la usa el constructor para una columna mal armada. El diálogo usa su propio texto, y los problemas de debajo, los del constructor.
-- **Los códigos** `macro_en_uso_borrar` y `macro_en_uso_mover` (D2-1) van en el constructor, donde hoy se muestran las reglas de plataforma de WhatsMKT (RF-WM-10 y RF-WM-11, RF-72). `{lista}` son los mensajes afectados, por su nombre y entre comillas, con `Intl.ListFormat`. No enlazan: el usuario los edita en la configuración, con «Editar en la configuración» si llegó de ahí.
+- **Los códigos** `macro_en_uso_borrar` y `macro_en_uso_mover` (D2-1) van en el constructor, donde hoy se muestran las reglas de plataforma de WhatsMKT (RF-WM-10 y RF-WM-11, RF-72). `{lista}` son los mensajes afectados, por su nombre y entre comillas. La arma el servidor, separada por comas y sin «y» antes del último, para que sirva igual en es y en; la pantalla la usa tal cual (confirmado tras T-WM-B16). No enlazan: el usuario los edita en la configuración, con «Editar en la configuración» si llegó de ahí.
+  - **`{n}` es el número de la columna en la versión guardada,** y el texto lo dice («de la versión guardada»). El resumen de problemas nombra la fila por su lugar en lo que se está editando, que puede ser otro; con esa aclaración, los dos números no se contradicen.
+  - **Insertar o duplicar una columna antes de una macro en uso** también la mueve. Por eso `macro_en_uso_mover` no dice «No se puede mover»: dice «Este cambio movería…», que vale para mover, insertar y duplicar sin un texto propio.
 - **Los códigos** `demasiadas_macros` y `definicion_desactualizada` son una propuesta, como en §7: si B10 o B11 usan otro nombre, se cambia el nombre y se conserva el texto.
 
 ### 17.10 Pruebas mínimas
