@@ -294,6 +294,9 @@ Lo usan Generar carga, las campañas y la vista previa de Columnas. Es donde se 
     - `mowaMes.seguimiento.vista.etiqueta`, `mowaMes.seguimiento.reporte.elegir` y `mowaMes.seguimiento.reporte.sinArchivo` → `canal.seguimiento.*`.
   - Las usan hoy Supervisores (SU-5) y el seguimiento de WhatsMKT (WS-1).
   - Toca es.json, en.json y los espejos i18n del backend.
+- **El aviso de herramientas compartidas** de la configuración de un canal (§4.4) es `canal.herramientas`: «Columnas de carga, Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla:» / "Load columns, Supervisors, Working calendar and Contact details have their own screens:". Después van los enlaces, con vuelta.
+  - Nombra solo las herramientas que el canal usa. MOWA MES no usa Columnas de carga, así que tiene su propia clave, sin ella (`mowa-mes-interfaz.md` §0.3). Un canal nuevo que use todas, como WhatsMKT, toma `canal.herramientas`.
+  - WhatsMKT pasa a `canal.herramientas` en W-3, y ahí se borra `whatsmkt.configuracion.herramientas`.
 - **Un nombre citado** va con las comillas del idioma, por `format.ts` (`camposAdicionales.nombreCitado`): «…» en es, “…” en en. Hoy `columnas.renombrar*`, `generar.linea.*` y `generar.exito.usada` usan “…” en es.
 - **Plurales.** Un texto con un número usa la forma del número, con sus claves `.uno` y `.otros`. Hoy falla «1 filas no se guardaron» (CG-10, **[antes del 26]**).
 
@@ -419,7 +422,7 @@ Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herram
 
 - **Arriba,** en este orden:
   1. `AvisoVolver`;
-  2. el aviso de herramientas compartidas, «Columnas de carga, Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla», con sus enlaces con vuelta, como hoy en WhatsMKT;
+  2. el aviso de herramientas compartidas (`canal.herramientas`, §3.10), con sus enlaces con vuelta, como hoy en WhatsMKT. Nombra solo las herramientas que el canal usa;
   3. el índice de anclas (§3.6).
 - **Los paneles van primero por dependencia y después por uso:**
   1. lo que otro panel necesita: la definición del archivo, si el mensaje toma de ella sus variables;

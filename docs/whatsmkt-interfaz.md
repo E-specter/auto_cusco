@@ -639,7 +639,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.confirmar.eliminar.titulo` | Eliminar definitivamente la campaña {id} | Delete campaign {id} permanently |
 | `whatsmkt.confirmar.eliminar.cuerpo` | Se borran la campaña, su lista de contactos, sus filas, exclusiones e informe. La biblioteca de adjuntos y los mensajes no cambian. No se puede deshacer. | The campaign, its contact list, rows, exclusions and report are deleted. The attachment library and the messages do not change. This cannot be undone. |
 | `whatsmkt.configuracion.titulo` | Configuración de WhatsMKT | WhatsMKT settings |
-| `whatsmkt.configuracion.herramientas` | Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla: | Load columns, Supervisors and Working calendar have their own screens: |
+| `whatsmkt.configuracion.herramientas` (se borra en W-3: pasa a `canal.herramientas`, `interfaz-comun.md` §3.10) | Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla: | Load columns, Supervisors and Working calendar have their own screens: |
 | `whatsmkt.configuracion.segmentos` | Segmentos y mensajes | Segments and messages |
 | `whatsmkt.configuracion.horario.desde` | Desde | From |
 | `whatsmkt.configuracion.horario.hasta` | Hasta | To |

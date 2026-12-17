@@ -77,7 +77,7 @@ Sigue `interfaz-comun.md` §4.4. Hoy el speech va segundo, bajo un «Plataforma�
 1. **Arriba:**
    - el encabezado de página;
    - `AvisoVolver` (`interfaz-comun.md` §3.8);
-   - el aviso de las herramientas compartidas (MK-4): el mismo texto y enlaces que WhatsMKT, con la clave común de `interfaz-comun.md` §3.10;
+   - el aviso de las herramientas compartidas (MK-4), como el de WhatsMKT pero **sin Columnas de carga**, que MOWA MES no usa: `mowaMes.configuracion.herramientas` (§0.4), con los enlaces a Supervisores, Calendario laboral y Datos de contacto, con vuelta (`interfaz-comun.md` §3.10);
    - el índice de anclas (§3.6).
 2. **«Speech por segmento»** (`mowaMes.speech.title`), con «Versiones deshabilitadas (N)» al pie de su panel (§4.5).
 3. **El WhatsApp de contacto ya no está aquí** (D-2). Pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Si falta, el aviso `mowaMes.plataforma.sinWhatsapp` enlaza a esa pantalla, con vuelta. Ese aviso va bajo «Speech por segmento», solo si algún speech habilitado lleva el enlace de WhatsApp.
@@ -98,6 +98,7 @@ Los títulos comunes de los pasos («Base», «Archivo de carga», «Mensaje», 
 | `mowaMes.seguimiento.campanas.vacio` (cambia) | Todavía no hay campañas. Se crean en la pantalla de Campaña. | No campaigns yet. They are created on the Campaign screen. |
 | `mowaMes.seguimiento.formulario.title` (nueva) | Datos del formulario de MES | MES form data |
 | `mowaMes.config.limites.title` (nueva) | Límites y costo | Limits and cost |
+| `mowaMes.configuracion.herramientas` (nueva, M-3) | Supervisores, Calendario laboral y Datos de contacto tienen su propia pantalla: | Supervisors, Working calendar and Contact details have their own screens: |
 | `mowaMes.plataforma.bytes` (cambia) | Tamaño máximo por archivo (MB) | Maximum size per file (MB) |
 | `mowaMes.plataforma.bytes.hint` (cambia) | Entre {min} y {max} MB. Ahora: {actual}. | Between {min} and {max} MB. Now: {actual}. |
 | `mowaMes.plataforma.bytes.rango` (cambia) | El tamaño por archivo va de {min} a {max} MB. | Size per file ranges from {min} to {max} MB. |
