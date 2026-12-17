@@ -199,7 +199,7 @@ import '../styles/cartera.css';
     type ControladorSelector,
     type EstadoSeleccion,
   } from '../scripts/selector-seleccion';
-  import { destinoConSeleccion, destinoSinSeleccion, seleccionDeLaUrl, volverValido } from '../lib/volver';
+  import { destinoConSeleccion, destinoSinSeleccion, origenDeVolver, seleccionDeLaUrl, volverValido } from '../lib/volver';
   import { canalDeVolver, montarAvisoVolver } from '../scripts/aviso-volver';
 
   /** Long enough to let a value be typed, short enough to feel live (RF-28). */
@@ -807,22 +807,24 @@ import '../styles/cartera.css';
 
   const parametros = new URLSearchParams(window.location.search);
   /**
-   * Where a channel's «Editar en Cartera» came from; `null` unless `volver` is a page of a channel (MOWA MES, WhatsMKT) of this very
-   * site, which is ignored otherwise. A path with no channel (`canalDeVolver` is `null`) shows no notice either: never a «{canal}» left over.
+   * Where the «Editar en Cartera» of a channel (MOWA MES, WhatsMKT) or of Generar carga came from; `null` unless `volver` is a page of
+   * one of them of this very site, which is ignored otherwise. A path with no name in the bar (`canalDeVolver` is `null`) shows no
+   * notice either: never a «{canal}» left over. Generar carga says its own line (`cartera.volver.avisoGenerar`), not the campaign's.
    */
   const aceptado = volverValido(parametros.get('volver'), window.location.origin);
   const volver = aceptado !== null && canalDeVolver(aceptado) !== null ? aceptado : null;
   let controlador: ControladorSelector | null = null;
 
   if (volver) {
+    const generar = origenDeVolver(volver) === 'generar-carga';
     // The way back is the notice of the tools (`AvisoVolver`), with this screen's own words; unsaved edits ask first, with the
     // selector's own dialog, and «Seguir editando» stays here.
     montarAvisoVolver(document, {
       volver,
       destino: destinoSinSeleccion(volver),
-      linea: () => ({ clave: 'cartera.volver.aviso' }),
+      linea: () => ({ clave: generar ? 'cartera.volver.avisoGenerar' : 'cartera.volver.aviso' }),
       enlace: 'sinGuardar',
-      claveEnlace: 'cartera.volver.sinGuardar',
+      claveEnlace: generar ? undefined : 'cartera.volver.sinGuardar',
       antesDeVolver: async () => !controlador || (await controlador.confirmarDescartar()),
     });
     // Saved, as it was or as a new one: back to the campaign, which loads it.

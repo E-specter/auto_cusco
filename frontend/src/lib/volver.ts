@@ -14,6 +14,9 @@ const PREFIJOS = ['/mowa-mes/', '/whatsmkt/'] as const;
 /** Datos de contacto is where a channel's configuration sends the analyst back to (T-HI-F28): an exact path, never a prefix, so `/contactos` does not pass. */
 const CONTACTO = '/contacto';
 
+/** Generar carga is also a way back (Cartera's «Editar en Cartera»): an exact path too, so `/generar-cargas` and `/generar-carga/` do not pass. */
+const GENERAR_CARGA = '/generar-carga';
+
 /**
  * The path `volver` names, or `null` when it is not one the app may go back to, in which case it is
  * ignored as if it had not come. Accepted only if, once the browser's own URL parser has resolved it
@@ -32,8 +35,8 @@ export function volverValido(volver: string | null | undefined, origen: string):
     return null;
   }
   if (url.origin !== new URL(origen).origin) return null;
-  const esContacto = url.pathname === CONTACTO;
-  if (!(esContacto || PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo))) || url.pathname.startsWith('//')) return null;
+  const esExacta = url.pathname === CONTACTO || url.pathname === GENERAR_CARGA;
+  if (!(esExacta || PREFIJOS.some((prefijo) => url.pathname.startsWith(prefijo))) || url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}`;
 }
 
@@ -43,8 +46,9 @@ export function volverValido(volver: string | null | undefined, origen: string):
  * It reads the prefix and nothing else, so anything that is not a path of a channel (what did not pass `volverValido`, an empty text)
  * is `null`: it never guesses.
  */
-export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | 'contacto' | null {
+export function origenDeVolver(volver: string): 'mowa-mes' | 'whatsmkt' | 'contacto' | 'generar-carga' | null {
   if (volver === CONTACTO || volver.startsWith(`${CONTACTO}?`)) return 'contacto';
+  if (volver === GENERAR_CARGA || volver.startsWith(`${GENERAR_CARGA}?`)) return 'generar-carga';
   if (volver.startsWith('/whatsmkt/')) return 'whatsmkt';
   if (volver.startsWith('/mowa-mes/')) return 'mowa-mes';
   return null;

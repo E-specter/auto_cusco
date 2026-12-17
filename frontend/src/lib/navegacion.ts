@@ -124,6 +124,13 @@ export const NAVEGACION: SeccionNav[] = [
     ],
   },
   {
+    // Lookups: no route yet, so the bar draws neither the section nor its divider.
+    id: 'consultas',
+    i18n: 'nav.seccion.consultas',
+    texto: 'Consultas',
+    entradas: [],
+  },
+  {
     // What is set up once and every load uses, not a step of the daily flow
     // (interface rules of the text engine, §9.7).
     id: 'herramientas',

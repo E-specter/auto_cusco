@@ -24,7 +24,7 @@ const { actual } = Astro.props;
 
 <nav class="nav" data-navegacion data-i18n-attr="aria-label:nav.label" aria-label="Secciones">
   {
-    NAVEGACION.map((seccion, i) => (
+    NAVEGACION.filter((seccion) => seccion.entradas.length > 0).map((seccion, i) => (
       <div class="nav__grupo">
         {i > 0 && (
           <span class="nav__divisor" aria-hidden="true">

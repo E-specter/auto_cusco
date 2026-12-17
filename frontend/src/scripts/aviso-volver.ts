@@ -35,10 +35,11 @@ export interface AvisoVolver {
   pintar(): void;
 }
 
-/** The name of the channel a valid `volver` belongs to, in the language of the screen; `null` if it is not one of a channel (Datos de contacto is not). */
+/** The name a valid `volver` belongs to in the bar, in the language of the screen (a channel, or Generar carga); `null` if it has none (Datos de contacto does not). */
 export function canalDeVolver(volver: string): string | null {
   const origen = origenDeVolver(volver);
-  return origen === null || origen === 'contacto' ? null : t(origen === 'whatsmkt' ? 'nav.whatsmkt' : 'nav.mowaMes');
+  if (origen === null || origen === 'contacto') return null;
+  return t(origen === 'whatsmkt' ? 'nav.whatsmkt' : origen === 'generar-carga' ? 'nav.generarCarga' : 'nav.mowaMes');
 }
 
 export function montarAvisoVolver(raiz: ParentNode, opciones: OpcionesAvisoVolver): AvisoVolver {

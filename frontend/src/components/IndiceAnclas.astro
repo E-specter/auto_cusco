@@ -1,0 +1,46 @@
+---
+/**
+ * The index of anchors of a screen with several panels (docs/interfaz-comun.md 3.6): a link to each panel's `h2`, which carries
+ * `tabindex="-1"` so that following the link puts the focus there (the browser does it with a fragment; the page's
+ * `scroll-padding` keeps it below the header). From 48rem the list is always in view, in a row; below it the <details>
+ * starts closed. `marcarEnIndice` (`scripts/indice-anclas.ts`) marks a panel with unsaved changes.
+ */
+interface Props {
+  /** `id`, `i18n` and `texto` are those of the panel's `h2`: the link says what the title says. */
+  paneles: { id: string; i18n: string; texto: string }[];
+}
+
+const { paneles } = Astro.props;
+---
+
+<nav class="indice" data-indice data-i18n-attr="aria-label:common.enEstaPagina" aria-label="En esta página">
+  <details class="indice__detalle">
+    <summary class="indice__resumen" data-i18n="common.enEstaPagina">En esta página</summary>
+    <ul class="indice__lista">
+      {
+        paneles.map((panel) => (
+          <li>
+            <a class="indice__enlace" href={`#${panel.id}`}>
+              <span data-i18n={panel.i18n}>{panel.texto}</span>
+              <span class="indice__punto" aria-hidden="true" hidden data-indice-punto />
+              {' '}
+              <span class="visually-hidden" hidden data-indice-cambios />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </details>
+</nav>
+
+<script>
+  // From 48rem the list is always open and its summary is not shown; below, the <details> is the analyst's.
+  const ancho = window.matchMedia('(min-width: 48rem)');
+  const sincronizar = () => {
+    document.querySelectorAll<HTMLDetailsElement>('[data-indice] details').forEach((d) => {
+      d.open = ancho.matches;
+    });
+  };
+  ancho.addEventListener('change', sincronizar);
+  sincronizar();
+</script>

@@ -21,6 +21,35 @@ import {
 
 const ORIGEN = 'http://localhost:4321';
 
+describe('volverValido con Generar carga', () => {
+  it('acepta /generar-carga como ruta exacta, con su consulta', () => {
+    expect(volverValido('/generar-carga', ORIGEN)).toBe('/generar-carga');
+    expect(volverValido('/generar-carga?x=1', ORIGEN)).toBe('/generar-carga?x=1');
+  });
+
+  it('no acepta lo que solo se le parece ni otro origen', () => {
+    for (const malo of [
+      '/generar-cargas',
+      '/generar-carga/',
+      '/generar-carga/x',
+      '/generar-carga/../cartera',
+      '//evil.example/generar-carga',
+      'https://evil.example/generar-carga',
+      'javascript:alert(1)',
+    ]) {
+      expect(volverValido(malo, ORIGEN), malo).toBeNull();
+    }
+  });
+
+  it('su origen es generar-carga, con o sin consulta, y lo de hoy sigue igual', () => {
+    expect(origenDeVolver('/generar-carga')).toBe('generar-carga');
+    expect(origenDeVolver('/generar-carga?x=1')).toBe('generar-carga');
+    expect(origenDeVolver('/generar-cargas')).toBeNull();
+    expect(origenDeVolver('/contacto')).toBe('contacto');
+    expect(origenDeVolver('/whatsmkt/campana')).toBe('whatsmkt');
+  });
+});
+
 describe('volverValido con WhatsMKT', () => {
   it('acepta una ruta de /whatsmkt/ del mismo origen, y sigue aceptando las de /mowa-mes/', () => {
     expect(volverValido('/whatsmkt/campana', ORIGEN)).toBe('/whatsmkt/campana');

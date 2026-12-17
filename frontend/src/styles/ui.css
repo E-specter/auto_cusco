@@ -276,33 +276,97 @@
 
 /* ---- Sticky save footer (docs/interfaz-comun.md 3.2) ---------------------- */
 
-.pie-guardado {
+.pie-guardado,
+.canal-form__foot,
+.acciones--fijas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
 
+.canal-form__foot > p:empty {
+  display: none;
+}
+
 /* With changes the footer sticks to the bottom edge while its form is in view, and
-   goes back to its place at the end of the form. Opaque, so nothing shows through. */
-.pie-guardado[data-cambios] {
-  position: sticky;
-  inset-block-end: 0;
+   goes back to its place at the end of the form. Opaque, so nothing shows through.
+   The action bar (3.3) is the same bar without the changes: it must be a sibling of the
+   panels, not the child of the last one, because sticky never leaves its container. */
+.pie-guardado[data-cambios],
+.acciones--fijas {
   z-index: 1;
   padding-block: var(--space-3);
   background-color: var(--color-bg);
   border-block-start: var(--color-border-hairline) solid var(--color-border);
 }
 
-/* Below 48rem the buttons share a row at the touch height and the status takes its own line. */
+.pie-guardado[data-cambios] {
+  position: sticky;
+  inset-block-end: 0;
+}
+
+/* From 48rem; with data-bajo="64rem" (Cartera) below 64rem instead, at any width. */
+@media (min-width: 48rem) {
+  .acciones--fijas:not([data-bajo]) {
+    position: sticky;
+    inset-block-end: 0;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .acciones--fijas[data-bajo='64rem'] {
+    position: sticky;
+    inset-block-end: 0;
+  }
+}
+
+/* Below 48rem the buttons share a row at the touch height and the status takes its own line.
+   The hint of a footer that is pinned would eat the screen: it shows only when nothing is pending. */
 @media (max-width: 47.99rem) {
-  .pie-guardado .btn {
+  .pie-guardado {
+    column-gap: var(--space-2);
+  }
+
+  .pie-guardado .btn,
+  .acciones--fijas .btn {
     min-block-size: 2.75rem;
   }
 
   .pie-guardado [role='status'] {
     flex-basis: 100%;
   }
+
+  .pie-guardado[data-cambios] .field__hint {
+    display: none;
+  }
+}
+
+/* ---- Channels: subtitle and group scale (docs/interfaz-comun.md 3.11) --------- */
+
+.canal-subtitulo {
+  margin-block-start: var(--space-4);
+  font-size: var(--text-base);
+  font-weight: 800;
+  letter-spacing: var(--tracking-heading);
+}
+
+.canal-grupo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.canal-grupo > :not(legend, button) {
+  align-self: stretch;
+}
+
+.canal-grupo > legend {
+  margin-block-end: var(--space-1);
 }
 
 .input {
@@ -675,6 +739,64 @@
   max-inline-size: 70ch;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+}
+
+/* ---- Index of anchors (docs/interfaz-comun.md 3.6) ---------------------------------
+   From 48rem a row of links that wraps; below it a closed <details> (the markup's script opens it
+   from 48rem on, and its summary is not shown there). A panel with changes shows a dot. */
+
+.indice__resumen {
+  min-block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: var(--font-secondary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.indice__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indice__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  font-size: var(--text-sm);
+}
+
+.indice__punto {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+}
+
+.indice__punto[hidden] {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .indice__resumen {
+    display: none;
+  }
+
+  .indice__lista {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .indice__enlace {
+    min-block-size: 0;
+  }
 }
 
 /* ---- Pager -----------------------------------------------------------------

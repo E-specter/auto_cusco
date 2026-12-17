@@ -12,7 +12,7 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - `textos_guardados/`, `selecciones/`.
 - **Frontend:**
   - `frontend/src/components/`: EditorTexto, TextosGuardados, MapeadorEncabezados, GestionCamposAdicionales, SelectorSeleccion, VariantesSegmento;
-  - lo compartido de la interfaz: Navegacion, AvisoVolver y `frontend/src/styles/ui.css`. Lo especifica leader_designer y lo implementa este módulo;
+  - lo compartido de la interfaz: Navegacion, AvisoVolver, SinConexion, IndiceAnclas, `scripts/pie-guardado.ts` y `frontend/src/styles/ui.css`. Lo especifica leader_designer y lo implementa este módulo;
   - las páginas `columnas.astro`, `generar-carga.astro` y `cargas.astro`.
 - **Documentos:**
   - [motor-texto-enriquecido.md](../../motor-texto-enriquecido.md) y [su interfaz](../../motor-texto-enriquecido-interfaz.md);
@@ -51,7 +51,12 @@ Son las piezas compartidas que usan todos los conectores. Un cambio aquí afecta
   - **T-HI-F28** (rama `hi-f28`): `/contacto` muestra cómo volver al canal que lo abrió, y también vale como destino de vuelta, con sus propios textos. `lib/texto-con-enlace.ts` pone el enlace `{enlace}` dentro de una frase; lo usan MOWA MES y WhatsMKT.
   - **T-UX-2** (rama `hi-ux2`): «Sábanas» en la barra, «Usar esta selección en» en Cartera, y en Generar carga la selección nombrada y la confirmación de toda la cartera (D-3). leader_designer confirmó los textos en singular; lo que cambió de la pantalla va en T-HI-F29.
   - **CO-1** (rama `hi-co1`): en Columnas, la fila se abre por su contenido, y «Editar», «Cerrar» y «Ver» llevan texto.
-  - **T-HI-F30, hecho:** enlaces dentro de un aviso, verde de acción y foco al cambiar de idioma. **T-HI-B12, hecho.** **Sigue:** T-GES-B2. «Editar en Cartera» desde Generar carga no muestra cómo volver hasta que `volver.ts` acepte `/generar-carga` (P-1, del pulido).
+  - **T-HI-F30, hecho:** enlaces dentro de un aviso, verde de acción y foco al cambiar de idioma. **T-HI-B12, hecho.**
+  - **P-1, marco del pulido** (rama `hi-p1`): las piezas comunes que usan los demás cortes. [cortes/P-1.md](cortes/P-1.md) dice cómo adopta cada una una pantalla.
+    - Son `pintarPies`, `.acciones--fijas`, `IndiceAnclas`, `SinConexion`, `.canal-*`, la sección Consultas (vacía, no se dibuja) y `--chrome-alto`.
+    - «Editar en Cartera» desde Generar carga ya muestra cómo volver.
+    - Solo `/contacto` adopta piezas en este corte.
+  - **Sigue:** T-GES-B2 y P-2 (piezas de canal), que ya puede empezar.
 - **Auditoría de completitud:** las 86 filas hechas tienen su commit y cada RF su prueba; no hay nada roto ni a medias. Faltan pruebas de aceptación (T-HI-F19), quitar claves sin uso (T-HI-F18) y poner al día documentos (T-HI-D1).
 
 ## Qué sigue

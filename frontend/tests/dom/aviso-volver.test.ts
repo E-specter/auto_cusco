@@ -35,6 +35,23 @@ describe('canalDeVolver', () => {
   });
 });
 
+describe('el aviso con origen Generar carga', () => {
+  it('nombra Generar carga con la clave de la barra, en es y en en, sin dejar un {canal}', () => {
+    expect(canalDeVolver('/generar-carga')).toBe('Generar carga');
+    pintarMarcado();
+    const montado = montar('/generar-carga');
+
+    expect(texto('[data-volver-linea]')).toContain('Llegaste desde Generar carga');
+    expect(texto('[data-volver-enlace-texto]')).toBe('Volver a Generar carga');
+
+    setLanguage('en');
+    montado.pintar();
+
+    expect(texto('[data-volver-enlace-texto]')).toBe('Back to Generate load');
+    expect(document.body.textContent).not.toContain('{canal}');
+  });
+});
+
 describe('el aviso con origen contacto', () => {
   it('dice los textos de Datos de contacto en lugar de los que le pasa la página, en es y en en', () => {
     const aviso = pintarMarcado();
