@@ -417,7 +417,7 @@ Decisión del dueño del 2026-12-16: hay un solo WhatsApp de contacto, en Herram
    - la línea de pendientes;
    - la tabla apilable y el paginador.
 3. **El detalle, siempre visible.**
-   - Sin elegir, es un `.empty` que dice «Elige una campaña de la lista para ver sus archivos y su informe» / "Choose a campaign from the list to see its files and its report." (clave nueva `canal.seguimiento.elegir`).
+   - Sin elegir, es un `.empty` que dice «Elige una campaña de la lista para ver sus archivos y su informe.» / "Choose a campaign from the list to see its files and its report." (clave nueva `canal.seguimiento.elegir`).
    - Con una elegida, en este orden:
      1. encabezado y estado;
      2. aviso de pendiente;
