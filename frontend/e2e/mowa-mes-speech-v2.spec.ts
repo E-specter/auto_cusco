@@ -166,7 +166,7 @@ test.describe('una versión v2 guardada', () => {
 
   test('sin WhatsApp de contacto, el segmento que lo usa dice «Falta WhatsApp» y se avisa', async ({ page }) => {
     await abrir(page, (api) => {
-      api.configuracion.whatsapp_contacto = null;
+      api.contacto.whatsapp = null;
       api.versiones.push(versionV2Sintetica(api.versiones[0]));
     });
     await version(page).selectOption({ label: 'Speech v2' });

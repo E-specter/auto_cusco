@@ -14,6 +14,7 @@ import {
   conVersion,
   deshabilitadas,
   habilitadas,
+  hayHabilitadaConWhatsapp,
   opcionesDeCampana,
   preseleccionDeCampana,
   sinVersion,
@@ -160,5 +161,26 @@ describe('la lista tras renombrar o eliminar', () => {
   it('sinVersion quita la eliminada y deja las demás', () => {
     expect(sinVersion(todas, 4).map((v) => v.id)).toEqual([1, 2, 3]);
     expect(sinVersion(todas, 99)).toHaveLength(4);
+  });
+});
+
+describe('el aviso de que falta el WhatsApp compartido (T-MM-F20)', () => {
+  const expresion = (usa_whatsapp: boolean) => ({ usa_whatsapp }) as VersionSpeech['expresiones'][number];
+
+  it('cuenta una habilitada con algún segmento que lleva el enlace', () => {
+    const versiones = [version({ expresiones: [expresion(false), expresion(true)] })];
+
+    expect(hayHabilitadaConWhatsapp(versiones)).toBe(true);
+  });
+
+  it('una deshabilitada no cuenta', () => {
+    const versiones = [version({ deshabilitada_en: DESHABILITADA, expresiones: [expresion(true)] })];
+
+    expect(hayHabilitadaConWhatsapp(versiones)).toBe(false);
+  });
+
+  it('sin segmentos con enlace, o sin versiones, no hay motivo para avisar', () => {
+    expect(hayHabilitadaConWhatsapp([version({ expresiones: [expresion(false)] })])).toBe(false);
+    expect(hayHabilitadaConWhatsapp([])).toBe(false);
   });
 });

@@ -51,28 +51,16 @@ beforeEach(() => vi.unstubAllGlobals());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('configuración del conector', () => {
-  it('guarda con PUT y manda el WhatsApp vacío como null', async () => {
+  it('guarda con PUT y su cuerpo no lleva el WhatsApp, que ya es de Datos de contacto', async () => {
     const falso = responderCon(200, {});
 
-    await guardarConfiguracion({ limite_mensual: 2_500_000, whatsapp_contacto: null });
+    await guardarConfiguracion({ limite_mensual: 2_500_000 });
 
     const { url, opciones } = llamada(falso);
     expect(url).toBe('/api/mowa-mes/configuracion');
     expect(opciones.method).toBe('PUT');
     expect(new Headers(opciones.headers).get('content-type')).toBe('application/json');
-    expect(cuerpoDe(opciones)).toEqual({ limite_mensual: 2500000, whatsapp_contacto: null });
-  });
-
-  it('un WhatsApp fuera de RF-02 llega como 400 con el motivo', async () => {
-    responderCon(400, { detail: 'El numero de WhatsApp no es valido' });
-
-    const fallo = await guardarConfiguracion({ limite_mensual: 1, whatsapp_contacto: '12' }).catch(
-      (error: unknown) => error,
-    );
-
-    expect(fallo).toBeInstanceOf(ApiError);
-    expect((fallo as ApiError).status).toBe(400);
-    expect((fallo as ApiError).detail).toBe('El numero de WhatsApp no es valido');
+    expect(cuerpoDe(opciones)).toEqual({ limite_mensual: 2500000 });
   });
 });
 

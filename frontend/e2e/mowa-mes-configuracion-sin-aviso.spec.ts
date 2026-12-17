@@ -27,9 +27,9 @@ const ANCHO_MOVIL = 360;
 const ALTO_MOVIL = 800;
 const ANCHO_ESCRITORIO = 1280;
 const ALTO_ESCRITORIO = 900;
-// The Plataforma card: six fields in its grid (monthly limit, rows, bytes, WhatsApp, rate, file name).
+// The Plataforma card: five fields in its grid (monthly limit, rows, bytes, rate, file name). T-MM-F20 took the WhatsApp out.
 const TARJETA_PLATAFORMA = 'section[aria-labelledby="mm-plataforma-title"]';
-const CAMPOS_PLATAFORMA = 6;
+const CAMPOS_PLATAFORMA = 5;
 const COLUMNAS_PLATAFORMA = 3;
 
 const segmentos = (page: Page) => page.locator('#mm-speech-v2 [data-segmento-botones] button');
@@ -110,7 +110,7 @@ test.describe('sin el aviso de las pantallas que se mudaron', () => {
     await abrir(page);
 
     await expect(page.getByLabel('Límite mensual de SMS')).toHaveValue('2500000');
-    await expect(page.getByLabel('WhatsApp de contacto')).toHaveValue('900000999');
+    await expect(page.getByLabel('Filas por archivo', { exact: true })).toHaveValue('50000');
     await expect(page.getByRole('button', { name: 'Guardar plataforma' })).toBeVisible();
     await expect(page.locator('[data-speech-inmutable]')).toBeVisible();
   });

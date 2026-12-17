@@ -201,7 +201,7 @@ for (const tema of ['light', 'dark'] as const) {
 
     test('configuración de MOWA MES, con el aviso de WhatsApp faltante', async ({ page }) => {
       const api = apiMowaMes();
-      api.configuracion = { ...api.configuracion, whatsapp_contacto: null };
+      api.contacto = { whatsapp: null };
       await montarConfiguracion(page, api);
       await page.goto('/mowa-mes/configuracion');
       await expect(page.getByText('Falta WhatsApp').first()).toBeVisible();

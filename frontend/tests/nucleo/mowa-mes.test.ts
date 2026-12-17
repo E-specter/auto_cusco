@@ -323,13 +323,11 @@ describe('campoDeError', () => {
       'plantilla_nombre_archivo',
       'registros_por_archivo',
       'tarifa_sms',
-      'whatsapp_contacto',
     ]);
   });
 
   it.each([
     'limite_mensual',
-    'whatsapp_contacto',
     'registros_por_archivo',
     'bytes_por_archivo',
     'tarifa_sms',
@@ -342,6 +340,8 @@ describe('campoDeError', () => {
     expect(campoDeError({ detail: 'La tarifa debe ser un numero decimal' })).toBeNull();
     expect(campoDeError({ detail: 'La plantilla tiene una llave { sin cerrar', campo: null })).toBeNull();
     expect(campoDeError({ detail: 'El numero de WhatsApp no cumple RF-02' })).toBeNull();
+    // El WhatsApp ya no es un ajuste de MOWA MES (T-MM-B19): un `campo` suyo no se reconoce.
+    expect(campoDeError({ campo: 'whatsapp_contacto' })).toBeNull();
   });
 
   it('un campo que este cliente no conoce, o que no es texto, no es un campo', () => {

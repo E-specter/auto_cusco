@@ -9,7 +9,6 @@
 import type { Page, Route } from '@playwright/test';
 
 import {
-  esTelefono,
   estadoSupervisionCalendario,
   manejadorSupervisionCalendario,
   valoresSobreUmbral,
@@ -532,6 +531,8 @@ export const DESCARTADA_EN = '2026-10-30T10:00:00-05:00';
 
 export interface ApiFalsaMowaMes extends EstadoSupervisionCalendario {
   configuracion: ConfiguracionMowaMes;
+  /** The WhatsApp shared by every channel, what `GET /contacto` answers (T-MM-B19: it is no longer in the configuration). */
+  contacto: { whatsapp: string | null };
   versiones: VersionSpeech[];
   /** Campaigns `GET /mowa-mes/campanas` pages through, most recent first. */
   campanas: Campana[];
@@ -565,12 +566,12 @@ export function apiMowaMes(): ApiFalsaMowaMes {
       limite_mensual: 2_500_000,
       registros_por_archivo: 50_000,
       bytes_por_archivo: 2_000_000,
-      whatsapp_contacto: '900000999',
       actualizado_en: '2026-09-13T10:00:00-05:00',
       tarifa_sms: TARIFA_POR_DEFECTO,
       plantilla_nombre_archivo: PLANTILLA_POR_DEFECTO,
       variables_plantilla: VARIABLES_PLANTILLA,
     },
+    contacto: { whatsapp: '900000999' },
     versiones: [speechOriginal()],
     campanas: [campanaSintetica()],
     exclusiones: new Map([[1, exclusionesSinteticas(20)]]),
@@ -635,15 +636,17 @@ export async function montarApiMowaMes(page: Page, estado: ApiFalsaMowaMes): Pro
     // The selector of the campaign is the portfolio's: a text field asks for its values (RF-67). Here none is offered.
     if (ruta === '/cartera/valores') return json(route, 200, valoresSobreUmbral(url));
 
+    if (ruta === '/contacto' && metodo === 'GET') return json(route, 200, estado.contacto);
+
     if (ruta === '/mowa-mes/configuracion' && metodo === 'GET') {
       return json(route, 200, estado.configuracion);
     }
     if (ruta === '/mowa-mes/configuracion' && metodo === 'PUT') {
       const guion = siguiente(estado.respuestas.guardarConfiguracion);
       if (guion) return json(route, guion.estado, guion.cuerpo ?? {});
-      // The API's partial PUT: an omitted field keeps its value; an explicit
-      // null WhatsApp clears it; a null limit, or a missing monthly limit, is a
-      // 422 that leaves everything saved as it was.
+      // The API's partial PUT: an omitted field keeps its value; a null limit, or
+      // a missing monthly limit, is a 422 that leaves everything saved as it was.
+      // A `whatsapp_contacto` in the body is ignored, as the API does (T-MM-B19).
       const entrada = (cuerpo && typeof cuerpo === 'object' ? cuerpo : {}) as Record<string, unknown>;
       if (!enRango(entrada.limite_mensual, 1, 1_000_000_000)) {
         return invalido(route, 'limite_mensual', 'Input should be between 1 and 1000000000');
@@ -655,14 +658,6 @@ export async function montarApiMowaMes(page: Page, estado: ApiFalsaMowaMes): Pro
         if (campo in entrada && !enRango(entrada[campo], minimo, maximo)) {
           return invalido(route, campo, `Input should be between ${minimo} and ${maximo}`);
         }
-      }
-      let whatsapp = estado.configuracion.whatsapp_contacto;
-      if ('whatsapp_contacto' in entrada) {
-        const recibido = entrada.whatsapp_contacto === null ? '' : String(entrada.whatsapp_contacto).trim();
-        if (recibido !== '' && !esTelefono(recibido)) {
-          return json(route, 400, { detail: 'El numero de WhatsApp no cumple RF-02', campo: 'whatsapp_contacto' });
-        }
-        whatsapp = recibido === '' ? null : recibido;
       }
       // RF-MM-23 and RF-MM-25: omitted keeps, null is a 422, an invalid value a 400 that says why.
       let tarifa = estado.configuracion.tarifa_sms;
@@ -700,7 +695,6 @@ export async function montarApiMowaMes(page: Page, estado: ApiFalsaMowaMes): Pro
             : estado.configuracion.registros_por_archivo,
         bytes_por_archivo:
           'bytes_por_archivo' in entrada ? (entrada.bytes_por_archivo as number) : estado.configuracion.bytes_por_archivo,
-        whatsapp_contacto: whatsapp,
         actualizado_en: '2026-09-13T11:00:00-05:00',
       };
       return json(route, 200, estado.configuracion);
