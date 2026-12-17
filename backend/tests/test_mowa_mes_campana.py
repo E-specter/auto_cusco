@@ -224,14 +224,14 @@ class RepositorioCampanasMemoria:
     def reportes_ya_importados(self, mes_ids):
         return tuple(sorted(i for i in mes_ids if i in self.informes))
 
-    def guardar_reportes(self, campana_id, nombre_archivo, filas_por_id, contar_enviados):
+    def guardar_reportes(self, campana_id, nombre_archivo, filas_por_id, marcar_enviados):
         afectadas = {campana_id} | {self.informes[m][0] for m in filas_por_id if m in self.informes}
         for mes_id, filas in filas_por_id.items():
             self.informes[mes_id] = (campana_id, nombre_archivo, list(filas))
         for id_afectada in afectadas:
             filas_reporte = self.filas_reporte(id_afectada)
             enviados = (
-                contar_enviados(self.filas_cargadas(id_afectada), filas_reporte)
+                sum(marcar_enviados(self.filas_cargadas(id_afectada), filas_reporte))
                 if filas_reporte
                 else None
             )

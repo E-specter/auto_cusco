@@ -261,3 +261,33 @@ def test_las_cifras_por_id_cuentan_las_emparejadas_con_cualquier_estado() -> Non
         (MES_ID, 1, 1)
     ]
     assert resultado.advertencias == ()
+
+
+# --- Una marca de enviado por fila cargada (T-GES-B1) ----------------------
+
+
+def test_las_marcas_siguen_el_orden_de_la_carga_y_suman_las_cifras() -> None:
+    cargadas = [PRODUCTO, SUPERVISION, OTRO, FilaCarga("900000103", "sin reporte", "11111111")]
+    reporte = [
+        _enviada(1, OTRO, estado=" ENVIADO "),
+        _enviada(2, SUPERVISION),
+        _enviada(3, PRODUCTO, estado="fallido"),
+        _enviada(4, FilaCarga("900000104", "sobrante", "22222222")),
+    ]
+
+    resultado = conciliar(cargadas, reporte)
+
+    assert resultado.enviadas == (False, True, True, False)
+    assert sum(resultado.enviadas) == resultado.total.enviados == 2
+    assert resultado.enviadas[1] == resultado.supervision.enviados == 1
+    assert sum(resultado.enviadas) - resultado.enviadas[1] == resultado.productos.enviados == 1
+
+
+def test_filas_identicas_con_un_envio_marcan_la_primera_de_la_carga() -> None:
+    assert conciliar([PRODUCTO, PRODUCTO], [_enviada(1, PRODUCTO)]).enviadas == (True, False)
+
+
+def test_filas_identicas_con_fallido_y_enviado_se_emparejan_en_orden() -> None:
+    reporte = [_enviada(1, PRODUCTO, estado="fallido"), _enviada(2, PRODUCTO)]
+
+    assert conciliar([PRODUCTO, PRODUCTO], reporte).enviadas == (False, True)

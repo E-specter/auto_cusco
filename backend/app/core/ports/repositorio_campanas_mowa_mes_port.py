@@ -21,9 +21,9 @@ from app.core.entities.mowa_mes_reporte import FilaReporte, ReporteImportado
 # lleva `{campana}`, que solo existe una vez guardada la campana.
 NombradorDeArchivos = Callable[[int], Sequence[str]]
 
-# Dadas las filas cargadas de una campana y las de sus reportes, los enviados (E-1) de la
-# conciliacion. El nucleo pone la regla; el repositorio la aplica dentro de su transaccion.
-ContadorDeEnviados = Callable[[Sequence[FilaCarga], Sequence[FilaReporte]], int]
+# Dadas las filas cargadas de una campana y las de sus reportes, una marca de enviado (E-1) por
+# fila cargada, en su orden. El nucleo pone la regla; el repositorio la aplica en su transaccion.
+MarcadorDeEnviados = Callable[[Sequence[FilaCarga], Sequence[FilaReporte]], Sequence[bool]]
 
 
 class RepositorioCampanasMowaMesPort(Protocol):
@@ -106,13 +106,14 @@ class RepositorioCampanasMowaMesPort(Protocol):
         campana_id: int,
         nombre_archivo: str,
         filas_por_id: Mapping[int, Sequence[FilaReporte]],
-        contar_enviados: ContadorDeEnviados,
+        marcar_enviados: MarcadorDeEnviados,
     ) -> None:
         """Reemplaza cada id que ya existiera y guarda los nuevos, en una transaccion.
 
-        En esa misma transaccion recalcula `enviados_conciliados` con `contar_enviados`
-        de la campana elegida y de cada campana a la que se le quito un id de MES por
-        el reemplazo: si algo falla, ninguno queda a medio actualizar.
+        En esa misma transaccion guarda las marcas de `marcar_enviados` en las filas cargadas y
+        su suma en `enviados_conciliados`, de la campana elegida y de cada campana a la que se
+        le quito un id de MES por el reemplazo. Sin reporte, ambos vuelven a nulo. Si el
+        marcador no devuelve una marca por fila, o algo falla, no cambia nada.
         """
         ...
 

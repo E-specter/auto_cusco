@@ -65,9 +65,10 @@ def test_la_migracion_cuelga_de_b6e1_y_hay_una_sola_cabeza() -> None:
     directorio = ScriptDirectory.from_config(_alembic())
     revision = _revision_nueva()
 
-    assert len(directorio.get_heads()) == 1
-    assert directorio.get_heads() == [revision.revision]
     assert revision.down_revision == REVISION_ANTERIOR
+    # Una sola cabeza, y esta migracion en su cadena: una migracion posterior no la rompe.
+    (cabeza,) = directorio.get_heads()
+    assert revision.revision in {r.revision for r in directorio.iterate_revisions(cabeza, "base")}
 
 
 def test_la_migracion_es_autocontenida() -> None:
