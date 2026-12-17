@@ -258,8 +258,7 @@ describe('los textos de «Editar en Cartera» están en español y en inglés', 
     'cartera.volver.aviso',
     'cartera.volver.sinGuardar',
     'cartera.volver.noExiste',
-    'mowaMes.accion.editarEnCartera',
-    'mowaMes.campana.editarEnCartera.inactivo',
+    'selector.editarEnCartera',
     'mowaMes.campana.seleccionBorrada',
   ];
 

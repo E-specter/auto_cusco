@@ -1,0 +1,94 @@
+---
+/**
+ * Test-only page: mounts the pieces of a channel (P-2) on their own for the e2e suite: «Antes de crear» in a Base panel and the
+ * compact selector that needs a saved selection (`exigeGuardada`). Injected by astro.config.mjs only when AUTO_CUSCO_RUTAS_PRUEBA=1.
+ *
+ * It starts with the selection ready and the supervisors and the message missing, each with its link. The first two buttons turn
+ * their requirement on and off; the third paints the same thing again. The selector is mounted on the fake API of the e2e suite: if
+ * the API does not answer it stays empty and the rest of the page works.
+ */
+import Shell from '../layouts/Shell.astro';
+import AntesDeCrear from '../components/AntesDeCrear.astro';
+import SelectorSeleccion from '../components/SelectorSeleccion.astro';
+---
+
+<Shell title="Prueba del canal — auto_cusco" noindex>
+  <div class="page" data-ruta-prueba>
+    <h1 class="page__title" data-i18n="nav.mowaMes.campanaLargo">MOWA MES: campaña</h1>
+
+    <section class="panel" aria-labelledby="canal-base">
+      <div class="panel__head">
+        <h2 class="panel__title" id="canal-base" data-i18n="canal.paso.base">Base</h2>
+      </div>
+      <div class="panel__body">
+        <AntesDeCrear />
+      </div>
+    </section>
+
+    <SelectorSeleccion modo="compacto" id="seleccion" exigeGuardada />
+
+    <div class="acciones">
+      <button type="button" class="btn" data-prueba="supervisores" data-i18n="nav.supervisores">Supervisores</button>
+      <button type="button" class="btn" data-prueba="mensaje" data-i18n="canal.paso.mensaje">Mensaje</button>
+      <button type="button" class="btn" data-prueba="repintar" data-i18n="common.guardar">Guardar</button>
+    </div>
+  </div>
+</Shell>
+
+<style>
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>
+
+<script>
+  import { applyTranslations, t } from '../lib/i18n';
+  import { pintarAntesDeCrear, type Requisito } from '../scripts/antes-de-crear';
+  import { montarSelector } from '../scripts/selector-seleccion';
+
+  const VUELTA = '?volver=%2Fmowa-mes%2Fcampana';
+  const listo = { seleccion: true, supervisores: false, mensaje: false };
+
+  const requisitos = (): Requisito[] => [
+    { clave: 'seleccion', texto: t('canal.antes.seleccion'), listo: listo.seleccion },
+    {
+      clave: 'supervisores',
+      texto: t('canal.antes.supervisores'),
+      listo: listo.supervisores,
+      enlace: { href: `/supervisores${VUELTA}`, texto: t('canal.antes.ir', { destino: t('nav.supervisores') }) },
+    },
+    {
+      clave: 'mensaje',
+      texto: t('canal.antes.mensaje'),
+      listo: listo.mensaje,
+      enlace: { href: `/mowa-mes/configuracion${VUELTA}`, texto: t('canal.antes.ir', { destino: t('nav.mowaMes.configuracion') }) },
+    },
+  ];
+
+  const raiz = document.querySelector<HTMLElement>('[data-antes-de-crear]')!;
+  const pintar = () => pintarAntesDeCrear(raiz, requisitos());
+
+  document.querySelector('[data-prueba="supervisores"]')!.addEventListener('click', () => {
+    listo.supervisores = !listo.supervisores;
+    pintar();
+  });
+  document.querySelector('[data-prueba="mensaje"]')!.addEventListener('click', () => {
+    listo.mensaje = !listo.mensaje;
+    pintar();
+  });
+  document.querySelector('[data-prueba="repintar"]')!.addEventListener('click', pintar);
+
+  document.addEventListener('languagechange', () => {
+    applyTranslations();
+    pintar();
+  });
+
+  pintar();
+  montarSelector(document.querySelector<HTMLElement>('[data-selector]')!)
+    .catch(() => undefined)
+    .finally(() => {
+      document.body.dataset.montado = 'true';
+    });
+</script>

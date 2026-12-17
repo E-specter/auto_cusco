@@ -555,11 +555,6 @@
 /* ---- Campaign screen (T-WM-F2a1, docs/whatsmkt-interfaz.md §3) --------------------------------------------------
    Sections are `.panel`s; what the preview draws (figures, name, example, sample, exclusions) is built by the script. */
 
-.wm-editar-cartera {
-  align-self: flex-start;
-  margin-block-start: var(--space-2);
-}
-
 .wm-checks {
   display: flex;
   flex-direction: column;

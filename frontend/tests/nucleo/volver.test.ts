@@ -143,6 +143,10 @@ describe('los enlaces de ida a Columnas de carga', () => {
     expect(enlaceEditarEnCartera(7, '/mowa-mes/campana')).toBe('/cartera?seleccion=7&volver=%2Fmowa-mes%2Fcampana');
     expect(enlaceEditarEnCartera(7, '/whatsmkt/campana')).toBe('/cartera?seleccion=7&volver=%2Fwhatsmkt%2Fcampana');
   });
+
+  it('sin selección guardada el enlace a Cartera lleva solo la vuelta', () => {
+    expect(enlaceEditarEnCartera(null, '/generar-carga')).toBe('/cartera?volver=%2Fgenerar-carga');
+  });
 });
 
 describe('leer ?definicion= y ?plataforma=', () => {

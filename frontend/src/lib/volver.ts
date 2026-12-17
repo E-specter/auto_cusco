@@ -121,9 +121,12 @@ export function destinoSinDefinicion(destino: string): string {
   return `${url.pathname}${url.search}`;
 }
 
-/** The link that sends the analyst to Cartera to edit selection `id`, coming back to `volver` (`/mowa-mes/campana`). */
-export function enlaceEditarEnCartera(id: number, volver: string): string {
-  return `/cartera?${new URLSearchParams({ seleccion: String(id), volver }).toString()}`;
+/**
+ * The link that sends the analyst to Cartera to edit selection `id`, coming back to `volver` (`/mowa-mes/campana`). With no
+ * selection saved (`null`) it carries only `volver`: Cartera opens empty, to build one and come back with it.
+ */
+export function enlaceEditarEnCartera(id: number | null, volver: string): string {
+  return `/cartera?${new URLSearchParams(id === null ? { volver } : { seleccion: String(id), volver }).toString()}`;
 }
 
 /**
