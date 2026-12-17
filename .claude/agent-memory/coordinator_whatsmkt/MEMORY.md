@@ -6,3 +6,4 @@
 - [Columnas sin identidad entre versiones](project_columnas_sin_identidad.md) — sin `origen` se reconocen por contenido (D1 de T-WM-B16); el nombre por defecto es la posición
 - [Criterio que invierte otro corte](feedback_criterio_que_invierte_otro_corte.md) — nombrar en el corte las pruebas de aceptación viejas que cambian; las actualiza el audit
 - [@postgres sin correr](feedback_postgres_sin_correr_revisar_a_ojo.md) — revisar a ojo estados y conteos, y pedir al audit el ensayo en memoria
+- [El audit entrega sin terminar](feedback_audit_entrega_sin_terminar.md) — pedir corridas en primer plano; un turno ocupado no es motivo para entregar

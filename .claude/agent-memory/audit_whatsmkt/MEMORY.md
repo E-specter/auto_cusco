@@ -71,3 +71,6 @@
 - [Copia de mutacion lee el frontend del contrato](feedback_copia_mutacion_lee_frontend_del_contrato.md) — el test de contrato lee frontend/src/lib/contrato-api.d.ts desde la raiz; la copia debe llevarlo (T-WM-B17)
 - [Textos de en.json, no de memoria](feedback_textos_de_en_json_no_de_memoria.md) — copiar la clave exacta; «of» no «for» tumbo dos pruebas; CRLF con subcadenas de una linea (T-WM-B17)
 - [Arranque fallido espera el diálogo](feedback_arranque_fallido_espera_el_dialogo.md) — con GET de arranque en error, no esperar los controles que no se pintan; afirmar el diálogo primero (T-WM-B17)
+- [Retener por estado del DOM](feedback_retener_por_estado_del_dom.md) — retener lecturas cuando el panel ya monta, no por número; contar lecturas dejó pasar la del propio panel (T-WM-F14 fase 2)
+- [Criterio con varias salidas](feedback_criterio_varias_salidas_probar_cada_una.md) — un criterio «cada enlace» se prueba por cada uno; el mutante del manejador sobrevivió solo con el aviso (T-WM-F14 fase 2)
+- [Definición del viaje y falsas](feedback_definicion_del_viaje_y_falsas.md) — en viajes, la definición 11 por defecto de las falsas; otra definición en la configuración deja la campaña con problemas (T-WM-F14 fase 2)
