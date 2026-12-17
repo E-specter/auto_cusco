@@ -80,6 +80,13 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 
 - **T-WM-F6 (2026-12-16):** la configuración muestra, en el panel de la definición por defecto, el bloque «Macros de …»: cada macro de la definición guardada con los mensajes que la usan (`GET /whatsmkt/mensajes/uso-macros`), el deshabilitado marcado y `uso.ninguno`. Se relee al guardar, habilitar o deshabilitar un mensaje y al guardar la definición. Sin definición por defecto, la píldora conserva el nombre que la página ya leyó. En la rama `feat-wm-f6`. Corte: [cortes/T-WM-F6.md](cortes/T-WM-F6.md).
 
+- **T-WM-B16 (2026-12-16):** el constructor no deja borrar ni mover una columna si cambia el número de una macro en uso (RF-WM-56), con el gancho `revisar_cambio` de T-HI-B10 y `macros_en_uso.py`. En la rama `feat-wm-b16`.
+  - El orden de los bloqueos es el candado del guardado conjunto, la fila de la definición y la fila del texto. El revisor solo lee los textos y nunca toma el candado.
+  - El guardado conjunto manda `version_base`: ya no queda el límite que anotaba T-WM-B11, salvo cuando solo reusa columnas.
+  - Una columna sin `origen` («Guardar los míos» tras un 409 y «Usar como base») se reconoce por su contenido, y solo si no alcanza, por su nombre y su posición.
+
+  Corte: [cortes/T-WM-B16.md](cortes/T-WM-B16.md).
+
 ## Qué sigue
 
-La fase B queda con B16, que espera el punto de extensión del constructor que pide el informe de B15. Cierra C1. Detalle en [tareas.md](tareas.md).
+T-WM-B17, el WhatsApp de contacto compartido: backend y pantalla van en la rama `feat-wm-b17`. La fase B queda completa, y la cierra C1. Detalle en [tareas.md](tareas.md).

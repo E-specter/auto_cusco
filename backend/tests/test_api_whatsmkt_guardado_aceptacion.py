@@ -362,9 +362,9 @@ class DefinicionesRegistradas(RepositorioEnMemoria):
         super().__init__()
         self.diario = diario
 
-    def agregar_version(self, definicion_id, contenido):
+    def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
         self.diario.append(("definicion",))
-        return super().agregar_version(definicion_id, contenido)
+        return super().agregar_version(definicion_id, contenido, version_base, bajo_bloqueo)
 
 
 class TextosRegistrados(RepositorioTextosEnMemoria):

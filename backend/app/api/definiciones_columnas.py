@@ -45,6 +45,10 @@ from app.api.texto_enriquecido import (
     problema_respuesta,
     respuesta_de_error,
 )
+from app.api.textos_guardados import (
+    obtener_registro_contextos_guardados,
+    obtener_servicio_textos_guardados,
+)
 from app.core.entities.definiciones_columnas import (
     DefinicionGuardada,
     DefinicionNoEncontrada,
@@ -64,6 +68,7 @@ from app.core.services.definiciones_columnas.servicio import (
     VistaDefinicion,
 )
 from app.core.services.mapeo_campos.serializacion import ProblemaDeDefinicion
+from app.core.services.plataformas.whatsmkt.macros_en_uso import revisor_de_macros
 from app.core.services.plataformas.whatsmkt.plataforma import REGLAS_WHATSMKT
 
 router = APIRouter(prefix="/definiciones-columnas", tags=["definiciones de columnas"])
@@ -71,7 +76,14 @@ router = APIRouter(prefix="/definiciones-columnas", tags=["definiciones de colum
 
 # Las plataformas que la aplicacion conoce: cada modulo agrega aqui las suyas (RF-72). El nucleo
 # no importa ninguna; los tests sustituyen `obtener_registro_plataformas`.
-_REGISTRO_PLATAFORMAS = RegistroPlataformas([REGLAS_WHATSMKT])
+_REGISTRO_PLATAFORMAS = RegistroPlataformas()
+_REGISTRO_PLATAFORMAS.registrar(
+    REGLAS_WHATSMKT,
+    # Los textos se arman al revisar un cambio que lo necesita, no al importar (T-WM-B16).
+    revisor_de_macros(
+        lambda: obtener_servicio_textos_guardados(obtener_registro_contextos_guardados())
+    ),
+)
 
 
 def obtener_registro_plataformas() -> RegistroPlataformas:

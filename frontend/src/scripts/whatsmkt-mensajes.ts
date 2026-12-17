@@ -310,8 +310,6 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
       let extraPintado = '';
       /** The expression before the person began typing a parameter: its notice waits until they leave the field. */
       let antesDelParametro: Expresion | null = null;
-      /** The pills were not asked again because the focus was in the panel, which that would rebuild. */
-      let repintadoPendiente = false;
 
       const tope = (): number => configuracion.tope_mensaje;
       const textoActual = (): string => textoDeColumnas(controlador.expresion(), datos.macros);
@@ -451,7 +449,6 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
 
       /** The expression the pills are asked about: the editor's, or the one it was mounted with while it is still mounting. */
       const expresionDelEditor = (): Expresion => (montado ? controlador.expresion() : (opcionesEditor.expresion ?? { nodos: [] }));
-      const enElPanel = (): boolean => document.activeElement instanceof Element && Boolean(raizEditor.querySelector('[data-panel-hueco]')?.contains(document.activeElement));
       const enParametro = (): boolean => document.activeElement instanceof Element && raizEditor.contains(document.activeElement) && document.activeElement.matches('[data-control-parametro]');
       /** The change that is being dispatched comes from a parameter's field (its own `input` or `change`), not from a button that moved the focus there. */
       let cambioDeParametro = false;
@@ -521,12 +518,11 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
         controlador.fijarContadorExtra({ texto, error: total > MAXIMO_MACROS });
       }
 
-      /** The pills are asked again (the macros, the language or the definition changed) unless the focus is in the panel, which that rebuilds: then it waits for the focus to leave. */
+      /** The pills are asked again (the macros, the language or the definition changed); the editor gives the focus back to the control of the panel that had it. */
       function repintarLasPiezas(): void {
         // A mount in progress decorates its own pills.
         if (!montado) return;
-        if (enElPanel()) repintadoPendiente = true;
-        else controlador.repintarPiezas();
+        controlador.repintarPiezas();
       }
 
       /** What an edit did to the macros: its notice (a parameter's waits for its field to be left) and the count against the limit. */
@@ -550,10 +546,6 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
           if (antesDelParametro !== null && !enParametro()) {
             avisar(antesDelParametro, controlador.expresion());
             antesDelParametro = null;
-          }
-          if (repintadoPendiente && !enElPanel()) {
-            repintadoPendiente = false;
-            controlador.repintarPiezas();
           }
         }, 0);
       }
@@ -641,7 +633,6 @@ export async function montarMensajes(opciones: OpcionesMensajes): Promise<Contro
             // The notice and the pending parameter belonged to numbers of the definition that was read: the new editor starts without them.
             avisos = [];
             antesDelParametro = null;
-            repintadoPendiente = false;
             // The catalogue of this context is built per request (its macros and its limit follow the configuration), and the client keeps one per context.
             olvidarCatalogo(CONTEXTO_MENSAJE);
             const nueva = intacta.cloneNode(true) as HTMLElement;
