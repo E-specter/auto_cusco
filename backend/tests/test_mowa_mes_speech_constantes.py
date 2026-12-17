@@ -21,6 +21,7 @@ from app.core.services.plataformas.mowa_mes.campana import FilaCarga, evaluar_pr
 from tests.test_api_mowa_mes_configuracion import (  # noqa: F401
     EXPRESIONES_DEL_ORIGINAL,
     cliente,
+    contacto,
 )
 from tests.test_mowa_mes_campana import armar_servicio, peticion, producto
 from tests.test_mowa_mes_speech import DATOS_DEL_ORIGINAL, ORIGINAL

@@ -28,7 +28,9 @@ El conector está completo en main. El speech usa el editor común desde la fase
 
 ## Qué sigue
 
-**T-MM-F17 a F19 (2026-12-16, T-UX-2):** en la campaña, «Opciones de MES» en vez de «Herramientas» y la guardia sin cantidad en `notice--info` con texto nuevo; en el seguimiento, «Datos del formulario de MES» con «Copiar», que la campaña y el seguimiento arman con `src/scripts/mowa-mes-datos-copiables.ts` ([corte](cortes/T-MM-F17.md)). Sigue T-UX-3 (WhatsApp de contacto compartido, con backend) y la entrega de pulido (§0 de `mowa-mes-interfaz.md`).
+**T-MM-B19 y F20 (2026-12-16, T-UX-3):** MOWA MES lee el WhatsApp de contacto de Herramientas › Datos de contacto y pierde su columna (migración `c5a9d2e7f418`, [corte](cortes/T-MM-B19.md)). La configuración ya no tiene el campo: avisa cuando falta el número, con un enlace de ida y vuelta ([corte](cortes/T-MM-F20.md)). Los dos están verificados; faltan las capturas y el OK del dueño, que van con la entrega. Sigue T-MM-F21, en el pulido.
+
+**T-MM-F17 a F19 (2026-12-16, T-UX-2):** en la campaña, «Opciones de MES» en vez de «Herramientas» y la guardia sin cantidad en `notice--info` con texto nuevo; en el seguimiento, «Datos del formulario de MES» con «Copiar», que la campaña y el seguimiento arman con `src/scripts/mowa-mes-datos-copiables.ts` ([corte](cortes/T-MM-F17.md)). Después sigue la entrega de pulido (§0 de `mowa-mes-interfaz.md`).
 
 **T-MM-F14 y F16 (2026-12-15):** sin el aviso de transición en la configuración y sin tres claves sin uso, y el panel Plataforma ya no desborda 2 px a 360 (grilla con `min(18rem, 100%)`). r1 y r2 aprobadas por diseño; OK del dueño el 2026-12-15 ([corte](cortes/T-MM-F14.md)).
 

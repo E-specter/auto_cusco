@@ -47,9 +47,22 @@ DATOS_DEL_ORIGINAL = DatosSpeech("Speech original", ORIGINAL)
 VENCIMIENTO = date(2026, 9, 5)
 
 
-class RepositorioMowaMesFalso:
+class ContactoFalso:
+    """El WhatsApp compartido de Datos de contacto (T-MM-B19): un doble del puerto."""
+
     def __init__(self, whatsapp: str | None = None) -> None:
-        self.configuracion = ConfiguracionMowaMes(2_500_000, whatsapp, MOMENTO)
+        self.whatsapp = whatsapp
+
+    def obtener_whatsapp(self):
+        return self.whatsapp
+
+    def guardar_whatsapp(self, numero):
+        self.whatsapp = numero
+
+
+class RepositorioMowaMesFalso:
+    def __init__(self) -> None:
+        self.configuracion = ConfiguracionMowaMes(2_500_000, MOMENTO)
         self.versiones: dict[int, VersionSpeech] = {
             1: VersionSpeech(1, DatosSpeech("Speech original", ORIGINAL), True, None, None, MOMENTO)
         }
@@ -129,8 +142,8 @@ class RepositorioMowaMesFalso:
 def _servicio(
     whatsapp: str | None = WHATSAPP,
 ) -> tuple[ConfiguracionMowaMesService, RepositorioMowaMesFalso]:
-    repositorio = RepositorioMowaMesFalso(whatsapp)
-    return ConfiguracionMowaMesService(repositorio), repositorio
+    repositorio = RepositorioMowaMesFalso()
+    return ConfiguracionMowaMesService(repositorio, ContactoFalso(whatsapp)), repositorio
 
 
 # --- Dias ajustados y segmento (RF-MM-15) -------------------------------
@@ -388,19 +401,18 @@ def test_si_la_version_se_usa_entre_la_lectura_y_la_escritura_tambien_es_inmutab
 # --- Configuracion del conector -----------------------------------------
 
 
-def test_guardar_configuracion_valida_el_whatsapp_con_rf02() -> None:
-    servicio, repositorio = _servicio(None)
+def test_guardar_la_configuracion_valida_el_limite_y_no_toca_el_whatsapp_compartido() -> None:
+    repositorio, contacto = RepositorioMowaMesFalso(), ContactoFalso(WHATSAPP)
+    servicio = ConfiguracionMowaMesService(repositorio, contacto)
 
-    guardada = servicio.guardar_configuracion(ConfiguracionMowaMes(3_000_000, " 900000123 "))
-    sin_numero = servicio.guardar_configuracion(ConfiguracionMowaMes(3_000_000, ""))
+    guardada = servicio.guardar_configuracion(ConfiguracionMowaMes(3_000_000))
+    with pytest.raises(ConfiguracionInvalida):
+        servicio.guardar_configuracion(ConfiguracionMowaMes(0))
 
-    assert guardada.whatsapp_contacto == WHATSAPP
-    assert sin_numero.whatsapp_contacto is None
-    with pytest.raises(ConfiguracionInvalida):
-        servicio.guardar_configuracion(ConfiguracionMowaMes(3_000_000, "51900000123"))
-    with pytest.raises(ConfiguracionInvalida):
-        servicio.guardar_configuracion(ConfiguracionMowaMes(0, None))
-    assert repositorio.escrituras == 2
+    assert guardada.limite_mensual == 3_000_000
+    assert not hasattr(guardada, "whatsapp_contacto")
+    assert repositorio.escrituras == 1
+    assert contacto.whatsapp == WHATSAPP
 
 
 def test_la_configuracion_nace_con_la_tarifa_y_la_plantilla_por_defecto() -> None:
@@ -416,16 +428,14 @@ def test_guardar_la_tarifa_la_valida_y_la_guarda_exacta() -> None:
     servicio, repositorio = _servicio(None)
 
     guardada = servicio.guardar_configuracion(
-        ConfiguracionMowaMes(3_000_000, None, tarifa_sms=Decimal("0.0125"))
+        ConfiguracionMowaMes(3_000_000, tarifa_sms=Decimal("0.0125"))
     )
 
     assert guardada.tarifa_sms == Decimal("0.0125")
     assert isinstance(repositorio.configuracion.tarifa_sms, Decimal)
     for invalida in (Decimal("-0.01"), Decimal("0.00001"), Decimal("NaN"), 0.02, "0.02"):
         with pytest.raises(ConfiguracionInvalida, match="hasta 4 decimales"):
-            servicio.guardar_configuracion(
-                ConfiguracionMowaMes(3_000_000, None, tarifa_sms=invalida)
-            )
+            servicio.guardar_configuracion(ConfiguracionMowaMes(3_000_000, tarifa_sms=invalida))
     assert repositorio.escrituras == 1
 
 
@@ -435,7 +445,6 @@ def test_guardar_una_plantilla_valida_la_conserva_recortada() -> None:
     guardada = servicio.guardar_configuracion(
         ConfiguracionMowaMes(
             3_000_000,
-            None,
             plantilla_nombre_archivo="  CajaCusco_{fecha_envio}_{archivo}de{total}  ",
         )
     )
@@ -447,7 +456,7 @@ def test_una_plantilla_vacia_vuelve_a_la_de_por_defecto() -> None:
     servicio, _ = _servicio(None)
 
     guardada = servicio.guardar_configuracion(
-        ConfiguracionMowaMes(3_000_000, None, plantilla_nombre_archivo="   ")
+        ConfiguracionMowaMes(3_000_000, plantilla_nombre_archivo="   ")
     )
 
     assert guardada.plantilla_nombre_archivo == "mowa_mes_campana_{campana}_{archivo}_de_{total}"
@@ -462,7 +471,7 @@ def test_una_plantilla_invalida_no_se_guarda(plantilla, dice) -> None:
 
     with pytest.raises(ConfiguracionInvalida, match=dice):
         servicio.guardar_configuracion(
-            ConfiguracionMowaMes(3_000_000, None, plantilla_nombre_archivo=plantilla)
+            ConfiguracionMowaMes(3_000_000, plantilla_nombre_archivo=plantilla)
         )
 
     assert repositorio.escrituras == 0
@@ -472,22 +481,21 @@ def test_una_plantilla_invalida_no_se_guarda(plantilla, dice) -> None:
 @pytest.mark.parametrize(
     ("configuracion", "campo"),
     [
-        (ConfiguracionMowaMes(0, None), CampoConfiguracion.LIMITE_MENSUAL),
-        (ConfiguracionMowaMes(1, "51900000123"), CampoConfiguracion.WHATSAPP_CONTACTO),
+        (ConfiguracionMowaMes(0), CampoConfiguracion.LIMITE_MENSUAL),
         (
-            ConfiguracionMowaMes(1, None, registros_por_archivo=0),
+            ConfiguracionMowaMes(1, registros_por_archivo=0),
             CampoConfiguracion.REGISTROS_POR_ARCHIVO,
         ),
         (
-            ConfiguracionMowaMes(1, None, bytes_por_archivo=1),
+            ConfiguracionMowaMes(1, bytes_por_archivo=1),
             CampoConfiguracion.BYTES_POR_ARCHIVO,
         ),
         (
-            ConfiguracionMowaMes(1, None, tarifa_sms=Decimal("-1")),
+            ConfiguracionMowaMes(1, tarifa_sms=Decimal("-1")),
             CampoConfiguracion.TARIFA_SMS,
         ),
         (
-            ConfiguracionMowaMes(1, None, plantilla_nombre_archivo="{x}"),
+            ConfiguracionMowaMes(1, plantilla_nombre_archivo="{x}"),
             CampoConfiguracion.PLANTILLA_NOMBRE_ARCHIVO,
         ),
     ],
@@ -527,7 +535,7 @@ def test_revisar_la_plantilla_da_dos_nombres_de_muestra_sin_guardar() -> None:
         servicio.revisar_plantilla_nombre("{x}")
 
 
-def test_la_previsualizacion_usa_el_whatsapp_configurado_si_no_se_indica_otro() -> None:
+def test_la_previsualizacion_usa_el_whatsapp_compartido_si_no_se_indica_otro() -> None:
     servicio, _ = _servicio(WHATSAPP)
 
     numero, problemas, largos, _ = servicio.previsualizar_speech_v2(ORIGINAL, None)

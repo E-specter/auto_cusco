@@ -3,7 +3,7 @@
  *
  * The paths covered are the ones where a wrong screen costs a campaign: the
  * original speech saved over itself, a speech that cannot be generated because
- * the WhatsApp is missing, supervisors saved with the wrong shape, and a law
+ * the shared WhatsApp is missing, supervisors saved with the wrong shape, and a law
  * holiday deleted instead of withdrawn. Every number is synthetic (900000xxx).
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -36,7 +36,8 @@ test.describe('carga inicial', () => {
     await abrir(page, api);
 
     await expect(page.getByLabel('Límite mensual de SMS')).toHaveValue('2500000');
-    await expect(page.getByLabel('WhatsApp de contacto')).toHaveValue('900000999');
+    // The number is no longer set here: it is Datos de contacto's (T-MM-F20).
+    await expect(page.getByLabel('WhatsApp de contacto')).toHaveCount(0);
 
     await expect(page.getByLabel('Número del supervisor 1')).toHaveCount(0);
     await expect(page.locator('[data-calendario]')).toHaveCount(0);
@@ -71,61 +72,81 @@ test.describe('speech (RF-MM-17)', () => {
     expect(pedidosA(api, 'POST', '/mowa-mes/speech')).toEqual([]);
   });
 
-  test('sin WhatsApp los segmentos que lo usan no se generan, y al configurarlo se recalcula', async ({ page }) => {
+  test('sin WhatsApp compartido los segmentos que lo usan no se generan, y el aviso lleva a Datos de contacto', async ({ page }) => {
     const api = apiMowaMes();
-    api.configuracion = { ...api.configuracion, whatsapp_contacto: null };
+    api.contacto.whatsapp = null;
     await abrir(page, api);
 
-    await expect(page.getByText(/Falta el WhatsApp de contacto y hay segmentos que usan/)).toBeVisible();
+    const aviso = page.locator('[data-speech-falta-whatsapp]');
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toContainText('no se pueden generar hasta que lo agregues en Datos de contacto.');
+    await expect(aviso.getByRole('link', { name: 'Datos de contacto' })).toHaveAttribute(
+      'href',
+      '/contacto?volver=/mowa-mes/configuracion',
+    );
     // The segments that use it say so beside their name (31 a 60, 61 a 90 and 91 a 120 do).
-    const fila = segmentos(page).nth(3);
-    await expect(fila).toContainText('Falta WhatsApp');
+    await expect(segmentos(page).nth(3)).toContainText('Falta WhatsApp');
+  });
 
-    await page.getByLabel('WhatsApp de contacto').fill('900000555');
-    await page.getByRole('button', { name: 'Guardar plataforma' }).click();
+  test('el aviso de la plataforma vive en el panel del speech, trae su enlace y sigue al idioma sin duplicarlo', async ({ page }) => {
+    const api = apiMowaMes();
+    api.contacto.whatsapp = null;
+    await abrir(page, api);
 
-    await expect(fila).not.toContainText('Falta WhatsApp');
-    await expect(page.getByText(/Falta el WhatsApp de contacto y hay segmentos que usan/)).toBeHidden();
-    expect(pedidosA(api, 'PUT', '/mowa-mes/configuracion')[0].cuerpo).toEqual({
-      limite_mensual: 2500000,
-      registros_por_archivo: 50000,
-      bytes_por_archivo: 2000000,
-      whatsapp_contacto: '900000555',
-      // The form always sends what it shows: the rate, and the template as it is saved.
-      tarifa_sms: '0.02',
-      plantilla_nombre_archivo: 'mowa_mes_campana_{campana}_{archivo}_de_{total}',
-    });
+    const aviso = page.locator('[data-sin-whatsapp]');
+    await expect(page.locator('section.mm-speech [data-sin-whatsapp]')).toBeVisible();
+    await expect(aviso).toContainText('los segmentos del speech que lo usan no se pueden generar. Agrégalo en Datos de contacto.');
+    await expect(aviso).not.toContainText('{enlace}');
+    await expect(aviso.getByRole('link')).toHaveCount(1);
+
+    await page.locator('[data-lang="en"]').click();
+    await expect(aviso).toContainText('Add it in Contact details.');
+    await expect(aviso.getByRole('link')).toHaveCount(1);
+    await expect(aviso.getByRole('link')).toHaveAttribute('href', '/contacto?volver=/mowa-mes/configuracion');
+  });
+
+  test('con número compartido, o sin ningún speech habilitado que lleve el enlace, no hay aviso', async ({ page }) => {
+    const api = apiMowaMes();
+    await abrir(page, api);
+    await expect(page.locator('[data-sin-whatsapp]')).toBeHidden();
+    await expect(page.locator('[data-speech-falta-whatsapp]')).toBeHidden();
+
+    const sinEnlace = apiMowaMes();
+    sinEnlace.contacto.whatsapp = null;
+    sinEnlace.versiones[0].expresiones = sinEnlace.versiones[0].expresiones.map((e) => ({ ...e, usa_whatsapp: false }));
+    await abrir(page, sinEnlace);
+    await expect(page.locator('[data-sin-whatsapp]')).toBeHidden();
+  });
+
+  test('con ?volver=/contacto se ve el aviso de vuelta; sin él, con uno inválido o de un canal, no', async ({ page }) => {
+    await abrir(page, apiMowaMes());
+    await expect(page.locator('[data-volver]')).toBeHidden();
+
+    for (const volver of ['/contacto', '/otra', '//evil.example/contacto']) {
+      await page.goto(`${RUTA}?volver=${encodeURIComponent(volver)}`);
+      await expect(page.getByRole('heading', { name: 'Configuración de MOWA MES' })).toBeVisible();
+      if (volver === '/contacto') {
+        await expect(page.locator('[data-volver]')).toBeVisible();
+        await expect(page.locator('[data-volver-enlace]')).toHaveAttribute('href', '/contacto');
+      } else {
+        await expect(page.locator('[data-volver]')).toBeHidden();
+      }
+    }
+    await page.goto(`${RUTA}?volver=${encodeURIComponent('/whatsmkt/configuracion')}`);
+    await expect(page.locator('[data-volver]')).toBeHidden();
   });
 });
 
 test.describe('plataforma', () => {
-  test('un WhatsApp que la API rechaza se señala en su campo con el motivo', async ({ page }) => {
-    const api = apiMowaMes();
-    api.respuestas.guardarConfiguracion = [
-      { estado: 400, cuerpo: { detail: 'El numero no cumple RF-02', campo: 'whatsapp_contacto' } },
-    ];
-    await abrir(page, api);
-
-    const whatsapp = page.getByLabel('WhatsApp de contacto');
-    await whatsapp.fill('123');
-    await page.getByRole('button', { name: 'Guardar plataforma' }).click();
-
-    await expect(page.getByText('El numero no cumple RF-02')).toBeVisible();
-    await expect(whatsapp).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  test('vaciar el WhatsApp manda null explícito, porque omitirlo conservaría el número', async ({ page }) => {
+  test('guardar la plataforma no envía whatsapp_contacto: ya no es de esta pantalla', async ({ page }) => {
     const api = apiMowaMes();
     await abrir(page, api);
 
-    await page.getByLabel('WhatsApp de contacto').fill('');
     await page.getByRole('button', { name: 'Guardar plataforma' }).click();
 
     await expect(page.getByText('Guardado.')).toBeVisible();
     const [guardado] = pedidosA(api, 'PUT', '/mowa-mes/configuracion');
-    expect(guardado.cuerpo).toHaveProperty('whatsapp_contacto', null);
-    expect(api.configuracion.whatsapp_contacto).toBeNull();
-    await expect(page.getByText('Sin WhatsApp de contacto, los segmentos del speech que lo usan no se pueden generar.')).toBeVisible();
+    expect(guardado.cuerpo).not.toHaveProperty('whatsapp_contacto');
   });
 
   test('un límite que no es un entero positivo no viaja', async ({ page }) => {
@@ -180,20 +201,19 @@ test.describe('plataforma: la tarjeta ocupa todo el ancho y sus campos van en un
     const contenido = await caja(page.locator('[data-contenido]'));
     expect(Math.abs(panel.width - contenido.width)).toBeLessThanOrEqual(1);
 
-    const [limite, registros, bytes, whatsapp, tarifa] = await Promise.all(
-      ['#mm-limite', '#mm-registros', '#mm-bytes', '#mm-whatsapp', '#mm-tarifa'].map((id) => caja(page.locator(id))),
+    const [limite, registros, bytes, tarifa] = await Promise.all(
+      ['#mm-limite', '#mm-registros', '#mm-bytes', '#mm-tarifa'].map((id) => caja(page.locator(id))),
     );
-    // Three columns: the first three share a row, the next two start the second one.
+    // Three columns: the first three share a row, the rate starts the second one.
     expect(Math.abs(limite.y - registros.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(limite.y - bytes.y)).toBeLessThanOrEqual(1);
     expect(registros.x).toBeGreaterThan(limite.x + limite.width - 1);
     expect(bytes.x).toBeGreaterThan(registros.x + registros.width - 1);
-    expect(whatsapp.y).toBeGreaterThan(limite.y + limite.height);
-    expect(Math.abs(whatsapp.y - tarifa.y)).toBeLessThanOrEqual(1);
+    expect(tarifa.y).toBeGreaterThan(limite.y + limite.height);
 
     // The template takes the whole row, under the others; the save button goes under everything.
     const campoPlantilla = await caja(page.locator('.mm-plataforma__plantilla'));
-    expect(campoPlantilla.y).toBeGreaterThan(whatsapp.y + whatsapp.height - 1);
+    expect(campoPlantilla.y).toBeGreaterThan(tarifa.y + tarifa.height - 1);
     expect(campoPlantilla.width).toBeGreaterThan(limite.width * 2.5);
     const guardar = await caja(page.getByRole('button', { name: 'Guardar plataforma' }));
     expect(guardar.y).toBeGreaterThan(campoPlantilla.y + campoPlantilla.height - 1);
@@ -427,7 +447,7 @@ test.describe('F6-B: tarifa y nombre de los archivos (RF-MM-23, RF-MM-25)', () =
     }
   });
 
-  test('un 400 de la API sobre la tarifa se muestra bajo la tarifa, no bajo el WhatsApp', async ({ page }) => {
+  test('un 400 de la API sobre la tarifa se muestra bajo la tarifa', async ({ page }) => {
     const api = apiMowaMes();
     api.respuestas.guardarConfiguracion = [
       {
@@ -446,7 +466,6 @@ test.describe('F6-B: tarifa y nombre de los archivos (RF-MM-23, RF-MM-25)', () =
       'La tarifa debe ser un numero decimal mayor o igual a 0, con hasta 4 decimales (por ejemplo 0.02)',
     );
     await expect(tarifa(page)).toBeFocused();
-    await expect(page.getByLabel('WhatsApp de contacto')).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('[data-plataforma-error]')).toHaveText('');
   });
 
@@ -473,7 +492,7 @@ test.describe('F6-B: tarifa y nombre de los archivos (RF-MM-23, RF-MM-25)', () =
   test.describe('el campo del 400 decide dónde va el error, no las palabras del texto', () => {
     const general = (page: Page) => page.locator('[data-plataforma-error]');
     const sinMarcas = async (page: Page) => {
-      for (const campo of [tarifa(page), plantilla(page), page.getByLabel('WhatsApp de contacto')]) {
+      for (const campo of [tarifa(page), plantilla(page)]) {
         await expect(campo).not.toHaveAttribute('aria-invalid', 'true');
       }
       await expect(page.locator('[data-tarifa-error]')).toHaveText('');
@@ -509,15 +528,15 @@ test.describe('F6-B: tarifa y nombre de los archivos (RF-MM-23, RF-MM-25)', () =
     test('el campo manda aunque el texto hable de otra cosa', async ({ page }) => {
       const api = apiMowaMes();
       api.respuestas.guardarConfiguracion = [
-        { estado: 400, cuerpo: { detail: 'La tarifa y la plantilla no tienen nada que ver', campo: 'whatsapp_contacto' } },
+        { estado: 400, cuerpo: { detail: 'La tarifa y la plantilla no tienen nada que ver', campo: 'limite_mensual' } },
       ];
       await abrir(page, api);
 
       await page.getByRole('button', { name: 'Guardar plataforma' }).click();
 
       await expect(general(page)).toHaveText('La tarifa y la plantilla no tienen nada que ver');
-      await expect(page.getByLabel('WhatsApp de contacto')).toHaveAttribute('aria-invalid', 'true');
-      await expect(page.getByLabel('WhatsApp de contacto')).toBeFocused();
+      await expect(page.getByLabel('Límite mensual de SMS')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByLabel('Límite mensual de SMS')).toBeFocused();
       await expect(tarifa(page)).not.toHaveAttribute('aria-invalid', 'true');
       await expect(plantilla(page)).not.toHaveAttribute('aria-invalid', 'true');
     });

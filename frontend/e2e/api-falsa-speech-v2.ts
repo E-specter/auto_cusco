@@ -132,7 +132,7 @@ export async function montarApiSpeechV2(
       estado.pedidos.push({ metodo, ruta, cuerpo });
       const expresiones = (cuerpo.expresiones ?? []) as ExpresionSegmentoEntrada[];
       const problemas = problemasDe(expresiones);
-      const whatsapp = (cuerpo.whatsapp as string | null | undefined) ?? api.configuracion.whatsapp_contacto ?? null;
+      const whatsapp = (cuerpo.whatsapp as string | null | undefined) ?? api.contacto.whatsapp ?? null;
       const segmentos: LargoSegmento[] = [];
       for (const e of expresiones) {
         if (e.expresion.nodos.length === 0) continue;

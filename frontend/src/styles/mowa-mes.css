@@ -40,6 +40,13 @@
   min-inline-size: 0;
 }
 
+/* The link of these two warnings takes the notice's color: the global link green on the warning wash fails AA in light. Still underlined. */
+[data-sin-whatsapp-texto] a,
+[data-falta-whatsapp-texto] a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* ---- Forms inside panels ------------------------------------------------- */
 
 .mm-form {

@@ -30,6 +30,7 @@ from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.repositorio_campanas_mowa_mes_postgres import (
     RepositorioCampanasMowaMesPostgres,
 )
+from app.adapters.persistence.repositorio_contacto_postgres import RepositorioContactoPostgres
 from app.adapters.persistence.repositorio_mowa_mes_postgres import RepositorioMowaMesPostgres
 from app.adapters.persistence.repositorio_supervision_postgres import (
     RepositorioSupervisionPostgres,
@@ -112,6 +113,7 @@ def obtener_servicio_campanas(
     return CampanasMowaMesService(
         consulta,
         RepositorioMowaMesPostgres(engine),
+        RepositorioContactoPostgres(engine),
         RepositorioSupervisionPostgres(engine),
         RepositorioCampanasMowaMesPostgres(engine),
         escribir_archivo_carga,
@@ -169,7 +171,7 @@ class PeticionCampanaEntrada(BaseModel):
     )
     speech_id: int | None = Field(default=None, description="Sin id se usa el Speech original")
     whatsapp: str | None = Field(
-        default=None, max_length=20, description="Sin numero se usa el de la configuracion"
+        default=None, max_length=20, description="Sin numero se usa el de Datos de contacto"
     )
     supervisores: list[SupervisorCampanaEntrada] | None = Field(
         default=None, max_length=100, description="Sin lista se usa la configurada por defecto"

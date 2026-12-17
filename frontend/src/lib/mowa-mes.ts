@@ -169,7 +169,6 @@ export function tarifaEditable(valor: string): string {
  */
 export const CAMPOS_DE_ERROR: Readonly<Record<CampoError, true>> = {
   limite_mensual: true,
-  whatsapp_contacto: true,
   registros_por_archivo: true,
   bytes_por_archivo: true,
   tarifa_sms: true,

@@ -58,6 +58,7 @@ from app.core.entities.mowa_mes_costo import PlantillaInvalida
 from app.core.entities.telefono import numero_valido
 from app.core.entities.valores import vacia
 from app.core.ports.repositorio_campanas_mowa_mes_port import RepositorioCampanasMowaMesPort
+from app.core.ports.repositorio_contacto_port import RepositorioContactoPort
 from app.core.ports.repositorio_mowa_mes_port import RepositorioMowaMesPort
 from app.core.ports.repositorio_supervision_port import RepositorioSupervisionPort
 from app.core.services.calendario.servicio import ahora_en_lima
@@ -276,6 +277,7 @@ class CampanasMowaMesService:
         self,
         consulta: ConsultaCarteraService,
         mowa_mes: RepositorioMowaMesPort,
+        contacto: RepositorioContactoPort,
         supervisores: RepositorioSupervisionPort,
         campanas: RepositorioCampanasMowaMesPort,
         escritor: EscritorArchivo,
@@ -283,6 +285,7 @@ class CampanasMowaMesService:
     ) -> None:
         self._consulta = consulta
         self._mowa_mes = mowa_mes
+        self._contacto = contacto  # el WhatsApp compartido de Datos de contacto (T-MM-B19)
         self._supervisores = supervisores
         self._campanas = campanas
         self._escritor = escritor
@@ -309,7 +312,7 @@ class CampanasMowaMesService:
         version = self._speech(peticion.speech_id)
         configuracion = self._mowa_mes.obtener_configuracion()
         plantilla = self._plantilla(peticion, configuracion.plantilla_nombre_archivo)
-        whatsapp = self._whatsapp(peticion, configuracion.whatsapp_contacto)
+        whatsapp = self._whatsapp(peticion, self._contacto.obtener_whatsapp())
         supervisores, procedencias = self._supervisores_de(peticion)
         documentos = supervision.documentos_por_posicion(supervisores, procedencias)
 

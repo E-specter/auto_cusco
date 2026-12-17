@@ -1,10 +1,10 @@
 ---
 /**
  * MOWA MES configuration (T-MM-F4): what every campaign starts from. The
- * connector's monthly limit, WhatsApp contact, rate and file-name template, and
+ * connector's monthly limit, rate and file-name template, and
  * the speech versions with their worst-case length. The default supervisors
- * and the working-day calendar are shared by every connector: `/supervisores`
- * and `/calendario`.
+ * and the working-day calendar, like the contact WhatsApp, are shared by every
+ * connector: `/supervisores`, `/calendario` and `/contacto` (T-MM-F20).
  *
  * Every panel saves on its own: they are independent settings, and a failed
  * save in one must not throw away edits in another. Like the other operating
@@ -12,6 +12,7 @@
  */
 import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
+import AvisoVolver from '../../components/AvisoVolver.astro';
 import VariantesSegmento from '../../components/VariantesSegmento.astro';
 import '../../styles/mowa-mes.css';
 import '../../styles/mowa-mes-speech-v2.css';
@@ -19,7 +20,7 @@ import '../../styles/mowa-mes-speech-v2.css';
 
 <Shell
   title="Configuración de MOWA MES — auto_cusco"
-  description="Límite mensual, WhatsApp de contacto, tarifa, plantilla del nombre de los archivos y versiones de speech del conector SMS de MOWA MES."
+  description="Límite mensual, tarifa, plantilla del nombre de los archivos y versiones de speech del conector SMS de MOWA MES."
 >
   <div class="page">
     <header class="page__head">
@@ -29,6 +30,9 @@ import '../../styles/mowa-mes-speech-v2.css';
         Lo que toda campaña toma por defecto. Cada bloque se guarda por separado.
       </p>
     </header>
+
+    <!-- Sent here from Datos de contacto (T-MM-F20): the way back, only with a valid `volver` of that screen. -->
+    <AvisoVolver />
 
     <section class="standIn" data-offline hidden aria-labelledby="mm-offline-title">
       <h2 class="standIn__title" id="mm-offline-title" data-i18n="console.offline.title">Sin conexión con la API</h2>
@@ -42,7 +46,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     </section>
 
     <div class="mm__contenido" data-contenido hidden>
-      <!-- ---- Platform: monthly limit and WhatsApp contact ------------------ -->
+      <!-- ---- Platform: monthly limit, rate and file-name template ---------- -->
       <section class="panel" aria-labelledby="mm-plataforma-title">
         <div class="panel__head">
           <h2 class="panel__title" id="mm-plataforma-title" data-i18n="mowaMes.plataforma.title">Plataforma</h2>
@@ -101,23 +105,6 @@ import '../../styles/mowa-mes-speech-v2.css';
           </div>
 
           <div class="field">
-            <label class="field__label" for="mm-whatsapp" data-i18n="mowaMes.plataforma.whatsapp">WhatsApp de contacto</label>
-            <input
-              class="input"
-              id="mm-whatsapp"
-              name="whatsapp_contacto"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="20"
-              aria-describedby="mm-whatsapp-hint"
-            />
-            <p class="field__hint" id="mm-whatsapp-hint" data-i18n="mowaMes.plataforma.whatsapp.hint">
-              Número de 9 dígitos. El speech lo convierte en https://wa.me/+51 y el número.
-            </p>
-          </div>
-
-          <div class="field">
             <label class="field__label" for="mm-tarifa" data-i18n="mowaMes.plataforma.tarifa">Tarifa por SMS (S/)</label>
             <input
               class="input mono"
@@ -154,13 +141,6 @@ import '../../styles/mowa-mes-speech-v2.css';
             <p class="field__error" id="mm-plantilla-error" data-plantilla-error role="alert"></p>
           </div>
 
-          <p class="notice notice--warning" data-sin-whatsapp hidden>
-            <Icon name="triangle-alert" size={20} />
-            <span data-i18n="mowaMes.plataforma.sinWhatsapp">
-              Sin WhatsApp de contacto, los segmentos del speech que lo usan no se pueden generar.
-            </span>
-          </p>
-
           <p class="field__error" data-plataforma-error role="alert"></p>
 
           <div class="mm-form__foot">
@@ -184,6 +164,12 @@ import '../../styles/mowa-mes-speech-v2.css';
         </div>
 
         <form class="panel__body mm-form" data-form-speech novalidate>
+          <!-- No shared WhatsApp and an enabled speech that carries its link (T-MM-F20): painted with `pintarConEnlace`, not `data-i18n`. -->
+          <p class="notice notice--warning" data-sin-whatsapp hidden>
+            <Icon name="triangle-alert" size={20} />
+            <span data-sin-whatsapp-texto></span>
+          </p>
+
           <p class="mono muted mm-nota" data-speech-meta></p>
 
           <!-- What can be done to the version on screen while it is enabled (RF-MM-28, RF-MM-29). -->
@@ -206,9 +192,7 @@ import '../../styles/mowa-mes-speech-v2.css';
 
           <p class="notice notice--warning" data-speech-falta-whatsapp hidden>
             <Icon name="triangle-alert" size={20} />
-            <span data-i18n="mowaMes.speech.faltaWhatsapp">
-              Falta el WhatsApp de contacto y hay segmentos que usan [whatsapp]: no se pueden generar hasta configurarlo en Plataforma.
-            </span>
+            <span data-falta-whatsapp-texto></span>
           </p>
 
           <!-- The speech reads an archived additional field: in the campaign, the products that need it are left out
@@ -383,6 +367,10 @@ import '../../styles/mowa-mes-speech-v2.css';
   import { notaVariablesDesconocidas, pintarBotonesDeVariables } from '../../lib/mowa-mes-plantilla';
   import { formatBytes, formatDateTime, formatNumber } from '../../lib/format';
   import { problemasDeErrorSpeech } from '../../lib/api-speech-v2';
+  import { obtenerContacto, type Contacto } from '../../lib/api-contacto';
+  import { pintarConEnlace } from '../../lib/texto-con-enlace';
+  import { origenDeVolver, volverValido } from '../../lib/volver';
+  import { montarAvisoVolver } from '../../scripts/aviso-volver';
   import { SEPARADOR_BORRADOS, elementosBorrados, type CaracterQuitado } from '../../lib/mowa-mes-gsm7';
   import { avisoDeCamposArchivados } from '../../lib/mowa-mes-seguimiento';
   import { hayNombreNuevo } from '../../lib/renombrar-definicion';
@@ -394,6 +382,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     deshabilitadas,
     estaHabilitada,
     habilitadas,
+    hayHabilitadaConWhatsapp,
     sinVersion,
     versionesDelSelector,
   } from '../../lib/mowa-mes-speech-administracion';
@@ -431,6 +420,8 @@ import '../../styles/mowa-mes-speech-v2.css';
 
   const estado = {
     configuracion: null as ConfiguracionMowaMes | null,
+    /** The WhatsApp shared by every channel (`/contacto`); `null` until it is read. */
+    contacto: null as Contacto | null,
     versiones: [] as VersionSpeech[],
     versionId: null as number | null,
     /**
@@ -478,7 +469,6 @@ import '../../styles/mowa-mes-speech-v2.css';
   const inputLimite = $<HTMLInputElement>('#mm-limite');
   const inputRegistros = $<HTMLInputElement>('#mm-registros');
   const inputBytes = $<HTMLInputElement>('#mm-bytes');
-  const inputWhatsapp = $<HTMLInputElement>('#mm-whatsapp');
   const inputTarifa = $<HTMLInputElement>('#mm-tarifa');
   const inputPlantilla = $<HTMLInputElement>('#mm-plantilla');
   const controlesPlataforma: Record<CampoConfiguracion, HTMLInputElement> = {
@@ -493,7 +483,6 @@ import '../../styles/mowa-mes-speech-v2.css';
     inputLimite.value = String(config.limite_mensual);
     inputRegistros.value = String(config.registros_por_archivo);
     inputBytes.value = String(config.bytes_por_archivo);
-    inputWhatsapp.value = config.whatsapp_contacto ?? '';
     inputTarifa.value = tarifaEditable(config.tarifa_sms);
     inputPlantilla.value = config.plantilla_nombre_archivo;
     pintarBotonesDeVariables($<HTMLElement>('[data-plantilla-variables]'), inputPlantilla, config.variables_plantilla);
@@ -579,13 +568,12 @@ import '../../styles/mowa-mes-speech-v2.css';
     $<HTMLElement>('[data-plataforma-meta]').textContent = config?.actualizado_en
       ? t('mowaMes.actualizado', { fecha: formatDateTime(config.actualizado_en) })
       : '';
-    $<HTMLElement>('[data-sin-whatsapp]').hidden = Boolean(config?.whatsapp_contacto);
   }
 
   function limpiarErrorPlataforma(): void {
     $<HTMLElement>('[data-plataforma-error]').textContent = '';
     $<HTMLElement>('[data-tarifa-error]').textContent = '';
-    [inputLimite, inputRegistros, inputBytes, inputWhatsapp, inputTarifa].forEach((control) => {
+    [inputLimite, inputRegistros, inputBytes, inputTarifa].forEach((control) => {
       control.removeAttribute('aria-invalid');
     });
   }
@@ -596,7 +584,6 @@ import '../../styles/mowa-mes-speech-v2.css';
       pintarMetaPlataforma();
     });
   });
-  inputWhatsapp.addEventListener('input', limpiarErrorPlataforma);
   inputTarifa.addEventListener('input', limpiarErrorPlataforma);
   inputPlantilla.addEventListener('input', () => void revisarPlantilla());
 
@@ -629,7 +616,6 @@ import '../../styles/mowa-mes-speech-v2.css';
       return;
     }
 
-    const whatsapp = inputWhatsapp.value.trim();
     const guardar = $<HTMLButtonElement>('[data-plataforma-guardar]');
     ocupado(guardar, true);
     try {
@@ -637,14 +623,11 @@ import '../../styles/mowa-mes-speech-v2.css';
         limite_mensual: Number(inputLimite.value.trim()),
         registros_por_archivo: Number(inputRegistros.value.trim()),
         bytes_por_archivo: Number(inputBytes.value.trim()),
-        whatsapp_contacto: whatsapp === '' ? null : whatsapp,
         tarifa_sms: tarifa,
         plantilla_nombre_archivo: inputPlantilla.value,
       });
       pintarPlataforma();
       avisar($<HTMLElement>('[data-plataforma-estado]'), 'mowaMes.guardado');
-      // The configured WhatsApp is what the speech preview builds links with.
-      programarPrevisualizacion(0);
     } catch (caido) {
       if (caido instanceof ApiError && caido.status === 400) {
         // The 400 names the setting it is about (`campo`). Without one, the sentence
@@ -660,12 +643,7 @@ import '../../styles/mowa-mes-speech-v2.css';
           inputPlantilla.focus();
         } else {
           error.textContent = detalle;
-          const control =
-            campo === 'whatsapp_contacto'
-              ? inputWhatsapp
-              : campo === null
-                ? null
-                : controlesPlataforma[campo];
+          const control = campo === null ? null : controlesPlataforma[campo];
           control?.setAttribute('aria-invalid', 'true');
           control?.focus();
         }
@@ -706,6 +684,22 @@ import '../../styles/mowa-mes-speech-v2.css';
     return marcas.length ? `${version.nombre} (${marcas.join(', ')})` : version.nombre;
   }
 
+  /** Where the link of both notices goes: Datos de contacto, coming back here (T-MM-F20). */
+  const ENLACE_CONTACTO_HREF = '/contacto?volver=/mowa-mes/configuracion';
+
+  /**
+   * The two notices about the missing shared WhatsApp. The sentence carries `{enlace}` and `pintarConEnlace` puts a real
+   * link there, so it is not `data-i18n` (`applyTranslations` would write over the link). The first shows only with no
+   * shared number and an enabled speech that carries the link; the second one is shown by the speech preview.
+   */
+  function pintarAvisosWhatsapp(): void {
+    const enlace = { texto: t('canal.contacto.enlace'), href: ENLACE_CONTACTO_HREF };
+    pintarConEnlace($<HTMLElement>('[data-sin-whatsapp-texto]'), t('mowaMes.plataforma.sinWhatsapp'), enlace);
+    pintarConEnlace($<HTMLElement>('[data-falta-whatsapp-texto]'), t('mowaMes.speech.faltaWhatsapp'), enlace);
+    $<HTMLElement>('[data-sin-whatsapp]').hidden =
+      estado.contacto === null || Boolean(estado.contacto.whatsapp) || !hayHabilitadaConWhatsapp(estado.versiones);
+  }
+
   /** The selector lists the enabled versions, and the disabled one on screen so it still says what the editor shows. */
   function pintarVersiones(): void {
     selectVersion.replaceChildren();
@@ -717,6 +711,7 @@ import '../../styles/mowa-mes-speech-v2.css';
     });
     if (estado.versionId !== null) selectVersion.value = String(estado.versionId);
     pintarDeshabilitadas();
+    pintarAvisosWhatsapp();
   }
 
   /** A text of the screen's status line, which then gets out of the way (an announcement with a name in it). */
@@ -1411,9 +1406,14 @@ import '../../styles/mowa-mes-speech-v2.css';
 
   async function arrancar(): Promise<void> {
     try {
-      const [configuracion, versiones] = await Promise.all([obtenerConfiguracion(), listarSpeech()]);
+      const [configuracion, versiones, contacto] = await Promise.all([
+        obtenerConfiguracion(),
+        listarSpeech(),
+        obtenerContacto(),
+      ]);
 
       estado.configuracion = configuracion;
+      estado.contacto = contacto;
       estado.versiones = versiones;
 
       sinConexion(false);
@@ -1448,6 +1448,18 @@ import '../../styles/mowa-mes-speech-v2.css';
     pintarVersiones();
     pintarSpeech();
   });
+
+  // Sent here from Datos de contacto: the way back (T-MM-F20). From a channel, or with nothing valid, no notice.
+  const volver = volverValido(new URLSearchParams(window.location.search).get('volver'), window.location.origin);
+  if (volver !== null && origenDeVolver(volver) === 'contacto') {
+    montarAvisoVolver(document, {
+      volver,
+      destino: volver,
+      linea: () => ({ clave: 'contacto.volver.aviso' }),
+      enlace: 'volver',
+      claveEnlace: 'contacto.volver.enlace',
+    });
+  }
 
   void arrancar();
 </script>
