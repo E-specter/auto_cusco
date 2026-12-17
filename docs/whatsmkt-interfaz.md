@@ -330,10 +330,7 @@ Los paneles van en este orden:
    - Bajo el `.segmented`, la línea «Mensaje de {segmento}: {nombre}», o «{segmento} no tiene un mensaje elegido». Si el texto elegido en el componente no es el de ese segmento, al lado va «Usar como mensaje de {segmento}», que lo vincula. Si ya es el suyo, el botón no aparece. No hay desvincular: se cambia por otro.
    - La vista previa del editor usa las 3 filas de ejemplo del motor, no una por segmento de WhatsMKT. Si el usuario pide una por segmento, se suma después.
 2. **Mensajes globales** (RF-WM-19): `TextosGuardados`, con el título «Mensajes globales» y el hint «Para las campañas especiales, con un solo mensaje para toda la selección».
-3. **WhatsApp de contacto** (DU-WM-11, regla provisional a). **Reemplazado por D-2:** el panel sale de aquí y pasa a Herramientas › Datos de contacto (`herramientas-interfaz.md` §3; ver §0.3). Lo que sigue describe el panel de hoy, hasta que se migre: un panel propio, después de los mensajes, porque es lo que usa `[whatsapp]`. Es el campo de MOWA MES (RF-MM-16) con los textos de WhatsMKT:
-   - un `input` «WhatsApp de contacto», `inputmode="numeric"`, `maxlength="9"`, `autocomplete="off"`, con el hint «Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número». Puede quedar vacío;
-   - el error `whatsapp_invalido`, bajo el campo;
-   - vacío, un `.notice--warning` dentro del panel: «Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar»;
+3. **WhatsApp de contacto.** **Salió de la configuración con T-WM-B17** (D-2): el número se edita y se valida en Herramientas › Datos de contacto (`herramientas-interfaz.md` §3), común a todos los canales. Aquí queda solo el aviso `whatsmkt.configuracion.sinWhatsapp` de §0.3, con el enlace a esa pantalla y la vuelta. Si falla `GET /contacto` al abrir la configuración, sale el diálogo de error y no se pinta nada más, igual que en MOWA MES: con el resto pintado, la vista previa diría «(sin WhatsApp configurado)» sin saberlo.
    - el número no vive en el repositorio: los mensajes sembrados llevan el marcador `[whatsapp]`, y el sistema lo cambia por el enlace al mostrar y copiar (vista previa, ficha y «Copiar»).
 4. **Horarios de envío** (RF-WM-07): las dos franjas, cada una con dos `input type="time"` (desde y hasta). Una franja cuyo inicio no es anterior a su fin (14:00 a 08:00, o la misma hora) se rechaza con `horario_invalido`, bajo esa franja; `{horario}` es su nombre, «Horario 1» o «Horario 2».
 5. **Nombre de la campaña** (RF-WM-33): la plantilla, con sus fichas de variables, el contador «/ 75» y los nombres resultantes en un `dl`: el segmento en `dt` y el nombre en `dd`, en mono y con `overflow-wrap: anywhere`, para que a 360 px la etiqueta no se parta en medio del nombre del segmento.
@@ -405,7 +402,6 @@ Los códigos los define el backend en su enum (`whatsmkt.codigo.*`, RF-WM-43) y 
 | `informe_ya_importado` | Diálogo de reemplazo | Esta campaña ya tiene un informe; confirma para reemplazarlo. | This campaign already has a report; confirm to replace it. |
 | `campana_descartada` | Bajo el informe | La campaña está descartada. Restáurala primero. | The campaign is discarded. Restore it first. |
 | `campana_no_descartada` | (respaldo) | Solo se puede eliminar una campaña descartada. Descártala primero. | Only a discarded campaign can be deleted. Discard it first. |
-| `whatsapp_invalido` | Configuración, bajo el WhatsApp de contacto | El WhatsApp debe tener 9 dígitos y empezar con 9. | WhatsApp must have 9 digits and start with 9. |
 | `sin_mensaje` | Bajo el `select` del mensaje de su segmento, y en el resumen | No tiene mensaje: elige uno, o configura el del segmento. | It has no message: choose one, or set up the segment's message. |
 | `sin_whatsapp` | Resumen de la previsualización y «Crear» | El mensaje usa [whatsapp] y no hay WhatsApp de contacto configurado. | The message uses [whatsapp] and no contact WhatsApp is set up. |
 
@@ -516,7 +512,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.previa.irWhatsapp` | Configurar el WhatsApp de contacto | Set up the contact WhatsApp |
 | `whatsmkt.mensaje.insertarWhatsapp` | Enlace de WhatsApp | WhatsApp link |
 | `whatsmkt.mensaje.sinWhatsapp` | (sin WhatsApp configurado) | (no WhatsApp set up) |
-| `whatsmkt.mensaje.sinMacros` | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar macros. | There is no default definition. Choose one below, under Default definition, to insert macros. |
+| `whatsmkt.mensaje.sinMacros` | Reemplazado: vale hoy el texto de §17.9, y con el pulido W-3 el de §0.4. | Replaced: §17.9 holds today, and §0.4 with the W-3 polish. |
 | `whatsmkt.mensaje.sinFilasEjemplo` | No hay filas de ejemplo para la vista previa. | There are no sample rows for the preview. |
 | `whatsmkt.mensaje.pasoElTope` | El mensaje pasó el tope: {largo} / {maximo} caracteres. | The message went over the limit: {largo} / {maximo} characters. |
 | `whatsmkt.configuracion.segmentoDelMensaje` | Segmento del mensaje | Segment of the message |
@@ -650,11 +646,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
 | `whatsmkt.configuracion.pronto` | Disponible pronto. | Available soon. |
 | `whatsmkt.configuracion.nombre.variablesHint` | {fecha_corte}: la fecha de corte, como AAAA.MM.DD. {segmento}: el rango del Segmento Financiero, como «9 a 30 días», siempre en español; queda vacío en una campaña global. | {fecha_corte}: the cut-off date, as YYYY.MM.DD. {segmento}: the Financial Segment range, such as “9 a 30 días”, always in Spanish; empty in a global campaign. |
 | `whatsmkt.configuracion.globalesHint` | Para las campañas especiales, con un solo mensaje para toda la selección. | For special campaigns, with a single message for the whole selection. |
-| `whatsmkt.configuracion.whatsapp` | WhatsApp de contacto | Contact WhatsApp |
-| `whatsmkt.configuracion.whatsapp.numero` | Número | Number |
-| `whatsmkt.configuracion.whatsapp.hint` | Número de 9 dígitos que empieza con 9. Donde un mensaje dice [whatsapp], se escribe https://wa.me/+51 y el número. | A 9-digit number that starts with 9. Where a message says [whatsapp], https://wa.me/+51 followed by the number is written. |
-| `whatsmkt.configuracion.sinWhatsapp` | Sin WhatsApp de contacto, los mensajes que usan [whatsapp] no se pueden enviar. | Without a contact WhatsApp, the messages that use [whatsapp] cannot be sent. |
-| `whatsmkt.configuracion.guardarWhatsapp` | Guardar WhatsApp | Save WhatsApp |
+| `whatsmkt.configuracion.sinWhatsapp` (cambia, T-WM-B17) | Sin WhatsApp de contacto, los mensajes que usan el enlace de WhatsApp no se pueden enviar. Agrégalo en {enlace}. | Without a contact WhatsApp, messages that use the WhatsApp link cannot be sent. Add it in {enlace}. |
 | `whatsmkt.configuracion.horarios` | Horarios de envío | Send time slots |
 | `whatsmkt.configuracion.nombre.resultantes` | Nombres resultantes | Resulting names |
 | `whatsmkt.configuracion.tope.invalidoSinMaximo` | Escribe un número entero de 1 en adelante. | Enter a whole number from 1 up. |
@@ -735,7 +727,7 @@ Los de las confirmaciones, estados y acciones repiten los de MOWA con «WhatsMKT
   - los seis rangos del Segmento Financiero, sin tabla que editar (§13.5);
   - mensajes con `TextosGuardados`: insertar macro, el contador, el emoji en su posición, la macro inexistente y la vista previa;
   - horarios, plantilla con su tope, definición por defecto y topes;
-  - el WhatsApp de contacto: vacío con su aviso, `whatsapp_invalido`, y guardar;
+  - sin WhatsApp de contacto, el aviso `whatsmkt.configuracion.sinWhatsapp` con su enlace a Datos de contacto y la vuelta (desde T-WM-B17, el número se valida en `/contacto`);
   - salir de un campo inválido directo a su «Guardar»: un solo clic basta, y el foco va al primer error;
   - la biblioteca: subir, archivo repetido, archivar y restaurar.
 - **T-WM-F2 (campaña):**
@@ -1442,7 +1434,7 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 
 | Clave | es | en |
 |---|---|---|
-| `whatsmkt.mensaje.sinMacros` | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar. | There is no default definition. Choose one below, in Default definition, to insert variables. The WhatsApp link can still be inserted. |
+| `whatsmkt.mensaje.sinMacros` (vale hasta el pulido W-3, que trae el de §0.4) | No hay una definición por defecto. Elige una más abajo, en Definición por defecto, para insertar variables. El enlace de WhatsApp sí se puede insertar. | There is no default definition. Choose one below, in Default definition, to insert variables. The WhatsApp link can still be inserted. |
 | `whatsmkt.macros.renumeradas` | Este archivo lleva solo las macros que usa su mensaje, numeradas desde 1 en el orden en que aparecen. Por eso los números pueden no coincidir con los de la definición. | This file only has the macros its message uses, numbered from 1 in the order they appear. That is why the numbers may not match the ones in the definition. |
 
 **Se retiran:**

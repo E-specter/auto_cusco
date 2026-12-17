@@ -538,7 +538,7 @@ Orden dentro del módulo: P-1, P-2, y después P-3, P-5, P-6 y P-7 en el orden q
 |---|---|---|---|---|---|
 | **W-1 Campaña** | Los pasos del patrón con el paso «Supervisión» (WC-1), el estado inicial neutro (WC-3), «Antes de crear» y el bloque del WhatsApp de la campaña | `whatsmkt-interfaz.md` §0.1, `interfaz-comun.md` §4.2 y §4.2.1 | `pages/whatsmkt/campana.astro`, `whatsmkt.css` | L | P-1, P-2, T-UX-3 (backend) |
 | **W-2 Seguimiento** | Las claves comunes (WS-1), los controles con texto mientras carga (WS-2) y el detalle siempre visible (WS-3) | §0.2 y §4.3 | `pages/whatsmkt/seguimiento.astro` | S | P-1, P-2 |
-| **W-3 Configuración** | La definición por defecto arriba con su enlace (WK-1), el índice (WK-2), el título y la línea de cada segmento (WK-3, WK-4), el pie fijo, sin el panel del WhatsApp, y en «Macros de…» el hint de las filas sin etiqueta y el aviso si falla la lectura (§17.8) | §0.3, §4.4 y §17.8 | `pages/whatsmkt/configuracion.astro` | M | P-1, T-UX-3 (pantalla `/contacto`) |
+| **W-3 Configuración** | La definición por defecto arriba con su enlace (WK-1), el índice (WK-2), el título y la línea de cada segmento (WK-3, WK-4), el pie fijo, sin el panel del WhatsApp (ya salió con T-WM-B17), y en «Macros de…» el hint de las filas sin etiqueta y el aviso si falla la lectura (§17.8) | §0.3, §4.4 y §17.8 | `pages/whatsmkt/configuracion.astro` | M | P-1, T-UX-3 (pantalla `/contacto`) |
 
 En MOWA MES y en WhatsMKT, los tres cortes van uno detrás del otro: comparten el CSS del módulo y un solo coordinator. Los dos módulos pueden ir a la vez entre sí y con herramientas, en cuanto P-1 y P-2 estén en la rama de la entrega.
 
