@@ -180,7 +180,8 @@ function campanaPrevista(claves: Array<string | null>, cantidad: number, supervi
   const primero = claves[0];
   const rango = RANGOS.find((r) => r.clave === primero);
   return {
-    macros_renumeradas: usadas.length < estado.definicion,
+    // As in the backend (RF-WM-53): true when the file leaves a macro out or changes their order.
+    macros_renumeradas: usadas.length < estado.definicion || usadas.some((n, i) => n !== i + 1),
     segmento: primero,
     etiqueta_segmento: primero === null ? null : estado.etiquetas[primero],
     segmento_desde: rango?.desde ?? null,

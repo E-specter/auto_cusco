@@ -40,7 +40,8 @@ def test_criterio_20_un_digito_no_ascii_tras_el_primero_no_cambia_el_numero() ->
 
 
 def test_criterio_20_los_marcadores_ascii_siguen_contando() -> None:
-    assert marcadores_del_texto("[$MACRO12$] [$MACRO3$]").macros == (3, 12)
+    # En orden de aparicion (T-WM-B15, D1): el 12 se nombra antes que el 3.
+    assert marcadores_del_texto("[$MACRO12$] [$MACRO3$]").macros == (12, 3)
 
 
 def test_criterio_20_el_tope_no_cuenta_un_digito_no_ascii() -> None:

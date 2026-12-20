@@ -288,9 +288,9 @@ class CampanaPrevistaWhatsmktRespuesta(ModeloRespuesta):
     )
     macros_renumeradas: bool = Field(
         description=(
-            "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las "
-            "que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de "
-            "la configuracion (RF-WM-53)"
+            "Los numeros de macro del archivo no son los de la definicion: lleva solo las que usa "
+            "su mensaje, numeradas desde 1 en el orden en que las nombra. Es verdadero si deja "
+            "fuera alguna o si cambia el orden (RF-WM-53)"
         )
     )
 
@@ -555,9 +555,9 @@ class FichaWhatsmktRespuesta(ModeloRespuesta):
     )
     macros_renumeradas: bool = Field(
         description=(
-            "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las "
-            "que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de "
-            "la configuracion (RF-WM-53)"
+            "Los numeros de macro del archivo no son los de la definicion: lleva solo las que usa "
+            "su mensaje, numeradas desde 1 en el orden en que las nombra. Es verdadero si deja "
+            "fuera alguna o si cambia el orden (RF-WM-53)"
         )
     )
     avisos: list[CodigoWhatsmkt] = Field(

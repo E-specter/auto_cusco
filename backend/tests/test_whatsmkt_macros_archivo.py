@@ -61,11 +61,22 @@ def test_el_archivo_lleva_numero_y_solo_las_macros_usadas_numeradas_sin_saltos()
     ]
 
 
-def test_las_columnas_siguen_el_orden_de_la_definicion_y_no_el_del_mensaje() -> None:
-    archivo = un_archivo([p(1)], (4, 1), supervisores=())
+def test_las_columnas_siguen_el_orden_de_aparicion_en_el_mensaje_y_no_el_de_la_definicion() -> None:
+    archivo = un_archivo([p(1)], (3, 2, 1), supervisores=())
 
-    assert archivo.macros == (1, 4)
-    assert list(archivo.tabla.filas[0].values())[1:] == ["Titular 1", "Saldo 1"]
+    assert archivo.macros == (3, 2, 1)
+    assert archivo.tabla.cabeceras == ("número", "[$MARCRO1$]", "[$MARCRO2$]", "[$MARCRO3$]")
+    assert list(archivo.tabla.filas[0].values())[1:] == ["Cuota 1", "Vence 1", "Titular 1"]
+    assert archivo.renumeradas is True  # saldo no va, y las demas cambian de lugar
+
+
+def test_las_cuatro_macros_en_otro_orden_tambien_estan_renumeradas() -> None:
+    # D2: el archivo lleva todas, pero un numero del archivo difiere del de la definicion.
+    archivo = un_archivo([p(1)], (4, 3, 2, 1))
+
+    assert archivo.macros == (4, 3, 2, 1)
+    assert archivo.renumeradas is True
+    assert un_archivo([p(1)], (1, 2, 4, 3)).renumeradas is True
 
 
 def test_una_macro_repetida_en_el_mensaje_es_una_sola_columna() -> None:
@@ -122,16 +133,16 @@ def test_sin_macros_de_el_archivo_es_el_de_siempre() -> None:
 
 
 def test_los_supervisores_copian_las_macros_ya_reducidas_de_la_primera_fila() -> None:
-    archivo = un_archivo([p(1, telefono=None), p(2)], (2, 4))
+    archivo = un_archivo([p(1, telefono=None), p(2)], (4, 2))
 
     primera = archivo.tabla.filas[archivo.supervisores]
     for supervisor in archivo.tabla.filas[: archivo.supervisores]:
         assert list(supervisor) == ["número", "[$MARCRO1$]", "[$MARCRO2$]"]
-        assert list(supervisor.values())[1:] == ["Vence 2", "Saldo 2"] == list(primera.values())[1:]
+        assert list(supervisor.values())[1:] == ["Saldo 2", "Vence 2"] == list(primera.values())[1:]
 
 
 def test_cada_segmento_tiene_las_columnas_de_su_mensaje() -> None:
-    mensajes = {"1_a_8": (1,), "9_a_30": (3, 4)}
+    mensajes = {"1_a_8": (1,), "9_a_30": (4, 3)}
 
     resultado = armar(
         [p(1, 5), p(2, 20)],
@@ -146,8 +157,8 @@ def test_cada_segmento_tiene_las_columnas_de_su_mensaje() -> None:
     assert por_clave["9_a_30"].tabla.cabeceras == ("número", "[$MARCRO1$]", "[$MARCRO2$]")
     assert list(por_clave["9_a_30"].tabla.filas[0].values()) == [
         "51900000002",
-        "Cuota 2",
         "Saldo 2",
+        "Cuota 2",
     ]
 
 
@@ -226,6 +237,16 @@ def test_macro_vacia_dice_el_numero_en_el_archivo_y_la_etiqueta_de_la_columna() 
     [exclusion] = resultado.exclusiones
     assert (exclusion.macro, exclusion.etiqueta) == (2, "Saldo")  # la 4 de la definicion
     assert "La macro 2 (Saldo)" in exclusion.detalle
+
+
+def test_macro_vacia_cuenta_la_posicion_de_aparicion() -> None:
+    # La cuota (macro 3 de la definicion) va primera en el mensaje: es la macro 1 del archivo.
+    resultado = armar(
+        [p(1, agencia=None)], supervisores=(), definicion_=definicion4(), macros_de=usando(3, 2, 1)
+    )
+
+    [exclusion] = resultado.exclusiones
+    assert (exclusion.macro, exclusion.etiqueta) == (1, "Cuota")
 
 
 def test_con_valor_por_defecto_una_macro_usada_vacia_no_excluye() -> None:
