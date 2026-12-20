@@ -1292,10 +1292,12 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **Dónde:** en el panel «Archivo de carga» (§5, panel 6), bajo el `select` de la definición por defecto y «Editar en Columnas de carga». Un bloque con su `h3`, `whatsmkt.uso.titulo`, «Macros de «Contactos WhatsMKT»», y un `ul` con una fila por columna de macro de la definición **guardada**, en su orden.
 - **Cada fila:**
   - el nombre, con `whatsmkt.mensaje.macro` («MACRO1 · Nombres del titular»), con la numeración de la definición, la del constructor;
+  - **sin etiqueta:** en una columna reutilizable, «MACROn · {nombre de la pieza}», con sus funciones, como la lee su píldora («MACRO2 · Titular, mayúsculas»); en una compuesta, «MACROn» sola, porque no tiene otro nombre que mostrar;
   - debajo, en `.field__hint`, `whatsmkt.uso.mensajes`: «La usan: «Preventivo» y «Tramo 1 a 8».» (`Intl.ListFormat`). Un mensaje deshabilitado se nombra con `uso.deshabilitado`, «…(deshabilitado)»;
-  - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.» El constructor lo controla (§17.12, D2-1).
+  - si ninguno la usa: `uso.ninguno`, «Ningún mensaje la usa.». Hasta T-WM-B16 no invita a borrarla: el constructor todavía no impide cambiar el número de una macro en uso. B16 repone «Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.» (§17.12, D2-1).
 - **Qué se cuenta:** la versión vigente de cada mensaje del contexto `whatsmkt.mensaje`, los de segmento y los globales, habilitados o no. No se cuentan las versiones anteriores: cada campaña creada congela su versión de definición, así que un cambio en la definición no la toca.
 - **Sin definición por defecto,** el bloque no se muestra.
+- **Mientras carga, o si falla la lectura de la definición o del uso,** el bloque tampoco se muestra. Sin esa respuesta no se sabe qué mensajes usan cada macro, y decir «Ningún mensaje la usa» sería inventarlo. Al releer la misma definición, lo que ya estaba a la vista se queda hasta que llega la respuesta nueva, para que no parpadee.
 - **Se actualiza** al guardar un mensaje con columnas nuevas, sin recargar.
 - **A 360 px,** las filas se apilan, y los nombres se parten con `overflow-wrap: anywhere`.
 
@@ -1340,7 +1342,7 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.uso.titulo` | Macros de {nombreCitado} | Macros of {nombreCitado} |
 | `whatsmkt.uso.mensajes` | La usan: {lista}. | Used by: {lista}. |
 | `whatsmkt.uso.deshabilitado` | {nombreCitado} (deshabilitado) | {nombreCitado} (disabled) |
-| `whatsmkt.uso.ninguno` | Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa. | No message uses it. You can delete it in Load columns if that does not change the number of one that is used. |
+| `whatsmkt.uso.ninguno` | Ningún mensaje la usa. | No message uses it. |
 | `whatsmkt.codigo.macro_en_uso_borrar` | No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be deleted: it would change the macros of {lista}. Edit those messages first. |
 | `whatsmkt.codigo.macro_en_uso_mover` | No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes. | Column {n} cannot be moved: it would change the macros of {lista}. Edit those messages first. |
 
@@ -1408,7 +1410,7 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 
 - **D2-1: el constructor no deja romper una macro en uso.** No deja borrar ni mover una columna de una definición `whatsmkt` si eso cambia el número de una macro que algún mensaje usa. Muestra la lista de los mensajes afectados, y para hacerlo primero hay que editarlos. Es una regla de plataforma del constructor (RF-72), con su RF y su tarea de backend.
   - Los textos son `whatsmkt.codigo.macro_en_uso_borrar` y `macro_en_uso_mover` (§17.9). El código lo fija el backend con su corte.
-  - `uso.ninguno` vuelve a invitar a borrar la columna, con el límite de esta regla.
+  - Con T-WM-B16, `uso.ninguno` vuelve a invitar a borrar la columna, con el límite de esta regla.
 - **D2-2: la columna nueva sigue sin valor por defecto.** Un producto sin el dato se excluye con `macro_vacia`, y se ve en la previsualización. Para que salga, se pone un valor por defecto a esa columna en el constructor.
 - **RF-WM-53 cambia:** el archivo numera las macros por orden de aparición en el mensaje (§14). Por eso el editor muestra ese número (§17.3).
 

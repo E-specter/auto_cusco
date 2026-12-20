@@ -1189,8 +1189,9 @@ test.describe('B-12 la vista previa con columnas pendientes', () => {
     await botonDelDialogo(page, 'Seguir editando').click();
 
     await expect(segmentos(page).getByText(SIN_DEFINICION), 'sinMacros').toBeVisible();
-    // Sin definición no hay catálogo de la cartera: la pendiente queda con su nombre técnico (criterio 16), no con la etiqueta.
-    await expect(segmentos(page).getByText(`(${NOMBRE_TECNICO_TELEFONO})`), 'el nombre técnico sigue').toHaveCount(UNO);
+    // Sin definición no hay catálogo de la cartera: la pendiente conserva su etiqueta (§17.7), y el nombre técnico no aparece.
+    await expect(segmentos(page).getByText(`(${ETIQUETA_TELEFONO})`), 'la etiqueta sigue').toHaveCount(UNO);
+    await expect(segmentos(page), 'el nombre técnico no aparece').not.toContainText(new RegExp(NOMBRE_TECNICO_TELEFONO, 'i'));
     await expect(segmentos(page).getByText(PREFIJO_VISTA), 'sin la línea de debajo').toHaveCount(0);
   });
 

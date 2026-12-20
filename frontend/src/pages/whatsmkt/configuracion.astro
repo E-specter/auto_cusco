@@ -277,6 +277,12 @@ import '../../styles/whatsmkt.css';
             </a>
             <p class="mono muted" data-definicion-estado role="status"></p>
           </div>
+
+          <!-- Which messages use each macro of the SAVED definition (T-WM-F6, §17.8): the script draws it, and it is not there without one or if it cannot be read. -->
+          <div class="wm-uso" data-uso-macros hidden>
+            <h3 class="wm-subtitulo" id="wm-uso-titulo"></h3>
+            <ul class="wm-uso__lista" aria-labelledby="wm-uso-titulo"></ul>
+          </div>
         </form>
       </section>
 
@@ -520,6 +526,7 @@ import '../../styles/whatsmkt.css';
   import { decirLaVuelta, limpiarLaUrl, olvidarLaVuelta } from '../../scripts/whatsmkt-vuelta';
   import { montarBiblioteca } from '../../scripts/whatsmkt-biblioteca';
   import { montarMensajes, type ControladorMensajes } from '../../scripts/whatsmkt-mensajes';
+  import { montarUsoMacros } from '../../scripts/whatsmkt-uso-macros';
   import { $, ocupado } from '../../lib/dom';
   import {
     guardarConfiguracion,
@@ -964,6 +971,11 @@ import '../../styles/whatsmkt.css';
   const errorDefinicion = $<HTMLElement>('[data-definicion-error]');
   /** Where Columnas, Supervisores and Calendario send the analyst back: this screen. It keeps nothing in its URL. */
   const VUELTA = '/whatsmkt/configuracion';
+  /** What each macro of the saved definition is used by: it follows the SAVED definition (the page's configuration), never the `select` (T-WM-F6). */
+  const usoMacros = montarUsoMacros({
+    raiz: $<HTMLElement>('[data-uso-macros]'),
+    definicionId: () => estado.configuracion?.definicion_defecto_id ?? null,
+  });
 
   function opcionDe(valor: string, texto: string): HTMLOptionElement {
     const opcion = document.createElement('option');
@@ -1031,6 +1043,7 @@ import '../../styles/whatsmkt.css';
         const elegida = selectDefinicion.value;
         estado.configuracion = await guardarConfig({ definicion_defecto_id: elegida === '' ? null : Number(elegida) });
         pintarDefinicion();
+        void usoMacros.releer();
         avisarGuardado($<HTMLElement>('[data-definicion-estado]'));
       },
       (caido) => {
@@ -1066,6 +1079,7 @@ import '../../styles/whatsmkt.css';
   async function releerConfiguracion(): Promise<void> {
     estado.configuracion = await obtenerConfiguracion();
     pintarDefinicion();
+    void usoMacros.releer();
     mensajes?.configuracionCambio(estado.configuracion);
   }
 
@@ -1085,6 +1099,7 @@ import '../../styles/whatsmkt.css';
         },
         dialogoGuardado,
         alReleerConfiguracion: releerConfiguracion,
+        alCambiarMensajes: () => void usoMacros.releer(),
       });
     } catch (caido) {
       mostrarError(caido);
@@ -1131,6 +1146,7 @@ import '../../styles/whatsmkt.css';
         errorDefinicion.textContent = mensajeDeError(caido);
       }
       pintarDefinicion();
+      void usoMacros.releer();
       formularios.forEach(recordar);
       // Back from Columnas de carga: the definition it saved is chosen on the select (to save it here), or the panel says why not.
       // Not read when the list itself failed.
@@ -1180,6 +1196,7 @@ import '../../styles/whatsmkt.css';
     pintarMeta();
     revisarPlantilla();
     pintarDefinicion();
+    usoMacros.repintar();
     biblioteca.repintar();
   });
 

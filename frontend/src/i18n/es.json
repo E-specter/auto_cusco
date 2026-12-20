@@ -1802,7 +1802,7 @@
   "whatsmkt.uso.titulo": "Macros de {nombreCitado}",
   "whatsmkt.uso.mensajes": "La usan: {lista}.",
   "whatsmkt.uso.deshabilitado": "{nombreCitado} (deshabilitado)",
-  "whatsmkt.uso.ninguno": "Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.",
+  "whatsmkt.uso.ninguno": "Ningún mensaje la usa.",
   "whatsmkt.codigo.macro_en_uso_borrar": "No se puede borrar la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes.",
   "whatsmkt.codigo.macro_en_uso_mover": "No se puede mover la columna {n}: cambiaría las macros de {lista}. Edita primero esos mensajes.",
   "whatsmkt.configuracion.whatsapp": "WhatsApp de contacto",

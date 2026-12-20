@@ -30,6 +30,8 @@
  * - `definicion_invalida` in the summary or in the save: a script with `errorDefinicionInvalida()`.
  * - network error: a script `{ red: true }`.
  * - the message refused (`demasiadas_macros`, 6 macros): it is not scripted, the fake counts them (a text with 6 different macros is a 400).
+ * - the use of each macro (`GET /whatsmkt/mensajes/uso-macros`, T-WM-F6): the fake reads the current version of every message of the context, so a save, a
+ *   disable or a new column shows up in the next call; `estado.guiones.uso` forces a failure (`{ estado: 500 }` or `{ red: true }`).
  * A script is used once, in order, for the next call of its kind; with none left the fake behaves as the backend would.
  */
 import { readFileSync } from 'node:fs';
@@ -116,7 +118,7 @@ export interface MensajesFalsos {
   /** The default definition the save with columns reads and writes: its version and its columns after the number. */
   definicion: { version: number; columnas: ColumnaFalsa[]; /** Its name; without it, «Definición <id>». */ nombre?: string };
   /** Scripted answers of the summary and of the save, one per call, in order; a call with none left behaves as the backend would. */
-  guiones: { resumen: GuionDelGuardado[]; guardar: GuionDelGuardado[] };
+  guiones: { resumen: GuionDelGuardado[]; guardar: GuionDelGuardado[]; uso: GuionDelGuardado[] };
   /** What the page asked of the save with columns, in order: the body of each summary, and the route and body of each save. */
   llamadas: { resumen: unknown[]; guardar: Array<{ ruta: string; cuerpo: unknown }> };
 }
@@ -146,9 +148,10 @@ export function mensajesFalsos(): MensajesFalsos {
   return {
     textos,
     filas: [
-      ['51900000001', 'Maria Perez', '05/10/2026'],
-      ['51900000002', 'Jose Rojas', '12/10/2026'],
-      ['51900000003', 'Ana Torres', '20/10/2026'],
+      // The second column is the capital balance of the default definition: an amount, never a date.
+      ['51900000001', 'Maria Perez', '480.00'],
+      ['51900000002', 'Jose Rojas', '135.50'],
+      ['51900000003', 'Ana Torres', '620.00'],
     ],
     previas: [],
     editor: [],
@@ -159,7 +162,7 @@ export function mensajesFalsos(): MensajesFalsos {
         { etiqueta: null, pieza: { nombre: 'saldo_capital_pendiente', funciones: [] } },
       ],
     },
-    guiones: { resumen: [], guardar: [] },
+    guiones: { resumen: [], guardar: [], uso: [] },
     llamadas: { resumen: [], guardar: [] },
   };
 }
@@ -229,6 +232,28 @@ function definicionDeEstado(id: number, estado: MensajesFalsos) {
     version_vigente: estado.definicion.version,
     version: { ...base.version, numero: estado.definicion.version, contenido: { ...base.version.contenido, columnas: [...base.version.contenido.columnas, ...columnas] } },
   };
+}
+
+type UsoMacros = components['schemas']['UsoMacrosWhatsmktRespuesta'];
+
+/** The `n` of every `[$MACROn$]` of a text, once each. */
+function numerosDeMacro(texto: string): number[] {
+  const numeros = texto.split('[$MACRO').slice(1).map((resto) => Number(resto.split('$]')[0]));
+  return [...new Set(numeros.filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+/** What `GET /whatsmkt/mensajes/uso-macros` answers: per `n`, the messages of the context whose current version carries it, enabled or not, lowest `n` first. */
+function usoDeMacros(estado: MensajesFalsos): UsoMacros {
+  const porN = new Map<number, UsoMacros['macros'][number]['mensajes']>();
+  estado.textos.textos
+    .filter((texto) => texto.contexto === CONTEXTO_MENSAJE)
+    .forEach((texto) => {
+      const vigente = texto.versiones[texto.versiones.length - 1];
+      numerosDeMacro(String((vigente.contenido as { texto?: string }).texto ?? '')).forEach((n) => {
+        porN.set(n, [...(porN.get(n) ?? []), { id: texto.id, nombre: texto.nombre, deshabilitado: texto.deshabilitado_en !== null }]);
+      });
+    });
+  return { macros: [...porN.entries()].sort(([a], [b]) => a - b).map(([n, mensajes]) => ({ n, mensajes })) };
 }
 
 type CuerpoDelGuardado = {
@@ -354,6 +379,10 @@ export async function montarMensajesWhatsmkt(page: Page, estado: MensajesFalsos,
 
     // «/whatsmkt/mensajes/101/guardar-con-columnas» (a saved message) or «/whatsmkt/mensajes/guardar-con-columnas» (a new one)
     const guardar = /^\/whatsmkt\/mensajes(\/\d+)?\/guardar-con-columnas$/;
+    if (metodo === 'GET' && ruta === '/whatsmkt/mensajes/uso-macros') {
+      if (await guionado(route, estado.guiones.uso)) return;
+      return json(route, 200, usoDeMacros(estado));
+    }
     if (metodo === 'POST' && ruta === '/whatsmkt/mensajes/resumen-guardado') return resumenGuardado(route, JSON.parse(peticion.postData() ?? '{}') as CuerpoDelGuardado);
     if (metodo === 'POST' && guardar.test(ruta)) return guardarConColumnas(route, ruta, JSON.parse(peticion.postData() ?? '{}') as CuerpoDelGuardado);
     if (await manejarTextos(route, ruta, metodo, url)) return;

@@ -623,6 +623,39 @@
   margin-block-start: var(--space-2);
 }
 
+/* «Macros de …» (T-WM-F6): one row per macro with the messages that use it; the rows stack and a long name breaks where it must, so nothing scrolls sideways at 360 px. */
+.wm-uso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.wm-uso__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wm-uso__fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.wm-uso__nombre,
+.wm-uso__fila .field__hint {
+  overflow-wrap: anywhere;
+}
+
+.wm-uso__nombre {
+  font-size: var(--text-sm);
+}
+
 /* «Así lo verá el cliente»: the text as WhatsMKT will send it, kept as written (line breaks and double spaces). */
 .wm-ejemplo {
   font-size: var(--text-sm);
@@ -706,4 +739,9 @@ a[data-editar-config] {
   justify-self: start;
   font-family: var(--font-primary);
   font-weight: 600;
+}
+
+/* A long saved-text name has no spaces to break at: without this it widens the page at 360 px. */
+.field__hint[data-vinculo-texto] {
+  overflow-wrap: anywhere;
 }
