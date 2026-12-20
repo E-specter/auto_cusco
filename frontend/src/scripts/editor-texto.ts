@@ -1871,6 +1871,23 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
 
   el.agregar.addEventListener('click', abrirDesdeElBoton);
 
+  // The box reads as one field, but a run is only as wide as its text (24 px when empty): a press on the blank goes to the
+  // nearest run. On `mousedown`, not `click`, so that a selection dragged out of a run and released here is kept.
+  el.linea.addEventListener('mousedown', (evento) => {
+    const enBarraDeDesplazamiento = evento.offsetX >= el.linea.clientWidth;
+    if (evento.button !== 0 || enBarraDeDesplazamiento || (evento.target as Element).closest('textarea, button')) return;
+    const lejos = (desde: number, hasta: number, punto: number) => Math.max(desde - punto, 0, punto - hasta);
+    const [cercano] = [...el.linea.querySelectorAll<HTMLTextAreaElement>('[data-tramo]')]
+      .map((area) => {
+        const caja = area.getBoundingClientRect();
+        return { area, caja, dy: lejos(caja.top, caja.bottom, evento.clientY), dx: lejos(caja.left, caja.right, evento.clientX) };
+      })
+      .sort((a, b) => a.dy - b.dy || a.dx - b.dx);
+    if (!cercano) return;
+    evento.preventDefault();
+    enfocarTramo(Number(cercano.area.dataset.tramo), evento.clientX < cercano.caja.left ? 0 : cercano.area.value.length);
+  });
+
   function fijarSoloLectura(soloLectura: boolean): void {
     s.soloLectura = soloLectura;
     el.agregar.disabled = soloLectura;
