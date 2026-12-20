@@ -975,6 +975,64 @@ test.describe('la línea compacta (§13.5)', () => {
     await expect(editor(page).locator('[data-tramo="2"]')).toHaveValue('y');
   });
 
+  test.describe('un clic en el blanco del recuadro pone el cursor en el tramo más cercano (T-HI-F31)', () => {
+    const tramo = (page: Page, indice: number) => editor(page).locator(`[data-tramo="${indice}"]`);
+
+    for (const ancho of [1280, 360]) {
+      test(`a ${ancho} px, con el texto vacío se escribe desde cualquier punto`, async ({ page }) => {
+        await page.setViewportSize({ width: ancho, height: 900 });
+        await abrir(page, { expresion: { nodos: [] } });
+        const caja = (await linea(page).boundingBox())!;
+        const puntos = [{ x: caja.width / 2, y: caja.height / 2 }, { x: caja.width - 12, y: caja.height - 8 }, { x: 4, y: 4 }];
+        for (const [n, position] of puntos.entries()) {
+          await linea(page).click({ position });
+          await page.keyboard.type(String(n));
+        }
+        // El último clic es a la izquierda del texto: escribe al principio.
+        await expect(tramo(page, 0)).toHaveValue('201');
+      });
+    }
+
+    test('con píldoras: a la derecha va al final del último tramo, y a la izquierda, al principio del primero', async ({ page }) => {
+      await abrir(page, { expresion: FRASE });
+      const caja = (await linea(page).boundingBox())!;
+      await linea(page).click({ position: { x: caja.width - 12, y: caja.height - 8 } });
+      await page.keyboard.type('x');
+      await expect(tramo(page, 4)).toHaveValue('.x');
+      await linea(page).click({ position: { x: 4, y: 18 } });
+      await page.keyboard.type('y');
+      await expect(tramo(page, 0)).toHaveValue('yHola ');
+    });
+
+    test('con el texto en varios renglones, va al tramo del renglón del clic', async ({ page }) => {
+      await abrir(page, {
+        expresion: {
+          nodos: [
+            { tipo: 'texto', valor: 'Hola\nbuen día ' },
+            { tipo: 'variable', nombre: 'titular', funciones: [] },
+            { tipo: 'texto', valor: `${'Tienes una cuota pendiente. '.repeat(8)}` },
+            { tipo: 'variable', nombre: 'telefono', funciones: [] },
+          ],
+        },
+      });
+      const caja = (await linea(page).boundingBox())!;
+      const primero = (await tramo(page, 0).boundingBox())!;
+      await linea(page).click({ position: { x: caja.width - 12, y: primero.y + primero.height / 2 - caja.y } });
+      await expect(tramo(page, 0)).toBeFocused();
+    });
+
+    test('seleccionar con el ratón y soltar en el blanco conserva la selección', async ({ page }) => {
+      await abrir(page, { expresion: { nodos: [{ tipo: 'texto', valor: 'Hola mundo' }] } });
+      const texto = (await tramo(page, 0).boundingBox())!;
+      await page.mouse.move(texto.x + 1, texto.y + texto.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(texto.x + texto.width + 120, texto.y + texto.height / 2, { steps: 5 });
+      await page.mouse.up();
+      const seleccion = await tramo(page, 0).evaluate((a: HTMLTextAreaElement) => [a.selectionStart, a.selectionEnd]);
+      expect(seleccion).toEqual([0, 10]);
+    });
+  });
+
   test('un tramo largo ocupa su renglón y se parte; uno corto sigue pegado a su píldora al escribir', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await abrir(page, { expresion: { nodos: [{ tipo: 'variable', nombre: 'titular', funciones: [] }, { tipo: 'texto', valor: '.' }] } });
