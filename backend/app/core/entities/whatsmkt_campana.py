@@ -70,7 +70,8 @@ class CampanaNueva:
     archivo_contenido: bytes
     filas: tuple[FilaNueva, ...]
     exclusiones: tuple[ExclusionContacto, ...]
-    # El archivo deja fuera alguna macro de la definicion; `mensaje_texto` va renumerado (RF-WM-53).
+    # El archivo deja fuera alguna macro de la definicion o cambia su orden; `mensaje_texto` va
+    # renumerado (RF-WM-53).
     macros_renumeradas: bool = False
 
     @property

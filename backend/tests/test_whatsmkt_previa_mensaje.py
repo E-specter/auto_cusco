@@ -420,8 +420,20 @@ def test_el_ejemplo_no_cambia_con_la_renumeracion() -> None:
         [producto(1, titular="Ana")], mensaje=MensajePedido(10), textos=textos
     ).campanas
 
-    assert campana.mensaje.ejemplo == f"{1:018d} de Ana"
-    assert campana.archivo.renumeradas is False  # usa las dos macros
+    assert campana.mensaje.texto == "[$MACRO1$] de [$MACRO2$]"
+    assert campana.mensaje.ejemplo == f"{1:018d} de Ana"  # el invariante de RF-WM-53
+    assert campana.archivo.macros == (2, 1)
+    assert campana.archivo.renumeradas is True  # usa las dos, pero en otro orden
+
+
+def test_un_mensaje_que_usa_todas_las_macros_en_orden_no_esta_renumerado() -> None:
+    textos = TextosFalsos()
+    textos.agregar(10, "[$MACRO1$] de [$MACRO2$], otra vez [$MACRO1$]")
+
+    [campana] = previa([producto(1)], mensaje=MensajePedido(10), textos=textos).campanas
+
+    assert campana.archivo.macros == (1, 2)
+    assert campana.archivo.renumeradas is False
 
 
 def test_una_macro_inexistente_es_un_problema_y_su_marcador_queda_tal_cual() -> None:

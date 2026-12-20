@@ -6139,6 +6139,28 @@
         }
       }
     },
+    "/whatsmkt/mensajes/uso-macros": {
+      "get": {
+        "tags": [
+          "whatsmkt"
+        ],
+        "summary": "Que mensajes usan cada macro",
+        "description": "Por cada numero de macro que usa algun mensaje, de menor a mayor, los mensajes que la usan\n(habilitados o no), por nombre. Solo cuenta la version vigente de cada uno.",
+        "operationId": "uso_macros_whatsmkt_mensajes_uso_macros_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoMacrosWhatsmktRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/whatsmkt/mensajes/resumen-guardado": {
       "post": {
         "tags": [
@@ -7612,7 +7634,7 @@
           "macros_renumeradas": {
             "type": "boolean",
             "title": "Macros Renumeradas",
-            "description": "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)"
+            "description": "Los numeros de macro del archivo no son los de la definicion: lleva solo las que usa su mensaje, numeradas desde 1 en el orden en que las nombra. Es verdadero si deja fuera alguna o si cambia el orden (RF-WM-53)"
           }
         },
         "type": "object",
@@ -12060,7 +12082,7 @@
           "macros_renumeradas": {
             "type": "boolean",
             "title": "Macros Renumeradas",
-            "description": "El archivo de la campana deja fuera alguna macro de la definicion: lleva solo las que usa su mensaje, numeradas desde 1, y sus numeros pueden no coincidir con los de la configuracion (RF-WM-53)"
+            "description": "Los numeros de macro del archivo no son los de la definicion: lleva solo las que usa su mensaje, numeradas desde 1 en el orden en que las nombra. Es verdadero si deja fuera alguna o si cambia el orden (RF-WM-53)"
           },
           "avisos": {
             "items": {
@@ -13400,6 +13422,29 @@
           "version_nueva"
         ],
         "title": "MensajeResumenWhatsmktRespuesta"
+      },
+      "MensajeUsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "deshabilitado": {
+            "type": "boolean",
+            "title": "Deshabilitado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "deshabilitado"
+        ],
+        "title": "MensajeUsoMacroWhatsmktRespuesta"
       },
       "MensajeWhatsmktEntrada": {
         "properties": {
@@ -16997,6 +17042,43 @@
           "parametro"
         ],
         "title": "UbicacionRespuesta"
+      },
+      "UsoMacroWhatsmktRespuesta": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeUsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Mensajes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "mensajes"
+        ],
+        "title": "UsoMacroWhatsmktRespuesta"
+      },
+      "UsoMacrosWhatsmktRespuesta": {
+        "properties": {
+          "macros": {
+            "items": {
+              "$ref": "#/components/schemas/UsoMacroWhatsmktRespuesta"
+            },
+            "type": "array",
+            "title": "Macros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "macros"
+        ],
+        "title": "UsoMacrosWhatsmktRespuesta"
       },
       "ValidacionEntrada": {
         "properties": {
