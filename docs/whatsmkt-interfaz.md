@@ -1166,12 +1166,12 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **Insertar una variable no toca la definición.** La columna nueva queda **pendiente** y se crea al guardar, junto con el mensaje (RF-WM-48). Por eso el aviso dice «Al guardar se agrega…» y no «Se agregó…», como el ejemplo de RF-WM-46: decir que ya se agregó sería falso hasta guardar.
 - **La columna pendiente no tiene número en la definición** hasta guardar: el resumen lo da (§17.6). En el editor no hace falta, porque la píldora muestra el número del archivo de la campaña (§17.3), que no depende de la definición.
 - **«Descartar cambios»** descarta también las columnas pendientes, porque no se escribió nada.
-- **Una sola regla para todos los avisos:** la del guardado (RF-WM-46 y §6.1 del plan). Una columna se reusa si tiene la misma variable, las mismas funciones en el mismo orden y los mismos parámetros. Si F5 calcula los avisos en el cliente, una prueba compara su resultado con el resumen de B11 en los mismos casos: el aviso y el resumen nunca pueden decir cosas distintas.
+- **Una sola regla para todos los avisos:** la del guardado (RF-WM-46 y §6.1 del plan). Una columna se reusa si tiene la misma variable, las mismas funciones en el mismo orden, los mismos parámetros y la misma marca de obligatoria (§17.3). Si F5 calcula los avisos en el cliente, una prueba compara su resultado con el resumen de B11 en los mismos casos: el aviso y el resumen nunca pueden decir cosas distintas.
 
 ### 17.2 El buscador
 
 - **Qué ofrece,** por tema (§13.3 del motor):
-  - en «Columnas del archivo», las macros de la definición por defecto, como hasta ahora;
+  - en «Columnas del archivo», las macros de la definición por defecto, como hasta ahora. Una reusable **entra como la píldora de su variable,** con sus funciones, igual que al abrir un mensaje guardado (§17.3), con `piezaAlInsertar` (§14.1 del motor). Así admite funciones y da los avisos de §17.4 como cualquier otra. Una compuesta entra como su macro;
   - en los demás temas, las variables de la cartera, las mismas que en Columnas de carga;
   - el «Enlace de WhatsApp».
 - **La línea de alcance se retira** (`textoEnriquecido.alcance.whatsmkt.mensaje`): ya no hay variables que falten.
@@ -1199,6 +1199,11 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 - **La insignia:** en mono, chica y apagada, después del nombre y fuera del recorte de 24 letras (§13.5 del motor), para que el número no se corte nunca.
   - Es `aria-hidden`. El nombre accesible lo dice completo, con `whatsmkt.macro.nombreAccesible`: «Nombres del titular, mayúsculas, macro 1».
 - **Desde F5, una columna no reusable deja de verse como «MACRO3 · etiqueta»** y pasa a su etiqueta con la insignia: «MACROn» con el número de la definición sería un número que el usuario no verá en el archivo.
+- **El título del panel** es el nombre de la píldora, sin «MACROn» (`nombre`, §14.1 del motor): «Saludo compuesto» en la línea y en el panel. Los dos números van debajo, cada uno con su frase.
+- **El panel de una compuesta no lleva «Resultado con el registro de la vista previa»** (`sinFunciones`, §14.1 del motor). En este contexto, el valor de ejemplo de una macro es su propio marcador, con el número de la definición: diría `[$MACRO3$]` debajo de «En el archivo de la campaña: [$MACRO1$].». Su valor se ve en «Así lo verá el cliente».
+- **Sin la casilla «Obligatoria»** en ninguna píldora (`admiteObligatoria: false`, §14.1 del motor). Aquí una macro vacía ya excluye el producto (`macro_vacia`, D2-2), y marcarla solo agregaría otra columna igual.
+  - **Una columna marcada en Columnas de carga** conserva su marca en la píldora, también si le cambian las funciones. Su panel lo dice con una línea más en `notasPanel`, `whatsmkt.macro.obligatoria`, «Marcada como obligatoria en Columnas de carga.».
+  - Hace falta decirlo: la marca cuenta para reusar una columna. Sin esa línea, dos píldoras «Titular» con números distintos se verían idénticas.
 - **El «Enlace de WhatsApp»** sigue igual y sin insignia: no es una columna.
 - **Un mensaje guardado antes de la fase B** se abre con cada macro reusable ya como la píldora de su expresión. Abrirlo no cambia nada: solo se escribe si se edita y se guarda.
 - **El gancho del editor común** que dibuja la insignia, las notas del panel, el aviso, el segundo contador e «ir a la píldora» está en §14 del motor. Lo implementa herramientas; F5 no toca `editor-texto.ts`.
@@ -1275,10 +1280,11 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - El diálogo cambia la lista por un `.notice--warning` con el foco: `whatsmkt.codigo.definicion_desactualizada_sinDefinicion`, «La configuración ya no tiene una definición por defecto: la quitaron mientras tanto. Elige una en «Archivo de carga» y vuelve a guardar.».
   - Solo queda «Seguir editando»: «Guardar» se quita, porque no hay dónde agregar las columnas.
   - Al cerrar, la página vuelve a leer la configuración. El editor queda como en §17.2 sin definición, con `whatsmkt.mensaje.sinMacros`, y las píldoras de la cartera siguen en el texto para cuando se elija una.
+  - **Conservan su nombre** (T-WM-F6): «Teléfono», el mismo de antes, en la píldora, en su nombre accesible y entre paréntesis en «Así lo verá el cliente». Sin definición, el catálogo del contexto ya no trae la variable, así que la página recuerda las etiquetas que leyó. Nunca se muestra el nombre técnico (`telefono`, `TELEFONO`). Solo una macro que no existe se nombra por su marcador, «MACRO7» (§17.3).
 - **`definicion_invalida` (400):** la definición con las columnas nuevas no pasa las reglas del constructor, por ejemplo una regla de plataforma. No se escribió nada.
   - El diálogo cambia la lista por un `role="alert"` con `whatsmkt.guardado.definicionInvalida`: «La definición no admite las columnas nuevas: no pasa las reglas de Columnas de carga. Revísala allí y vuelve a guardar.».
   - Debajo van los problemas que trae, en un `ul`, cada uno con el texto de su código en el constructor y la frase del servidor como respaldo.
-  - El enlace «Editar en Columnas de carga» (`whatsmkt.archivo.editar`, ir y volver) va debajo, junto con «Seguir editando». «Guardar» se quita.
+  - El enlace «Editar en Columnas de carga» (`whatsmkt.archivo.editar`, ir y volver) va debajo, junto con «Seguir editando». «Guardar» se quita. Al pulsarlo, pide confirmación (§17.13).
   - Si llega en el resumen y no en el guardado, se muestra igual: en el diálogo, en lugar de la lista. No es un error del texto, así que no va al resumen de errores del editor.
 
 ### 17.8 En la configuración: qué mensajes usan cada macro (T-WM-F6, RF-WM-50 y RF-WM-52)
@@ -1305,6 +1311,8 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
 | `whatsmkt.macro.definicionNueva` | En la definición: columna nueva, se agrega al guardar. | In the definition: new column, added when you save. |
 | `whatsmkt.macro.nombreAccesible` | {pieza}, macro {n} | {pieza}, macro {n} |
 | `whatsmkt.macro.compuesta` | Esta columna combina texto, otras variables o un valor fijo: se edita en Columnas de carga. | This column combines text, other variables or a fixed value: it is edited in Load columns. |
+| `whatsmkt.macro.obligatoria` | Marcada como obligatoria en Columnas de carga. | Marked as required in Load columns. |
+| `whatsmkt.mensaje.vistaPendientes` | Después de guardar se ve aquí el valor de {lista}. | After you save, the value of {lista} is shown here. |
 | `whatsmkt.aviso.reusa` | Usa la columna {n} de la definición, que ya lleva {expresion}. | It uses column {n} of the definition, which already holds {expresion}. |
 | `whatsmkt.aviso.nueva` | Al guardar se agrega a la definición una columna nueva con {expresion}. | When you save, a new column with {expresion} is added to the definition. |
 | `whatsmkt.aviso.repetida` | {expresion} ya está en este mensaje: usa la misma columna. | {expresion} is already in this message: it uses the same column. |
@@ -1370,6 +1378,10 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - **El 409 sin definición por defecto** (`nombre` y `version` en `null`) muestra `definicion_desactualizada_sinDefinicion`, sin «Guardar», y al cerrar el editor queda con `sinMacros`.
   - **`definicion_invalida`,** en el resumen o en el guardado, muestra su alerta con los problemas del constructor y «Editar en Columnas de carga», sin «Guardar» y sin escribir nada.
   - **«Columna n» usa `columna`, no `macro`:** con la cuota como `[$MACRO3$]`, el panel, el aviso y el resumen dicen «columna 4».
+  - **El panel:** su título es el nombre de la píldora. Ninguno tiene «Obligatoria», y el de la compuesta tampoco «Resultado». Una columna marcada dice `macro.obligatoria`, y cambiarle una función conserva la marca en lo que se guarda.
+  - **Elegir una macro reusable** en «Columnas del archivo» inserta la píldora de su variable con sus funciones, da `aviso.reusa` y admite otra función. Guardar sin cambiarla no agrega ninguna columna.
+  - **La vista previa con una pendiente** dice su nombre entre paréntesis, en su lugar, y `vistaPendientes` debajo. Después de guardar, los dos se van y sale el valor (§17.13).
+  - **Salir a Columnas de carga** con cambios pide confirmar desde los tres enlaces. «Seguir editando» deja el texto y las píldoras como estaban; sin cambios, sale directo (§17.13).
   - **Sin definición por defecto,** el buscador ofrece solo el WhatsApp.
   - **Descartar** deja la definición como estaba.
 - **F5, la campaña:** un mensaje con 6 macros da `demasiadas_macros` en la previsualización, con «Crear» inactivo y «Editar en la configuración».
@@ -1399,3 +1411,18 @@ Esta sección manda sobre §5.1 y sobre §13.7 del motor donde digan otra cosa.
   - `uso.ninguno` vuelve a invitar a borrar la columna, con el límite de esta regla.
 - **D2-2: la columna nueva sigue sin valor por defecto.** Un producto sin el dato se excluye con `macro_vacia`, y se ve en la previsualización. Para que salga, se pone un valor por defecto a esa columna en el constructor.
 - **RF-WM-53 cambia:** el archivo numera las macros por orden de aparición en el mensaje (§14). Por eso el editor muestra ese número (§17.3).
+
+### 17.13 La vista previa con columnas pendientes y la salida a Columnas de carga (2026-12-15)
+
+**«Así lo verá el cliente» con píldoras pendientes.** Una columna pendiente no está en la definición, así que la fila de ejemplo no tiene su valor. Hoy se omite, y la frase se lee completa cuando no lo está.
+- **En su lugar va su nombre entre paréntesis,** en texto apagado: «Hola Maria Perez, tu cuota es (Monto de la cuota)». Es la forma que ya usa «(sin WhatsApp configurado)». El nombre es la misma {expresion} de los avisos (§17.4), con sus funciones. No lleva clave propia: son los paréntesis y el nombre.
+- **Debajo,** en el `.field__hint` de la vista previa, `whatsmkt.mensaje.vistaPendientes`: «Después de guardar se ve aquí el valor de «Monto de la cuota».». Con varias, `{lista}` las nombra una vez cada una, entre las comillas del idioma, con `Intl.ListFormat`.
+- **Sin filas de ejemplo o sin definición por defecto,** el nombre va igual, pero no `vistaPendientes`: prometería un valor que no se va a ver. Queda la nota que corresponda (`sinFilasEjemplo` o `sinMacros`).
+- **No se usa el valor de ejemplo del panel.** Sale de otro registro: mezclarlo con la fila elegida mostraría un cliente que no existe. Para ver cómo queda una función antes de guardar, está «Resultado con el registro de la vista previa», en el panel de la píldora.
+
+**«Editar en Columnas de carga» con cambios sin guardar.** Sale de la página, y lo que no se guardó se pierde. Es la misma salida que «Volver a la campaña» (§5), así que pide lo mismo: la confirmación de siempre (`selector.descartar.*`), con el foco en «Seguir editando».
+- **Vale para los tres enlaces de la configuración:** el de «Archivo de carga» (§5, panel 6), el del panel de una compuesta (§17.3) y el del diálogo con `definicion_invalida` (§17.7).
+- **Qué cuenta como cambio:** lo de toda la página, como en «Volver a la campaña». En el de «Archivo de carga» no cuenta la definición elegida en su propio `select`: es la que el enlace abre, y al guardar allí vuelve elegida.
+- **«Descartar cambios»** sale a Columnas de carga. **«Seguir editando»** no cambia nada, y el foco vuelve al enlace.
+- **Desde el diálogo,** el del guardado se cierra primero y después se abre la confirmación: dos diálogos no se abren a la vez (`openWhenFree`). Con «Seguir editando», el foco va a «Guardar» del panel, con el texto y las píldoras como estaban.
+- **Sin cambios,** sale directo. Un clic con modificador abre otra pestaña y no pregunta: no se pierde nada.

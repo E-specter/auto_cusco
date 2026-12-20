@@ -565,6 +565,7 @@ import '../../styles/whatsmkt.css';
 
   const dialogoError = $<HTMLDialogElement>('[data-dialog="error"]');
   const dialogoDescartar = $<HTMLDialogElement>('[data-dialog="descartar"]');
+  const dialogoGuardado = $<HTMLDialogElement>('[data-guardado-resumen]');
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((boton) => {
     boton.addEventListener('click', () => boton.closest('dialog')?.close());
   });
@@ -585,12 +586,17 @@ import '../../styles/whatsmkt.css';
 
   // What each block's form held when it was last saved (or loaded): the way back asks only when one differs.
   const formularios = ['whatsapp', 'horarios', 'nombre', 'definicion', 'topes'].map((bloque) => $<HTMLFormElement>(`[data-form-${bloque}]`));
-  const guardado = new Map<HTMLFormElement, string>();
-  const huella = (formulario: HTMLFormElement): string =>
-    Array.from(formulario.elements, (c) => (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio') ? String(c.checked) : ((c as HTMLInputElement).value ?? ''))).join('\u0000');
+  const guardado = new Map<HTMLFormElement, string[]>();
+  const huella = (formulario: HTMLFormElement): string[] =>
+    Array.from(formulario.elements, (c) => (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio') ? String(c.checked) : ((c as HTMLInputElement).value ?? '')));
   const recordar = (formulario: HTMLFormElement): void => void guardado.set(formulario, huella(formulario));
-  const hayCambiosSinGuardar = (): boolean =>
-    formularios.some((formulario) => guardado.has(formulario) && guardado.get(formulario) !== huella(formulario)) || mensajes?.hayCambios() === true;
+  /** Anything of the page that is not saved; `salvo` is a control of a form that does not count (the definition chosen, when the link is the one that opens it). */
+  const hayCambiosSinGuardar = (salvo: Element | null = null): boolean =>
+    formularios.some((formulario) => {
+      const antes = guardado.get(formulario);
+      const lugarDeSalvo = salvo === null ? -1 : Array.from(formulario.elements).indexOf(salvo);
+      return antes !== undefined && huella(formulario).some((valor, i) => i !== lugarDeSalvo && valor !== antes[i]);
+    }) || mensajes?.hayCambios() === true;
 
   /** A status line that says what just happened, then gets out of the way. */
   function avisarGuardado(nodo: HTMLElement): void {
@@ -1077,7 +1083,7 @@ import '../../styles/whatsmkt.css';
         alVincular: (nuevos) => {
           estado.segmentos = nuevos;
         },
-        dialogoGuardado: $<HTMLDialogElement>('[data-guardado-resumen]'),
+        dialogoGuardado,
         alReleerConfiguracion: releerConfiguracion,
       });
     } catch (caido) {
@@ -1186,6 +1192,26 @@ import '../../styles/whatsmkt.css';
     enlace: 'volver',
     claveEnlace: 'whatsmkt.configuracion.volver.enlace',
     antesDeVolver: async () => !hayCambiosSinGuardar() || confirmarDescartar(dialogoDescartar),
+  });
+
+  // «Editar en Columnas de carga» leaves the page, and what is not saved is lost (§17.13): the three links ask what «Volver a la campaña» asks. A click with a
+  // modifier opens another tab and loses nothing. No hook of the editor says that its link was pressed, so the page listens for the three by what they are.
+  const ENLACES_A_COLUMNAS = 'a[data-columnas], a[data-guardado-editar], [data-panel-hueco] a[data-foco="enlace"]';
+  document.addEventListener('click', (evento) => {
+    const enlace = evento.target instanceof Element ? evento.target.closest<HTMLAnchorElement>(ENLACES_A_COLUMNAS) : null;
+    if (!enlace || evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    // The definition chosen in its own `select` is the one this link opens: it is no change for it, and any other is.
+    const salvo = enlace.matches('[data-columnas]') ? selectDefinicion : null;
+    if (!hayCambiosSinGuardar(salvo)) return;
+    evento.preventDefault();
+    void (async () => {
+      // Two dialogs are not open at once: the summary of the save closes first.
+      const delResumen = enlace.closest('dialog') === dialogoGuardado;
+      if (delResumen) dialogoGuardado.close();
+      if (await confirmarDescartar(dialogoDescartar)) window.location.assign(enlace.href);
+      else if (delResumen) mensajes?.enfocarGuardar();
+      else if (enlace.isConnected) enlace.focus();
+    })();
   });
 
   void arrancar();

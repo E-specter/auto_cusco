@@ -30,6 +30,7 @@ const { id, etiqueta, claveEtiqueta } = Astro.props;
   <template data-icono="x"><Icon name="x" size={16} /></template>
   <template data-icono="plus"><Icon name="plus" size={16} /></template>
   <template data-icono="message-circle"><Icon name="message-circle" size={16} /></template>
+  <template data-icono="square-pen"><Icon name="square-pen" size={16} /></template>
 
   <p class="field__label editor-texto__etiqueta" id={`${id}-etiqueta`} data-i18n={claveEtiqueta}>{etiqueta}</p>
 
@@ -84,6 +85,8 @@ const { id, etiqueta, claveEtiqueta } = Astro.props;
     Escribe [@ para insertar una variable
   </p>
   <p class="visually-hidden" aria-live="polite" data-disparador-anuncio></p>
+  <!-- The page's line (`fijarAviso`): always in the DOM so both levels are announced; empty, it takes no room. -->
+  <div class="editor-texto__aviso" aria-live="polite" data-aviso></div>
 
   <div id={`${id}-variables`} data-selector-hueco></div>
   <div id={`${id}-panel`} data-panel-hueco></div>

@@ -802,6 +802,8 @@ A1 no depende de nada. A2 y A3 van después de A1.
   - la cadena completa va en `title` y en el nombre accesible, separada por comas: «Titular, mayúsculas, primeros caracteres 8»;
   - un ancho máximo de unas 24 letras, con puntos suspensivos; el nombre accesible no se corta.
 - **La línea, compacta (T-HI-F11):** crece en alto con el texto, de 3 líneas mínimo a unas 10, y sigue siendo `input` en su borde y su foco.
+  - **El tope es el mayor entre 10 líneas y la mitad de la ventana** (T-HI-F24): `max-block-size: max(calc(10lh + 2 * var(--space-2)), 50dvh)`. Un renglón con píldoras es más alto que uno de texto: con solo `10lh`, a 360 px la caja se corta al quinto o sexto renglón, y un mensaje normal ya no se ve entero.
+  - Pasado el tope, se desplaza por dentro. Lo que tiene el foco queda siempre a la vista dentro de la caja: la píldora o el tramo donde quedó el cursor después de insertar.
   - Tramos y píldoras van **en línea mientras caben**: cada tramo mide lo que su texto (`field-sizing: content` o una medida equivalente) y se parte en renglones solo si no cabe en uno. Un tramo largo ocupa su renglón.
   - Un tramo vacío o de un solo signo («.», «,») queda pegado a la píldora de antes (no se separa en renglón propio) y conserva un blanco mínimo clicable de 24 px, para poder poner el cursor.
   - **Criterio de las capturas,** con «Hola [Titular · mayúsculas], vence el [Vencimiento de la cuota].»: a 1280, en 1 renglón; a 360, en 3 renglones como máximo, y ningún renglón con solo un signo de puntuación.
@@ -907,6 +909,7 @@ La fase B de WhatsMKT ([whatsmkt-interfaz.md](whatsmkt-interfaz.md) §17) necesi
 - una línea de aviso;
 - un segundo contador;
 - llevar el foco a una píldora;
+- medir el largo a su manera;
 - decidir cómo se guarda.
 
 Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier contexto puede usarlos, y los que no los pasan quedan exactamente como hoy. Los implementa herramientas, con la revisión de §13.
@@ -916,9 +919,12 @@ Son ganchos genéricos: el editor no sabe qué significa cada dato. Cualquier co
 ```ts
 // OpcionesEditor
 decorarPieza?: (pieza: { nodo: number; nombre: string; funciones: readonly Funcion[] }) => DecoracionPieza | null;
+medirLargo?: (expresion: Expresion) => number | null;
+admiteObligatoria?: boolean;                         // por defecto, true
+piezaAlInsertar?: (nombre: string) => NodoVariable | null;
 
 interface DecoracionPieza {
-  nombre?: string;                                   // en lugar de la etiqueta del catálogo; entra en el recorte de 24 letras
+  nombre?: string;                                   // en lugar de la etiqueta del catálogo: en la píldora, con el recorte de 24 letras, y en su panel, entero
   insignia?: { texto: string; error?: boolean };     // span.mono chico y apagado, aria-hidden, fuera del recorte
   accesible?: string;                                // nombre accesible completo; el editor sigue sumando «con un problema» y «Abre…»
   notasPanel?: string[];                             // líneas .field__hint bajo el encabezado del panel, ya traducidas
@@ -938,19 +944,41 @@ La forma que pidió F5 vale, con estas reglas:
   - `nodo` es el índice en `expresion()`. La página saca de ahí la variable y los parámetros, así que no hace falta pasarlos aparte.
   - Si devuelve `null`, o le falta un campo, esa parte queda como sin gancho.
   - **Solo cambia lo que se ve y lo que se lee.** Nunca cambia la expresión, ni el orden, ni los errores del editor.
-- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-error-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
+- **`nombre`** reemplaza la etiqueta del catálogo en la píldora y en todo su panel: el título, con su «(2.ª vez)» de §13.4 si corresponde, y los nombres accesibles de «Cerrar» y de la lista de funciones. En el panel va entero, sin el recorte. La píldora y su panel nunca pueden llamarse distinto.
+  - **Vale en todo lugar donde el editor nombra una pieza ya puesta en la línea,** siempre entero y sin la insignia: el anuncio al insertarla («Se insertó {variable}.»), el nombre accesible del tramo que la sigue («Texto después de {variable}»), el lugar de un problema en el resumen y la nota «Con este producto, falta el dato de {variable}.».
+  - `repintarPiezas()` actualiza también los nombres de los tramos, que se quedan en pantalla. Un anuncio ya dicho no se repite.
+  - **No cambia** el buscador, que nombra la variable antes de insertarla, ni una variable usada como parámetro de una función: las dos siguen con la etiqueta del catálogo.
+- **La insignia** va después del nombre, fuera del recorte de 24 letras (§13.5), para que nunca se corte. `error: true` la pinta en `--color-danger-text`, sin caja. Es `aria-hidden`: lo que dice tiene que estar en `accesible`.
 - **`accesible`** reemplaza la parte del nombre que arma el editor («Titular, mayúsculas, primeros caracteres 8»). El editor le sigue sumando lo suyo: el problema y «Abre las funciones».
 - **`notasPanel`** van bajo el encabezado del panel (§13.4), en `.field__hint`, en el orden dado, antes de la lista de funciones.
-- **`sinFunciones`** cambia el contenido del panel: sin «Agregar función» ni lista, solo el texto y, si lo hay, el enlace (`.btn--sm`, `square-pen`). Es el patrón de §13.7, con el texto que da la página.
+- **`sinFunciones`** cambia el contenido del panel: solo el texto, el enlace si lo hay (`.btn--sm`, `square-pen`, a su ancho natural y no al del panel) y «Quitar variable». Es el patrón de §13.7, con el texto que da la página.
+  - No lleva «Agregar función», ni lista, ni «Obligatoria», ni «Resultado con el registro de la vista previa». Es lo mismo que ya pasa en un contexto que no admite funciones.
+  - Al insertarla desde el botón, el foco va al enlace del panel y, si no hay enlace, a «Cerrar». Hoy el editor busca «Agregar función», que aquí no existe, y el foco se pierde.
+- **`admiteObligatoria: false`** quita del panel la casilla «Obligatoria» y su hint, en todas las píldoras del editor. Es para un contexto donde la marca no decide nada.
+  - **Solo quita el control.** Una pieza que ya viene marcada conserva `obligatoria: true` en `expresion()`, también al cambiar sus funciones. Una nueva entra sin marcar.
+  - Sin la opción, la casilla queda como hoy.
+- **`piezaAlInsertar(nombre)`** se llama al elegir una variable en el buscador, antes de insertarla, con el botón o con `[@`.
+  - Si devuelve un nodo, entra ese, con su variable, sus funciones y su marca, en lugar de la variable elegida. El anuncio, la píldora y el panel hablan del que entró.
+  - Con `null`, o sin la opción, entra la variable elegida, como hoy.
+  - Es una sola inserción: un solo cambio de la expresión y un solo evento. Es síncrona.
 - **`repintarPiezas()`** vuelve a pedir `decorarPieza` sin que cambie la expresión: al terminar un guardado o al cambiar de idioma.
 - **`fijarAviso`:**
   - Un solo lugar, entre la línea de piezas y la vista previa. Es un contenedor con `aria-live="polite"` que siempre está en el DOM: así, los dos niveles se anuncian, y ninguno usa `role="alert"`.
+  - **Vacío, queda fuera del flujo** y no con `display: none`. Así no ocupa lugar: con `display: none`, el `gap` de la rejilla bajaba la vista previa unos 13 px. Además, la región viva no sale del árbol de accesibilidad, y el primer aviso se anuncia.
   - `hint` es un `p.field__hint`. `warning`, un `.notice--warning` compacto, con `triangle-alert`.
   - `null` lo vacía. El editor nunca lo vacía solo: lo maneja la página.
 - **`fijarContadorExtra`:**
   - Un segundo contador en la misma línea que el de caracteres, después de él y con un `·` entre los dos. Tiene la forma de §13.6: en error, en color de error sin caja y con el tag `tag--error` «Pasa el tope» (`editorTexto.largo.pasa`).
+  - **Bajo 48rem** (`max-width: 47.99rem`), los dos contadores van uno debajo del otro, cada uno en su línea y sin el `·`, para que el separador no quede colgando al final de una línea. El `·` es `aria-hidden`.
   - Se anuncia solo al pasar de `error: false` a `true`, no en cada cambio.
   - `null` lo quita.
+- **`medirLargo`** reemplaza el largo que el contador toma de la vista previa del backend (`vista.columna.largo`). Es para un contexto que mide el texto guardado y no el resultado con datos, como WhatsMKT, que mide `[$MACROn$]` sin reemplazar y `[whatsapp]` como 26 (RF-WM-26 y DU-WM-3).
+  - **Se llama en cada cambio de la expresión,** al escribir, insertar, quitar o cambiar funciones, y el contador se repinta en el momento, sin esperar la vista previa. La vista previa sigue con su espera y su ida y vuelta al servidor. Para eso tiene que ser síncrona y barata: no pide nada al servidor.
+  - Los anuncios siguen siendo solo al cruzar el umbral o el tope, no en cada tecla.
+  - **Con un número,** el editor lo usa en todo el contador: el texto «{n} / {tope} caracteres», el nivel (`cerca` o `excedido`, contra el `limite_largo` y el `umbral_advertencia` del contexto, que no cambian), el color, los tags y el anuncio al cruzar (§13.6).
+  - Además, sin «· hasta {maximo}» ni la nota de `sin_cota`: medir el texto guardado no depende de los datos.
+  - **Con `null`, o sin la opción,** el contador queda como hoy.
+  - **Solo cambia el contador.** La vista previa, sus valores y los errores del backend siguen como están. El error `mensaje_largo` del servidor lo sigue diciendo el resumen de errores, con su propia cuenta.
 - **`irAPieza(nodo)`** lleva el foco a la píldora del nodo, con `scrollIntoView({block: 'nearest'})`, **sin abrir su panel**: es «Ir al problema» de §13.6, y el panel se abre con Enter. Si el nodo no es una píldora, no hace nada.
 
 ### 14.2 `TextosGuardados`
@@ -981,9 +1009,19 @@ abrirTexto(id: number): Promise<void>;
   - la insignia queda fuera del recorte y `aria-hidden`, y con `error` cambia de color;
   - `accesible` reemplaza el nombre y conserva el sufijo del problema;
   - `notasPanel` y `sinFunciones` cambian el panel;
+  - con `nombre`, el título del panel, «Cerrar», el anuncio al insertar y el tramo que sigue dicen ese nombre, entero y sin la insignia;
+  - con `sinFunciones` no hay «Agregar función», «Obligatoria» ni «Resultado», y al insertarla desde el botón el foco queda en el enlace o en «Cerrar», nunca en `body`;
   - con `null` no cambia nada.
+- **`medirLargo`:**
+  - con un número, el contador dice ese número contra el tope, sin «· hasta», y cambia de nivel, de color y de tag con él;
+  - se anuncia una vez al cruzar el umbral y una vez al cruzar el tope;
+  - con `null`, o sin la opción, el contador sale del largo de la vista previa, como hoy;
+  - con `medirLargo`, el contador cambia en la misma tecla que alarga el texto, sin esperar la vista previa (por ejemplo, con la red de la vista previa en pausa).
+- **`admiteObligatoria: false`:** ningún panel tiene la casilla ni su hint, y una pieza marcada sale de `expresion()` marcada después de cambiarle una función. Sin la opción, la casilla sigue.
+- **`piezaAlInsertar`:** con un nodo, entra ese con sus funciones, y la expresión cambia una sola vez, con el botón y con `[@`. Con `null`, entra la variable elegida.
 - **`fijarAviso`:** el contenedor `aria-live` existe desde el montaje; `hint` y `warning` se pintan, y `null` vacía.
-- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error.
+- **`fijarContadorExtra`:** va en la línea del contador, y se anuncia una vez al pasar a error. A 360 px, cada contador va en su línea y no se ve el `·`.
+- **El aviso vacío** no cambia la posición de la vista previa: entre «sin aviso» y «nunca hubo aviso», la vista previa queda en la misma `y`.
 - **`irAPieza`** enfoca la píldora sin abrir el panel.
 - **`TextosGuardados`:**
   - con `antesDeGuardar` en `false`, no se escribe nada;

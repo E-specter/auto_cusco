@@ -14,6 +14,9 @@
  *                       a test changes the Set and calls `controladorPrueba.repintar()`
  *   &alRechazar=1       a module that handles a refused save itself: the problems are kept in `window.rechazosPrueba`
  *                       (one array of codes per refusal) and the focus goes to `[data-resumen-prueba]`
+ *   &antesDeGuardar=si|no|espera|falla   the module's `antesDeGuardar` (§14.2): `si` resolves true, `no` false, `espera` stays pending
+ *                       until the test calls `window.resolverAntesDeGuardarPrueba(true | false)`, `falla` rejects. Each call adds
+ *                       what it received to `window.antesDeGuardarPrueba`
  *
  * The mounted controller is left on `window.controladorPrueba`, so a test can call what a screen would
  * (`hayCambios`, `confirmarSalida`, `recargar`, `destruir`); the last event, on `[data-ultimo-evento]`.
@@ -82,6 +85,27 @@ import TextosGuardados from '../components/TextosGuardados.astro';
     };
   };
 
+  // The module's say before saving (§14.2).
+  const antes = parametros.get('antesDeGuardar');
+  const recibidos: Array<{ id: number | null; nombre: string; contenido: string }> = [];
+  const w = window as unknown as {
+    antesDeGuardarPrueba: typeof recibidos;
+    resolverAntesDeGuardarPrueba?: (valor: boolean) => void;
+  };
+  w.antesDeGuardarPrueba = recibidos;
+  const antesDeGuardar = antes
+    ? (texto: { id: number | null; nombre: string; contenido: string }): Promise<boolean> => {
+        recibidos.push(texto);
+        if (antes === 'falla') return Promise.reject(new Error('antesDeGuardar de prueba'));
+        if (antes === 'espera') {
+          return new Promise<boolean>((resolver) => {
+            w.resolverAntesDeGuardarPrueba = resolver;
+          });
+        }
+        return Promise.resolve(antes === 'si');
+      }
+    : undefined;
+
   const ultimo = document.querySelector<HTMLElement>('[data-ultimo-evento]')!;
   const raiz = document.getElementById('textos-prueba')!;
   raiz.addEventListener(EVENTO_TEXTOS, (evento) => {
@@ -98,6 +122,7 @@ import TextosGuardados from '../components/TextosGuardados.astro';
     editor,
     titulo: 'Mensajes de prueba',
     etiquetaDe: parametros.get('etiqueta') === '1' ? (texto) => `${texto.nombre} · versión ${texto.version_vigente}` : undefined,
+    antesDeGuardar,
     usos: parametros.get('usos') === '1' ? () => 3 : undefined,
     filtrar: parametros.get('filtrar') === '1' ? (texto) => !ocultos.has(texto.nombre) : undefined,
     alRechazar:

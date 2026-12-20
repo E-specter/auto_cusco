@@ -4,4 +4,5 @@
 - [Espejo de incidencias en Vitest](espejo_incidencias_vitest.md) — clave incidencia.* la revisa i18n-incidencias.test.ts; campo nuevo de respuesta rompe fixtures e2e
 - [Premisa con el lector real](premisa_con_lector_real.md) — los lectores reales entregan "" en celdas vacías; comprobar la premisa antes de escribir el corte
 - [Migración nueva y cabeza de Alembic](migracion_nueva_y_cabeza_alembic.md) — rompe la prueba «única cabeza» de whatsmkt; confirmar cadena y escalar
+- [Casos de prueba de un corte de ganchos](corte_de_ganchos_casos_de_prueba.md) — casos parcial y de una sola pieza; grep del token antes de lanzar
 - [Token no es px](token_no_es_px.md) — --space-4 = 1.309rem (~21px), no 16; criterios con el token y pruebas que lo midan

@@ -26,6 +26,7 @@ dueño (el usuario)
 - **leader_architec** es la sesión principal. Lanza a cada coordinator como subagente.
 - **Cada coordinator** lanza a su dev y a su audit. Eso da tres niveles, el máximo que Claude Code permite por defecto. Los dev y los audit no lanzan a nadie.
 - **leader_designer** puede correr como sesión propia o como subagente del leader_architec. En ambos casos responde al dueño, no al leader_architec.
+  - **Como sesión propia** (desde el 2026-12-16), las sesiones se llaman `leader_architec_auto_cusco` y `leader_designer_auto_cusco`, y el rol lo da ese nombre (`CLAUDE.md`). Se escriben por SendMessage: leader_architec le manda la carpeta de la ronda y el worktree del corte, y leader_designer responde con su veredicto. leader_architec no lanza el subagente mientras esa sesión esté activa.
 - **Lo que no tiene coordinator** (ingesta, cartera, selección, supervisores, calendario, la generación de cargas) lo lleva leader_architec, hasta que el usuario cree un módulo para eso.
 
 ## Qué hace cada rol

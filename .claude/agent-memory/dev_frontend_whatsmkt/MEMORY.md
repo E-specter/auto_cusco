@@ -7,3 +7,8 @@
 - [TextosGuardados sin gancho de guardado](project_textos_guardados_sin_gancho_de_guardado.md) — F5 intercepta el click en captura; proponer antesDeGuardar/abrirTexto
 - [Falsa fiel cambia el flujo](feedback_falsa_fiel_cambia_el_flujo_del_criterio.md) — escribir la definición en la falsa hace que Guardar no abra resumen; criterio 17 necesita otra variable nueva
 - [Validación del motor trae origen usuario](feedback_validacion_del_motor_trae_origen_usuario.md) — origen 'usuario' no basta: comparar la expresión con la anterior (H1)
+- [Parámetro: por evento, no por foco](feedback_parametro_se_detecta_por_evento_no_por_foco.md) — input/change en captura; agregar función enfoca el campo antes de emitir
+- [largoGuardado y [whatsapp] literal](project_largo_guardado_literal_whatsapp.md) — cuenta 26 como el backend; la prueba del audit espera 10
+- [Marca obligatoria cuenta para reusar](feedback_marca_obligatoria_cuenta_para_reusar.md) — el nodo entero se compara; cada copia de nodo lleva la marca (solo si es true)
+- [Falsa completa filas; [@ no abre panel](project_falsa_completa_filas_y_corchete_no_abre_panel.md) — filaCompleta en la falsa; el botón sí abre el panel, [@ no
+- [Captura de elemento alta](feedback_captura_de_elemento_mas_alto_que_el_viewport.md) — locator.screenshot corta «Guardar» si el bloque pasa el viewport; 1300 de alto, el diálogo a 900

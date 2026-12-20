@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import type { Expresion, Nodo } from '../../src/lib/expresion';
 import {
   avisosDelCambio,
+  cambiaronLasMacros,
   columnaQueReusa,
   contarMacros,
   expresionConColumnas,
+  largoGuardado,
   macrosDeLaDefinicionGuardada,
   nombreAccesibleDePieza,
   numerosPorAparicion,
+  partesDeLaVistaConPendientes,
   pendientesDelMensaje,
+  piezaDeMacro,
   textoDeColumnas,
   type MacroDeDefinicion,
 } from '../../src/lib/whatsmkt-mensaje-macros';
@@ -276,5 +280,193 @@ describe('pendientesDelMensaje y textoDeColumnas', () => {
   it('abrir un texto y volver a leerlo lo deja igual, con cada macro en su marcador', () => {
     const guardado = 'Hola [$MACRO1$], vence [$MACRO5$] y [$MACRO4$]: [whatsapp] [$MACRO9$]';
     expect(textoDeColumnas(expresionConColumnas(guardado, MACROS), MACROS)).toBe(guardado);
+  });
+});
+
+describe('textoDeColumnas con las pendientes y largoGuardado', () => {
+  // Three saved macros and the pending ones that go after them: `macros.length + 1`, then `+ 2`.
+  const pendiente = (nombre: string, funciones: Array<{ nombre: string; args?: Array<string | number> }> = []) => variable(nombre, funciones);
+
+  it('cada pendiente es el marcador que escribiría el guardado: la primera distinta al final de la definición, la siguiente después', () => {
+    const dos = expresion(texto('A '), pendiente('saldo'), texto(' B '), pendiente('region'), texto(' C '), pendiente('saldo'));
+    expect(textoDeColumnas(dos, PRIMERAS, true)).toBe('A [$MACRO4$] B [$MACRO5$] C [$MACRO4$]');
+  });
+
+  it('la misma variable con otras funciones es otra pendiente, y una columna que ya existe conserva su número', () => {
+    const mezcla = expresion(pendiente('saldo'), pendiente('saldo', redondear), variable('cuota'), variable('macro2'));
+    expect(textoDeColumnas(mezcla, PRIMERAS, true)).toBe('[$MACRO4$][$MACRO5$][$MACRO3$][$MACRO2$]');
+  });
+
+  it('sin pedirlas, la pendiente sigue callada, como hoy', () => {
+    expect(textoDeColumnas(expresion(texto('A '), pendiente('saldo')), PRIMERAS)).toBe('A ');
+  });
+
+  it('el largo guardado cuenta la pendiente como su marcador, el WhatsApp como 26 y nunca el nombre ni el ejemplo', () => {
+    const MARCADOR = '[$MACRO4$]'.length;
+    const ENLACE = 26;
+    expect(largoGuardado(expresion(texto('Hola '), pendiente('saldo_capital_pendiente')), PRIMERAS)).toBe('Hola '.length + MARCADOR);
+    expect(largoGuardado(expresion(texto('Hola '), variable('whatsapp')), PRIMERAS)).toBe('Hola '.length + ENLACE);
+    expect(largoGuardado(expresion(variable('cuota')), PRIMERAS)).toBe('[$MACRO3$]'.length);
+  });
+
+  it('cambiar las funciones de una pendiente no cambia el largo', () => {
+    const sola = expresion(texto('Hola '), pendiente('saldo'));
+    const conFuncion = expresion(texto('Hola '), pendiente('saldo', [{ nombre: 'primeros', args: [CINCO] }]));
+    expect(largoGuardado(conFuncion, PRIMERAS)).toBe(largoGuardado(sola, PRIMERAS));
+  });
+
+  it('el número de dos cifras pesa dos caracteres más', () => {
+    const muchas: MacroDeDefinicion[] = Array.from({ length: NUEVE }, (_, i) => ({ macro: i + 1, columna: i + DOS, etiqueta: null, variable: null }));
+    expect(largoGuardado(expresion(pendiente('saldo')), muchas)).toBe('[$MACRO10$]'.length);
+  });
+
+  it('cuenta caracteres, no unidades UTF-16', () => {
+    expect(largoGuardado(expresion(texto('Año ñandú ')), PRIMERAS)).toBe(Array.from('Año ñandú ').length);
+  });
+});
+
+describe('cambiaronLasMacros', () => {
+  const base = expresion(texto('Hola '), variable('titular'), texto(' '), variable('whatsapp'));
+
+  it('escribir texto, insertar el WhatsApp o mover las piezas no cambia las macros', () => {
+    expect(cambiaronLasMacros(base, expresion(texto('Hola!! '), variable('titular'), texto(' '), variable('whatsapp')))).toBe(false);
+    expect(cambiaronLasMacros(base, expresion(...base.nodos, variable('whatsapp')))).toBe(false);
+    expect(cambiaronLasMacros(expresion(variable('titular'), variable('cuota')), expresion(variable('cuota'), variable('titular')))).toBe(false);
+  });
+
+  it('agregar, quitar o cambiar las funciones de una pieza sí las cambia', () => {
+    expect(cambiaronLasMacros(base, expresion(...base.nodos, variable('cuota')))).toBe(true);
+    expect(cambiaronLasMacros(base, expresion(texto('Hola '), variable('whatsapp')))).toBe(true);
+    expect(cambiaronLasMacros(base, expresion(texto('Hola '), variable('titular', redondear), texto(' '), variable('whatsapp')))).toBe(true);
+  });
+});
+
+describe('la marca obligatoria (§17.3): cuenta para reusar una columna, como en el backend', () => {
+  const marcada = (nombre: string, funciones: Array<{ nombre: string; args?: Array<string | number> }> = []): Nodo =>
+    ({ ...variable(nombre, funciones), obligatoria: true }) as Nodo;
+  const sinMarcar = (nombre: string): Nodo => ({ ...variable(nombre), obligatoria: false }) as Nodo;
+  // La columna 2 es el titular marcado como obligatorio en Columnas de carga; la 3, la cuota sin marcar.
+  const CON_MARCA: MacroDeDefinicion[] = [
+    { macro: 1, columna: DOS, etiqueta: 'Titular', variable: { ...TITULAR, obligatoria: true } },
+    { macro: DOS, columna: TRES, etiqueta: 'Cuota', variable: CUOTA },
+  ];
+
+  it('una píldora sin marcar no reusa la columna marcada, y la marcada no reusa la que no lo está', () => {
+    expect(columnaQueReusa(variable('titular') as never, CON_MARCA)).toBeNull();
+    expect(columnaQueReusa(marcada('cuota') as never, CON_MARCA)).toBeNull();
+    expect(columnaQueReusa(marcada('titular') as never, CON_MARCA)?.macro).toBe(1);
+  });
+
+  it('sin marca y obligatoria false son lo mismo', () => {
+    expect(columnaQueReusa(sinMarcar('cuota') as never, CON_MARCA)?.macro).toBe(DOS);
+    expect(columnaQueReusa(variable('cuota') as never, CON_MARCA)?.macro).toBe(DOS);
+  });
+
+  it('dos píldoras del mismo titular, una marcada y otra no, son dos macros: en el contador y en la numeración', () => {
+    const dos = expresion(marcada('titular'), texto(' '), variable('titular'));
+    expect(contarMacros(dos, CON_MARCA)).toBe(DOS);
+    expect(numerosPorAparicion(dos, CON_MARCA)).toEqual([1, null, DOS]);
+  });
+
+  it('insertar el titular sin marcar con la columna marcada avisa que se agrega una columna nueva, no que reusa', () => {
+    const avisos = avisosDelCambio(expresion(texto('Hola ')), expresion(texto('Hola '), variable('titular')), CON_MARCA);
+    expect(avisos).toEqual([{ clave: 'whatsmkt.aviso.nueva', expresion: variable('titular') }]);
+  });
+
+  it('la píldora marcada que reusa la columna marcada avisa que la usa, con su columna', () => {
+    const avisos = avisosDelCambio(expresion(texto('Hola ')), expresion(texto('Hola '), marcada('titular')), CON_MARCA);
+    expect(avisos).toEqual([{ clave: 'whatsmkt.aviso.reusa', n: DOS, expresion: marcada('titular') }]);
+  });
+
+  it('la definición guardada lleva la marca de la columna, y una sin marca queda igual que antes', () => {
+    const columna = (nombre: string, obligatoria: boolean) => ({
+      expresion: { nodos: [{ tipo: 'variable', nombre, funciones: [], obligatoria }] },
+      variantes: [],
+      valor_por_defecto: null,
+      etiqueta: nombre,
+    });
+    const macros = macrosDeLaDefinicionGuardada([columna('numero', false), columna('titular', true), columna('cuota', false)] as never);
+    expect(macros.map((m) => m.variable)).toEqual([{ nombre: 'titular', funciones: [], obligatoria: true }, { nombre: 'cuota', funciones: [] }]);
+  });
+
+  it('abrir un mensaje que usa la columna marcada da la píldora marcada, y guardarlo no agrega una columna', () => {
+    const abierta = expresionConColumnas('Hola [$MACRO1$] y [$MACRO2$]', CON_MARCA);
+    expect(abierta).toEqual(expresion(texto('Hola '), marcada('titular'), texto(' y '), variable('cuota')));
+    expect(pendientesDelMensaje(abierta, CON_MARCA)).toEqual([]);
+    expect(textoDeColumnas(abierta, CON_MARCA)).toBe('Hola [$MACRO1$] y [$MACRO2$]');
+  });
+
+  it('abrir no copia la marca de una columna que no la tiene', () => {
+    const abierta = expresionConColumnas('[$MACRO2$]', CON_MARCA);
+    expect(abierta.nodos[0]).not.toHaveProperty('obligatoria');
+  });
+
+  it('la píldora marcada que cambia de funciones conserva la marca en lo que se manda: es otra pendiente, marcada', () => {
+    const cambiada = expresion(marcada('titular', redondear));
+    expect(pendientesDelMensaje(cambiada, CON_MARCA).map(({ pieza }) => pieza.obligatoria)).toEqual([true]);
+  });
+});
+
+describe('piezaDeMacro (piezaAlInsertar del editor)', () => {
+  const CON_MARCA: MacroDeDefinicion[] = [
+    { macro: 1, columna: DOS, etiqueta: 'Titular', variable: { ...TITULAR_MAYUSCULAS, obligatoria: true } },
+    { macro: DOS, columna: TRES, etiqueta: 'Saludo', variable: null },
+  ];
+
+  it('una macroN reusable da el nodo de su variable, con sus funciones y su marca', () => {
+    expect(piezaDeMacro('macro1', CON_MARCA)).toEqual({ tipo: 'variable', nombre: 'titular', funciones: [{ nombre: 'mayusculas', args: [] }], obligatoria: true });
+  });
+
+  it('es una copia: cambiarla no cambia la definición', () => {
+    const pieza = piezaDeMacro('macro1', CON_MARCA)!;
+    pieza.funciones.push({ nombre: 'redondear', args: [] });
+    expect(CON_MARCA[0].variable?.funciones).toHaveLength(1);
+  });
+
+  it('sin marca, el nodo no la lleva', () => {
+    expect(piezaDeMacro('macro3', MACROS)).not.toHaveProperty('obligatoria');
+  });
+
+  it('una compuesta, una macro que la definición no tiene y cualquier otro nombre dan null: entra la variable elegida', () => {
+    expect(piezaDeMacro('macro2', CON_MARCA)).toBeNull();
+    expect(piezaDeMacro('macro9', CON_MARCA)).toBeNull();
+    expect(piezaDeMacro('titular', CON_MARCA)).toBeNull();
+    expect(piezaDeMacro('whatsapp', CON_MARCA)).toBeNull();
+  });
+});
+
+describe('partesDeLaVistaConPendientes (§17.13)', () => {
+  const FILA = ['Maria Perez', '05/10/2026', '250.00'];
+  const nombre = (pieza: { nombre: string }): string => ({ saldo: 'Saldo pendiente' })[pieza.nombre] ?? pieza.nombre;
+  const SIN_WHATSAPP = '(sin WhatsApp configurado)';
+
+  it('cada pendiente va en su lugar como su nombre entre paréntesis y apagado, y el resto como siempre', () => {
+    const frase = expresion(texto('Hola '), variable('titular'), texto(', debes '), variable('saldo'), texto('.'));
+    expect(partesDeLaVistaConPendientes(frase, PRIMERAS, FILA, null, SIN_WHATSAPP, nombre)).toEqual([
+      { texto: 'Hola Maria Perez, debes ', apagado: false },
+      { texto: '(Saldo pendiente)', apagado: true },
+      { texto: '.', apagado: false },
+    ]);
+  });
+
+  it('el nombre lleva sus funciones, tal como el aviso lo dice', () => {
+    const frase = expresion(variable('saldo', primeros(OCHO)));
+    const conFunciones = (pieza: Parameters<typeof nombreAccesibleDePieza>[0]): string => nombreAccesibleDePieza(pieza, (variableNombre) => nombre({ nombre: variableNombre }), (f) => f);
+    expect(partesDeLaVistaConPendientes(frase, PRIMERAS, FILA, null, SIN_WHATSAPP, conFunciones)).toEqual([{ texto: '(Saldo pendiente, primeros 8)', apagado: true }]);
+  });
+
+  it('sin pendientes es la vista de siempre, con el enlace de WhatsApp apagado si no hay número', () => {
+    const frase = expresion(variable('titular'), texto(' '), variable('whatsapp'));
+    expect(partesDeLaVistaConPendientes(frase, PRIMERAS, FILA, null, SIN_WHATSAPP, nombre)).toEqual([
+      { texto: 'Maria Perez ', apagado: false },
+      { texto: SIN_WHATSAPP, apagado: true },
+    ]);
+  });
+
+  it('nunca usa un valor de ejemplo para la pendiente: sin filas, el nombre va igual', () => {
+    expect(partesDeLaVistaConPendientes(expresion(texto('Debes '), variable('saldo')), PRIMERAS, [], null, SIN_WHATSAPP, nombre)).toEqual([
+      { texto: 'Debes ', apagado: false },
+      { texto: '(Saldo pendiente)', apagado: true },
+    ]);
   });
 });
