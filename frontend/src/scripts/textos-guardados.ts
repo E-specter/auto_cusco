@@ -390,7 +390,9 @@ export async function montarTextosGuardados(raiz: HTMLElement, opciones: Opcione
     );
     const delNombre = s.nombreRepetido
       ? t('textosGuardados.nombreRepetido')
-      : s.problemas.nombre.map(textoDelProblema).join(' ');
+      : s.problemas.nombre.length > 0
+        ? t('textosGuardados.nombreInvalido', { max: LARGO_MAXIMO_NOMBRE })
+        : '';
     el.nombreError.textContent = delNombre;
     if (delNombre) el.nombre.setAttribute('aria-invalid', 'true');
     else el.nombre.removeAttribute('aria-invalid');
