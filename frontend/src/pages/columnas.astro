@@ -1373,9 +1373,9 @@ import '../styles/columnas.css';
     el.nombreHint.textContent = t(
       reglas.nombreEditable ? 'columnas.definicion.nombre.nuevo' : 'columnas.definicion.nombre.hint',
     );
-    const problemaNombre = estado.nombreRepetido
-      ? t('columnas.error.nombreRepetido')
-      : (agruparProblemas(estado.problemas, estado.borrador).definicion.find((p) => p.campo === 'nombre')?.detalle ?? '');
+    const propioNombre = agruparProblemas(estado.problemas, estado.borrador).definicion.find((p) => p.campo === 'nombre');
+    const delBackendNombre = propioNombre ? textoDeProblema(propioNombre) : '';
+    const problemaNombre = estado.nombreRepetido ? t('columnas.error.nombreRepetido') : delBackendNombre;
     el.nombreError.textContent = problemaNombre;
     if (problemaNombre) el.nombre.setAttribute('aria-invalid', 'true');
     else el.nombre.removeAttribute('aria-invalid');
@@ -1700,8 +1700,8 @@ import '../styles/columnas.css';
       const input = el.filas.querySelector<HTMLInputElement>(`input[data-columna="${columna.id}"][data-campo="nombre"]`);
       const mensaje = el.filas.querySelector<HTMLElement>(`#cl-nombre-${columna.id}`);
       if (!input || !mensaje) continue;
-      const delBackend =
-        (grupos.porColumna.get(columna.id) ?? []).find((p) => p.campo === 'nombre')?.detalle ?? '';
+      const propio = (grupos.porColumna.get(columna.id) ?? []).find((p) => p.campo === 'nombre');
+      const delBackend = propio ? textoDeProblema(propio) : '';
       const texto = repetidos.has(columna.id) ? t('columnas.repetido') : delBackend;
       mensaje.textContent = texto;
       if (texto) {

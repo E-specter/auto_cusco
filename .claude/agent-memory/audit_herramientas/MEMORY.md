@@ -58,3 +58,4 @@
 - [Resumen exacto, no contiene](feedback_resumen_exacto_no_contiene.md) — toContainText no mata una insignia sumada en el resumen; toHaveText con lugar y mensaje exactos
 - [Repintar pierde el foco en el panel](project_repintar_panel_pierde_el_foco.md) — repintarPiezas reconstruye el panel y el foco cae a body; observación de T-HI-F22 r3
 - [Espera con reintento tapa la mutación](feedback_espera_con_reintento_tapa_la_mutacion.md) — toHaveCount espera 5 s y el producto repone a los 500 ms; leer el estado en el mismo paso que la acción
+- [Turno tomado y trap tardío](feedback_turno_trap_antes_de_salir.md) — un lote que sale tras tomar sin trap deja el turno tomado; decidir por el código de tomar, no por el texto de estado

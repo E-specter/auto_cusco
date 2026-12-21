@@ -760,6 +760,17 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     pintarProblemasLinea();
   }
 
+  function nombreAccesible(control: HTMLElement): string {
+    const por = control.getAttribute('aria-labelledby');
+    return (
+      control.getAttribute('aria-label') ??
+      (por ? document.getElementById(por)?.textContent : null) ??
+      (control as HTMLInputElement).labels?.[0]?.textContent ??
+      control.textContent ??
+      ''
+    ).trim();
+  }
+
   function enfocarPieza(indice: number): void {
     el.linea.querySelector<HTMLElement>(`[data-pieza="${(s.piezas[indice] as PiezaVariable).id}"]`)?.focus();
   }
@@ -978,6 +989,8 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       // A piece that takes no functions has no «Agregar función»: the focus goes to the link and, with none, to «Cerrar».
       (decoracionDe(pieza)?.sinFunciones ? ['enlace', 'cerrar'] : ['agregar-funcion']).some((clave) => enfocarEnPanel(clave));
     }
+    // The new pill stays whole in the box even when the focus went to the panel (§14.1).
+    el.linea.querySelector<HTMLElement>(`[data-pieza="${pieza.id}"]`)?.scrollIntoView({ block: 'nearest' });
     cambio();
   }
 
@@ -1967,6 +1980,10 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       if (cambio) el.notaAnuncio.textContent = nueva;
     },
     repintarPiezas() {
+      // The panel is rebuilt, so a focus inside it would fall to body: remember the control and give it back.
+      const enfocado = el.panelHueco.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+      const rol = enfocado?.tagName;
+      const nombre = enfocado ? nombreAccesible(enfocado) : '';
       decoradas = null;
       actualizarPildoras();
       // The names that are on screen and stay there: the runs, the place of each problem and the «falta el dato» notes.
@@ -1975,6 +1992,12 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       pintarPistas();
       pintarPanel();
       if (opciones.medirLargo) pintarLargo();
+      if (enfocado) {
+        const controles = [...el.panelHueco.querySelectorAll<HTMLElement>('a[href], button, select, input, textarea')].filter(
+          (c) => !(c as HTMLButtonElement).disabled,
+        );
+        (controles.find((c) => c.tagName === rol && nombreAccesible(c) === nombre) ?? controles[0])?.focus();
+      }
     },
     fijarAviso(aviso) {
       const texto = document.createElement('p');

@@ -128,6 +128,15 @@ El backend devuelve cada problema con su `codigo` (catálogo `CodigoTexto`, trad
   - Al intentar guardar con problemas, no se guarda: el resumen pasa a `role="alert"` y el foco va al primer problema.
 - **Pieza con problema pero cerrada:** además del color, lleva el icono `triangle-alert`, para no depender solo del color.
 - **La validación en vivo** usa `POST /texto-enriquecido/validacion` con la misma espera que la previsualización. Mientras un problema siga sin resolverse, su marca se mantiene aunque el campo cambie; se quita cuando responde la validación siguiente.
+- **`definicion_invalida` no se traduce:** el backend lo usa para errores distintos (una columna sin nombre, un nombre repetido, una definición sin columnas, cambiar la plataforma en una versión nueva). Su texto genérico diría lo que no pasó. Sale la frase del servidor (`detalle`), y la clave solo si no hay frase. Cuando el backend separe esos casos en códigos propios (T-HI-B14), cada uno tendrá su texto:
+
+  | Código | es | en | Dónde |
+  |---|---|---|---|
+  | `nombre_columna_vacio` | Escribe un nombre para la columna. | Type a name for the column. | En la celda del nombre y en el resumen |
+  | `nombre_columna_repetido` | Reusa `columnas.repetido` («Otra columna lleva este nombre.») | Reusa `columnas.repetido` | En la celda del nombre y en el resumen |
+  | `nombre_definicion_invalido` | Escribe un nombre de 1 a {max} caracteres. | Enter a name of 1 to {max} characters. | Junto al nombre de la definición, como `textosGuardados.nombreInvalido` |
+  | `sin_columnas` | Agrega al menos una columna. | Add at least one column. | En el resumen, «En la definición» |
+  | `plataforma_fija` | La plataforma no cambia entre versiones. Crea otra definición para otra plataforma. | The platform does not change between versions. Create another definition for another platform. | En el resumen, «En la definición» |
 
 ## 5. Constructor de columnas (RF-49 a RF-53)
 

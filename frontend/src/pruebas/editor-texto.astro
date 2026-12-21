@@ -26,6 +26,7 @@
  *                                  notasPanel: [two lines] }`; `nombre` adds a name longer than 24 letters; `sinFunciones` gives
  *                                  only the first pill (k = 1) the words of a piece that takes no functions (text and link), the
  *                                  rest get null; `sinFuncionesTexto` is the same with the text only, no link, and `notasPanel: ['Nota de prueba uno']`; `parcial` gives only `{ insignia: { texto: k } }`; `null` returns null.
+ *                                  `window.sinFuncionesPrueba = true` (read on every call, any `ganchos=` but `null`) makes every piece return the `sinFunciones` of `&ganchos=sinFunciones` (text and link).
  *                                  `nombrePorPieza` gives each pill `{ nombre: '<prefijo> k con f funciones, nombre de prueba', insignia: { texto: k } }`, where
  *                                  `<prefijo>` is `window.prefijoNombrePrueba` (or `Pieza` when it is not set) and `f` the pill's count of functions: the name
  *                                  the editor says everywhere it names a placed piece (§14.1), so it changes when the functions or the order do.
@@ -123,6 +124,10 @@ import VariantesSegmento from '../components/VariantesSegmento.astro';
   const decorarPieza = (pieza: PiezaDecorable): DecoracionPieza | null => {
     llamadasDecorar.push({ nodo: pieza.nodo, nombre: pieza.nombre, funciones: pieza.funciones.length });
     if (ganchos === 'null') return null;
+    // Read on EVERY call: while it is true every piece comes back with the words of a piece that takes no functions (text and link).
+    if ((window as unknown as { sinFuncionesPrueba?: boolean }).sinFuncionesPrueba === true) {
+      return { sinFunciones: { texto: 'Esta pieza no lleva funciones.', enlace: { texto: 'Ir a la prueba', href: '/pruebas/editor-texto' } } };
+    }
     const nodos = (editorMontado?.expresion() ?? leer('expresion') ?? { nodos: [] }).nodos;
     const k = nodos.slice(0, pieza.nodo + 1).filter((nodo: { tipo: string }) => nodo.tipo === 'variable').length;
     if (ganchos === 'sinFunciones' || ganchos === 'sinFuncionesTexto') {
