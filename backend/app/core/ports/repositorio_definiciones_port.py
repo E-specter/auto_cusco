@@ -28,9 +28,12 @@ class RepositorioDefinicionesPort(Protocol):
         ...
 
     def agregar_version(
-        self, definicion_id: int, contenido: Mapping[str, Any]
+        self, definicion_id: int, contenido: Mapping[str, Any], version_base: int | None = None
     ) -> VersionDefinicion | None:
-        """Crea la version siguiente y la deja vigente. None si la definicion no existe."""
+        """Crea la version siguiente y la deja vigente. None si la definicion no existe.
+
+        Con `version_base`, la compara con la vigente dentro del mismo bloqueo de la definicion y
+        lanza VersionVigenteCambio si no coincide, sin escribir nada."""
         ...
 
     def renombrar(self, definicion_id: int, nombre: str) -> DefinicionGuardada | None:

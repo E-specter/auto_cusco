@@ -123,14 +123,28 @@ class DefinicionesColumnasService:
         guardada = self._repositorio.crear(nombre, self._contenido(leida), leida.plataforma)
         return VistaDefinicion(guardada, guardada.vigente)
 
-    def agregar_version(self, definicion_id: int, dato: Any) -> VistaDefinicion:
-        """Guarda la definicion como una version nueva, que pasa a ser la vigente."""
+    def agregar_version(
+        self, definicion_id: int, dato: Any, version_base: int | None = None
+    ) -> VistaDefinicion:
+        """Guarda la definicion como una version nueva, que pasa a ser la vigente.
+
+        Con `version_base`, solo guarda si sigue siendo la vigente; si no, lanza
+        `VersionVigenteCambio` sin escribir nada (la comparacion la hace el repositorio, bajo el
+        bloqueo de la definicion).
+        """
         existente = self._guardada(definicion_id)
         _, leida = self._validar(dato, existente.nombre, existente.plataforma)
-        version = self._repositorio.agregar_version(definicion_id, self._contenido(leida))
+        # shortcut: sin version base se llama como antes (2 argumentos), porque los dobles de
+        # whatsmkt aun no aceptan el tercero; llamar siempre con `version_base` cuando lo adopten.
+        base = {} if version_base is None else {"version_base": version_base}
+        version = self._repositorio.agregar_version(definicion_id, self._contenido(leida), **base)
         if version is None:
             raise DefinicionNoEncontrada(definicion_id)
         return VistaDefinicion(self._guardada(definicion_id), version)
+
+    def validar_version(self, definicion: DefinicionGuardada, dato: Any) -> None:
+        """Valida `dato` como version nueva de `definicion`, sin escribir. `DefinicionInvalida`."""
+        self._validar(dato, definicion.nombre, definicion.plataforma)
 
     def renombrar(self, definicion_id: int, nombre: Any) -> DefinicionGuardada:
         """Cambia el nombre de la definicion (RF-56), sin version nueva.

@@ -78,6 +78,19 @@ class DefinicionNoEncontrada(Exception):
         self.definicion_id = definicion_id
 
 
+class VersionVigenteCambio(Exception):
+    """Se pidio guardar sobre `version_base`, pero la vigente de ahora es otra."""
+
+    def __init__(self, definicion_id: int, version_base: int, vigente: int) -> None:
+        super().__init__(
+            f"La definicion {definicion_id} se guardo sobre la version {version_base}, "
+            f"pero la vigente es la {vigente}"
+        )
+        self.definicion_id = definicion_id
+        self.version_base = version_base
+        self.vigente = vigente
+
+
 class VersionNoEncontrada(Exception):
     def __init__(self, definicion_id: int, numero: int) -> None:
         super().__init__(f"La definicion {definicion_id} no tiene la version {numero}")
