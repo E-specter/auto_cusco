@@ -185,6 +185,11 @@
   gap: var(--space-3);
 }
 
+/* T-HI-F32: the problems summary and the 409 notice take the whole width of the footer, above «Guardar». */
+.cl-pie > .notice {
+  flex: 1 1 100%;
+}
+
 .cl-pie__estado {
   font-family: var(--font-secondary);
   font-variant-numeric: tabular-nums;

@@ -407,7 +407,7 @@ Las dos piezas se prueban solas en `/pruebas/editor-texto`, una página que exis
 - **Es el mismo resumen,** con el mismo `notice--danger`, su título, su lista y un «Ir al problema» por problema. Solo cambia de lugar.
 - **El foco y «Ir al problema»,** igual que hoy:
   - tras un guardado que falla, el foco va al resumen;
-  - «Ir al problema» desplaza hasta el campo, abre su fila y su segmento y le da el foco;
+  - «Ir al problema» desplaza hasta el campo y le da el foco. Abre la fila y el segmento solo si el campo está dentro de ellos: la etiqueta o el contenido de una columna. Un campo que ya se ve en la fila cerrada (el nombre, el valor por defecto, la plataforma) se enfoca sin abrirla, porque abrirla empujaría el resto hacia abajo sin mostrar nada nuevo;
   - el campo conserva su error en su lugar (§4), así que quien llega al problema ve el porqué sin volver al resumen;
   - no hace falta un enlace de vuelta: después de corregir, «Guardar» está donde lo dejó, bajo el resumen.
 - **Una sola zona de respuesta al guardar.** El aviso de otra versión de por medio (409, §17.1) va en el mismo lugar, encima de «Guardar», y no arriba de la página: también es la respuesta al botón, y su primera acción («Guardar los míos como versión {siguiente}») queda junto al «Guardar» del pie, que hace lo mismo. Los dos nunca están a la vez (§17.1, §17.4): si un segundo guardado choca con un veto, el aviso se va y en su lugar queda el resumen.
@@ -1124,7 +1124,7 @@ Lo que ve el constructor de Columnas cuando el guardado choca con algo que no es
 Pasa cuando otra persona, u otra pestaña, guardó una versión de la misma definición después de que esta pantalla la abrió.
 
 **Qué ve:**
-- **Un aviso `notice--warning` con `role="alert"`,** pegado bajo la barra de elección (§16.1), donde se ve la versión, y no en el resumen de problemas: no es un error del contenido. Hasta que el pulido haga esa barra, va arriba del panel «Definición», bajo los avisos de llegada. El foco va al aviso (`tabindex="-1"`).
+- **Un aviso `notice--warning` con `role="alert"`,** en el pie, encima de «Guardar», en el mismo lugar que el resumen de problemas (§9.4, T-HI-F32), y no dentro del resumen: no es un error del contenido. El foco va al aviso (`tabindex="-1"`).
 - **Título:** «Alguien guardó otra versión mientras editabas» (`columnas.desactualizada.titulo`).
 - **Texto:** «La vigente ahora es la versión {vigente}. Tus cambios siguen aquí, sin guardar, y parten de la versión {base}.» (`columnas.desactualizada.cuerpo`).
 - **Dos acciones,** en este orden:

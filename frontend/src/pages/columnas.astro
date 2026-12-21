@@ -61,19 +61,6 @@ import '../styles/columnas.css';
         <p data-i18n="columnas.vacio.cuerpo">Arma la primera: escribe un nombre, agrega las columnas y guárdala.</p>
       </div>
 
-      <!-- T-HI-B10, §17.1: another version was saved while this one was being edited (409). The only alert while it is here. -->
-      <div class="notice notice--warning cl-aviso cl-desactualizada" data-desactualizada tabindex="-1" hidden>
-        <Icon name="triangle-alert" size={20} />
-        <div class="cl-aviso__texto">
-          <strong class="cl-aviso__titulo" data-i18n="columnas.desactualizada.titulo">Alguien guardó otra versión mientras editabas</strong>
-          <p data-desactualizada-cuerpo></p>
-        </div>
-        <span class="cl-aviso__acciones">
-          <button type="button" class="btn btn--primary btn--sm" data-desactualizada-guardar></button>
-          <button type="button" class="btn btn--sm" data-desactualizada-descartar></button>
-        </span>
-      </div>
-
       <section class="panel" aria-labelledby="cl-definicion-title">
         <div class="panel__head">
           <h2 class="panel__title" id="cl-definicion-title" data-i18n="columnas.definicion.title">Definición</h2>
@@ -248,14 +235,6 @@ import '../styles/columnas.css';
           <h2 class="panel__title" id="cl-columnas-title" data-i18n="columnas.columnas.title">Columnas</h2>
         </div>
         <div class="panel__body cl-form">
-          <div class="notice notice--danger" data-resumen hidden>
-            <Icon name="circle-alert" size={20} />
-            <div>
-              <strong data-resumen-titulo></strong>
-              <ul class="cl-problemas" data-resumen-lista></ul>
-            </div>
-          </div>
-
           <p class="field__hint" data-sin-columnas hidden data-i18n="columnas.sinColumnas">
             Esta definición no tiene columnas. Agrega la primera.
           </p>
@@ -324,6 +303,25 @@ import '../styles/columnas.css';
       </section>
 
       <div class="cl-pie">
+        <!-- T-HI-B10, §17.1: another version was saved while this one was being edited (409). The only alert while it is here. -->
+        <div class="notice notice--warning cl-aviso cl-desactualizada" data-desactualizada tabindex="-1" hidden>
+          <Icon name="triangle-alert" size={20} />
+          <div class="cl-aviso__texto">
+            <strong class="cl-aviso__titulo" data-i18n="columnas.desactualizada.titulo">Alguien guardó otra versión mientras editabas</strong>
+            <p data-desactualizada-cuerpo></p>
+          </div>
+          <span class="cl-aviso__acciones">
+            <button type="button" class="btn btn--primary btn--sm" data-desactualizada-guardar></button>
+            <button type="button" class="btn btn--sm" data-desactualizada-descartar></button>
+          </span>
+        </div>
+        <div class="notice notice--danger" data-resumen hidden>
+          <Icon name="circle-alert" size={20} />
+          <div>
+            <strong data-resumen-titulo></strong>
+            <ul class="cl-problemas" data-resumen-lista></ul>
+          </div>
+        </div>
         <button type="button" class="btn btn--primary" data-guardar>
           <span class="btn__spinner" aria-hidden="true"></span>
           <span class="btn__label" data-i18n="columnas.guardar">Guardar</span>
@@ -617,9 +615,9 @@ import '../styles/columnas.css';
     valoresLista: $<HTMLElement>('[data-valores-lista]'),
     valorNuevo: $<HTMLInputElement>('[data-valor-nuevo]'),
     valorAgregar: $<HTMLButtonElement>('[data-valor-agregar]'),
-    resumen: $<HTMLElement>('[data-resumen]'),
-    resumenTitulo: $<HTMLElement>('[data-resumen-titulo]'),
-    resumenLista: $<HTMLElement>('[data-resumen-lista]'),
+    resumen: $<HTMLElement>('.cl-pie [data-resumen]'),
+    resumenTitulo: $<HTMLElement>('.cl-pie [data-resumen-titulo]'),
+    resumenLista: $<HTMLElement>('.cl-pie [data-resumen-lista]'),
     sinColumnas: $<HTMLElement>('[data-sin-columnas]'),
     tabla: $<HTMLElement>('[data-tabla-contenedor]'),
     filas: $<HTMLElement>('[data-filas]'),
