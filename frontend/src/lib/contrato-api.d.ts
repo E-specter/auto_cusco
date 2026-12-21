@@ -1301,6 +1301,12 @@ export interface paths {
          * @description Guarda el cambio como una version nueva, que pasa a ser la vigente.
          *
          *     El nombre no cambia: si viene, debe ser el de la definicion (sin distinguir mayusculas).
+         *
+         *     Con `version_base` guarda solo si sigue siendo la vigente; si no, `409 version_desactualizada`
+         *     con la `version_base` pedida y la `vigente` de ahora. `origen` de cada columna es su indice
+         *     en la version base (`null` si es nueva); uno fuera de rango o repetido es un `400`, y la
+         *     plataforma de la definicion puede vetar el cambio con problemas `regla_de_la_plataforma`.
+         *     Ninguno de los dos se guarda.
          */
         post: operations["agregar_version_definiciones_columnas__definicion_id__versiones_post"];
         delete?: never;
@@ -2647,7 +2653,7 @@ export interface components {
          *     producto que no existen, y por que una expresion no tiene largo maximo.
          * @enum {string}
          */
-        CodigoTexto: "expresion_invalida" | "definicion_invalida" | "sintaxis_invalida" | "referencia_vacia" | "variable_desconocida" | "funcion_desconocida" | "parametro_invalido" | "tipo_incompatible" | "limite_excedido" | "no_se_puede_escribir_como_texto" | "sin_segmento" | "variable_obligatoria_vacia" | "argumento_vacio" | "division_por_cero" | "no_es_numero" | "no_es_fecha" | "telefono_invalido" | "resultado_fuera_de_rango" | "valor_no_convertible" | "sin_cota_variable" | "sin_cota_funcion" | "contexto_desconocido" | "producto_no_encontrado" | "sin_version_vigente" | "definicion_no_encontrada" | "version_no_encontrada" | "nombre_repetido" | "seleccion_no_encontrada" | "fecha_envio_anterior" | "plataforma_desconocida" | "plataforma_columna_fija_ausente" | "plataforma_columna_fija_movida" | "plataforma_tipo_de_columna_fija" | "plataforma_tipo_del_resto" | "plataforma_columnas_de_mas" | "texto_guardado_invalido" | "texto_guardado_no_encontrado" | "texto_guardado_usado" | "texto_guardado_deshabilitado" | "contexto_guardado_desconocido" | "regla_del_contexto" | "proximos_fuera_de_rango" | "funcion_no_admitida";
+        CodigoTexto: "expresion_invalida" | "definicion_invalida" | "sintaxis_invalida" | "referencia_vacia" | "variable_desconocida" | "funcion_desconocida" | "parametro_invalido" | "tipo_incompatible" | "limite_excedido" | "no_se_puede_escribir_como_texto" | "sin_segmento" | "variable_obligatoria_vacia" | "argumento_vacio" | "division_por_cero" | "no_es_numero" | "no_es_fecha" | "telefono_invalido" | "resultado_fuera_de_rango" | "valor_no_convertible" | "sin_cota_variable" | "sin_cota_funcion" | "contexto_desconocido" | "producto_no_encontrado" | "sin_version_vigente" | "definicion_no_encontrada" | "version_no_encontrada" | "nombre_repetido" | "seleccion_no_encontrada" | "fecha_envio_anterior" | "plataforma_desconocida" | "plataforma_columna_fija_ausente" | "plataforma_columna_fija_movida" | "plataforma_tipo_de_columna_fija" | "plataforma_tipo_del_resto" | "plataforma_columnas_de_mas" | "texto_guardado_invalido" | "texto_guardado_no_encontrado" | "texto_guardado_usado" | "texto_guardado_deshabilitado" | "contexto_guardado_desconocido" | "regla_del_contexto" | "proximos_fuera_de_rango" | "funcion_no_admitida" | "version_desactualizada" | "regla_de_la_plataforma";
         /**
          * CodigoWhatsmkt
          * @description Codigos de error del modulo; el frontend los traduce como `whatsmkt.codigo.<codigo>`.
@@ -2782,6 +2788,34 @@ export interface components {
             columna: number;
             /** Etiqueta */
             etiqueta: string | null;
+        };
+        /**
+         * ColumnaVersionEntrada
+         * @description Una columna al guardar una version: con su `origen` en la version base (T-HI-B10).
+         */
+        ColumnaVersionEntrada: {
+            /** Nombre */
+            nombre: string;
+            /** Orden */
+            orden: number;
+            expresion: components["schemas"]["ExpresionEntrada"];
+            /** Tipo */
+            tipo?: string | null;
+            /** Formato Fecha */
+            formato_fecha?: string | null;
+            formato_financiero?: components["schemas"]["FormatoFinancieroColumnaEntrada"] | null;
+            /** Valor Por Defecto */
+            valor_por_defecto?: string | null;
+            /** Variantes */
+            variantes?: components["schemas"]["VarianteEntrada"][] | null;
+            /** Celda Texto */
+            celda_texto?: boolean | null;
+            /** Etiqueta */
+            etiqueta?: string | null;
+            /** Origen */
+            origen?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ComparacionCabecerasRespuesta
@@ -3403,6 +3437,28 @@ export interface components {
             version_nueva: number | null;
         };
         /**
+         * DefinicionVersionEntrada
+         * @description La definicion de siempre y, solo al guardar una version, la base sobre la que se edito.
+         *
+         *     `version_base` y `origen` no se guardan: el servicio los comprueba bajo el bloqueo de la
+         *     definicion y los pasa al revisor de su plataforma.
+         */
+        DefinicionVersionEntrada: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Plataforma */
+            plataforma?: string | null;
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaVersionEntrada"][];
+            segmentacion?: components["schemas"]["SegmentacionEntrada"] | null;
+            /** Proteger Formulas */
+            proteger_formulas?: boolean | null;
+            /** Version Base */
+            version_base?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * DefinicionWhatsmktEntrada
          * @description Una definicion de `/definiciones-columnas`: la version pedida o, sin ella, la vigente.
          */
@@ -3656,6 +3712,19 @@ export interface components {
             codigo: components["schemas"]["CodigoTexto"];
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /**
+         * DetalleVersionDesactualizadaColumnas
+         * @description Un `409` al guardar una version: la `vigente` ya no es la `version_base` que se pidio.
+         */
+        DetalleVersionDesactualizadaColumnas: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoTexto"];
+            /** Version Base */
+            version_base: number;
+            /** Vigente */
+            vigente: number;
         };
         /** DiaNoLaborableRespuesta */
         DiaNoLaborableRespuesta: {
@@ -9592,7 +9661,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DefinicionColumnasEntrada"];
+                "application/json": components["schemas"]["DefinicionVersionEntrada"];
             };
         };
         responses: {
@@ -9623,13 +9692,13 @@ export interface operations {
                     "application/json": components["schemas"]["DetalleErrorTexto"];
                 };
             };
-            /** @description Ya hay una definicion con ese nombre */
+            /** @description La version vigente cambio desde la `version_base` pedida (T-HI-B10) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalleErrorTexto"];
+                    "application/json": components["schemas"]["DetalleVersionDesactualizadaColumnas"];
                 };
             };
             /** @description Validation Error */

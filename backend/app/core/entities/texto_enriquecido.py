@@ -93,6 +93,10 @@ class CodigoTexto(StrEnum):
     PROXIMOS_FUERA_DE_RANGO = "proximos_fuera_de_rango"  # N no esta entre 1 y el tope
     # Un contexto sin funciones (el mensaje de WhatsMKT, §13.7 del motor)
     FUNCION_NO_ADMITIDA = "funcion_no_admitida"  # la variable lleva una funcion
+    # Guardar una version de una definicion (T-HI-B10)
+    VERSION_DESACTUALIZADA = "version_desactualizada"  # la vigente cambio desde que se abrio
+    # Una plataforma veta el cambio; su regla va en `codigo_contexto`, como `regla_del_contexto`
+    REGLA_DE_LA_PLATAFORMA = "regla_de_la_plataforma"
 
 
 @dataclass(frozen=True)

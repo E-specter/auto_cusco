@@ -33,6 +33,7 @@ from app.core.entities.definiciones_columnas import (
 )
 from app.core.entities.mapeo import DefinicionCarga
 from app.core.entities.nombres import normalizar_nombre
+from app.core.entities.plataformas import CambioDeVersion, RevisarCambio
 from app.core.entities.texto_enriquecido import CodigoTexto, Problema
 from app.core.ports.repositorio_definiciones_port import RepositorioDefinicionesPort
 from app.core.services.definiciones_columnas.plataformas import (
@@ -131,13 +132,36 @@ class DefinicionesColumnasService:
         Con `version_base`, solo guarda si sigue siendo la vigente; si no, lanza
         `VersionVigenteCambio` sin escribir nada (la comparacion la hace el repositorio, bajo el
         bloqueo de la definicion).
+
+        Cada columna del pedido puede traer `origen` (T-HI-B10): su indice desde 0 en la version
+        base, o ninguno si es nueva. No se guarda: se comprueba bajo el bloqueo contra la version
+        base (rango y repetidos) y se le pasa al revisor de la plataforma de la definicion, si lo
+        hay, que puede vetar el cambio. Orden: el contenido, la version base, los origenes y la
+        revision; el primero que falla corta, y ningun fallo escribe.
         """
         existente = self._guardada(definicion_id)
+        dato, origenes = _sin_origenes(dato)
         _, leida = self._validar(dato, existente.nombre, existente.plataforma)
-        # shortcut: sin version base se llama como antes (2 argumentos), porque los dobles de
-        # whatsmkt aun no aceptan el tercero; llamar siempre con `version_base` cuando lo adopten.
-        base = {} if version_base is None else {"version_base": version_base}
-        version = self._repositorio.agregar_version(definicion_id, self._contenido(leida), **base)
+        contenido = self._contenido(leida)
+        revisor = self._plataformas.revisor(existente.plataforma or "")
+        # shortcut: lo que no necesita comprobar bajo el bloqueo se llama como antes (sin esos
+        # argumentos), porque los dobles de whatsmkt aun no aceptan el tercero ni el cuarto.
+        extra: dict[str, Any] = {}
+        if version_base is not None:
+            extra["version_base"] = version_base
+        if revisor is not None or any(o is not None for o in origenes):
+
+            def bajo_bloqueo(base: VersionDefinicion) -> None:
+                problemas = _problemas_de_origen(origenes, len(base.contenido.get("columnas", ())))
+                if not problemas and revisor is not None:
+                    problemas = _problemas_del_revisor(
+                        revisor, definicion_id, base, contenido, leida, origenes
+                    )
+                if problemas:
+                    raise DefinicionInvalida(tuple(problemas))
+
+            extra["bajo_bloqueo"] = bajo_bloqueo
+        version = self._repositorio.agregar_version(definicion_id, contenido, **extra)
         if version is None:
             raise DefinicionNoEncontrada(definicion_id)
         return VistaDefinicion(self._guardada(definicion_id), version)
@@ -263,6 +287,75 @@ def _problema(
     codigo: CodigoTexto, detalle: str, columna: int | None = None, campo: str | None = None
 ) -> ProblemaDeDefinicion:
     return ProblemaDeDefinicion(Problema(codigo, detalle), columna, None, campo)
+
+
+def _sin_origenes(dato: Any) -> tuple[Any, list[Any]]:
+    """El pedido sin el `origen` de cada columna, y esos origenes por posicion (`None` si no hay).
+
+    Lo que no tiene la forma esperada se deja como esta: el lector estricto lo informa.
+    """
+    columnas = dato.get("columnas") if isinstance(dato, Mapping) else None
+    if not isinstance(columnas, list):
+        return dato, []
+    origenes = [c.get("origen") if isinstance(c, Mapping) else None for c in columnas]
+    limpias = [
+        {k: v for k, v in c.items() if k != "origen"} if isinstance(c, Mapping) else c
+        for c in columnas
+    ]
+    return {**dato, "columnas": limpias}, origenes
+
+
+def _problemas_de_origen(origenes: list[Any], total: int) -> list[ProblemaDeDefinicion]:
+    """Un `origen` debe ser un indice de la base (de 0 a `total` - 1) y no repetirse."""
+    problemas: list[ProblemaDeDefinicion] = []
+    vistos: set[int] = set()
+    for columna, origen in enumerate(origenes):
+        if origen is None:
+            continue
+        valido = isinstance(origen, int) and not isinstance(origen, bool) and 0 <= origen < total
+        if not valido:
+            detalle = f"El origen debe ser una columna de la version base, de 0 a {total - 1}"
+        elif origen in vistos:
+            detalle = f"Dos columnas no pueden tener el mismo origen ({origen})"
+        else:
+            vistos.add(origen)
+            continue
+        problemas.append(_problema(CodigoTexto.DEFINICION_INVALIDA, detalle, columna, "origen"))
+    return problemas
+
+
+def _problemas_del_revisor(
+    revisor: RevisarCambio,
+    definicion_id: int,
+    base: VersionDefinicion,
+    contenido: Mapping[str, Any],
+    leida: DefinicionLeida,
+    origenes: list[Any],
+) -> list[ProblemaDeDefinicion]:
+    """Lo que la plataforma veta, como `regla_de_la_plataforma`, con la columna del pedido."""
+    posiciones = leida.posiciones  # la columna `i` de `contenido` es la `posiciones[i]` del pedido
+    cambio = CambioDeVersion(
+        definicion_id,
+        base.numero,
+        base.contenido,
+        contenido,
+        tuple(origenes[p] for p in posiciones),
+    )
+    return [
+        ProblemaDeDefinicion(
+            Problema(
+                CodigoTexto.REGLA_DE_LA_PLATAFORMA,
+                p.detalle,
+                codigo_contexto=p.codigo_contexto,
+                parametros=p.parametros,
+            ),
+            # un indice fuera de `nuevo["columnas"]` (negativo o mayor) es de toda la definicion
+            posiciones[p.columna]
+            if p.columna is not None and 0 <= p.columna < len(posiciones)
+            else None,
+        )
+        for p in revisor(cambio)
+    ]
 
 
 def _problemas_de_nombre(dato: Any, existente: str | None) -> list[ProblemaDeDefinicion]:

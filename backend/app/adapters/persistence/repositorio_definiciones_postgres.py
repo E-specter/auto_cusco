@@ -21,7 +21,7 @@ from app.core.entities.definiciones_columnas import (
     VersionVigenteCambio,
 )
 from app.core.entities.nombres import normalizar_nombre
-from app.core.ports.repositorio_definiciones_port import RepositorioDefinicionesPort
+from app.core.ports.repositorio_definiciones_port import BajoBloqueo, RepositorioDefinicionesPort
 
 _DEFINICION = DefinicionCargaGuardada.__table__
 _VERSION = DefinicionCargaVersion.__table__
@@ -144,7 +144,11 @@ class RepositorioDefinicionesPostgres(RepositorioDefinicionesPort):
         )
 
     def agregar_version(
-        self, definicion_id: int, contenido: Mapping[str, Any], version_base: int | None = None
+        self,
+        definicion_id: int,
+        contenido: Mapping[str, Any],
+        version_base: int | None = None,
+        bajo_bloqueo: BajoBloqueo | None = None,
     ) -> VersionDefinicion | None:
         with self._engine.begin() as cx:
             # Bloquea la definicion: dos versiones nuevas a la vez toman numeros distintos, y la
@@ -161,6 +165,14 @@ class RepositorioDefinicionesPostgres(RepositorioDefinicionesPort):
             ).scalar_one()
             if version_base is not None and version_base != vigente:
                 raise VersionVigenteCambio(definicion_id, version_base, vigente)
+            if bajo_bloqueo is not None:
+                # La base se lee aqui, con el bloqueo tomado; si lanza, el `begin` deshace todo.
+                base = cx.execute(
+                    select(_VERSION).where(
+                        _VERSION.c.definicion_id == definicion_id, _VERSION.c.numero == vigente
+                    )
+                ).one()
+                bajo_bloqueo(_version(base))
             fila = cx.execute(
                 insert(_VERSION)
                 .values(definicion_id=definicion_id, numero=vigente + 1, contenido=dict(contenido))
