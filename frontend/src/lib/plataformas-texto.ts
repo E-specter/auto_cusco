@@ -30,10 +30,32 @@ export function fraseDeReglas(reglas: ReglasPlataforma): string {
 }
 
 /**
- * The text of a problem: its code's sentence (`textoEnriquecido.codigo.<codigo>`), or the server's
- * `detalle` when the code has none. The platform's own codes carry the name of the column.
+ * The text of a platform's veto (`regla_de_la_plataforma`, §17.2), in this order: the platform's own sentence
+ * (`<plataforma>.codigo.<codigo_contexto>`, with the problem's parameters), the server's `detalle`, and the fallback
+ * of the code. `codigo_contexto` and `parametros` may be missing or `null`.
  */
-export function textoDeProblema(problema: Pick<ProblemaDefinicion, 'codigo' | 'detalle' | 'nombre'>): string {
+function textoDeVeto(
+  problema: Pick<ProblemaDefinicion, 'detalle' | 'codigo_contexto' | 'parametros'>,
+  plataforma: string | null,
+): string {
+  if (plataforma && problema.codigo_contexto) {
+    const clave = `${plataforma.toLowerCase()}.codigo.${problema.codigo_contexto}`;
+    const texto = t(clave, { ...(problema.parametros ?? {}) });
+    if (texto !== clave) return texto;
+  }
+  return problema.detalle.trim() !== '' ? problema.detalle : t('textoEnriquecido.codigo.regla_de_la_plataforma');
+}
+
+/**
+ * The text of a problem: its code's sentence (`textoEnriquecido.codigo.<codigo>`), or the server's
+ * `detalle` when the code has none. The platform's own codes carry the name of the column. A veto of the
+ * definition's platform (`plataforma` is its key) says what that platform says (§17.2).
+ */
+export function textoDeProblema(
+  problema: Pick<ProblemaDefinicion, 'codigo' | 'detalle' | 'nombre' | 'codigo_contexto' | 'parametros'>,
+  plataforma: string | null = null,
+): string {
+  if (problema.codigo === 'regla_de_la_plataforma') return textoDeVeto(problema, plataforma);
   // The backend uses definicion_invalida for unrelated errors: its generic text would say what did not happen (§4).
   if (problema.codigo === 'definicion_invalida' && problema.detalle) return problema.detalle;
   if (!problema.codigo.startsWith('plataforma_')) {

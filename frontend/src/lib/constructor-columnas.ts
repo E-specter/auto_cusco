@@ -96,6 +96,11 @@ export type DefinicionGuardada = {
 export type Columna = Omit<ColumnaGuardada, 'orden'> & {
   /** Stable key for focus and DOM identity; never sent to the backend. */
   id: string;
+  /**
+   * T-HI-B10: the index this column had in the version the draft was opened from, `null` for one that is new (added,
+   * duplicated). Moving keeps it, removing takes the column out. It only travels when saving a version (`aVersion`).
+   */
+  origen: number | null;
 }
 
 export type Borrador = {
@@ -120,6 +125,7 @@ const copia = <T>(valor: T): T => structuredClone(valor);
 function columnaVacia(nombre = ''): Columna {
   return {
     id: nuevoId(),
+    origen: null,
     nombre,
     tipo: 'texto',
     formato_fecha: null,
@@ -174,11 +180,11 @@ export function desdeDefinicion(definicion: DefinicionGuardada): Borrador {
     plataforma: definicion.plataforma ?? null,
     segmentacion: copia(definicion.segmentacion),
     proteger_formulas: definicion.proteger_formulas,
-    columnas: ordenadas.map(({ orden: _orden, ...resto }) => ({ id: nuevoId(), ...copia(resto) })),
+    columnas: ordenadas.map(({ orden: _orden, ...resto }, origen) => ({ id: nuevoId(), origen, ...copia(resto) })),
   };
 }
 
-/** Draft → what the backend receives: no ids, `orden` as the position. Shares nothing. */
+/** Draft → what the backend receives: no ids, no origins, `orden` as the position. Shares nothing. */
 export function aDefinicion(borrador: Borrador): DefinicionGuardada {
   return {
     nombre: borrador.nombre,
@@ -186,7 +192,30 @@ export function aDefinicion(borrador: Borrador): DefinicionGuardada {
     ...(borrador.plataforma === null ? {} : { plataforma: borrador.plataforma }),
     segmentacion: copia(borrador.segmentacion),
     proteger_formulas: borrador.proteger_formulas,
-    columnas: borrador.columnas.map(({ id: _id, ...resto }, orden) => ({ orden, ...copia(resto) })),
+    columnas: borrador.columnas.map(({ id: _id, origen: _origen, ...resto }, orden) => ({ orden, ...copia(resto) })),
+  };
+}
+
+/** What a save says about the version it was edited from (T-HI-B10, §5.1 and §17). */
+export type BaseDeGuardado = {
+  versionBase: number;
+  /** False when the content does not come column by column from `versionBase`: every column goes with `origen: null`. */
+  conOrigenes: boolean;
+};
+
+/**
+ * Draft → the body of a new version: no name (it cannot change), the `version_base` it was edited from and each
+ * column's `origen` (its index in that version, `null` when it is new or when `conOrigenes` is false).
+ */
+export function aVersion(borrador: Borrador, base: BaseDeGuardado) {
+  const { nombre: _nombre, columnas, ...resto } = aDefinicion(borrador);
+  return {
+    ...resto,
+    version_base: base.versionBase,
+    columnas: columnas.map((columna, indice) => ({
+      ...columna,
+      origen: base.conOrigenes ? borrador.columnas[indice].origen : null,
+    })),
   };
 }
 
@@ -329,7 +358,12 @@ export function duplicarColumna(
   const original = borrador.columnas.find((c) => c.id === id);
   if (!original || indiceDe(borrador, id) < cantidadDeFijas(borrador.columnas, reglas)) return { borrador, id: null };
   const ocupados = new Set(borrador.columnas.map((c) => normalizarNombre(c.nombre)));
-  const duplicada: Columna = { ...copia(original), id: nuevoId(), nombre: nombreDeCopia(original.nombre, etiqueta, ocupados) };
+  const duplicada: Columna = {
+    ...copia(original),
+    id: nuevoId(),
+    origen: null,
+    nombre: nombreDeCopia(original.nombre, etiqueta, ocupados),
+  };
   const insertado = insertarDespues(borrador, id, duplicada);
   if (reglas === null || reglas.encabezado_por_posicion === null) return { borrador: insertado, id: duplicada.id };
   // By position the copy is one more column of the rest, so it takes its position's header, not «(copia)».

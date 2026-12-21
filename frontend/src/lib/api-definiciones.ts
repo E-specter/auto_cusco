@@ -7,7 +7,7 @@
  */
 
 import { ApiError, conJson, request } from './api';
-import { aDefinicion, type Borrador } from './constructor-columnas';
+import { aDefinicion, aVersion, type BaseDeGuardado, type Borrador } from './constructor-columnas';
 import type { components } from './contrato-api';
 import type { ReglasPlataforma } from './plataformas';
 
@@ -17,6 +17,7 @@ export type ResumenDefinicion = Esquemas['ResumenDefinicionRespuesta'];
 export type DefinicionGuardadaRespuesta = Esquemas['DefinicionRespuesta'];
 export type VersionDefinicionResumen = Esquemas['VersionDefinicionResumenRespuesta'];
 export type DefinicionColumnasEntrada = Esquemas['DefinicionColumnasEntrada'];
+export type DefinicionVersionEntrada = Esquemas['DefinicionVersionEntrada'];
 export type ProblemaDefinicion = Esquemas['ProblemaTextoRespuesta'];
 
 const RUTA = '/definiciones-columnas';
@@ -46,10 +47,13 @@ export function crearDefinicion(entrada: DefinicionColumnasEntrada): Promise<Def
   return request<DefinicionGuardadaRespuesta>(RUTA, conJson('POST', entrada));
 }
 
-/** A change to a saved definition: the version after the latest. */
+/**
+ * A change to a saved definition: the version after the latest. With `version_base` (and each column's `origen`) a
+ * latest version that is not that one is a 409 `version_desactualizada` (T-HI-B10).
+ */
 export function guardarVersion(
   id: number,
-  entrada: DefinicionColumnasEntrada,
+  entrada: DefinicionColumnasEntrada | DefinicionVersionEntrada,
 ): Promise<DefinicionGuardadaRespuesta> {
   return request<DefinicionGuardadaRespuesta>(`${RUTA}/${id}/versiones`, conJson('POST', entrada));
 }
@@ -70,13 +74,29 @@ export function renombrarDefinicionGuardada(
 /**
  * Saves a draft. With no saved definition (`id` is `null`) it creates one and sends the name; with
  * one it saves a new version and sends **no name**: it cannot change between versions, and the
- * backend would answer with a problem on `nombre` if it differed.
+ * backend would answer with a problem on `nombre` if it differed. A new version goes with the `base` it was edited
+ * from when the screen knows it (T-HI-B10).
  */
-export function guardarBorrador(borrador: Borrador, id: number | null): Promise<DefinicionGuardadaRespuesta> {
-  const definicion = aDefinicion(borrador);
-  if (id === null) return crearDefinicion(definicion);
-  const { nombre: _nombre, ...sinNombre } = definicion;
+export function guardarBorrador(
+  borrador: Borrador,
+  id: number | null,
+  base: BaseDeGuardado | null = null,
+): Promise<DefinicionGuardadaRespuesta> {
+  if (id === null) return crearDefinicion(aDefinicion(borrador));
+  if (base !== null) return guardarVersion(id, aVersion(borrador, base));
+  const { nombre: _nombre, ...sinNombre } = aDefinicion(borrador);
   return guardarVersion(id, sinNombre);
+}
+
+/**
+ * The 409 `version_desactualizada` of saving a version: the `version_base` the screen sent and the latest there is
+ * now. `null` for any other error, and for a body without both numbers (the screen then says what the server did).
+ */
+export function versionDesactualizada(error: unknown): { base: number; vigente: number } | null {
+  if (!(error instanceof ApiError) || error.status !== 409 || error.codigo !== 'version_desactualizada') return null;
+  const base = error.cuerpo?.version_base;
+  const vigente = error.cuerpo?.vigente;
+  return Number.isInteger(base) && Number.isInteger(vigente) ? { base: base as number, vigente: vigente as number } : null;
 }
 
 function esProblema(valor: unknown): valor is ProblemaDefinicion {
