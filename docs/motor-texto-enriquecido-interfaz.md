@@ -402,6 +402,24 @@ Las dos piezas se prueban solas en `/pruebas/editor-texto`, una página que exis
 - Nunca dos `role="alert"` a la vez.
 - **Los problemas del guardado que no son del contenido:** la versión desactualizada (409) y el veto de una plataforma (`regla_de_la_plataforma`) están en §17.
 
+**Dónde va: encima de «Guardar»** (T-HI-F32, pedido del dueño el 2026-12-21). El resumen es la respuesta al botón «Guardar», así que va pegado a él, donde el analista acaba de pulsar.
+- **En Columnas** es el primer elemento del pie (`.cl-pie`): después del panel «Vista previa» y antes de «Guardar», «Descartar cambios», el estado y el hint, a todo el ancho del pie. Sale del panel «Columnas», donde estaba: ahí quedaba lejos del botón, y un problema de la definición (el nombre, la segmentación) no es de las columnas.
+- **Es el mismo resumen,** con el mismo `notice--danger`, su título, su lista y un «Ir al problema» por problema. Solo cambia de lugar.
+- **El foco y «Ir al problema»,** igual que hoy:
+  - tras un guardado que falla, el foco va al resumen;
+  - «Ir al problema» desplaza hasta el campo, abre su fila y su segmento y le da el foco;
+  - el campo conserva su error en su lugar (§4), así que quien llega al problema ve el porqué sin volver al resumen;
+  - no hace falta un enlace de vuelta: después de corregir, «Guardar» está donde lo dejó, bajo el resumen.
+- **Una sola zona de respuesta al guardar.** El aviso de otra versión de por medio (409, §17.1) va en el mismo lugar, encima de «Guardar», y no arriba de la página: también es la respuesta al botón, y su primera acción («Guardar los míos como versión {siguiente}») queda junto al «Guardar» del pie, que hace lo mismo. Los dos nunca están a la vez (§17.1, §17.4): si un segundo guardado choca con un veto, el aviso se va y en su lugar queda el resumen.
+- **A 360 px** el pie se apila: el resumen o el aviso a todo el ancho, y debajo «Guardar», «Descartar cambios» y el hint. En el resumen, cada «Ir al problema» va en su propia línea bajo el texto de su problema, como hoy. En el aviso, sus dos acciones van una debajo de la otra (§17.4).
+- **La regla vale para toda pantalla con un botón que guarda o crea:** lo que el servidor responde a ese botón va pegado a él.
+  - El speech de MOWA MES ya la cumple: sus problemas (`data-speech-problemas`) y su error van en el mismo formulario que «Guardar versión», junto al pie.
+  - La campaña de WhatsMKT no la cumple: el error de crear (`data-crear-error`) va arriba del formulario, y «Crear» está al final. Pasa a esta regla en un corte propio de whatsmkt, no en T-HI-F32.
+- **Capturas de T-HI-F32:**
+  - un guardado con dos problemas, uno de la definición y uno de una columna, en claro y oscuro, a 1280 y a 360, en es y en;
+  - el aviso del 409 en el pie, claro, a 1280 y a 360, en es;
+  - después de «Ir al problema», el campo con su error a la vista, claro, 1280, es.
+
 ### 9.5 Selectores compartidos (D-8)
 
 - **`crearSelectorVariable` y `crearSelectorPatronFecha`** son míos, en `src/scripts/`, porque el editor los construye en tiempo de ejecución.
