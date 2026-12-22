@@ -53,8 +53,7 @@ El cambio de RF-MM-08 a lunes a sábado (D-A) lo escribe `coordinador_modulo_mow
   * La campaña y la Configuración de WhatsMKT enlazan a esas pantallas con ir y volver, como «Editar en Cartera» (RF-MM-09).
 * **RF-WM-04 — Configuración de WhatsMKT:** Mantener en `/whatsmkt/configuracion` todos los valores propios de la plataforma, sin fijar ninguna regla de WhatsMKT en el código (RF-32):
   * los dos horarios de envío (RF-WM-07);
-  * el mensaje guardado de cada rango del Segmento Financiero (RF-WM-20). Los rangos no se editan aquí: son los del Segmento Financiero (RF-50);
-  * los mensajes globales (RF-WM-19);
+  * los speeches de la definición por defecto, de solo lectura, con un enlace a Columnas de carga, que es donde se editan (RF-WM-58);
   * la plantilla del nombre de campaña (RF-WM-33);
   * la definición de columnas por defecto (RF-WM-09);
   * el tope de largo del mensaje (RF-WM-26);
@@ -108,17 +107,24 @@ Fuente: «al momento de generar la carga, se use el generador de columnas para a
   * Es un campo de texto enriquecido, con valor por defecto `51[@telefono]`: el prefijo de Perú más el teléfono del producto.
   * Se escribe en una celda con formato «Texto» de Excel (RF-73), para que Excel no la deforme.
   * El encabezado es exactamente `número`, con tilde.
+  * Lleva el mismo contenido en todos los segmentos: se puede editar, pero no varía según RF-50. Así ningún segmento se envía a otro teléfono por error (decisión del usuario, 2026-12-22).
 * **RF-WM-11 — Columnas de macro:** Tratar cada columna después de `número` como una macro de WhatsMKT, identificada por su posición: la segunda columna es la macro 1, la tercera la macro 2, y así.
   * El encabezado por defecto es `[$MARCROn$]`, según su posición (`[$MARCRO1$]`, `[$MARCRO2$]`, …), como en el archivo que funcionó y como lo pidió el usuario (supuesto S-WM-5).
   * Si se reordenan las columnas, entonces los encabezados por defecto se renumeran según su nueva posición.
   * El encabezado se puede editar, pero WhatsMKT toma las macros por orden, no por nombre (decisión del usuario, 2026-11-02, P-4).
   * Cada macro es un campo de texto enriquecido de tipo texto: una o varias variables de la sábana, base o adicionales (RF-66), un valor fijo, o una mezcla, con las funciones del motor (RF-44): formato de fecha, financiero, número entero, número con decimales, nombres y apellidos (RF-44), lista no exhaustiva, ampliable.
   * La salida es siempre texto ya formateado, no una celda de fecha o de número, para que el mensaje muestre el valor tal como se definió.
-* **RF-WM-56 — Una macro en uso no cambia de número:** No dejar borrar ni mover en el constructor una columna de una definición `whatsmkt` si eso cambia el número de una macro que usa algún mensaje de la configuración (RF-WM-11); en su lugar, mostrar qué mensajes cambiarían, para editarlos primero (decisión del usuario, 2026-12-15).
-  * Cuenta la versión vigente de cada mensaje, también la de los deshabilitados, que pueden volver a usarse.
-  * Se puede borrar una columna que ningún mensaje usa si no mueve a una que sí se usa, por ejemplo la última.
-  * Vale para toda definición `whatsmkt`, no solo para la de por defecto, porque una campaña puede elegir otra (RF-WM-09) (supuesto S-WM-12).
-  * Es una regla de la plataforma que el módulo registra en el constructor (RF-72). Las campañas ya creadas no cambian (RF-WM-16).
+* **RF-WM-56 — Una macro en uso no cambia de número:** Retirado (decisión del usuario, 2026-12-22). Protegía a los mensajes que compartían una sola lista de macros. Desde RF-WM-58 cada speech se edita junto a sus macros, que se numeran solas, así que el número no se puede desajustar.
+* **RF-WM-57 — Aviso de una macro vacía en uso:** Avisar, sin bloquear el guardado, cuando un speech usa una macro de su segmento que no tiene contenido ni valor por defecto (RF-45) (decisión del usuario, 2026-12-22).
+  * Se avisa en Columnas de carga, donde se editan los dos. El aviso nombra la columna y el segmento.
+  * Una macro vacía que el speech no usa no avisa: no sale en el archivo.
+  * La generación no cambia: los productos con una macro vacía en uso se siguen excluyendo con `macro_vacia` (RF-WM-15).
+
+* **RF-WM-58 — Cada speech con sus macros:** Definir en Columnas de carga el speech de cada segmento junto a sus propias macros, numeradas desde 1, o un solo speech global con las suyas (decisión del usuario, 2026-12-22). El detalle está en `docs/diseno-macros-por-speech.md`.
+  * Las macros se numeran solas, por su orden de aparición en el speech. El número es el mismo en la pantalla, en el speech y en el archivo (RF-WM-53).
+  * WhatsMKT se segmenta solo por los rangos del Segmento Financiero (RF-WM-20).
+  * `número` lleva el mismo contenido en todos los segmentos (RF-WM-10).
+  * Al pasar al formato nuevo, cada definición `whatsmkt` toma los speeches y las macros que usa hoy, y da los mismos archivos. La versión anterior se conserva.
 * **RF-WM-12 — Etiqueta de las columnas:** Mostrar la Etiqueta de cada columna (RF-49), por ejemplo «Nombres del titular», en el constructor y en el editor del mensaje (RF-WM-27).
   * La etiqueta no sale en el archivo.
 * **RF-WM-13 — Una fila por producto:** Generar una fila por producto de la selección: «No es relevante si se repite un teléfono o cliente. Se toma en cuenta el producto» (decisión del usuario, 2026-11-02, P-7).
@@ -157,12 +163,11 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * El marcador del mensaje es `[$MACROn$]`, como en los speeches del usuario (supuesto S-WM-6).
   * En el archivo y en la ficha de una campaña, la numeración es la de ese archivo: el mensaje se renumera según las macros que usa (RF-WM-53).
 * **RF-WM-18 — Segmentación del mensaje:** Permitir redactar el mensaje de la campaña de una de estas dos formas: «según la segmentación de rangos de 'segmento financiero actual' según el 'día de atraso', o una segmentación global por filtro (es decir, al realizar los filtrados, ya se sobreentiende que todos van a tener el mismo speech)» (decisión del usuario, 2026-11-02).
-  * **Global:** un solo mensaje para toda la selección, que da una sola campaña de WhatsMKT. Es el modo de las campañas especiales.
+  * **Global:** un solo mensaje para toda la selección, que da una sola campaña de WhatsMKT. Es lo habitual en las campañas especiales, que también pueden ir por segmento (decisión del usuario, 2026-12-22).
   * **Por segmento:** un mensaje por segmento de WhatsMKT (RF-WM-20), que da un lote de campañas (RF-WM-23).
-* **RF-WM-19 — Mensajes guardados y versionados:** Guardar los mensajes de WhatsMKT como textos guardados y versionados del contexto `whatsmkt.mensaje` (RF-69), con crear, versionar, renombrar, deshabilitar y eliminar si no se usó (decisión del usuario, 2026-11-02, P-12).
-  * Hay un mensaje por segmento (RF-WM-20) y los mensajes globales que se quieran, para las campañas especiales.
-  * Cada campaña registra la versión del mensaje y una copia de su texto. Si después cambia el mensaje, entonces la campaña conserva el que usó.
-  * Si una versión ya se usó en una campaña, entonces no se modifica: el cambio crea una versión nueva.
+* **RF-WM-19 — Speeches versionados con su definición:** Guardar cada speech de WhatsMKT en la versión de la definición de columnas a la que pertenece (RF-WM-58), con las reglas de versionado de RF-51 (decisión del usuario, 2026-12-22; antes eran textos guardados aparte, 2026-11-02, P-12).
+  * Cada campaña registra la versión de la definición y una copia del texto. Si después cambia el speech, entonces la campaña conserva el que usó.
+  * Los mensajes guardados con el formato anterior se conservan como historial de solo lectura.
 * **RF-WM-20 — Segmentos de WhatsMKT:** Asignar cada producto a un rango del Segmento Financiero (RF-50) según sus días de atraso ajustados a la fecha de envío (RF-55) (decisión del usuario, 2026-12-13):
 
   | Rango | Días de atraso ajustados |
@@ -203,8 +208,9 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
     * cada campaña congela el número vigente al crearla: si después cambia la configuración, la ficha de la campaña sigue mostrando el que usó;
     * sin número configurado, no se crea una campaña cuyo mensaje use `[whatsapp]`;
     * el mensaje se guarda y se sube con el marcador literal `[whatsapp]`, también con el editor de la fase B (RF-WM-51).
-* **RF-WM-22 — Mensaje de la campaña:** Elegir al crear la campaña el mensaje guardado que usa: en modo global, un mensaje global o el de un segmento; en modo por segmento, el de cada segmento, que por defecto es su mensaje de la configuración.
-  * Una versión deshabilitada no se ofrece, y crear o previsualizar una campaña con ella se rechaza con el motivo.
+* **RF-WM-22 — Speech de la campaña:** Tomar de la definición elegida al crear la campaña el modo, global o por segmento, y el speech de cada segmento (decisión del usuario, 2026-12-22).
+  * Para usar otro speech en una campaña, se duplica la definición (RF-51) y se elige la copia.
+  * Un segmento con productos y sin speech impide crear la campaña, y el aviso lleva a Columnas de carga.
 * **RF-WM-23 — Lote de campañas por segmento:** Si el modo es por segmento, entonces crear una campaña de WhatsMKT por cada segmento que tenga productos, porque cada campaña de WhatsMKT lleva un solo mensaje.
   * Cada campaña del lote tiene su archivo, su mensaje, su nombre (RF-WM-33) y su cantidad (RF-WM-34).
   * Una campaña del lote puede cubrir varios segmentos, si usan el mismo mensaje (RF-WM-54).
@@ -212,8 +218,8 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * Las campañas del lote se crean juntas, con un identificador de lote común: o se crean todas, o ninguna.
   * Un segmento sin productos no genera campaña. Un lote tiene como máximo 6 campañas, una por rango del Segmento Financiero.
   * Si ningún segmento tiene productos, después de las exclusiones, entonces no se crea nada y se informa el motivo.
-* **RF-WM-54 — Segmentos con el mismo mensaje:** Si dos o más segmentos del lote usan exactamente el mismo mensaje, entonces generar para ellos una sola campaña de WhatsMKT, con un solo archivo, que indica a qué segmentos corresponde (decisión del usuario, 2026-12-13).
-  * «El mismo mensaje» es el mismo texto, carácter por carácter, en la versión que usa cada segmento, aunque sean textos guardados distintos, como las copias de RF-WM-21. Con el mismo texto, el archivo lleva las mismas macros (RF-WM-53).
+* **RF-WM-54 — Segmentos con el mismo mensaje:** Si dos o más segmentos del lote usan exactamente el mismo mensaje y la misma estructura de columnas, entonces generar para ellos una sola campaña de WhatsMKT, con un solo archivo, que indica a qué segmentos corresponde (decisión del usuario, 2026-12-13).
+  * «El mismo mensaje» es el mismo texto, carácter por carácter, en la versión que usa cada segmento, aunque sean textos guardados distintos, como las copias de RF-WM-21. La estructura es la misma si coinciden las columnas que salen en el archivo, en orden, encabezado, tipo, formato y celda de texto; el dato que lleva cada macro puede ser distinto (decisión del usuario, 2026-12-22).
   * Se unen siempre, sean rangos seguidos o no. Ejemplo: si Preventiva y 31 a 60 días usan el mismo texto, entonces salen en una sola campaña.
   * El archivo lleva los productos de todos esos segmentos, en el orden de la selección.
   * La campaña registra todos sus segmentos, en el orden de los rangos. La variable de segmento del nombre (RF-WM-33) lleva las etiquetas de todos ellos.
@@ -226,8 +232,8 @@ Fuente: «El campo de mensaje es un solo bloque, WhatsMKT ya hace el reemplazo d
   * Criterio: se rechaza lo que Unicode dibuja como emoji por defecto, más las piezas de los emojis compuestos (ZWJ, selectores de variante, el cierre de tecla y las etiquetas). Los símbolos de texto como `©`, `®`, `™`, `✓` o `→` pasan; con un selector de variante pegado (por ejemplo `©️`) se rechazan. `❤` y `♥` pasan por ahora (duda DU-WM-14).
   * Las tildes, la `ñ`, la `ü` y los signos `¿` y `¡` se aceptan.
   * El rechazo indica la posición del primer carácter rechazado.
-* **RF-WM-25 — Macros del mensaje contra las columnas:** Rechazar el mensaje si contiene un `[$MACROn$]` cuya macro n no existe en la definición de columnas elegida.
-  * Ejemplo: con una definición de 3 macros, `[$MACRO4$]` se rechaza.
+* **RF-WM-25 — Macros del mensaje contra las columnas:** Rechazar el mensaje si contiene un `[$MACROn$]` cuya macro n no existe en la lista de macros de su mismo segmento (RF-WM-58).
+  * Ejemplo: con una lista de 3 macros, `[$MACRO4$]` se rechaza.
   * Una macro de la definición que el mensaje no usa no es un error.
   * La definición no tiene tope de columnas de macro: el tope de 5 es por mensaje (RF-WM-47).
 * **RF-WM-26 — Largo del mensaje:** Mostrar un contador de caracteres del mensaje y rechazar el que pase el tope configurado: «con el largo que define WhatsApp» (decisión del usuario, 2026-11-02, P-14).
@@ -246,30 +252,29 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
   * Convierte entre la expresión del editor y el texto plano que se guarda, con `[$MACROn$]` y `[whatsapp]` (RF-WM-17).
   * Si la definición cambia, entonces el contexto cambia con ella, porque se arma por petición.
   * El editor sigue aplicando las reglas del mensaje: emojis (RF-WM-24), macro inexistente (RF-WM-25) y largo (RF-WM-26).
-* **RF-WM-46 — Variable con función como columna de macro:** Si el usuario inserta en el mensaje una variable con funciones (por ejemplo, «Nombres del titular · mayúsculas»), entonces agregar a la definición una columna de macro con esa expresión, o reusar la que ya la tenga, e insertar en el mensaje su `[$MACROn$]`.
+* **RF-WM-46 — Variable con función como columna de macro:** Si el usuario inserta en el mensaje una variable con funciones (por ejemplo, «Nombres del titular · mayúsculas»), entonces agregar a la lista de ese segmento una columna de macro con esa expresión, o reusar la que ya la tenga, e insertar en el mensaje su `[$MACROn$]`.
   * Se reusa la columna con la misma expresión: la misma variable, las mismas funciones en el mismo orden y los mismos parámetros. Si no hay ninguna, se agrega al final de la definición.
-  * Al insertar, un aviso dice qué pasará al guardar: «Al guardar se agrega a la definición una columna nueva…» o «Usa la columna 2 de la definición, que ya lleva lo mismo». Nada se escribe en la definición hasta guardar (RF-WM-48).
+  * La macro nueva aparece al momento en la lista del segmento. Nada se escribe hasta guardar (RF-WM-48).
   * La píldora muestra la variable y su función, y como dato secundario el número de macro que tendrá en el archivo de la campaña, por orden de aparición en el mensaje (RF-WM-53). El detalle está en `docs/whatsmkt-interfaz.md` §17.
   * La columna nueva no lleva valor por defecto: un producto sin ese dato se excluye con `macro_vacia` (RF-WM-15). Para que salga, se le pone un valor por defecto a la columna en el constructor (decisión del usuario, 2026-12-15).
-  * La definición donde se agrega la columna es la que el editor tiene elegida: la de por defecto de la configuración (RF-WM-04), salvo que el usuario elija otra de plataforma `whatsmkt` (supuesto S-WM-10).
+  * La columna se agrega a la definición que está abierta en Columnas de carga (RF-WM-58).
   * El mensaje que se guarda sigue siendo texto plano con `[$MACROn$]`, lo que espera WhatsMKT (RF-WM-17).
 * **RF-WM-47 — Tope de 5 macros por mensaje:** Rechazar el mensaje que use más de 5 macros distintas, el máximo que publica WhatsMKT (DU-WM-1).
   * El tope es del mensaje, no de la definición: la definición puede tener más columnas de macro, y cada mensaje usa hasta 5 (RF-WM-25).
   * Una macro repetida en el mensaje cuenta una vez, y `[whatsapp]` no cuenta, porque no es una columna del archivo (supuesto S-WM-11).
   * Si el usuario inserta la sexta macro distinta, entonces el editor lo avisa en ese momento, y el guardado se rechaza con el motivo.
   * El backend valida el tope al guardar el mensaje y al crear o previsualizar la campaña.
-* **RF-WM-48 — Guardado conjunto del mensaje y la definición:** Guardar en una sola acción el mensaje y las columnas que agregó (RF-WM-46), con un resumen antes de confirmar, por ejemplo «Mensaje Preventivo, versión 2; Contactos WhatsMKT, versión 4, columna 3 nueva».
-  * Por dentro se guarda primero la definición y después el mensaje. Si falla el guardado del mensaje, entonces ningún mensaje queda apuntando a una macro que no existe.
-  * Cada guardado crea una versión nueva de la definición y del mensaje, con las reglas de versionado de RF-WM-19 y RF-49: una versión ya usada en una campaña no se modifica.
-* **RF-WM-49 — Columnas compartidas entre mensajes:** Compartir entre los mensajes la columna de macro con la misma expresión (RF-WM-46), en lugar de repetirla.
-  * Si el usuario cambia la función de una píldora, entonces se agrega una columna nueva con la nueva expresión, o se reusa una idéntica, y se avisa. La columna anterior no cambia (decisión del usuario, 2026-11-04).
-  * Un mensaje nunca altera a otro.
-* **RF-WM-50 — Quitar una variable no borra su columna:** Si el usuario quita una píldora del mensaje, entonces conservar su columna en la definición.
-  * La configuración muestra qué mensajes usan cada macro, para que el usuario decida en el constructor si la borra, con el límite de RF-WM-56.
+* **RF-WM-48 — Guardado conjunto del speech y sus columnas:** Guardar en una sola acción y en una sola versión los speeches y las columnas de todos los segmentos de la definición (decisión del usuario, 2026-12-22).
+  * Una versión ya usada en una campaña no se modifica (RF-51).
+* **RF-WM-49 — Columnas propias de cada speech:** Mantener separadas las columnas de macro de cada segmento: un speech nunca altera a otro (decisión del usuario, 2026-12-22; reemplaza las columnas compartidas del 2026-11-04).
+  * Si el usuario cambia la función de una píldora, entonces cambia el contenido de su macro.
+  * Si otra píldora del mismo speech usa esa macro, entonces se crea una macro nueva para la que se cambió, y la otra queda igual.
+* **RF-WM-50 — Quitar una variable no borra su columna:** Si el usuario quita una píldora del speech, entonces conservar su macro al final de la lista del segmento, con la nota de que no sale en el archivo.
+  * Si el usuario quita una macro que el speech usa, entonces se pide confirmación y se quita también su píldora (decisión del usuario, 2026-12-22).
 * **RF-WM-51 — Enlace de WhatsApp como píldora:** Mostrar `[whatsapp]` en el editor como la píldora «Enlace de WhatsApp», y guardarlo y subirlo como el marcador literal `[whatsapp]` (DU-WM-11, opción (a)).
   * El sistema lo reemplaza por el número congelado de la campaña al mostrar y copiar el mensaje (RF-WM-21).
   * Cuenta como 26 caracteres (RF-WM-26).
-* **RF-WM-52 — Constructor para lo avanzado:** Mantener el constructor de columnas (RF-WM-09) para lo que el editor del mensaje no hace, como el formato de la celda o un valor fijo, con el ir y volver entre la configuración de WhatsMKT y Columnas de carga.
+* **RF-WM-52 — Constructor para lo avanzado:** Mantener el constructor de columnas (RF-WM-09) para lo que el editor del mensaje no hace, como el formato de la celda o un valor fijo, en la misma pantalla de Columnas de carga donde se escribe el speech.
 
 ## 5. Envío, adjuntos y ficha
 
@@ -403,8 +408,12 @@ Fuente: el usuario eligió la opción 2 del diagnóstico del motor (`docs/modulo
 | Supervisores en un lote | Un solo mensaje por supervisor y lote, en el primer archivo en el orden de los rangos (RF-WM-14) | Decisión del usuario, 2026-12-13, al revisar T-WM-F12 |
 | Segmentos con el mismo mensaje | Una sola campaña y un solo archivo, siempre, sean rangos seguidos o no; los adjuntos siguen siendo uno por lote (RF-WM-54) | Decisión del usuario, 2026-12-13, al revisar T-WM-F12 |
 | Orden de las macros del archivo | Por orden de aparición en el mensaje, no por el de la definición (RF-WM-53) | Decisión del usuario, 2026-12-15, al especificar la fase B (T-WM-D2) |
-| Borrar o mover una macro en uso | El constructor no lo deja y muestra los mensajes que cambiarían (RF-WM-56) | Decisión del usuario, 2026-12-15 (D2-1) |
+| Borrar o mover una macro en uso | El constructor no lo deja y muestra los mensajes que cambiarían (RF-WM-56) | Decisión del usuario, 2026-12-15 (D2-1); retirada el 2026-12-22 con RF-WM-58 |
 | Dato vacío en una columna nueva | Sin valor por defecto: el producto se excluye con `macro_vacia` (RF-WM-46) | Decisión del usuario, 2026-12-15 (D2-2) |
+| Macros de cada segmento | Cada speech define las suyas; se editan juntos en Columnas de carga (RF-WM-58) | Decisión del usuario, 2026-12-22 |
+| Función de una píldora | Cambiarla cambia su macro (RF-WM-49) | Decisión del usuario, 2026-12-22; reemplaza la del 2026-11-04 |
+| Macro vacía que usa su speech | Avisar sin bloquear, en Columnas de carga (RF-WM-57) | Decisión del usuario, 2026-12-22 |
+| `número` por segmento | El mismo contenido en todos los segmentos (RF-WM-10) | Decisión del usuario, 2026-12-22, al revisar T-WM-B16 |
 | Campaña y cargas en la pantalla | La campaña es el lote y cada archivo es una carga, en todo el módulo; cada carga se sigue subiendo a WhatsMKT como su propia campaña (RF-WM-55) | Decisión del usuario, 2026-12-14, al revisar T-WM-F13 |
 
 ## 9. Evidencia de los ejemplos
@@ -442,9 +451,9 @@ Vienen del plan v2 (S-1 a S-9). No frenan el desarrollo: cada uno se corrige con
 | S-WM-7 | El tope del mensaje es configurable y empieza en 4096 caracteres, el largo de un mensaje de WhatsApp. No es un dato verificado de WhatsMKT | RF-WM-26 |
 | S-WM-8 | Los topes de video, audio y PDF son configurables y empiezan en 16 MB, el límite general de WhatsApp para multimedia. No es un dato verificado de WhatsMKT | RF-WM-31 |
 | S-WM-9 | La lista se genera en `.xlsx`. El CSV ya lo tiene el exportador; el `.xls`, no | RF-WM-16 |
-| S-WM-10 | Las columnas que crea el editor del mensaje van a la definición que el editor tiene elegida, que es la de por defecto de la configuración salvo que el usuario elija otra | RF-WM-46 |
+| S-WM-10 | Las columnas que crea el editor del mensaje van a la definición que el editor tiene elegida, que es la de por defecto de la configuración salvo que el usuario elija otra. Sin efecto desde RF-WM-58: van a la definición abierta en Columnas | RF-WM-46 |
 | S-WM-11 | Las «5 variables» de WhatsMKT son 5 macros distintas: una repetida cuenta una vez, y `[whatsapp]` no cuenta | RF-WM-47 |
-| S-WM-12 | RF-WM-56 protege las macros en uso en toda definición `whatsmkt`, no solo en la de por defecto de la configuración, porque una campaña puede elegir otra. | RF-WM-56 |
+| S-WM-12 | RF-WM-56 protege las macros en uso en toda definición `whatsmkt`, no solo en la de por defecto de la configuración, porque una campaña puede elegir otra. Sin efecto: RF-WM-56 se retiró | RF-WM-56 |
 
 ## 11. Dudas para el usuario
 
@@ -468,6 +477,12 @@ No están en el plan v2 ni en las decisiones del 2026-11-02. Mientras no se resp
 | DU-WM-14 | `❤` y `♥` son símbolos de texto para Unicode, pero WhatsApp puede mostrar `❤` como emoji. ¿Se rechazan, por el «sin emoticons» de P-14? (Pasan.) | RF-WM-24 |
 
 ## 12. Registro de cambios
+
+**2026-12-22**
+- **RF nuevos:** RF-WM-57 (aviso de una macro vacía en uso) y RF-WM-58 (cada speech con sus macros), en la sección 3.
+- **RF modificados:** RF-WM-04, 18, 19, 22, 25, 46, 48, 49, 50, 52 y 54, porque el speech pasa a la definición de columnas, con las macros de su segmento; RF-WM-10 (`número` lleva el mismo contenido en todos los segmentos). Van junto con RF-50, RF-51 y RF-72 de `atomics-requirements.md`.
+- **RF retirado:** RF-WM-56; conserva su número. **Decisiones nuevas:** cuatro filas en la sección 8.
+- **Implementación:** T-HI-B15, T-WM-B19, T-HI-F36, T-WM-F18 y T-HI-F37 (`docs/diseno-macros-por-speech.md`). Hasta que entren, el sistema sigue con las reglas anteriores.
 
 **2026-12-15**
 - **RF existentes modificados:** RF-WM-53 (las macros del archivo van por orden de aparición en el mensaje, no por el de la definición; nuevo ejemplo) y RF-WM-46 (el aviso dice qué pasará al guardar, la píldora muestra el número del archivo y la columna nueva no lleva valor por defecto), con las decisiones del usuario al especificar la fase B (T-WM-D2). **RF existente ampliado:** RF-WM-50 (remite a RF-WM-56).
