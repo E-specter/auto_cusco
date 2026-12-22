@@ -77,7 +77,13 @@ Es el conector de campañas de WhatsApp por WhatsMKT. Cubre la configuración, l
 - **Decisiones del dueño del 2026-12-15:** las macros del archivo van por orden de aparición en el mensaje (RF-WM-53, tarea B15), y el constructor no deja borrar ni mover una macro en uso (RF-WM-56, tarea B16).
 - **T-WM-B15 (2026-12-16):** las macros del archivo de cada campaña van por orden de aparición en el mensaje, y `macros_renumeradas` es verdadero también si solo cambia el orden (RF-WM-53). Suma el backend de F6: `GET /whatsmkt/mensajes/uso-macros` (`uso_macros.py`) dice qué mensajes usan cada número de macro, en su versión vigente, habilitados o no. Rescatada el 2026-12-19 en la rama `feat-wm-b15`. B16 espera un punto de extensión del constructor de herramientas. Corte: [cortes/T-WM-B15.md](cortes/T-WM-B15.md).
 - **T-WM-F6 (2026-12-16):** la configuración muestra, en el panel de la definición por defecto, el bloque «Macros de …»: cada macro de la definición guardada con los mensajes que la usan (`GET /whatsmkt/mensajes/uso-macros`), el deshabilitado marcado y `uso.ninguno`. Se relee al guardar, habilitar o deshabilitar un mensaje y al guardar la definición. Sin definición por defecto, la píldora conserva el nombre que la página ya leyó. En la rama `feat-wm-f6`. Corte: [cortes/T-WM-F6.md](cortes/T-WM-F6.md).
+- **T-WM-B16 (2026-12-16):** el constructor no deja borrar ni mover una columna si cambia el número de una macro en uso (RF-WM-56), con el gancho `revisar_cambio` de T-HI-B10 y `macros_en_uso.py`. Rescatada de la otra cuenta el 2026-12-21, sobre T-HI-F32.
+  - El orden de los bloqueos es el candado del guardado conjunto, la fila de la definición y la fila del texto. El revisor solo lee los textos y nunca toma el candado.
+  - El guardado conjunto manda `version_base`: ya no queda el límite que anotaba T-WM-B11, salvo cuando solo reusa columnas.
+  - Una columna sin `origen` («Guardar los míos» tras un 409 y «Usar como base») se reconoce por su contenido, y solo si no alcanza, por su nombre y su posición.
+
+  OK del dueño el 2026-12-22. Corte: [cortes/T-WM-B16.md](cortes/T-WM-B16.md).
 
 ## Qué sigue
 
-La fase B queda con B16, que espera el punto de extensión del constructor que pide el informe de B15. Cierra C1. Detalle en [tareas.md](tareas.md).
+La fase B queda con B16. De la otra cuenta faltan rescatar T-WM-B17, T-WM-B18 y T-WM-F14. Cierra C1. Detalle en [tareas.md](tareas.md).

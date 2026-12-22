@@ -2043,19 +2043,22 @@ import '../styles/columnas.css';
     el.resumenTitulo.textContent =
       total === 1 ? t('columnas.problemas.resumen.uno') : t('columnas.problemas.resumen.otros', { n: total });
 
-    const agregarItem = (donde: string, detalle: string, ir: () => void) => {
+    const agregarItem = (donde: string, detalle: string, ir?: () => void) => {
       const item = document.createElement('li');
       const etiqueta = document.createElement('span');
       etiqueta.className = 'cl-problemas__donde';
       etiqueta.textContent = donde;
       const texto = document.createElement('span');
       texto.textContent = detalle;
-      const enlace = document.createElement('button');
-      enlace.type = 'button';
-      enlace.className = 'btn btn--sm';
-      enlace.textContent = t('columnas.problemas.ir');
-      enlace.addEventListener('click', ir);
-      item.append(etiqueta, texto, enlace);
+      item.append(etiqueta, texto);
+      if (ir) {
+        const enlace = document.createElement('button');
+        enlace.type = 'button';
+        enlace.className = 'btn btn--sm';
+        enlace.textContent = t('columnas.problemas.ir');
+        enlace.addEventListener('click', ir);
+        item.append(enlace);
+      }
       el.resumenLista.append(item);
     };
 
@@ -2063,7 +2066,7 @@ import '../styles/columnas.css';
       agregarItem(t('columnas.problemas.enDefinicion'), t('columnas.error.nombreRepetido'), () => el.nombre.focus());
     }
     for (const problema of grupos.definicion) {
-      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), () => el.nombre.focus());
+      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), problema.campo === 'nombre' ? () => el.nombre.focus() : undefined);
     }
     estado.borrador.columnas.forEach((columna, indice) => {
       for (const problema of grupos.porColumna.get(columna.id) ?? []) {

@@ -40,12 +40,12 @@ class DefinicionesBloqueantes(RepositorioEnMemoria):
         self.llegadas = 0
         self._cuenta = threading.Lock()
 
-    def agregar_version(self, definicion_id, contenido):
+    def agregar_version(self, definicion_id, contenido, version_base=None, bajo_bloqueo=None):
         with self._cuenta:
             self.llegadas += 1
         self.primera_llego.set()
         self.puerta.wait(timeout=PLAZO)
-        return super().agregar_version(definicion_id, contenido)
+        return super().agregar_version(definicion_id, contenido, version_base, bajo_bloqueo)
 
 
 def _pedir(url: str, cuerpo: dict, salida: dict, clave: str) -> None:

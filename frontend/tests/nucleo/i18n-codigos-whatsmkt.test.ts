@@ -20,7 +20,7 @@ const ENTIDADES = fileURLToPath(new URL('../../../backend/app/core/entities/what
 const PREFIJO = 'whatsmkt.codigo.';
 
 // Sentences under the prefix that no code of the catalogue sends (yet): the screen picks them by itself (§17.9 of the interface).
-// `definicion_desactualizada_sinDefinicion` is the 409 with no default definition; `macro_en_uso_*` wait for the code that will send them (T-WM-F6).
+// `definicion_desactualizada_sinDefinicion` is the 409 with no default definition; `macro_en_uso_*` are sent by the platform's reviewer when Columnas is saved (`macros_en_uso.py`), not by `CodigoWhatsmkt`.
 const DE_PANTALLA = ['definicion_desactualizada_sinDefinicion', 'macro_en_uso_borrar', 'macro_en_uso_mover'];
 
 function codigosDelCatalogo(): string[] {
