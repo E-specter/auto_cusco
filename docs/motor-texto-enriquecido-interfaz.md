@@ -186,6 +186,8 @@ El backend devuelve cada problema con su `codigo` (catálogo `CodigoTexto`, trad
 
 ## 5. Constructor de columnas (RF-49 a RF-53)
 
+> **Cambia con T-HI-F36 (2026-12-22):** la segmentación, la lista de columnas, la fila expandida, las variantes y la previsualización de Columnas pasan a [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §2 a §9. El speech de MOWA MES sigue con §5.4 y §5.6.
+
 ### 5.1 Encabezado de la definición
 
 - **Nombre** (único, RF-51). Se escribe al crear la definición y **no cambia entre versiones** (B4b rechaza un nombre distinto con un problema en `campo=nombre`). Después de la primera versión se muestra de solo lectura y se cambia con «Renombrar», sin crear una versión (RF-56, sección 10.1).
