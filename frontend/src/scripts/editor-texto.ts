@@ -205,7 +205,10 @@ export interface ControladorEditor {
   /** Replace the expression, close panels and validate again. Not a user change. */
   fijarExpresion(expresion: Expresion | null): void;
   fijarMuestra(muestra: MuestraTexto): void;
-  /** Open the problem's piece and focus its field. `indice` counts `estado().problemas`. */
+  /**
+   * Open the problem's piece and focus its field. `indice` counts `estado().problemas`; before the first
+   * validation it waits for it, and with no such problem it focuses the editor's first control.
+   */
   irAProblema(indice: number): void;
   /** The current tree, ready for the request. */
   expresion(): Expresion;
@@ -342,6 +345,8 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     enCurso: false,
     validada: false,
     valida: false,
+    /** A problem asked for before the first validation answered. */
+    irDespues: null as number | null,
     sinConexion: false,
     cota: null as number | null,
     sinCota: null as ValidacionTexto['sin_cota'],
@@ -538,7 +543,13 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
     if (!s.programado) el.resultado.classList.remove('editor-texto__resultado--pendiente');
     pintarProblemas();
     pintarVista();
+    // After `emitir()`: the page repaints its summary there.
     emitir();
+    if (s.irDespues !== null && !pendiente()) {
+      const indice = s.irDespues;
+      s.irDespues = null;
+      irAProblema(indice);
+    }
   }
 
   function recibirVista(respuesta: PrevisualizacionTexto, enviadas: Pieza[]): void {
@@ -1807,12 +1818,25 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
 
   // ---- Reaching a problem -----------------------------------------------------------------------
 
+  function enfocarInicio(): void {
+    if (soloVariable) el.directaSelect.focus();
+    else el.linea.querySelector<HTMLElement>('[data-tramo]')?.focus();
+  }
+
   function irAProblema(indice: number): void {
+    if (!s.validada && pendiente()) {
+      s.irDespues = indice;
+      return;
+    }
     const problema = problemasActuales()[indice];
-    if (!problema) return;
+    if (!problema) {
+      enfocarInicio();
+      return;
+    }
     const pieza = problema.pieza === null ? undefined : s.piezas[problema.pieza];
     if (!pieza) {
-      (el.resumen.hidden ? el.linea.querySelector<HTMLElement>('[data-tramo]') : el.resumen)?.focus();
+      if (el.resumen.hidden) enfocarInicio();
+      else el.resumen.focus();
       return;
     }
     if (pieza.tipo === 'texto') {
@@ -1939,6 +1963,7 @@ export async function montarEditor(raiz: HTMLElement, opciones: OpcionesEditor):
       s.ultimoTramo = null;
       s.problemas = [];
       s.validada = false;
+      s.irDespues = null;
       s.origen = 'externo';
       s.alertar = false;
       cerrarBuscador();

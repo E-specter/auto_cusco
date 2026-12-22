@@ -75,6 +75,7 @@ function textoDe(idioma: Idioma, clave: string, valores: Record<string, string |
   return Object.entries(valores).reduce((texto, [nombre, valor]) => texto.replace(`{${nombre}}`, String(valor)), plantilla);
 }
 
+/** Lo que la fila muestra por un `variable_desconocida`: la frase de su código, no su `detalle`. */
 const TEXTO_VARIABLE = textoDe('es', 'textoEnriquecido.codigo.variable_desconocida');
 
 // ---- Respuestas guionadas: el 400 con problemas, el 409 y el veto de una plataforma -------------------
@@ -346,18 +347,23 @@ test('6: «Ir al problema» de un campo de una columna visible en la fila cerrad
   await expect(page.locator('[data-filas]').getByText(DETALLE_COLUMNA, { exact: true })).toBeVisible();
 });
 
-// T-HI-F33: defecto del producto, anterior a F32. Tras «Ir al problema» el foco no llega al editor y cae en body. También falla en main.
-test.fixme('6: «Ir al problema» de la expresión de una columna abre su fila, lleva el foco dentro de ella y muestra el error (T-HI-F33)', async ({
+// T-HI-F33 (criterio 2): «Ir al problema» de la expresión de una columna abre su fila y lleva el foco dentro de su editor
+// (`#columna-editor`), no a un botón de la fila. Antes, el foco caía en body. Su prueba completa está en hi-f33-aceptacion.spec.ts.
+test('6: «Ir al problema» de la expresión de una columna abre su fila y lleva el foco dentro de su editor (T-HI-F33)', async ({
   page,
 }) => {
   await abrir(page, apiCon([rechazo([PROBLEMA_EXPRESION])]));
   await guardarCambio(page);
   await expect(resumenVisible(page)).toBeVisible();
+  // El texto sale de la respuesta del guardado, en la celda «Contenido» de la fila de la columna (no de la validación del editor).
+  await expect(page.locator('[data-filas] > tr[data-columna]').first().getByText(TEXTO_VARIABLE, { exact: true })).toBeVisible();
 
   await irAlProblema(page).click();
 
-  await expect(page.locator('[data-filas]').locator(':focus')).toHaveCount(1);
-  await expect(page.locator('[data-filas]').getByText(TEXTO_VARIABLE, { exact: true })).toBeVisible();
+  await expect(page.locator('#columna-editor')).toHaveCount(1);
+  await expect
+    .poll(() => page.locator('#columna-editor').evaluate((el) => el.contains(document.activeElement)))
+    .toBe(true);
 });
 
 test('6: «Ir al problema» de la definición lleva el foco a su nombre', async ({ page }) => {
