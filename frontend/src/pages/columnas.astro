@@ -1159,6 +1159,9 @@ import '../styles/columnas.css';
     return fila;
   }
 
+  /** The mount of the row last opened, for who has to wait for its editor. */
+  let montaje: Promise<void> = Promise.resolve();
+
   async function abrirFila(id: string): Promise<void> {
     if (estado.abierta === id) {
       cerrarFila();
@@ -1173,7 +1176,8 @@ import '../styles/columnas.css';
     estado.detalle = construirDetalle(columna);
     pintarColumnas();
     pintarFormato();
-    await montarContenido();
+    montaje = montarContenido();
+    await montaje;
   }
 
   async function cambiarModo(modo: 'variable' | 'texto'): Promise<void> {
@@ -2043,19 +2047,22 @@ import '../styles/columnas.css';
     el.resumenTitulo.textContent =
       total === 1 ? t('columnas.problemas.resumen.uno') : t('columnas.problemas.resumen.otros', { n: total });
 
-    const agregarItem = (donde: string, detalle: string, ir: () => void) => {
+    const agregarItem = (donde: string, detalle: string, ir?: () => void) => {
       const item = document.createElement('li');
       const etiqueta = document.createElement('span');
       etiqueta.className = 'cl-problemas__donde';
       etiqueta.textContent = donde;
       const texto = document.createElement('span');
       texto.textContent = detalle;
-      const enlace = document.createElement('button');
-      enlace.type = 'button';
-      enlace.className = 'btn btn--sm';
-      enlace.textContent = t('columnas.problemas.ir');
-      enlace.addEventListener('click', ir);
-      item.append(etiqueta, texto, enlace);
+      item.append(etiqueta, texto);
+      if (ir) {
+        const enlace = document.createElement('button');
+        enlace.type = 'button';
+        enlace.className = 'btn btn--sm';
+        enlace.textContent = t('columnas.problemas.ir');
+        enlace.addEventListener('click', ir);
+        item.append(enlace);
+      }
       el.resumenLista.append(item);
     };
 
@@ -2063,7 +2070,7 @@ import '../styles/columnas.css';
       agregarItem(t('columnas.problemas.enDefinicion'), t('columnas.error.nombreRepetido'), () => el.nombre.focus());
     }
     for (const problema of grupos.definicion) {
-      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), () => el.nombre.focus());
+      agregarItem(t('columnas.problemas.enDefinicion'), textoDeProblema(problema, estado.borrador.plataforma), problema.campo === 'nombre' ? () => el.nombre.focus() : undefined);
     }
     estado.borrador.columnas.forEach((columna, indice) => {
       for (const problema of grupos.porColumna.get(columna.id) ?? []) {
@@ -2091,23 +2098,37 @@ import '../styles/columnas.css';
     else contenido.ctl.irAProblema(indice);
   }
 
-  /** From the save's summary: the field of the column, or its open row for its content. */
+  /** From the save's summary: the control of the column the problem is about, or its name if there is none. */
   async function irAlProblema(id: string, problema: ProblemaDefinicion): Promise<void> {
-    const campo = problema.campo ?? 'expresion';
-    // A platform's problem is about the column as a whole: its name is where it starts.
-    if (campo === 'nombre' || campo === 'valor_por_defecto' || campo === 'plataforma') {
-      document.querySelector<HTMLElement>(`[data-columna="${id}"][data-campo="${campo === 'plataforma' ? 'nombre' : campo}"]`)?.focus();
-      return;
+    // `campo: null` is both a platform's veto (about the whole column) and a problem of the content: the code tells them apart.
+    const campoDe = (p: ProblemaDefinicion) =>
+      p.codigo === 'regla_de_la_plataforma' ? 'plataforma' : (p.campo ?? 'expresion');
+    const campo = campoDe(problema);
+    if (['expresion', 'etiqueta', 'variantes', 'formato_fecha', 'formato_financiero'].includes(campo)) {
+      if (estado.abierta !== id) void abrirFila(id);
+      await montaje;
+      if (estado.abierta !== id) return;
     }
-    if (campo === 'etiqueta') {
-      if (estado.abierta !== id) await abrirFila(id);
-      document.querySelector<HTMLElement>(`[data-columna="${id}"][data-campo="etiqueta"]`)?.focus();
-      return;
-    }
-    if (estado.abierta !== id) await abrirFila(id);
+    const deLaFila = (que: string) => document.querySelector<HTMLElement>(`[data-columna="${id}"][data-campo="${que}"]`);
+    // The name first: `focus()` on a missing or disabled control does nothing, so it stays there.
+    deLaFila('nombre')?.focus();
     if (campo === 'expresion') {
-      // The editor validates the segment again once mounted; the first problem of it is the one.
-      irAlProblemaDelEditor(problema.segmento, 0);
+      // A locked fixed column's editor is read-only: the name it is.
+      if (contenidoBloqueado(id)) return;
+      // The editor counts the problems of one segment, in the order the save lists them.
+      const delSegmento = estado.problemas.filter(
+        (p) => p.columna === problema.columna && p.segmento === problema.segmento && campoDe(p) === 'expresion',
+      );
+      irAlProblemaDelEditor(problema.segmento, delSegmento.indexOf(problema));
+    } else if (campo === 'variantes' || campo.startsWith('formato_')) {
+      const control = estado.detalle?.querySelector<HTMLElement>(
+        campo === 'variantes' ? '[data-variar]' : '[data-formato] :is(select, input)',
+      );
+      control?.focus();
+      // The editor above it still grows when its preview answers: centred, there is room for that.
+      if (document.activeElement === control) control?.scrollIntoView({ block: 'center' });
+    } else {
+      deLaFila(campo)?.focus();
     }
   }
 

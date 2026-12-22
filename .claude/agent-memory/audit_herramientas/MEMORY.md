@@ -60,3 +60,11 @@
 - [Espera con reintento tapa la mutación](feedback_espera_con_reintento_tapa_la_mutacion.md) — toHaveCount espera 5 s y el producto repone a los 500 ms; leer el estado en el mismo paso que la acción
 - [Turno tomado y trap tardío](feedback_turno_trap_antes_de_salir.md) — un lote que sale tras tomar sin trap deja el turno tomado; decidir por el código de tomar, no por el texto de estado
 - [Mutación: ancla con contexto y selector al cargar](feedback_mutacion_ancla_y_selector_al_cargar.md) — el patrón de una línea puede caer en otra función; un selector evaluado al cargar no ve el editor de una fila abierta
+
+- [Foco en contenedor acepta botón](feedback_foco_en_contenedor_acepta_boton.md) — un [data-filas] :focus casa el botón de la fila; medir contra el editor o el control nombrado
+- [Foco final con pausa de asentamiento](feedback_foco_final_asentar_antes_de_afirmar.md) — toBeFocused, pausa mayor que los 500 ms del editor y otro toBeFocused
+- [Resumen por código de problema](feedback_resumen_texto_por_codigo.md) — variable_desconocida sale con su frase, no con detalle; el botón se busca por la frase y, si hay dos, por posición
+- [Catálogo en caché no se retiene](feedback_catalogo_en_cache_no_se_retiene.md) — /columnas pide el catálogo al cargar; retenerlo no retiene el montaje; probar el segundo clic en la misma tarea
+- [Esquina redondeada y a la vista](feedback_esquina_redondeada_inset.md) — una píldora tiene la esquina fuera de la forma a 2 px; medir a inset + radio·(1−√½)
+- [Mutación: leer todos los fallos](feedback_mutacion_leer_todos_los_fallos.md) — un head -N corta la lista de fallos y hace parecer que una prueba sobrevive; contar contra el «N failed»
+- [Hook ts-patterns tras Edit](feedback_hook_ts_patterns_en_edit.md) — bloquea tras cada Edit por números mágicos, parámetros mutados y regex; Write y node/sed no lo disparan

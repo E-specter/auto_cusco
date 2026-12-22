@@ -24,6 +24,12 @@ import {
 import { apiTextoEnriquecidoVacia, manejarTextoEnriquecido } from './api-falsa-texto-enriquecido';
 
 const RUTA = '/columnas';
+const ESTADO_INVALIDO = 400;
+const ESTADO_CONFLICTO = 409;
+const NUMERO_PRIMERA = 1;
+const NUMERO_SEGUNDA = 2;
+const VERSION_BASE = 2;
+const VERSION_VIGENTE = 3;
 const TITULO_409 = 'Alguien guardó otra versión mientras editabas';
 const DETALLE_DEL_SERVIDOR = 'Detalle del servidor, que no debe verse si hay texto propio';
 const ANCHO_MOVIL = 360;
@@ -36,13 +42,13 @@ const leerDiccionario = (idioma: 'es' | 'en') =>
   JSON.parse(readFileSync(join(process.cwd(), 'src', 'i18n', `${idioma}.json`), 'utf8')) as Record<string, string>;
 
 const conflicto = (versionBase: number, vigente: number) => ({
-  estado: 409,
+  estado: ESTADO_CONFLICTO,
   cuerpo: { detail: 'La versión cambió', codigo: 'version_desactualizada', version_base: versionBase, vigente },
 });
 
 /** Un 400 de la plataforma: un problema `regla_de_la_plataforma` en la columna dada (o sin columna). */
 const veto = (columna: number | null, codigoContexto: string | null, detalle: string, parametros: Record<string, string> | null = null) => ({
-  estado: 400,
+  estado: ESTADO_INVALIDO,
   cuerpo: {
     detail: 'La definición no se puede guardar',
     codigo: 'definicion_invalida',
@@ -65,10 +71,11 @@ const veto = (columna: number | null, codigoContexto: string | null, detalle: st
 function definicionCon(nombres: string[], versiones: number, plataforma: string | null = null): DefinicionFalsa {
   const definicion = definicionFalsa({ id: 1, nombre: 'SMS B10', versiones, plataforma });
   const [modelo] = contenidoSintetico().columnas;
-  definicion.versiones.forEach((version) => {
-    version.contenido.columnas = nombres.map((nombre, orden) => ({ ...modelo, nombre, orden }));
-  });
-  return definicion;
+  const columnas = nombres.map((nombre, orden) => ({ ...modelo, nombre, orden }));
+  return {
+    ...definicion,
+    versiones: definicion.versiones.map((version) => ({ ...version, contenido: { ...version.contenido, columnas } })),
+  };
 }
 
 async function abrir(page: Page, api: ApiFalsaDefiniciones): Promise<void> {
@@ -89,14 +96,14 @@ const resumenDe = (page: Page, texto: string) => page.getByRole('alert').filter(
 
 // --- Criterio 30: el veto sale en el resumen con su columna ----------------------------------------
 
-test('30: un veto sale en el resumen con su columna, «Ir al problema» lo lleva, y lo editado sigue en pantalla', async ({
+test('30: un veto sale en el resumen con su columna, «Ir al problema» lleva el foco a su nombre con la fila cerrada, y lo editado sigue en pantalla', async ({
   page,
 }) => {
   const api = apiDefiniciones();
   api.definiciones.push(definicionCon(['a', 'b'], 1));
   api.respuestas.guardarVersion = [veto(0, 'veto_de_prueba', 'Veto de prueba sobre la primera columna')];
   await abrir(page, api);
-  await nombreDe(page, 2).fill('b2');
+  await nombreDe(page, NUMERO_SEGUNDA).fill('b2');
   await botonGuardar(page).click();
 
   const resumen = resumenDe(page, 'Veto de prueba sobre la primera columna');
@@ -104,9 +111,12 @@ test('30: un veto sale en el resumen con su columna, «Ir al problema» lo lleva
   await expect(resumen).toContainText('Columna 1 (a)');
   await resumen.getByRole('button', { name: 'Ir al problema', exact: true }).click();
 
-  // Con la fila abierta, el botón se llama «Cerrar {nombre}» (`columnas.cerrar`, §15.2).
-  await expect(filaDe(page, 1).getByRole('button', { name: 'Cerrar a', exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await expect(nombreDe(page, 2)).toHaveValue('b2');
+  // Un veto no abre la fila: el foco va al nombre de la columna 1, con la fila cerrada (§9.4 y T-HI-F33, criterio 1).
+  // Antes esta prueba pedía la fila abierta; se corrigió con la regla, no con el código.
+  await expect(nombreDe(page, 1)).toBeFocused();
+  await expect(page.locator('tr.table__detalle[data-detalle]')).toHaveCount(0);
+  await expect(filaDe(page, 1).getByRole('button', { name: 'Editar a', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(nombreDe(page, NUMERO_SEGUNDA)).toHaveValue('b2');
 });
 
 test('30: un veto de la definición entera sale como «En la definición»', async ({ page }) => {
@@ -133,6 +143,8 @@ test('31: con el texto de la plataforma, sale ese texto con sus parámetros y no
   // Los parámetros que manda el servidor (`n` y `lista`); el texto esperado los lleva ya sustituidos.
   const parametros = { n: '2', lista: '«Preventivo»' };
   const esperado = plantilla.replace('{n}', parametros.n).replace('{lista}', parametros.lista);
+  // Busca un marcador sin sustituir: acepta '{n}' y rechaza '2 pedidos' (no lleva llaves).
+  // Probar: https://regex101.com/?regex=%5C%7B%5Cw%2B%5C%7D&testString=%7Bn%7D%0A2%20pedidos
   expect(esperado, 'el texto esperado no puede quedar con marcadores').not.toMatch(/\{\w+\}/);
 
   const api = apiDefiniciones();
@@ -184,8 +196,8 @@ anchos.forEach((ancho) => {
       await page.emulateMedia({ colorScheme: tema });
       await page.setViewportSize({ width: ancho, height: ALTO_PANTALLA });
       const api = apiDefiniciones();
-      api.definiciones.push(definicionCon(['a', 'b'], 2));
-      api.respuestas.guardarVersion = [conflicto(2, 3), veto(0, 'veto_de_prueba', 'Veto de prueba para axe')];
+      api.definiciones.push(definicionCon(['a', 'b'], VERSION_BASE));
+      api.respuestas.guardarVersion = [conflicto(VERSION_BASE, VERSION_VIGENTE), veto(0, 'veto_de_prueba', 'Veto de prueba para axe')];
       await abrir(page, api);
       await nombreDe(page, 1).fill('a editada'); // «Guardar» queda inactivo sin cambios (interfaz-comun §3.2)
 

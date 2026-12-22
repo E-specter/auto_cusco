@@ -106,7 +106,7 @@ test.describe('el bloque «Macros de …»', () => {
     // The disabled message counts, and says so; the order is the one of the API.
     await expect(pistaDeFila(page, 0)).toHaveText('La usan: «Preventivo» y «Tramo 1 a 8» (deshabilitado).');
     await expect(pistaDeFila(page, 2)).toHaveText('La usan: «Preventivo».');
-    await expect(pistaDeFila(page, 1)).toHaveText('Ningún mensaje la usa.');
+    await expect(pistaDeFila(page, 1)).toHaveText('Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.');
   });
 
   test('en inglés une con «and», marca «(disabled)» y usa las comillas del inglés', async ({ page }) => {

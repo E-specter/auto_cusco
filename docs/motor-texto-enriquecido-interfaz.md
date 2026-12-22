@@ -1152,7 +1152,7 @@ Es un problema más del guardado: va en el resumen de problemas de la pantalla (
 2. **Si la plataforma no tiene ese texto,** la frase del servidor (`detalle`), como en T-HI-F23.
 3. **Si tampoco hay frase,** el texto de respaldo `textoEnriquecido.codigo.regla_de_la_plataforma`: «La plataforma de esta definición no permite este cambio.» / "This definition's platform does not allow this change.".
 
-El resumen nombra la columna como hoy, «Columna {numero} ({nombre})». Para un veto que no es de una columna, dice «En la definición» (`columnas.problemas.enDefinicion`).
+El resumen nombra la columna como hoy, «Columna {numero} ({nombre})». Para un veto que no es de una columna, dice «En la definición» (`columnas.problemas.enDefinicion`). Si no es del nombre de la definición, no lleva «Ir al problema»: no hay un campo que muestre el problema (por ejemplo, una columna borrada). Lo editado sigue en pantalla. Para seguir, se editan esos mensajes en la configuración y se vuelve a guardar, o «Descartar cambios» vuelve a la versión guardada, con la columna en su lugar.
 
 ### 17.3 Textos (es / en)
 

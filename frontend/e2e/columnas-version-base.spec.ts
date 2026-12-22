@@ -254,17 +254,16 @@ test.describe('el veto de una plataforma', () => {
     await expect(page.getByRole('alert')).toContainText('Detalle del servidor');
   });
 
-  test('el veto de la definición lleva «Ir al problema» al nombre y lo editado sigue en pantalla', async ({ page }) => {
+  test('el veto de la definición no lleva «Ir al problema» y lo editado sigue en pantalla', async ({ page }) => {
     const api = conPlataforma('sintetica');
     api.respuestas.guardarVersion = [veto(null, null, '')];
     await abrir(page, api);
     await nombreDe(page, 2).fill('b2');
 
     await guardarDelPie(page).click();
-    await page.getByRole('alert').getByRole('button', { name: 'Ir al problema' }).click();
 
     await expect(page.getByRole('alert')).toContainText('La plataforma de esta definición no permite este cambio.');
-    await expect(page.locator('#cl-nombre')).toBeFocused();
+    await expect(page.getByRole('alert').getByRole('button', { name: 'Ir al problema' })).toHaveCount(0);
     await expect(nombreDe(page, 2)).toHaveValue('b2');
   });
 

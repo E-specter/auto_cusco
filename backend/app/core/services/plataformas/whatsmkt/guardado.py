@@ -12,8 +12,16 @@ Todo lo que puede fallar se valida antes de la primera escritura. Si aun asi el 
 despues de escribir la definicion, `MensajeNoGuardado` trae el error del mensaje y la version de la
 definicion que quedo (RF-WM-25 permite columnas que nadie usa).
 
-Limite conocido: el candado no ve un guardado del constructor de columnas (otro modulo), que
-`agregar_version` de las definiciones no detecta sin una version base.
+La definicion se escribe con `version_base`, la version sobre la que se armo el plan: si el
+constructor de columnas (otro modulo) la cambio entre la comparacion y la escritura,
+`VersionVigenteCambio` sale como `DefinicionDesactualizada` (con la definicion por defecto de ese
+momento) y no se escribe nada. Esa escritura pasa por el revisor de macros en uso
+(`macros_en_uso`, T-WM-B16), que aqui no veta: solo suma columnas al final y las demas van sin
+`origen`, asi que ninguna macro cambia de numero ni se leen los textos.
+
+Limites conocidos: un guardado que solo reusa columnas no escribe la definicion, y no se entera de
+que el constructor la cambio al mismo tiempo; y un mensaje guardado entre la lectura del revisor y
+el fin del guardado de la definicion no se ve.
 """
 
 from collections.abc import Callable, Mapping
@@ -21,7 +29,11 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from app.core.entities.definiciones_columnas import DefinicionGuardada, DefinicionNoEncontrada
+from app.core.entities.definiciones_columnas import (
+    DefinicionGuardada,
+    DefinicionNoEncontrada,
+    VersionVigenteCambio,
+)
 from app.core.entities.mapeo import DefinicionCarga
 from app.core.entities.nombres import normalizar_nombre
 from app.core.entities.segmentacion import TABLA_RANGOS_POR_DEFECTO, VARIABLE_DIAS_AJUSTADOS
@@ -137,6 +149,15 @@ class _Plan:
     contenido_definicion: Mapping[str, Any] | None  # solo si hay columnas nuevas
 
 
+def _desactualizada(definicion: DefinicionGuardada | None) -> DefinicionDesactualizada:
+    """La definicion por defecto de ahora (o ninguna) como el error que lleva sus tres datos."""
+    return DefinicionDesactualizada(
+        definicion.id if definicion else None,
+        definicion.nombre if definicion else None,
+        definicion.vigente.numero if definicion else None,
+    )
+
+
 def _problemas(problemas: tuple[Problema, ...], campo: str) -> TextoInvalido:
     return TextoInvalido(tuple(ProblemaDeDefinicion(p, None, None, campo) for p in problemas))
 
@@ -168,18 +189,19 @@ class GuardadoDeMensajeService:
                 peticion.definicion_id,
                 peticion.version_base,
             ):
-                raise DefinicionDesactualizada(
-                    ahora.id if ahora else None,
-                    ahora.nombre if ahora else None,
-                    ahora.vigente.numero if ahora else None,
-                )
+                raise _desactualizada(ahora)
             plan = self._plan(peticion, ahora)
             resumen = plan.resumen
             definicion_guardada = None
             if plan.contenido_definicion is not None and plan.definicion is not None:
-                escrita = self._definiciones.agregar_version(
-                    plan.definicion.id, plan.contenido_definicion
-                )
+                try:
+                    escrita = self._definiciones.agregar_version(
+                        plan.definicion.id,
+                        plan.contenido_definicion,
+                        plan.definicion.vigente.numero,
+                    )
+                except VersionVigenteCambio:  # otro guardado de la definicion llego antes
+                    raise _desactualizada(self._definicion_por_defecto()) from None
                 definicion_guardada = DefinicionGuardadaConVersion(
                     plan.definicion.id, plan.definicion.nombre, escrita.version.numero
                 )
@@ -257,9 +279,7 @@ class GuardadoDeMensajeService:
         contenido_definicion = None
         if resuelto.nuevas and definicion is not None:
             contenido_definicion = definicion_a_dict(resuelto.definicion)
-            self._definiciones._validar(  # validar sin escribir
-                contenido_definicion, definicion.nombre, definicion.plataforma
-            )
+            self._definiciones.validar_version(definicion, contenido_definicion)  # sin escribir
         return _Plan(
             _resumen(resuelto, mensaje, definicion),
             resuelto.texto,

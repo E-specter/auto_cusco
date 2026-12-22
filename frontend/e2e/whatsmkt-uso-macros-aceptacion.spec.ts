@@ -40,7 +40,7 @@ const NOMBRE_CON_APELLIDO = 'Contactos WhatsMKT con apellido';
 const TITULO_ES = 'Macros de «Contactos WhatsMKT»';
 const TITULO_EN = 'Macros of “Contactos WhatsMKT”';
 const TITULO_CON_APELLIDO_ES = 'Macros de «Contactos WhatsMKT con apellido»';
-const NINGUNO_ES = 'Ningún mensaje la usa.';
+const NINGUNO_ES = 'Ningún mensaje la usa. Puedes borrarla en Columnas de carga si eso no cambia el número de una que sí se usa.';
 const NOMBRE_LARGO = 'PreventivoConUnNombreMuyLargoSinEspaciosParaVerQueSeParteEnLaFila';
 
 // La definición del ejemplo base de la §17.8: titular (MACRO1), vencimiento (MACRO2) y cuota (MACRO3).
