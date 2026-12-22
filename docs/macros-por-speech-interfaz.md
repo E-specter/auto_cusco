@@ -61,6 +61,7 @@ Responsable: leader_designer. Un cambio a estas reglas se acuerda antes de escri
   - si alguno es distinto, un diálogo nombra el segmento que se queda (`columnas.segmentacion.quitar.*`). El botón de confirmar es `.btn--danger`;
   - «Cancelar» o Escape vuelve a marcar la casilla y no cambia nada.
 - **Quien quiera quedarse con otro segmento** lo elige en la lista antes de desmarcar. El diálogo lo dice.
+- **Si la plataforma no admite segmentar** (`admite_bloques` falso), el panel «Segmentos» no se muestra: no se ofrece lo que el servidor va a rechazar.
 
 ### 3.2 El criterio y el producto sin segmento
 
@@ -311,7 +312,7 @@ El botón «Generar y descargar» deja su lugar a una lista con una fila por arc
 | Qué lleva la fila | Ejemplo |
 |---|---|
 | Los segmentos | **Preventiva y 1 a 8 días** |
-| El nombre, en mono, y las filas | `gestion_preventiva-1-a-8.xlsx` · 610 filas |
+| El nombre, en mono, y las filas | `1_preventiva_1_a_8_….xlsx` · 610 filas |
 | Su botón, `.btn--sm` con `download` | «Generar y descargar» |
 
 - **La línea de arriba** resume el total: `generar.archivos.linea`.
@@ -319,7 +320,7 @@ El botón «Generar y descargar» deja su lugar a una lista con una fila por arc
 - **Al terminar,** la fila muestra `circle-check` y «Descargado». El botón sigue activo, por si hace falta otra vez. El foco no se mueve, y el estado anuncia `generar.exito.cuerpo`.
 - **Si uno falla,** el error va bajo su fila, y los otros no cambian.
 - **Si cambia algo del pedido** (selección, definición, formato, cantidad, fecha), se quitan las marcas de «Descargado»: esos archivos ya no son los de la pantalla.
-- **Los nombres** los pone el servidor y son distintos entre sí.
+- **Los nombres** los pone el servidor. Empiezan por el número del archivo y sus segmentos, así que son distintos entre sí.
 - **A 360 px,** cada fila se apila, con su botón a todo el ancho.
 - **El botón de cada fila** lleva los segmentos en su nombre accesible: «Generar y descargar Preventiva y 1 a 8 días».
 
@@ -329,7 +330,7 @@ El resumen de la definición dice «Por segmento» o «Sin segmentar» y qué pa
 
 ## 13. Textos (es / en)
 
-`{segmento}`, `{segmentos}` y `{lista}` llevan las etiquetas de Cartera y la enumeración de `Intl.ListFormat`. `{nombreCitado}` y `{expresion}` van con las comillas del idioma. Si un código del servidor termina con otro nombre, cambia la clave y se conserva el texto.
+`{segmento}`, `{segmentos}` y `{lista}` llevan las etiquetas de Cartera y la enumeración de `Intl.ListFormat`. `{nombreCitado}` y `{expresion}` van con las comillas del idioma. Los códigos son los que fijó T-HI-B15.
 
 ### 13.1 Columnas: segmentos, copiar y duplicar
 
@@ -422,15 +423,26 @@ El resumen de la definición dice «Por segmento» o «Sin segmentar» y qué pa
 | `columnas.problemas.enFija` | Columna {nombreCitado} | Column {nombreCitado} |
 | `columnas.avisos.titulo` | Puedes guardar, pero revisa esto | You can save, but check this |
 | `columnas.avisos.sinSpeech` | Sin speech: {segmentos}. No se podrá crear la campaña si esos segmentos tienen productos. | No speech: {segmentos}. The campaign cannot be created if those segments have products. |
+| `columnas.avisos.sinSpeechUno` | Sin speech: {segmento}. No se podrá crear la campaña si ese segmento tiene productos. | No speech: {segmento}. The campaign cannot be created if that segment has products. |
 | `columnas.avisos.sinSpeechGlobal` | Falta el speech. Sin él no se podrá crear la campaña. | The speech is missing. Without it the campaign cannot be created. |
 | `columnas.avisos.macroVacia` | {lugar}: el speech la usa y no tiene contenido. Los productos de este segmento quedarán fuera. | {lugar}: the speech uses it and it has no content. The products in this segment will be left out. |
 | `columnas.avisos.macroVaciaGlobal` | {lugar}: el speech la usa y no tiene contenido. Todos los productos quedarán fuera. | {lugar}: the speech uses it and it has no content. All products will be left out. |
 | `columnas.avisos.irSpeech` | Ir al speech | Go to the speech |
 | `columnas.avisos.irColumna` | Ir a la columna | Go to the column |
-| `textoEnriquecido.codigo.plataforma_columna_fija_varia` | La columna fija «{nombre}» debe llevar el mismo contenido en todos los segmentos. | The fixed column “{nombre}” must have the same content in every segment. |
-| `textoEnriquecido.codigo.segmento_sin_columnas` | No tiene columnas. Agrega al menos una, o cópialas de otro segmento. | It has no columns. Add at least one, or copy them from another segment. |
+| `columnas.codigo.plataforma_columna_fija_varia` | La columna fija «{nombre}» debe llevar el mismo contenido en todos los segmentos. | The fixed column “{nombre}” must have the same content in every segment. |
+| `columnas.codigo.bloque_sin_columnas` | No tiene columnas. Agrega al menos una. | It has no columns. Add at least one. |
+| `columnas.codigo.plataforma_sin_bloques` | La plataforma de esta definición no admite segmentar las columnas. | This definition's platform does not allow the columns to be segmented. |
+| `columnas.codigo.plataforma_sin_speech` | Esta definición no puede llevar speech: solo lo llevan las de una plataforma que lo usa. | This definition cannot have a speech: only those for a platform that uses one can. |
+| `columnas.codigo.speech_columna_inexistente` | El speech usa la macro {n}, que no está en su lista de columnas. | The speech uses macro {n}, which is not in its column list. |
+| `columnas.codigo.speech_columnas_desordenadas` | Las macros no están numeradas en el orden en que aparecen en el speech. | The macros are not numbered in the order they appear in the speech. |
 
 `{nombre}` es la etiqueta de la columna y, si no tiene, su encabezado. En los avisos, `{lugar}` se arma como en §8.1.
+
+**Los códigos del servidor** (T-HI-B15) viajan en `codigo_contexto`, con `codigo: "definicion_invalida"`:
+- cada problema toma su texto de `columnas.codigo.<codigo_contexto>` y, si no lo hay, la frase del servidor (`detalle`);
+- un problema del speech llega con `campo: "speech"`;
+- el aviso `bloque_sin_speech` usa `columnas.avisos.sinSpeech*`, y `speech_columna_vacia`, `columnas.avisos.macroVacia*`;
+- los cuatro últimos de la tabla casi nunca se ven: la pantalla no los provoca, pero la API los puede dar.
 
 ### 13.3 WhatsMKT
 
@@ -472,11 +484,11 @@ El resumen de la definición dice «Por segmento» o «Sin segmentar» y qué pa
 | `generar.definicion.segmentacion.ninguna` (cambia) | Sin segmentar | Not segmented |
 | `generar.definicion.segmentacion.excluir` (cambia) | Por segmento: los productos sin segmento quedan fuera | By segment: products with no segment are left out |
 | `generar.definicion.segmentacion.defecto` (cambia) | Por segmento: los productos sin segmento usan un contenido común | By segment: products with no segment use shared content |
-| `generar.codigo.archivo_sin_elegir` | Esta definición da varios archivos. Elige cuál quieres descargar. | This definition produces several files. Choose which one to download. |
-| `generar.codigo.archivo_no_existe` | Ese archivo ya no sale con esta selección. Revisa la vista previa y vuelve a descargar. | That file is no longer produced with this selection. Check the preview and download again. |
+| `generar.codigo.archivo_no_elegido` | Esta definición da varios archivos. Elige cuál quieres descargar. | This definition produces several files. Choose which one to download. |
+| `generar.codigo.archivo_inexistente` | Ese archivo ya no sale con esta selección. Revisa la vista previa y vuelve a descargar. | That file is no longer produced with this selection. Check the preview and download again. |
 
-- **`archivo_sin_elegir`** es el error de una petición que no dice cuál de varios archivos quiere. La pantalla no lo provoca: siempre lo dice.
-- **`archivo_no_existe`** es para cuando los datos cambian entre la vista previa y la descarga. La pantalla vuelve a pedir la vista previa sola.
+- **`archivo_no_elegido`** es el error de una petición que no dice cuál de varios archivos quiere. La pantalla no lo provoca: siempre lo dice.
+- **`archivo_inexistente`** es para cuando los datos cambian entre la vista previa y la descarga: el archivo ya no está, o se quedó sin filas. La pantalla vuelve a pedir la vista previa sola.
 
 ### 13.5 Se retiran
 
