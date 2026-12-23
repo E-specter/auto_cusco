@@ -1898,7 +1898,7 @@
           "archivos de carga"
         ],
         "summary": "Previsualizar",
-        "description": "Primeras filas y errores de la carga, sin escribir el archivo.\n\n`disponibles` es el total de la seleccion completa, no el de la muestra: es\nlo que dice si alcanzan los productos para la cantidad pedida (RF-08).",
+        "description": "Primeras filas y errores de la carga, sin escribir el archivo.\n\n`disponibles` es el total de la seleccion completa, no el de la muestra: es\nlo que dice si alcanzan los productos para la cantidad pedida (RF-08).\n\nCon varios archivos (T-HI-B15), `archivos` trae cada uno con su muestra y su cuenta.",
         "operationId": "previsualizar_archivos_carga_previsualizacion_post",
         "requestBody": {
           "content": {
@@ -2064,7 +2064,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetalleErrorFechaEnvio"
+                  "$ref": "#/components/schemas/DetalleErrorDescarga"
                 }
               }
             }
@@ -4440,6 +4440,48 @@
                   },
                   "type": "array",
                   "title": "Response Listar Plataformas Definiciones Columnas Plataformas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/definiciones-columnas/validacion": {
+      "post": {
+        "tags": [
+          "definiciones de columnas"
+        ],
+        "summary": "Revisar Definicion",
+        "description": "Revisa una definicion como la que se crearia, sin guardarla (T-HI-B15). Con problemas tambien\nresponde `200`; `archivos` va vacia solo si la definicion no se puede leer.",
+        "operationId": "revisar_definicion_definiciones_columnas_validacion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinicionColumnasEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDefinicionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -6975,6 +7017,91 @@
         ],
         "title": "ArchivoCampanaWhatsmktRespuesta"
       },
+      "ArchivoCargaRespuesta": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "segmentos": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Segmentos"
+          },
+          "nombre_archivo": {
+            "type": "string",
+            "title": "Nombre Archivo"
+          },
+          "cabeceras": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cabeceras"
+          },
+          "filas": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Filas"
+          },
+          "generados": {
+            "type": "integer",
+            "title": "Generados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "segmentos",
+          "nombre_archivo",
+          "cabeceras",
+          "filas",
+          "generados"
+        ],
+        "title": "ArchivoCargaRespuesta",
+        "description": "Un archivo de una carga de varios: sus segmentos (nulo es el bloque comun), las primeras\nfilas y cuantas tendra con toda la seleccion pedida."
+      },
+      "ArchivoDefinicionRespuesta": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "segmentos": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Segmentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "segmentos"
+        ],
+        "title": "ArchivoDefinicionRespuesta",
+        "description": "Un archivo de la carga y los segmentos que salen en el (nulo: el global o el comun)."
+      },
       "ArchivoIdenticoRespuesta": {
         "properties": {
           "detail": {
@@ -7127,6 +7254,87 @@
           "detalle"
         ],
         "title": "AvisoCampanaRespuesta"
+      },
+      "BloqueEntrada": {
+        "properties": {
+          "segmento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento"
+          },
+          "speech": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech"
+          },
+          "columnas": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnaEntrada"
+            },
+            "type": "array",
+            "title": "Columnas"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "columnas"
+        ],
+        "title": "BloqueEntrada",
+        "description": "Las columnas de un segmento y su speech (T-HI-B15); sin `segmento`, el global o el comun."
+      },
+      "BloqueGuardadoRespuesta": {
+        "properties": {
+          "segmento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento"
+          },
+          "speech": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech"
+          },
+          "columnas": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnaGuardadaRespuesta"
+            },
+            "type": "array",
+            "title": "Columnas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segmento",
+          "speech",
+          "columnas"
+        ],
+        "title": "BloqueGuardadoRespuesta",
+        "description": "Las columnas de un segmento (nulo: el bloque global o el comun) y su speech (T-HI-B15)."
       },
       "BloqueRespuesta": {
         "properties": {
@@ -8775,6 +8983,17 @@
           "contenido_editable": {
             "type": "boolean",
             "title": "Contenido Editable"
+          },
+          "admite_variantes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admite Variantes"
           }
         },
         "type": "object",
@@ -9763,6 +9982,20 @@
                 "type": "null"
               }
             ]
+          },
+          "bloques": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueGuardadoRespuesta"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloques"
           }
         },
         "type": "object",
@@ -9772,7 +10005,7 @@
           "segmentacion"
         ],
         "title": "ContenidoGuardadoRespuesta",
-        "description": "La definicion de una version, con la tabla de rangos resuelta y las columnas por `orden`."
+        "description": "La definicion de una version, con la tabla de rangos resuelta y las columnas por `orden`.\n\nPor bloques, `columnas` va vacia y estan en `bloques`, que sin bloques no viaja."
       },
       "ContextoDisponibleRespuesta": {
         "properties": {
@@ -10384,6 +10617,20 @@
             "type": "array",
             "title": "Columnas"
           },
+          "bloques": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueEntrada"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloques"
+          },
           "segmentacion": {
             "anyOf": [
               {
@@ -10618,6 +10865,20 @@
             },
             "type": "array",
             "title": "Columnas"
+          },
+          "bloques": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueEntrada"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloques"
           },
           "segmentacion": {
             "anyOf": [
@@ -10933,6 +11194,77 @@
         ],
         "title": "DetalleErrorDefinicion",
         "description": "Un `400` al guardar: el motivo, el `codigo` y todos los problemas con su ubicacion."
+      },
+      "DetalleErrorDescarga": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodigoTexto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fecha_envio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Envio"
+          },
+          "fecha_corte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Corte"
+          },
+          "codigo_contexto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Contexto"
+          },
+          "archivos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo"
+        ],
+        "title": "DetalleErrorDescarga",
+        "description": "Un `400` de la descarga: ademas, con `codigo_contexto` `archivo_no_elegido` o\n`archivo_inexistente` (`codigo` `definicion_invalida`), cuantos `archivos` tiene la carga."
       },
       "DetalleErrorFechaEnvio": {
         "properties": {
@@ -13912,6 +14244,18 @@
             "minimum": 1.0,
             "title": "Cantidad",
             "default": 5
+          },
+          "segmento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmento",
+            "description": "Solo las filas que se arman con el bloque de ese segmento (T-HI-B15); null es el comun o el global. Sin la clave, todas. Solo con una definicion por bloques"
           }
         },
         "type": "object",
@@ -14843,6 +15187,18 @@
                 "type": "null"
               }
             ]
+          },
+          "archivo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archivo",
+            "description": "El archivo a descargar, desde 1, cuando la carga tiene varios (T-HI-B15); la previsualizacion lo ignora"
           }
         },
         "type": "object",
@@ -15949,6 +16305,27 @@
           "admite_mas_columnas": {
             "type": "boolean",
             "title": "Admite Mas Columnas"
+          },
+          "speech": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeechRespuesta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "admite_bloques": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admite Bloques"
           }
         },
         "type": "object",
@@ -16345,6 +16722,39 @@
           "eliminable"
         ],
         "title": "ResumenTextoRespuesta"
+      },
+      "RevisionDefinicionRespuesta": {
+        "properties": {
+          "problemas": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemaTextoRespuesta"
+            },
+            "type": "array",
+            "title": "Problemas"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemaTextoRespuesta"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "archivos": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivoDefinicionRespuesta"
+            },
+            "type": "array",
+            "title": "Archivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problemas",
+          "avisos",
+          "archivos"
+        ],
+        "title": "RevisionDefinicionRespuesta",
+        "description": "Lo que daria guardar (`problemas`, sin los del nombre), lo que conviene mirar y no impide\nguardar (`avisos`) y que segmentos salen juntos."
       },
       "RevisionRespuesta": {
         "properties": {
@@ -16967,6 +17377,36 @@
           "nombre"
         ],
         "title": "SpeechRegistradoRespuesta"
+      },
+      "SpeechRespuesta": {
+        "properties": {
+          "marcador": {
+            "type": "string",
+            "title": "Marcador"
+          },
+          "contexto": {
+            "type": "string",
+            "title": "Contexto"
+          },
+          "maximo_columnas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo Columnas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marcador",
+          "contexto"
+        ],
+        "title": "SpeechRespuesta",
+        "description": "El speech de una plataforma: como nombra una columna (`{n}` desde 1 tras las fijas), el\ncontexto de textos que lo valida y, si lo declara, cuantas columnas admite."
       },
       "SupervisorAsignadoRespuesta": {
         "properties": {
@@ -18119,6 +18559,20 @@
             },
             "type": "array",
             "title": "Exclusiones"
+          },
+          "archivos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ArchivoCargaRespuesta"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archivos"
           }
         },
         "type": "object",

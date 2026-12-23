@@ -28,14 +28,20 @@ guarda: la lectura de su resultado da la misma definicion.
 Como la expresion, la lectura no revienta con lo imposible: informa cada falla como un problema con
 su columna, su variante y el campo (`ProblemaDeDefinicion`). Que las variables y funciones
 existan, y los limites de tamano, los comprueba despues `diagnostico.diagnosticar`.
+
+Por bloques (T-HI-B15), en lugar de `columnas` van `bloques`: `{"segmento", "speech", "columnas"}`,
+cada uno con sus columnas. Aqui se rechazan las combinaciones de bloques que no tienen sentido; los
+problemas de una columna de un bloque dicen su `segmento` y su posicion dentro de el. Un solo
+bloque global sin speech se guarda como `columnas`, la forma de siempre.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 
-from app.core.entities.definiciones_columnas import LARGO_MAXIMO_ETIQUETA
+from app.core.entities.definiciones_columnas import LARGO_MAXIMO_ETIQUETA, MAXIMO_VARIANTES
 from app.core.entities.mapeo import (
+    BloqueCarga,
     CampoSalida,
     DefinicionCarga,
     FormatoFinanciero,
@@ -93,6 +99,9 @@ class DefinicionLeida(NamedTuple):
     # La plataforma de destino (RF-72) que traia el pedido. NO es parte del contenido de una
     # version: se guarda con la definicion, al crearla, y `definicion_a_dict` no la escribe.
     plataforma: str | None = None
+    # Por bloques (T-HI-B15): la vista de cada uno, en el orden de `definicion.bloques`, con sus
+    # columnas, `posiciones` (dentro del bloque) y `ordenes`. Arriba van vacias.
+    bloques: tuple["DefinicionLeida", ...] = ()
 
 
 class DefinicionIlegible(Exception):
@@ -172,7 +181,7 @@ class _Lector:
             return None
         self._claves(
             dato,
-            {"nombre", "columnas", "segmentacion", "proteger_formulas", "plataforma"},
+            {"nombre", "columnas", "bloques", "segmentacion", "proteger_formulas", "plataforma"},
             "Una definicion",
             campo="definicion",
         )
@@ -190,7 +199,107 @@ class _Lector:
         elif not isinstance(proteger, bool):
             self._falla("`proteger_formulas` es verdadero o falso", campo="proteger_formulas")
             proteger = True
-        crudas = dato.get("columnas")
+        plataforma = plataforma.strip() if plataforma is not None else None
+        crudos = dato.get("bloques")
+        if crudos is None:
+            campos, posiciones, ordenes = self._columnas(dato.get("columnas"))
+            segmentacion = self._segmentacion(dato.get("segmentacion"))
+            definicion = DefinicionCarga(nombre, campos, segmentacion, proteger)
+            return DefinicionLeida(definicion, posiciones, ordenes, plataforma)
+        if dato.get("columnas") not in (None, []):
+            self._falla("Una definicion lleva `columnas` o `bloques`, no las dos", campo="bloques")
+        segmentacion = self._segmentacion(dato.get("segmentacion"))
+        pares = self._bloques(crudos, nombre, proteger)
+        if pares and (segmentacion is None) == (dato.get("segmentacion") is None):
+            self._combinacion([bloque.segmento for bloque, _ in pares], segmentacion)
+        definicion = DefinicionCarga(
+            nombre, (), segmentacion, proteger, tuple(bloque for bloque, _ in pares)
+        )
+        return DefinicionLeida(definicion, (), (), plataforma, tuple(vista for _, vista in pares))
+
+    # --- bloques ---
+
+    def _bloques(
+        self, crudo: Any, nombre: str, proteger: bool
+    ) -> list[tuple[BloqueCarga, DefinicionLeida]]:
+        if not isinstance(crudo, list) or not crudo:
+            self._falla("`bloques` es una lista con al menos un bloque", campo="bloques")
+            return []
+        if len(crudo) > MAXIMO_VARIANTES:
+            self._falla(
+                f"Una definicion admite hasta {MAXIMO_VARIANTES} bloques",
+                campo="bloques",
+                codigo=CodigoTexto.LIMITE_EXCEDIDO,
+            )
+            return []
+        pares = []
+        for numero, bloque in enumerate(crudo, start=1):
+            if not isinstance(bloque, Mapping):
+                self._falla(f"El bloque {numero} es un objeto", campo="bloques")
+                continue
+            segmento = bloque.get("segmento")
+            if segmento is not None and not (isinstance(segmento, str) and segmento):
+                self._falla(f"El `segmento` del bloque {numero} es un texto", campo="bloques")
+                continue
+            self._claves(
+                bloque,
+                {"segmento", "speech", "columnas"},
+                "Un bloque",
+                segmento=segmento,
+                campo="bloques",
+            )
+            speech = bloque.get("speech")
+            if speech is not None and not isinstance(speech, str):
+                self._falla("`speech` es un texto", segmento=segmento, campo="speech")
+                speech = None
+            antes = len(self._problemas)
+            campos, posiciones, ordenes = self._columnas(bloque.get("columnas"), en_bloque=True)
+            # `campo` nunca es nulo en un bloque, y lo del contenido es siempre `expresion`
+            self._problemas[antes:] = [
+                replace(
+                    p,
+                    segmento=segmento,
+                    campo="expresion" if p.campo in (None, "plantilla") else p.campo,
+                )
+                for p in self._problemas[antes:]
+            ]
+            speech = speech if speech and speech.strip() else None
+            vista = DefinicionLeida(
+                DefinicionCarga(nombre, campos, None, proteger), posiciones, ordenes
+            )
+            pares.append((BloqueCarga(segmento, campos, speech), vista))
+        return pares
+
+    def _combinacion(self, segmentos: list[str | None], segmentacion: Segmentacion | None) -> None:
+        """Los segmentos de los bloques contra la segmentacion."""
+
+        def falla(detalle: str, segmento: str | None = None) -> None:
+            self._falla(detalle, segmento=segmento, campo="bloques")
+
+        if segmentacion is None:
+            if segmentos != [None]:
+                falla("Sin segmentacion va un solo bloque, sin `segmento`")
+            return
+        for segmento in dict.fromkeys(s for i, s in enumerate(segmentos) if s in segmentos[:i]):
+            cual = "el bloque comun" if segmento is None else f"el segmento {segmento!r}"
+            falla(f"Se repite {cual}", segmento)
+        criterio = segmentacion.criterio
+        if isinstance(criterio, CriterioCalculado):
+            claves = {rango.clave for rango in criterio.tabla}
+            for segmento in segmentos:
+                if segmento is not None and segmento not in claves:
+                    falla(f"{segmento!r} no es un segmento de la tabla de rangos", segmento)
+        elif all(segmento is None for segmento in segmentos):
+            falla("La segmentacion por campo necesita al menos un bloque con `segmento`")
+        if None in segmentos and segmentacion.politica is PoliticaSinSegmento.EXCLUIR:
+            falla("Con la politica `excluir` no hay bloque comun")
+
+    # --- columnas ---
+
+    def _columnas(
+        self, crudas: Any, en_bloque: bool = False
+    ) -> tuple[tuple[CampoSalida, ...], tuple[int, ...], tuple[int, ...]]:
+        """Las columnas de una lista, ordenadas por `orden`, con sus posiciones y sus ordenes."""
         columnas: list[tuple[int, int, CampoSalida]] = []  # (orden, posicion, columna)
         if not isinstance(crudas, list):
             self._falla("`columnas` es una lista de columnas", campo="columnas")
@@ -198,20 +307,27 @@ class _Lector:
             nombres: set[str] = set()
             ordenes: set[int] = set()
             for posicion, cruda in enumerate(crudas):
+                if en_bloque:
+                    cruda = self._de_bloque(cruda, posicion)
                 leida = self._columna(cruda, posicion, nombres, ordenes)
                 if leida is not None:
                     columnas.append((leida[0], posicion, leida[1]))
-        segmentacion = self._segmentacion(dato.get("segmentacion"))
         columnas.sort(key=lambda c: (c[0], c[1]))
-        definicion = DefinicionCarga(nombre, tuple(c[2] for c in columnas), segmentacion, proteger)
-        return DefinicionLeida(
-            definicion,
+        return (
+            tuple(c[2] for c in columnas),
             tuple(c[1] for c in columnas),
             tuple(c[0] for c in columnas),
-            plataforma.strip() if plataforma is not None else None,
         )
 
-    # --- columnas ---
+    def _de_bloque(self, crudo: Any, indice: int) -> Any:
+        """Una columna de un bloque no lleva `variantes` ni `origen`."""
+        if not isinstance(crudo, Mapping):
+            return crudo
+        if crudo.get("variantes") not in (None, []):
+            self._falla("Una columna de un bloque no lleva `variantes`", indice, campo="variantes")
+        if crudo.get("origen") is not None:
+            self._falla("`origen` no se admite en un bloque", indice, campo="origen")
+        return {k: v for k, v in crudo.items() if k not in ("variantes", "origen")}
 
     def _columna(
         self, crudo: Any, indice: int, nombres: set[str], ordenes: set[int]
@@ -553,12 +669,32 @@ def definicion_a_dict(leida: DefinicionLeida, con_nombre: bool = True) -> dict[s
     definicion = leida.definicion
     dato: dict[str, Any] = {} if not con_nombre else {"nombre": definicion.nombre}
     dato["proteger_formulas"] = definicion.proteger_formulas
-    dato["columnas"] = [
-        _columna_a_dict(campo, orden)
-        for campo, orden in zip(definicion.campos, leida.ordenes, strict=True)
-    ]
+    dato["columnas"] = _columnas_a_dict(forma_plana(leida))
     dato["segmentacion"] = _segmentacion_a_dict(definicion.segmentacion)
+    if definicion.guarda_bloques:  # la clave solo viaja si hay bloques
+        dato["bloques"] = [
+            {
+                "segmento": bloque.segmento,
+                "speech": bloque.speech,
+                "columnas": _columnas_a_dict(vista),
+            }
+            for bloque, vista in zip(definicion.bloques, leida.bloques, strict=True)
+        ]
     return dato
+
+
+def forma_plana(leida: DefinicionLeida) -> DefinicionLeida:
+    """La que tiene las `columnas` que se guardan: el unico bloque global sin speech, o ella."""
+    if leida.bloques and not leida.definicion.guarda_bloques:
+        return leida.bloques[0]
+    return leida
+
+
+def _columnas_a_dict(leida: DefinicionLeida) -> list[dict[str, Any]]:
+    return [
+        _columna_a_dict(campo, orden)
+        for campo, orden in zip(leida.definicion.campos, leida.ordenes, strict=True)
+    ]
 
 
 def _columna_a_dict(campo: CampoSalida, orden: int) -> dict[str, Any]:

@@ -8,6 +8,9 @@ caminos de tipado.
 Una columna puede llevar un valor por defecto y un contenido por segmento; la definicion declara
 como se calcula el segmento y que hacer con un producto que no cae en ninguno (RF-49, RF-50).
 
+Por bloques (T-HI-B15), cada segmento tiene sus columnas: hay un generador por bloque y cada
+producto va al de su segmento.
+
 Un error en un campo no detiene la generacion: se registra con su fila y su
 campo, y el resto de la carga se sigue construyendo. Asi el usuario ve de una
 vez todo lo que hay que corregir.
@@ -125,14 +128,27 @@ class GeneradorCargas:
         self._definicion = definicion
         self._medida = medida
         self._salida = salida
-        self._validar_nombres(definicion.campos)
         self._variables = variables_de(campos_disponibles)
         self._constantes = constantes
         self._segmentacion = definicion.segmentacion
+        # Por bloques, uno por segmento (None es el global o el comun); aqui solo se elige cual
+        self._bloques = {
+            bloque.segmento: GeneradorCargas(
+                DefinicionCarga(definicion.nombre, bloque.campos),
+                self._variables,
+                constantes,
+                medida=medida,
+                salida=salida,
+            )
+            for bloque in definicion.bloques
+        }
+        if not self._bloques:
+            self._validar_nombres(definicion.campos)
         self._columnas = tuple(self._compilar_columna(campo) for campo in definicion.campos)
+        # los segmentos con contenido propio: los de las variantes o, por bloques, los de cada uno
         self._claves_con_variante = {
             clave for columna in self._columnas for clave in columna.variantes
-        }
+        } | {segmento for segmento in self._bloques if segmento is not None}
         self._validar_segmentacion()
 
     # --- compilacion ---
@@ -227,7 +243,10 @@ class GeneradorCargas:
 
     @property
     def cabeceras(self) -> tuple[str, ...]:
-        return tuple(campo.nombre for campo in self._definicion.campos)
+        """Por bloques, las del primero: solo valen si todos van al mismo archivo."""
+        bloques = self._definicion.bloques
+        campos = bloques[0].campos if bloques else self._definicion.campos
+        return tuple(campo.nombre for campo in campos)
 
     def campos_de_origen(self) -> tuple[str, ...]:
         """Campos del producto que la definicion necesita, sin repetir."""
@@ -236,6 +255,8 @@ class GeneradorCargas:
             for compilada in (columna.por_defecto, *columna.variantes.values()):
                 for variable in compilada.variables:
                     usados[variable] = None
+        for bloque in self._bloques.values():
+            usados.update(dict.fromkeys(bloque.campos_de_origen()))
         if self._segmentacion is not None:
             usados[_variable_del_criterio(self._segmentacion)] = None
         return tuple(usados)
@@ -249,9 +270,27 @@ class GeneradorCargas:
         fila, errores, _ = self._evaluar(producto, numero_fila)
         return fila, errores
 
+    def bloque_de(
+        self, producto: Mapping[str, Any], numero_fila: int
+    ) -> tuple[str | None, FilaExcluida | None]:
+        """El bloque con el que sale el producto, o por que se excluye. No evalua columnas."""
+        if self._segmentacion is None:
+            return None, None
+        clave = servicio_segmentacion.segmento_de(self._segmentacion, producto)
+        if clave is not None and clave in self._bloques:
+            return clave, None
+        if self._segmentacion.politica is not PoliticaSinSegmento.EXCLUIR and None in self._bloques:
+            return None, None
+        return None, self._exclusion(numero_fila, clave, producto)
+
     def _evaluar(
         self, producto: Mapping[str, Any], numero_fila: int
     ) -> tuple[dict[str, Any] | None, list[ErrorGeneracion], FilaExcluida | None]:
+        if self._bloques:
+            segmento, exclusion = self.bloque_de(producto, numero_fila)
+            if exclusion is not None:
+                return None, [], exclusion
+            return self._bloques[segmento]._evaluar(producto, numero_fila)
         errores: list[ErrorGeneracion] = []
         clave = None
         if self._segmentacion is not None:
@@ -357,6 +396,13 @@ class GeneradorCargas:
         clave = None
         if self._segmentacion is not None:
             clave = servicio_segmentacion.segmento_de(self._segmentacion, producto)
+        if self._bloques:
+            segmento, exclusion = self.bloque_de(producto, numero_fila)
+            if exclusion is not None:
+                return FilaDetallada(clave, exclusion, ())
+            fila = self._bloques[segmento].detallar_fila(producto, numero_fila)
+            return replace(fila, segmento=clave)
+        if self._segmentacion is not None:
             if not self._reconocido(clave) and (
                 self._segmentacion.politica is PoliticaSinSegmento.EXCLUIR
             ):

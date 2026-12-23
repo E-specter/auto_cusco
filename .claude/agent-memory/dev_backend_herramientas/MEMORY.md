@@ -1,2 +1,3 @@
 - [FastAPI: Form vacio es ausente](fastapi_form_vacio_es_ausente.md) — `""` en multipart llega como default; para 422 leer request.form()
 - [SQLAlchemy: subconsulta sobre la misma tabla](sqlalchemy_subconsulta_misma_tabla.md) — se auto-correlaciona; usar alias y compilar el SQL a ojo
+- [Campo de respuesta que a veces no viaja](campo_de_respuesta_que_a_veces_no_viaja.md) — opcional con None, no bool; y sumarlo a la lista del test de contrato

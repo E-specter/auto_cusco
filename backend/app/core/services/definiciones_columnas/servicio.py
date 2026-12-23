@@ -14,10 +14,13 @@ La plataforma de destino (RF-72) se fija al crear y ninguna otra operacion la ca
 nueva ni renombrar. Al crear, una plataforma que no esta registrada es un problema (400); al guardar
 una version, la definicion se valida contra las reglas de SU plataforma. Lo guardado cuya plataforma
 ya no esta registrada se sigue leyendo y generando tal cual, con un problema en la vista.
+
+Por bloques (T-HI-B15), `revisar` dice sin guardar lo que fallaria, lo que conviene mirar y que
+segmentos comparten archivo, y `cargar` deja en cada bloque las columnas que salen.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.core.entities.contexto_texto import ContextoTexto
@@ -33,7 +36,7 @@ from app.core.entities.definiciones_columnas import (
 )
 from app.core.entities.mapeo import DefinicionCarga
 from app.core.entities.nombres import normalizar_nombre
-from app.core.entities.plataformas import CambioDeVersion, RevisarCambio
+from app.core.entities.plataformas import CambioDeVersion, ReglasPlataforma, RevisarCambio
 from app.core.entities.texto_enriquecido import CodigoTexto, Problema
 from app.core.ports.repositorio_definiciones_port import RepositorioDefinicionesPort
 from app.core.services.definiciones_columnas.plataformas import (
@@ -41,8 +44,15 @@ from app.core.services.definiciones_columnas.plataformas import (
 )
 from app.core.services.definiciones_columnas.plataformas import (
     RegistroPlataformas,
+    avisos_de_plataforma,
     problema_de_plataforma_desconocida,
-    problemas_de_plataforma,
+    problemas_contra_plataforma,
+    problemas_de_speech_sin_plataforma,
+)
+from app.core.services.mapeo_campos.bloques import (
+    ArchivoDeDefinicion,
+    archivos_de,
+    columnas_que_salen,
 )
 from app.core.services.mapeo_campos.diagnostico import diagnosticar_leida
 from app.core.services.mapeo_campos.serializacion import (
@@ -51,7 +61,9 @@ from app.core.services.mapeo_campos.serializacion import (
     ProblemaDeDefinicion,
     definicion_a_dict,
     definicion_desde_dict,
+    forma_plana,
 )
+from app.core.services.textos_guardados.contextos import RegistroContextosGuardados
 
 
 class DefinicionInvalida(Exception):
@@ -84,16 +96,28 @@ class DefinicionCargada:
     definicion: DefinicionCarga
 
 
+@dataclass(frozen=True)
+class RevisionDefinicion:
+    """Lo que la pantalla puede saber de una definicion sin guardarla (T-HI-B15)."""
+
+    problemas: tuple[ProblemaDeDefinicion, ...]  # los que daria guardar, salvo los del nombre
+    avisos: tuple[ProblemaDeDefinicion, ...] = ()
+    archivos: tuple[ArchivoDeDefinicion, ...] = ()
+
+
 class DefinicionesColumnasService:
     def __init__(
         self,
         repositorio: RepositorioDefinicionesPort,
         contexto: ContextoTexto,
         plataformas: RegistroPlataformas | None = None,
+        contextos_guardados: RegistroContextosGuardados | None = None,
     ) -> None:
         self._repositorio = repositorio
         self._contexto = contexto
         self._plataformas = plataformas if plataformas is not None else RegistroPlataformas()
+        # Validan el speech de las plataformas que lo llevan
+        self._contextos = contextos_guardados or RegistroContextosGuardados()
 
     # --- consulta ---
 
@@ -106,7 +130,8 @@ class DefinicionesColumnasService:
         return VistaDefinicion(guardada, version, self._problemas_de_plataforma(guardada, version))
 
     def cargar(self, definicion_id: int, numero: int | None = None) -> DefinicionCargada:
-        """La definicion lista para `GeneradorCargas`: la version pedida o la vigente."""
+        """La definicion lista para `GeneradorCargas`: la version pedida o la vigente, y de cada
+        bloque con speech solo las columnas que salen."""
         guardada = self._guardada(definicion_id)
         version = self._version(guardada, numero)
         leida = definicion_desde_dict(
@@ -114,7 +139,24 @@ class DefinicionesColumnasService:
             self._contexto.tabla_rangos,
             self._contexto.variable_dias,
         )
-        return DefinicionCargada(guardada.id, version.numero, guardada.nombre, leida.definicion)
+        definicion = columnas_que_salen(leida.definicion, self._reglas(guardada.plataforma))
+        return DefinicionCargada(guardada.id, version.numero, guardada.nombre, definicion)
+
+    def revisar(self, dato: Any) -> RevisionDefinicion:
+        """Lo que daria crear `dato`, sin escribir nada. El nombre no se revisa."""
+        try:
+            leida = self._leer(dato)
+        except DefinicionIlegible as error:
+            return RevisionDefinicion(
+                tuple(p for p in error.problemas if (p.columna, p.campo) != (None, "nombre"))
+            )
+        problemas = self._problemas_de_contenido(leida, leida.plataforma)
+        reglas = self._reglas(leida.plataforma)
+        return RevisionDefinicion(
+            tuple(problemas),
+            () if reglas is None else tuple(avisos_de_plataforma(leida, reglas)),
+            archivos_de(columnas_que_salen(leida.definicion, reglas)),
+        )
 
     # --- escritura ---
 
@@ -155,7 +197,7 @@ class DefinicionesColumnasService:
                 problemas = _problemas_de_origen(origenes, len(base.contenido.get("columnas", ())))
                 if not problemas and revisor is not None:
                     problemas = _problemas_del_revisor(
-                        revisor, definicion_id, base, contenido, leida, origenes
+                        revisor, definicion_id, base, contenido, forma_plana(leida), origenes
                     )
                 if problemas:
                     raise DefinicionInvalida(tuple(problemas))
@@ -234,7 +276,20 @@ class DefinicionesColumnasService:
         except DefinicionIlegible:
             return ()  # lo ilegible lo informa quien lo lee; aqui solo la plataforma
         reglas = self._plataformas.obtener(guardada.plataforma)
-        return tuple(problemas_de_plataforma(leida, reglas))
+        return tuple(problemas_contra_plataforma(leida, reglas, self._contextos))
+
+    def _reglas(self, clave: str | None) -> ReglasPlataforma | None:
+        if clave is None or clave not in self._plataformas:
+            return None
+        return self._plataformas.obtener(clave)
+
+    def _leer(self, dato: Any) -> DefinicionLeida:
+        return definicion_desde_dict(
+            dato,
+            self._contexto.tabla_rangos,
+            self._contexto.variable_dias,
+            admitir_plantillas=True,
+        )
 
     @staticmethod
     def _contenido(leida: DefinicionLeida) -> Mapping[str, Any]:
@@ -250,37 +305,41 @@ class DefinicionesColumnasService:
         """
         problemas: list[ProblemaDeDefinicion] = list(_problemas_de_nombre(dato, nombre_existente))
         try:
-            leida = definicion_desde_dict(
-                dato,
-                self._contexto.tabla_rangos,
-                self._contexto.variable_dias,
-                admitir_plantillas=True,
-            )
+            leida = self._leer(dato)
         except DefinicionIlegible as error:
             raise DefinicionInvalida((*problemas, *error.problemas)) from error
-        problemas += _problemas_de_limites(leida)
-        problemas += diagnosticar_leida(leida, self._contexto.tipos)
-        if nombre_existente is None:
-            clave = leida.plataforma
-        else:
+        clave, cambia = leida.plataforma, False
+        if nombre_existente is not None:
             clave = plataforma_existente
-            if leida.plataforma is not None and leida.plataforma != plataforma_existente:
-                problemas.append(
-                    _problema(
-                        CodigoTexto.DEFINICION_INVALIDA,
-                        "La plataforma de una definicion no cambia con una version nueva",
-                        campo=CAMPO_PLATAFORMA,
-                    )
-                )
-        if clave is not None:
-            if clave not in self._plataformas:
-                problemas.append(problema_de_plataforma_desconocida(clave))
-            else:
-                problemas += problemas_de_plataforma(leida, self._plataformas.obtener(clave))
+            cambia = leida.plataforma not in (None, plataforma_existente)
+        problemas += self._problemas_de_contenido(leida, clave, cambia)
         if problemas:
             raise DefinicionInvalida(tuple(problemas))
         nombre = nombre_existente if nombre_existente is not None else dato["nombre"].strip()
         return nombre, leida
+
+    def _problemas_de_contenido(
+        self, leida: DefinicionLeida, clave: str | None, cambia_plataforma: bool = False
+    ) -> list[ProblemaDeDefinicion]:
+        """Todo lo de la definicion menos su nombre, contra la plataforma `clave`."""
+        problemas = _problemas_de_limites(leida)
+        problemas += diagnosticar_leida(leida, self._contexto.tipos)
+        if cambia_plataforma:
+            problemas.append(
+                _problema(
+                    CodigoTexto.DEFINICION_INVALIDA,
+                    "La plataforma de una definicion no cambia con una version nueva",
+                    campo=CAMPO_PLATAFORMA,
+                )
+            )
+        if clave is None:
+            problemas += problemas_de_speech_sin_plataforma(leida)
+        elif clave not in self._plataformas:
+            problemas.append(problema_de_plataforma_desconocida(clave))
+        else:
+            reglas = self._plataformas.obtener(clave)
+            problemas += problemas_contra_plataforma(leida, reglas, self._contextos)
+        return problemas
 
 
 def _problema(
@@ -339,7 +398,8 @@ def _problemas_del_revisor(
         base.numero,
         base.contenido,
         contenido,
-        tuple(origenes[p] for p in posiciones),
+        # un bloque global sin speech llega sin `origen`: todas sus columnas son nuevas
+        tuple(origenes[p] if origenes else None for p in posiciones),
     )
     return [
         ProblemaDeDefinicion(
@@ -387,6 +447,14 @@ def _problemas_de_nombre(dato: Any, existente: str | None) -> list[ProblemaDeDef
 
 
 def _problemas_de_limites(leida: DefinicionLeida) -> list[ProblemaDeDefinicion]:
+    """Los topes, por bloque si los hay. Un bloque vacio lo informa el diagnostico."""
+    if leida.bloques:
+        return [
+            replace(p, segmento=bloque.segmento)
+            for bloque, vista in zip(leida.definicion.bloques, leida.bloques, strict=True)
+            if vista.definicion.campos
+            for p in _problemas_de_limites(vista)
+        ]
     campos = leida.definicion.campos
     problemas: list[ProblemaDeDefinicion] = []
     if not campos:

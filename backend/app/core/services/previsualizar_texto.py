@@ -19,11 +19,14 @@ Las dos muestras de la cartera real llevan una fecha de envio (RF-55): la pedida
 Lima, nunca anterior a la fecha de corte (`FechaEnvioAnterior`). El producto llega al contexto con
 `dias_atraso_ajustados` ya calculado, y `fecha_envio` se pliega como constante de la carga; la
 respuesta dice cual se uso. Las muestras de ejemplo no tienen fecha de envio.
+
+Por bloques (T-HI-B15) cada fila usa el bloque de su segmento, y se puede pedir solo las de uno.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
+from itertools import islice
 from typing import Any
 
 from app.core.entities.cartera import Filtro, Operador
@@ -56,7 +59,7 @@ from app.core.services.mapeo_campos.serializacion import (
 )
 from app.core.services.seleccion_cartera import expresiones
 from app.core.services.seleccion_cartera.recorrido import SeleccionPaginada
-from app.core.services.seleccion_cartera.servicio import ConsultaCarteraService
+from app.core.services.seleccion_cartera.servicio import CANTIDAD_MAXIMA, ConsultaCarteraService
 from app.core.services.selecciones.servicio import SeleccionesService
 from app.core.services.texto_enriquecido import catalogo, evaluador
 from app.core.services.texto_enriquecido.evaluador import NodoEvaluado
@@ -250,11 +253,15 @@ class PrevisualizacionTextoService:
         muestra: Muestra,
         expresion: Any = None,
         definicion: Any = None,
+        solo_segmento: tuple[str | None, ...] = (),
     ) -> Previsualizacion:
         """Una `expresion` o una `definicion` (la forma JSON de cada una), no las dos.
 
         Con una muestra de la cartera real, `FechaEnvioAnterior` si la fecha de envio es anterior
         a la de corte: se rechaza antes de leer la definicion o la cartera.
+
+        `solo_segmento`, con una definicion por bloques, deja las filas que se arman con el bloque
+        de ese segmento (None es el comun o el global); vacio es no pedir ninguno.
         """
         if (expresion is None) == (definicion is None):
             raise ValueError("Se pide la previsualizacion de una expresion o de una definicion")
@@ -304,7 +311,14 @@ class PrevisualizacionTextoService:
         generador = GeneradorCargas(
             definicion_leida, ctx.tipos, constantes, medida=ctx.medida, salida=ctx.salida
         )
-        registros, disponibles = self._registros(ctx, definicion_leida, muestra, envio)
+        admite = None
+        if solo_segmento:
+
+            def admite(fila: _Registro) -> bool:
+                segmento, exclusion = generador.bloque_de(fila[1], 0)
+                return exclusion is None and segmento in solo_segmento
+
+        registros, disponibles = self._registros(ctx, definicion_leida, muestra, envio, admite)
         filas = tuple(
             self._fila(generador, ctx.medida, numero, representado, registro, producto)
             for numero, (representado, registro, producto) in enumerate(registros, 1)
@@ -363,6 +377,7 @@ class PrevisualizacionTextoService:
         definicion: DefinicionCarga,
         muestra: Muestra,
         envio: EnvioDeCarga | None,
+        admite: Callable[[_Registro], bool] | None = None,
     ) -> tuple[list[_Registro], int | None]:
         """Los registros de la muestra y, si es una seleccion, cuantos productos tiene. Cada uno
         lleva, ademas, el producto real que representa (None en las muestras de ejemplo)."""
@@ -374,20 +389,29 @@ class PrevisualizacionTextoService:
                 producto = envio.ajustar(producto)
             return contexto.registro_de_producto(producto)
 
+        disponibles = None
         if isinstance(muestra, MuestraProductoReal):
             producto = self._producto(muestra)
             origen = _origen(producto, muestra.fecha_corte, muestra.pagare)
-            return [(None, registro(producto), origen)], None
+            filas: Iterable[_Registro] = [(None, registro(producto), origen)]
+        elif isinstance(muestra, MuestraPrimerosDeSeleccion):
+            # Los de un segmento pueden estar mas alla de los primeros: se recorre toda la
+            # seleccion, pagina a pagina, y se corta al completar la cantidad.
+            cantidad = min(max(muestra.cantidad, 1), MAXIMO_MUESTRA)
+            recorrido = self._recorrido(muestra, CANTIDAD_MAXIMA if admite else cantidad)
+            disponibles = recorrido.disponibles
+            filas = ((None, registro(p), _origen(p, muestra.fecha_corte)) for p in recorrido)
+        elif isinstance(muestra, MuestraEjemplosPorSegmento):
+            filas = [(r, reg, None) for r, reg in _ejemplos_por_segmento(contexto, definicion)]
+        else:
+            filas = [(None, dict(contexto.ejemplo), None)]
+        if admite is not None:
+            filas = filter(admite, filas)
         if isinstance(muestra, MuestraPrimerosDeSeleccion):
-            productos, disponibles = self._primeros(muestra)
-            return [
-                (None, registro(p), _origen(p, muestra.fecha_corte)) for p in productos
-            ], disponibles
-        if isinstance(muestra, MuestraEjemplosPorSegmento):
-            return [(r, reg, None) for r, reg in _ejemplos_por_segmento(contexto, definicion)], None
-        return [(None, dict(contexto.ejemplo), None)], None
+            filas = islice(filas, cantidad)  # no pide otra pagina despues del ultimo
+        return list(filas), disponibles
 
-    def _primeros(self, muestra: MuestraPrimerosDeSeleccion) -> tuple[list[Mapping[str, Any]], int]:
+    def _recorrido(self, muestra: MuestraPrimerosDeSeleccion, cantidad: int) -> SeleccionPaginada:
         """Los primeros productos de la seleccion, con el recorrido de la carga.
 
         `ConsultaInvalida` si un filtro o el orden no valen; `SeleccionNoEncontrada` si la
@@ -401,15 +425,13 @@ class PrevisualizacionTextoService:
                 raise RuntimeError("La previsualizacion con una seleccion guardada la necesita")
             datos = self._selecciones.obtener(muestra.seleccion_id).seleccion.datos
             filtros, orden = datos.filtros, datos.orden
-        cantidad = min(max(muestra.cantidad, 1), MAXIMO_MUESTRA)
-        recorrido = SeleccionPaginada(
+        return SeleccionPaginada(
             self._cartera,
             muestra.fecha_corte,
             [expresiones.parsear_filtro(crudo, self._cartera.catalogo) for crudo in filtros],
             expresiones.parsear_orden(orden),
             cantidad,
         )
-        return list(recorrido), recorrido.disponibles
 
     def _producto(self, muestra: MuestraProductoReal) -> Mapping[str, Any]:
         if self._cartera is None:
@@ -425,6 +447,11 @@ class PrevisualizacionTextoService:
 def _funciones_no_admitidas(leida: DefinicionLeida) -> tuple[ProblemaDeDefinicion, ...]:
     """Las funciones de cada columna y variante de una definicion, para un contexto sin ellas."""
     encontrados: list[ProblemaDeDefinicion] = []
+    for bloque, vista in zip(leida.definicion.bloques, leida.bloques, strict=True):
+        encontrados += (
+            replace(p, segmento=bloque.segmento, campo="expresion")
+            for p in _funciones_no_admitidas(vista)
+        )
     for indice, campo in enumerate(leida.definicion.campos):
         contenidos = [(campo.expresion, None)]
         contenidos += [(v.expresion, v.segmento) for v in campo.variantes]
@@ -478,6 +505,7 @@ def _ejemplos_por_segmento(
             filas.append(((rango.etiqueta, rango.clave), registro))
         return filas
     claves = dict.fromkeys(v.segmento for c in definicion.campos for v in c.variantes)
+    claves.update(dict.fromkeys(b.segmento for b in definicion.bloques if b.segmento is not None))
     for clave in claves:
         registro = dict(contexto.ejemplo)
         registro[criterio.campo] = _valor_de_clave(clave, contexto.tipos.get(criterio.campo))

@@ -1,0 +1,4441 @@
+{
+ "casos": {
+  "definicion/plataformas": [
+   {
+    "admite_mas_columnas": true,
+    "clave": "whatsmkt",
+    "columnas_fijas": [
+     {
+      "celda_texto": true,
+      "contenido_editable": true,
+      "contenido_por_defecto": "51[@telefono]",
+      "nombre": "número",
+      "posicion": 1,
+      "tipo": "texto"
+     }
+    ],
+    "encabezado_por_posicion": "[$MARCRO{n}$]",
+    "etiqueta": "WhatsMKT",
+    "tipo_resto": "texto"
+   }
+  ],
+  "guardada_excluir/definicion/get": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por segmento excluir",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Pronto "
+           }
+          ]
+         },
+         "segmento": "1_a_8"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Atencion "
+           }
+          ]
+         },
+         "segmento": "9_a_30"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "tabla": [
+        {
+         "clave": "preventiva",
+         "desde": null,
+         "etiqueta": "Preventiva",
+         "hasta": 0
+        },
+        {
+         "clave": "1_a_8",
+         "desde": 1,
+         "etiqueta": "1 a 8",
+         "hasta": 8
+        },
+        {
+         "clave": "9_a_30",
+         "desde": 9,
+         "etiqueta": "9 a 30",
+         "hasta": 30
+        },
+        {
+         "clave": "31_a_60",
+         "desde": 31,
+         "etiqueta": "31 a 60",
+         "hasta": 60
+        },
+        {
+         "clave": "61_a_90",
+         "desde": 61,
+         "etiqueta": "61 a 90",
+         "hasta": 90
+        },
+        {
+         "clave": "91_a_120",
+         "desde": 91,
+         "etiqueta": "91 a 120",
+         "hasta": 120
+        }
+       ],
+       "tipo": "calculado",
+       "variable_dias": "dias_atraso_ajustados"
+      },
+      "politica": "excluir"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_excluir/definicion/post": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por segmento excluir",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Pronto "
+           }
+          ]
+         },
+         "segmento": "1_a_8"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Atencion "
+           }
+          ]
+         },
+         "segmento": "9_a_30"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "tabla": [
+        {
+         "clave": "preventiva",
+         "desde": null,
+         "etiqueta": "Preventiva",
+         "hasta": 0
+        },
+        {
+         "clave": "1_a_8",
+         "desde": 1,
+         "etiqueta": "1 a 8",
+         "hasta": 8
+        },
+        {
+         "clave": "9_a_30",
+         "desde": 9,
+         "etiqueta": "9 a 30",
+         "hasta": 30
+        },
+        {
+         "clave": "31_a_60",
+         "desde": 31,
+         "etiqueta": "31 a 60",
+         "hasta": 60
+        },
+        {
+         "clave": "61_a_90",
+         "desde": 61,
+         "etiqueta": "61 a 90",
+         "hasta": 90
+        },
+        {
+         "clave": "91_a_120",
+         "desde": 91,
+         "etiqueta": "91 a 120",
+         "hasta": 120
+        }
+       ],
+       "tipo": "calculado",
+       "variable_dias": "dias_atraso_ajustados"
+      },
+      "politica": "excluir"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_excluir/descarga/csv/bytes": "anexo,numero,mensaje,deuda,vence\r\n1010,51,Pronto ,\"1.500,50\",18/09/2026\r\n1010,51900000001,Pronto ,\"1.501,50\",18/09/2026\r\n1010,51900000002,Atencion ,\"1.502,50\",18/09/2026\r\n1010,51900000003,Atencion ,\"1.503,50\",18/09/2026\r\n1010,51900000004,Hola Titular de prueba 4,\"1.504,50\",18/09/2026\r\n1010,51900000005,Hola Titular de prueba 5,\"1.505,50\",18/09/2026\r\n1010,51900000006,Hola Titular de prueba 6,\"1.506,50\",18/09/2026\r\n",
+  "guardada_excluir/descarga/csv/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_excluir.csv\"",
+   "content-type": "text/csv; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "2",
+   "x-carga-generados": "7",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_excluir/descarga/json/bytes": "[{\"anexo\": 1010, \"numero\": \"51\", \"mensaje\": \"Pronto \", \"deuda\": \"1.500,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000001\", \"mensaje\": \"Pronto \", \"deuda\": \"1.501,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000002\", \"mensaje\": \"Atencion \", \"deuda\": \"1.502,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000003\", \"mensaje\": \"Atencion \", \"deuda\": \"1.503,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000004\", \"mensaje\": \"Hola Titular de prueba 4\", \"deuda\": \"1.504,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000005\", \"mensaje\": \"Hola Titular de prueba 5\", \"deuda\": \"1.505,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000006\", \"mensaje\": \"Hola Titular de prueba 6\", \"deuda\": \"1.506,50\", \"vence\": \"18/09/2026\"}]",
+  "guardada_excluir/descarga/json/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_excluir.json\"",
+   "content-type": "application/json; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "2",
+   "x-carga-generados": "7",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_excluir/descarga/xlsx/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_excluir.xlsx\"",
+   "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "2",
+   "x-carga-generados": "7",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_excluir/descarga/xlsx/celdas": [
+   [
+    "Carga",
+    1,
+    1,
+    "s",
+    "General",
+    "anexo"
+   ],
+   [
+    "Carga",
+    1,
+    2,
+    "s",
+    "General",
+    "numero"
+   ],
+   [
+    "Carga",
+    1,
+    3,
+    "s",
+    "General",
+    "mensaje"
+   ],
+   [
+    "Carga",
+    1,
+    4,
+    "s",
+    "General",
+    "deuda"
+   ],
+   [
+    "Carga",
+    1,
+    5,
+    "s",
+    "General",
+    "vence"
+   ],
+   [
+    "Carga",
+    2,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    2,
+    2,
+    "s",
+    "General",
+    "51"
+   ],
+   [
+    "Carga",
+    2,
+    3,
+    "s",
+    "General",
+    "Pronto "
+   ],
+   [
+    "Carga",
+    2,
+    4,
+    "s",
+    "General",
+    "1.500,50"
+   ],
+   [
+    "Carga",
+    2,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    3,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    3,
+    2,
+    "s",
+    "General",
+    "51900000001"
+   ],
+   [
+    "Carga",
+    3,
+    3,
+    "s",
+    "General",
+    "Pronto "
+   ],
+   [
+    "Carga",
+    3,
+    4,
+    "s",
+    "General",
+    "1.501,50"
+   ],
+   [
+    "Carga",
+    3,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    4,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    4,
+    2,
+    "s",
+    "General",
+    "51900000002"
+   ],
+   [
+    "Carga",
+    4,
+    3,
+    "s",
+    "General",
+    "Atencion "
+   ],
+   [
+    "Carga",
+    4,
+    4,
+    "s",
+    "General",
+    "1.502,50"
+   ],
+   [
+    "Carga",
+    4,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    5,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    5,
+    2,
+    "s",
+    "General",
+    "51900000003"
+   ],
+   [
+    "Carga",
+    5,
+    3,
+    "s",
+    "General",
+    "Atencion "
+   ],
+   [
+    "Carga",
+    5,
+    4,
+    "s",
+    "General",
+    "1.503,50"
+   ],
+   [
+    "Carga",
+    5,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    6,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    6,
+    2,
+    "s",
+    "General",
+    "51900000004"
+   ],
+   [
+    "Carga",
+    6,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 4"
+   ],
+   [
+    "Carga",
+    6,
+    4,
+    "s",
+    "General",
+    "1.504,50"
+   ],
+   [
+    "Carga",
+    6,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    7,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    7,
+    2,
+    "s",
+    "General",
+    "51900000005"
+   ],
+   [
+    "Carga",
+    7,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 5"
+   ],
+   [
+    "Carga",
+    7,
+    4,
+    "s",
+    "General",
+    "1.505,50"
+   ],
+   [
+    "Carga",
+    7,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    8,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    8,
+    2,
+    "s",
+    "General",
+    "51900000006"
+   ],
+   [
+    "Carga",
+    8,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 6"
+   ],
+   [
+    "Carga",
+    8,
+    4,
+    "s",
+    "General",
+    "1.506,50"
+   ],
+   [
+    "Carga",
+    8,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ]
+  ],
+  "guardada_excluir/previsualizacion": {
+   "cabeceras": [
+    "anexo",
+    "numero",
+    "mensaje",
+    "deuda",
+    "vence"
+   ],
+   "completa": true,
+   "disponibles": 9,
+   "errores": [],
+   "excluidos": 2,
+   "exclusiones": [
+    {
+     "codigo": "sin_segmento",
+     "detalle": "Los dias de 'dias_atraso_ajustados' (125) no caen en ningun segmento",
+     "fila": 8,
+     "pagare": "P000000000000007"
+    },
+    {
+     "codigo": "sin_segmento",
+     "detalle": "Los dias de 'dias_atraso_ajustados' (135) no caen en ningun segmento",
+     "fila": 9,
+     "pagare": "P000000000000008"
+    }
+   ],
+   "fecha_envio": "2026-09-15",
+   "filas": [
+    {
+     "anexo": 1010,
+     "deuda": "1.500,50",
+     "mensaje": "Pronto ",
+     "numero": "51",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.501,50",
+     "mensaje": "Pronto ",
+     "numero": "51900000001",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.502,50",
+     "mensaje": "Atencion ",
+     "numero": "51900000002",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.503,50",
+     "mensaje": "Atencion ",
+     "numero": "51900000003",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.504,50",
+     "mensaje": "Hola Titular de prueba 4",
+     "numero": "51900000004",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.505,50",
+     "mensaje": "Hola Titular de prueba 5",
+     "numero": "51900000005",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.506,50",
+     "mensaje": "Hola Titular de prueba 6",
+     "numero": "51900000006",
+     "vence": "18/09/2026"
+    }
+   ],
+   "generados": 7,
+   "nombre_archivo": "SMS_por_segmento_excluir.xlsx",
+   "solicitados": 9,
+   "suficiente": true
+  },
+  "guardada_por_campo/definicion/get": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por region",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Cusqueno "
+           }
+          ]
+         },
+         "segmento": "CUSCO"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Puneno "
+           }
+          ]
+         },
+         "segmento": "PUNO"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "campo": "region",
+       "tipo": "campo"
+      },
+      "politica": "excluir"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_por_campo/definicion/post": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por region",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Cusqueno "
+           }
+          ]
+         },
+         "segmento": "CUSCO"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Puneno "
+           }
+          ]
+         },
+         "segmento": "PUNO"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "campo": "region",
+       "tipo": "campo"
+      },
+      "politica": "excluir"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_por_campo/descarga/csv/bytes": "anexo,numero,mensaje,deuda,vence\r\n1010,51,Cusqueno ,\"1.500,50\",18/09/2026\r\n1010,51900000001,Puneno ,\"1.501,50\",18/09/2026\r\n1010,51900000002,Cusqueno ,\"1.502,50\",18/09/2026\r\n1010,51900000003,Puneno ,\"1.503,50\",18/09/2026\r\n1010,51900000004,Cusqueno ,\"1.504,50\",18/09/2026\r\n1010,51900000005,Puneno ,\"1.505,50\",18/09/2026\r\n1010,51900000006,Cusqueno ,\"1.506,50\",18/09/2026\r\n1010,51900000008,Puneno ,\"1.508,50\",18/09/2026\r\n",
+  "guardada_por_campo/descarga/csv/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_region.csv\"",
+   "content-type": "text/csv; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "1",
+   "x-carga-generados": "8",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_por_campo/descarga/json/bytes": "[{\"anexo\": 1010, \"numero\": \"51\", \"mensaje\": \"Cusqueno \", \"deuda\": \"1.500,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000001\", \"mensaje\": \"Puneno \", \"deuda\": \"1.501,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000002\", \"mensaje\": \"Cusqueno \", \"deuda\": \"1.502,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000003\", \"mensaje\": \"Puneno \", \"deuda\": \"1.503,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000004\", \"mensaje\": \"Cusqueno \", \"deuda\": \"1.504,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000005\", \"mensaje\": \"Puneno \", \"deuda\": \"1.505,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000006\", \"mensaje\": \"Cusqueno \", \"deuda\": \"1.506,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000008\", \"mensaje\": \"Puneno \", \"deuda\": \"1.508,50\", \"vence\": \"18/09/2026\"}]",
+  "guardada_por_campo/descarga/json/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_region.json\"",
+   "content-type": "application/json; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "1",
+   "x-carga-generados": "8",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_por_campo/descarga/xlsx/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_region.xlsx\"",
+   "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "1",
+   "x-carga-generados": "8",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_por_campo/descarga/xlsx/celdas": [
+   [
+    "Carga",
+    1,
+    1,
+    "s",
+    "General",
+    "anexo"
+   ],
+   [
+    "Carga",
+    1,
+    2,
+    "s",
+    "General",
+    "numero"
+   ],
+   [
+    "Carga",
+    1,
+    3,
+    "s",
+    "General",
+    "mensaje"
+   ],
+   [
+    "Carga",
+    1,
+    4,
+    "s",
+    "General",
+    "deuda"
+   ],
+   [
+    "Carga",
+    1,
+    5,
+    "s",
+    "General",
+    "vence"
+   ],
+   [
+    "Carga",
+    2,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    2,
+    2,
+    "s",
+    "General",
+    "51"
+   ],
+   [
+    "Carga",
+    2,
+    3,
+    "s",
+    "General",
+    "Cusqueno "
+   ],
+   [
+    "Carga",
+    2,
+    4,
+    "s",
+    "General",
+    "1.500,50"
+   ],
+   [
+    "Carga",
+    2,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    3,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    3,
+    2,
+    "s",
+    "General",
+    "51900000001"
+   ],
+   [
+    "Carga",
+    3,
+    3,
+    "s",
+    "General",
+    "Puneno "
+   ],
+   [
+    "Carga",
+    3,
+    4,
+    "s",
+    "General",
+    "1.501,50"
+   ],
+   [
+    "Carga",
+    3,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    4,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    4,
+    2,
+    "s",
+    "General",
+    "51900000002"
+   ],
+   [
+    "Carga",
+    4,
+    3,
+    "s",
+    "General",
+    "Cusqueno "
+   ],
+   [
+    "Carga",
+    4,
+    4,
+    "s",
+    "General",
+    "1.502,50"
+   ],
+   [
+    "Carga",
+    4,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    5,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    5,
+    2,
+    "s",
+    "General",
+    "51900000003"
+   ],
+   [
+    "Carga",
+    5,
+    3,
+    "s",
+    "General",
+    "Puneno "
+   ],
+   [
+    "Carga",
+    5,
+    4,
+    "s",
+    "General",
+    "1.503,50"
+   ],
+   [
+    "Carga",
+    5,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    6,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    6,
+    2,
+    "s",
+    "General",
+    "51900000004"
+   ],
+   [
+    "Carga",
+    6,
+    3,
+    "s",
+    "General",
+    "Cusqueno "
+   ],
+   [
+    "Carga",
+    6,
+    4,
+    "s",
+    "General",
+    "1.504,50"
+   ],
+   [
+    "Carga",
+    6,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    7,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    7,
+    2,
+    "s",
+    "General",
+    "51900000005"
+   ],
+   [
+    "Carga",
+    7,
+    3,
+    "s",
+    "General",
+    "Puneno "
+   ],
+   [
+    "Carga",
+    7,
+    4,
+    "s",
+    "General",
+    "1.505,50"
+   ],
+   [
+    "Carga",
+    7,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    8,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    8,
+    2,
+    "s",
+    "General",
+    "51900000006"
+   ],
+   [
+    "Carga",
+    8,
+    3,
+    "s",
+    "General",
+    "Cusqueno "
+   ],
+   [
+    "Carga",
+    8,
+    4,
+    "s",
+    "General",
+    "1.506,50"
+   ],
+   [
+    "Carga",
+    8,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    9,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    9,
+    2,
+    "s",
+    "General",
+    "51900000008"
+   ],
+   [
+    "Carga",
+    9,
+    3,
+    "s",
+    "General",
+    "Puneno "
+   ],
+   [
+    "Carga",
+    9,
+    4,
+    "s",
+    "General",
+    "1.508,50"
+   ],
+   [
+    "Carga",
+    9,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ]
+  ],
+  "guardada_por_campo/previsualizacion": {
+   "cabeceras": [
+    "anexo",
+    "numero",
+    "mensaje",
+    "deuda",
+    "vence"
+   ],
+   "completa": true,
+   "disponibles": 9,
+   "errores": [],
+   "excluidos": 1,
+   "exclusiones": [
+    {
+     "codigo": "sin_segmento",
+     "detalle": "El producto no tiene valor en 'region', que define su segmento",
+     "fila": 8,
+     "pagare": "P000000000000007"
+    }
+   ],
+   "fecha_envio": "2026-09-15",
+   "filas": [
+    {
+     "anexo": 1010,
+     "deuda": "1.500,50",
+     "mensaje": "Cusqueno ",
+     "numero": "51",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.501,50",
+     "mensaje": "Puneno ",
+     "numero": "51900000001",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.502,50",
+     "mensaje": "Cusqueno ",
+     "numero": "51900000002",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.503,50",
+     "mensaje": "Puneno ",
+     "numero": "51900000003",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.504,50",
+     "mensaje": "Cusqueno ",
+     "numero": "51900000004",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.505,50",
+     "mensaje": "Puneno ",
+     "numero": "51900000005",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.506,50",
+     "mensaje": "Cusqueno ",
+     "numero": "51900000006",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.508,50",
+     "mensaje": "Puneno ",
+     "numero": "51900000008",
+     "vence": "18/09/2026"
+    }
+   ],
+   "generados": 8,
+   "nombre_archivo": "SMS_por_region.xlsx",
+   "solicitados": 9,
+   "suficiente": true
+  },
+  "guardada_sin_segmentar/definicion/get": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS sin segmentar",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": true,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 2,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 3,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "contacto",
+       "orden": 4,
+       "tipo": "texto",
+       "valor_por_defecto": "sin telefono",
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "=1+1"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "nota",
+       "orden": 5,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": null
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_sin_segmentar/definicion/post": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS sin segmentar",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": true,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 2,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 3,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "contacto",
+       "orden": 4,
+       "tipo": "texto",
+       "valor_por_defecto": "sin telefono",
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "=1+1"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "nota",
+       "orden": 5,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": null
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_sin_segmentar/descarga/csv/bytes": "anexo,numero,deuda,vence,contacto,nota\r\n1010,51,\"1.500,50\",18/09/2026,sin telefono,'=1+1\r\n1010,51900000001,\"1.501,50\",18/09/2026,900000001,'=1+1\r\n1010,51900000002,\"1.502,50\",18/09/2026,900000002,'=1+1\r\n1010,51900000003,\"1.503,50\",18/09/2026,900000003,'=1+1\r\n1010,51900000004,\"1.504,50\",18/09/2026,900000004,'=1+1\r\n1010,51900000005,\"1.505,50\",18/09/2026,900000005,'=1+1\r\n1010,51900000006,\"1.506,50\",18/09/2026,900000006,'=1+1\r\n1010,51900000007,\"1.507,50\",18/09/2026,900000007,'=1+1\r\n1010,51900000008,\"1.508,50\",18/09/2026,900000008,'=1+1\r\n",
+  "guardada_sin_segmentar/descarga/csv/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_sin_segmentar.csv\"",
+   "content-type": "text/csv; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_sin_segmentar/descarga/json/bytes": "[{\"anexo\": 1010, \"numero\": \"51\", \"deuda\": \"1.500,50\", \"vence\": \"18/09/2026\", \"contacto\": \"sin telefono\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000001\", \"deuda\": \"1.501,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000001\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000002\", \"deuda\": \"1.502,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000002\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000003\", \"deuda\": \"1.503,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000003\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000004\", \"deuda\": \"1.504,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000004\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000005\", \"deuda\": \"1.505,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000005\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000006\", \"deuda\": \"1.506,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000006\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000007\", \"deuda\": \"1.507,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000007\", \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000008\", \"deuda\": \"1.508,50\", \"vence\": \"18/09/2026\", \"contacto\": \"900000008\", \"nota\": \"=1+1\"}]",
+  "guardada_sin_segmentar/descarga/json/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_sin_segmentar.json\"",
+   "content-type": "application/json; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_sin_segmentar/descarga/xlsx/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_sin_segmentar.xlsx\"",
+   "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_sin_segmentar/descarga/xlsx/celdas": [
+   [
+    "Carga",
+    1,
+    1,
+    "s",
+    "General",
+    "anexo"
+   ],
+   [
+    "Carga",
+    1,
+    2,
+    "s",
+    "General",
+    "numero"
+   ],
+   [
+    "Carga",
+    1,
+    3,
+    "s",
+    "General",
+    "deuda"
+   ],
+   [
+    "Carga",
+    1,
+    4,
+    "s",
+    "General",
+    "vence"
+   ],
+   [
+    "Carga",
+    1,
+    5,
+    "s",
+    "General",
+    "contacto"
+   ],
+   [
+    "Carga",
+    1,
+    6,
+    "s",
+    "General",
+    "nota"
+   ],
+   [
+    "Carga",
+    2,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    2,
+    2,
+    "s",
+    "@",
+    "51"
+   ],
+   [
+    "Carga",
+    2,
+    3,
+    "s",
+    "General",
+    "1.500,50"
+   ],
+   [
+    "Carga",
+    2,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    2,
+    5,
+    "s",
+    "General",
+    "sin telefono"
+   ],
+   [
+    "Carga",
+    2,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    3,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    3,
+    2,
+    "s",
+    "@",
+    "51900000001"
+   ],
+   [
+    "Carga",
+    3,
+    3,
+    "s",
+    "General",
+    "1.501,50"
+   ],
+   [
+    "Carga",
+    3,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    3,
+    5,
+    "s",
+    "General",
+    "900000001"
+   ],
+   [
+    "Carga",
+    3,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    4,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    4,
+    2,
+    "s",
+    "@",
+    "51900000002"
+   ],
+   [
+    "Carga",
+    4,
+    3,
+    "s",
+    "General",
+    "1.502,50"
+   ],
+   [
+    "Carga",
+    4,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    4,
+    5,
+    "s",
+    "General",
+    "900000002"
+   ],
+   [
+    "Carga",
+    4,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    5,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    5,
+    2,
+    "s",
+    "@",
+    "51900000003"
+   ],
+   [
+    "Carga",
+    5,
+    3,
+    "s",
+    "General",
+    "1.503,50"
+   ],
+   [
+    "Carga",
+    5,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    5,
+    5,
+    "s",
+    "General",
+    "900000003"
+   ],
+   [
+    "Carga",
+    5,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    6,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    6,
+    2,
+    "s",
+    "@",
+    "51900000004"
+   ],
+   [
+    "Carga",
+    6,
+    3,
+    "s",
+    "General",
+    "1.504,50"
+   ],
+   [
+    "Carga",
+    6,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    6,
+    5,
+    "s",
+    "General",
+    "900000004"
+   ],
+   [
+    "Carga",
+    6,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    7,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    7,
+    2,
+    "s",
+    "@",
+    "51900000005"
+   ],
+   [
+    "Carga",
+    7,
+    3,
+    "s",
+    "General",
+    "1.505,50"
+   ],
+   [
+    "Carga",
+    7,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    7,
+    5,
+    "s",
+    "General",
+    "900000005"
+   ],
+   [
+    "Carga",
+    7,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    8,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    8,
+    2,
+    "s",
+    "@",
+    "51900000006"
+   ],
+   [
+    "Carga",
+    8,
+    3,
+    "s",
+    "General",
+    "1.506,50"
+   ],
+   [
+    "Carga",
+    8,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    8,
+    5,
+    "s",
+    "General",
+    "900000006"
+   ],
+   [
+    "Carga",
+    8,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    9,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    9,
+    2,
+    "s",
+    "@",
+    "51900000007"
+   ],
+   [
+    "Carga",
+    9,
+    3,
+    "s",
+    "General",
+    "1.507,50"
+   ],
+   [
+    "Carga",
+    9,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    9,
+    5,
+    "s",
+    "General",
+    "900000007"
+   ],
+   [
+    "Carga",
+    9,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    10,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    10,
+    2,
+    "s",
+    "@",
+    "51900000008"
+   ],
+   [
+    "Carga",
+    10,
+    3,
+    "s",
+    "General",
+    "1.508,50"
+   ],
+   [
+    "Carga",
+    10,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    10,
+    5,
+    "s",
+    "General",
+    "900000008"
+   ],
+   [
+    "Carga",
+    10,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ]
+  ],
+  "guardada_sin_segmentar/previsualizacion": {
+   "cabeceras": [
+    "anexo",
+    "numero",
+    "deuda",
+    "vence",
+    "contacto",
+    "nota"
+   ],
+   "completa": true,
+   "disponibles": 9,
+   "errores": [],
+   "excluidos": 0,
+   "exclusiones": [],
+   "fecha_envio": "2026-09-15",
+   "filas": [
+    {
+     "anexo": 1010,
+     "contacto": "sin telefono",
+     "deuda": "1.500,50",
+     "nota": "=1+1",
+     "numero": "51",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000001",
+     "deuda": "1.501,50",
+     "nota": "=1+1",
+     "numero": "51900000001",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000002",
+     "deuda": "1.502,50",
+     "nota": "=1+1",
+     "numero": "51900000002",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000003",
+     "deuda": "1.503,50",
+     "nota": "=1+1",
+     "numero": "51900000003",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000004",
+     "deuda": "1.504,50",
+     "nota": "=1+1",
+     "numero": "51900000004",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000005",
+     "deuda": "1.505,50",
+     "nota": "=1+1",
+     "numero": "51900000005",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000006",
+     "deuda": "1.506,50",
+     "nota": "=1+1",
+     "numero": "51900000006",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000007",
+     "deuda": "1.507,50",
+     "nota": "=1+1",
+     "numero": "51900000007",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "contacto": "900000008",
+     "deuda": "1.508,50",
+     "nota": "=1+1",
+     "numero": "51900000008",
+     "vence": "18/09/2026"
+    }
+   ],
+   "generados": 9,
+   "nombre_archivo": "SMS_sin_segmentar.xlsx",
+   "solicitados": 9,
+   "suficiente": true
+  },
+  "guardada_usar_por_defecto/definicion/get": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por segmento por defecto",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Pronto "
+           }
+          ]
+         },
+         "segmento": "1_a_8"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Atencion "
+           }
+          ]
+         },
+         "segmento": "9_a_30"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "tabla": [
+        {
+         "clave": "preventiva",
+         "desde": null,
+         "etiqueta": "Preventiva",
+         "hasta": 0
+        },
+        {
+         "clave": "1_a_8",
+         "desde": 1,
+         "etiqueta": "1 a 8",
+         "hasta": 8
+        },
+        {
+         "clave": "9_a_30",
+         "desde": 9,
+         "etiqueta": "9 a 30",
+         "hasta": 30
+        },
+        {
+         "clave": "31_a_60",
+         "desde": 31,
+         "etiqueta": "31 a 60",
+         "hasta": 60
+        },
+        {
+         "clave": "61_a_90",
+         "desde": 61,
+         "etiqueta": "61 a 90",
+         "hasta": 90
+        },
+        {
+         "clave": "91_a_120",
+         "desde": 91,
+         "etiqueta": "91 a 120",
+         "hasta": 120
+        }
+       ],
+       "tipo": "calculado",
+       "variable_dias": "dias_atraso_ajustados"
+      },
+      "politica": "usar_por_defecto"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_usar_por_defecto/definicion/post": {
+   "actualizado_en": "2099-01-01T00:00:01Z",
+   "creado_en": "2099-01-01T00:00:01Z",
+   "id": 1,
+   "nombre": "SMS por segmento por defecto",
+   "plataforma": null,
+   "problemas": [],
+   "version": {
+    "contenido": {
+     "columnas": [
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "1010"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "anexo",
+       "orden": 0,
+       "tipo": "numero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "51"
+         },
+         {
+          "funciones": [],
+          "nombre": "telefono",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "numero",
+       "orden": 1,
+       "tipo": "texto",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "tipo": "texto",
+          "valor": "Hola "
+         },
+         {
+          "funciones": [],
+          "nombre": "titular",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "mensaje",
+       "orden": 2,
+       "tipo": "texto",
+       "valor_por_defecto": "Sin mensaje",
+       "variantes": [
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Pronto "
+           }
+          ]
+         },
+         "segmento": "1_a_8"
+        },
+        {
+         "expresion": {
+          "nodos": [
+           {
+            "tipo": "texto",
+            "valor": "Atencion "
+           }
+          ]
+         },
+         "segmento": "9_a_30"
+        }
+       ]
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "saldo_capital_pendiente",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": null,
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ",",
+        "separador_miles": "."
+       },
+       "nombre": "deuda",
+       "orden": 3,
+       "tipo": "financiero",
+       "valor_por_defecto": null,
+       "variantes": []
+      },
+      {
+       "celda_texto": false,
+       "etiqueta": null,
+       "expresion": {
+        "nodos": [
+         {
+          "funciones": [],
+          "nombre": "fecha_vencimiento_cuota",
+          "obligatoria": false,
+          "tipo": "variable"
+         }
+        ]
+       },
+       "formato_fecha": "dd/mm/aaaa",
+       "formato_financiero": {
+        "decimales": 2,
+        "separador_decimal": ".",
+        "separador_miles": ","
+       },
+       "nombre": "vence",
+       "orden": 4,
+       "tipo": "fecha",
+       "valor_por_defecto": null,
+       "variantes": []
+      }
+     ],
+     "proteger_formulas": true,
+     "segmentacion": {
+      "criterio": {
+       "tabla": [
+        {
+         "clave": "preventiva",
+         "desde": null,
+         "etiqueta": "Preventiva",
+         "hasta": 0
+        },
+        {
+         "clave": "1_a_8",
+         "desde": 1,
+         "etiqueta": "1 a 8",
+         "hasta": 8
+        },
+        {
+         "clave": "9_a_30",
+         "desde": 9,
+         "etiqueta": "9 a 30",
+         "hasta": 30
+        },
+        {
+         "clave": "31_a_60",
+         "desde": 31,
+         "etiqueta": "31 a 60",
+         "hasta": 60
+        },
+        {
+         "clave": "61_a_90",
+         "desde": 61,
+         "etiqueta": "61 a 90",
+         "hasta": 90
+        },
+        {
+         "clave": "91_a_120",
+         "desde": 91,
+         "etiqueta": "91 a 120",
+         "hasta": 120
+        }
+       ],
+       "tipo": "calculado",
+       "variable_dias": "dias_atraso_ajustados"
+      },
+      "politica": "usar_por_defecto"
+     }
+    },
+    "creado_en": "2099-01-01T00:00:01Z",
+    "numero": 1,
+    "usada": false,
+    "usada_en": null
+   },
+   "version_vigente": 1,
+   "versiones": [
+    {
+     "creado_en": "2099-01-01T00:00:01Z",
+     "numero": 1,
+     "usada": false,
+     "usada_en": null
+    }
+   ]
+  },
+  "guardada_usar_por_defecto/descarga/csv/bytes": "anexo,numero,mensaje,deuda,vence\r\n1010,51,Pronto ,\"1.500,50\",18/09/2026\r\n1010,51900000001,Pronto ,\"1.501,50\",18/09/2026\r\n1010,51900000002,Atencion ,\"1.502,50\",18/09/2026\r\n1010,51900000003,Atencion ,\"1.503,50\",18/09/2026\r\n1010,51900000004,Hola Titular de prueba 4,\"1.504,50\",18/09/2026\r\n1010,51900000005,Hola Titular de prueba 5,\"1.505,50\",18/09/2026\r\n1010,51900000006,Hola Titular de prueba 6,\"1.506,50\",18/09/2026\r\n1010,51900000007,Hola Titular de prueba 7,\"1.507,50\",18/09/2026\r\n1010,51900000008,Hola Titular de prueba 8,\"1.508,50\",18/09/2026\r\n",
+  "guardada_usar_por_defecto/descarga/csv/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_por_defecto.csv\"",
+   "content-type": "text/csv; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_usar_por_defecto/descarga/json/bytes": "[{\"anexo\": 1010, \"numero\": \"51\", \"mensaje\": \"Pronto \", \"deuda\": \"1.500,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000001\", \"mensaje\": \"Pronto \", \"deuda\": \"1.501,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000002\", \"mensaje\": \"Atencion \", \"deuda\": \"1.502,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000003\", \"mensaje\": \"Atencion \", \"deuda\": \"1.503,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000004\", \"mensaje\": \"Hola Titular de prueba 4\", \"deuda\": \"1.504,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000005\", \"mensaje\": \"Hola Titular de prueba 5\", \"deuda\": \"1.505,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000006\", \"mensaje\": \"Hola Titular de prueba 6\", \"deuda\": \"1.506,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000007\", \"mensaje\": \"Hola Titular de prueba 7\", \"deuda\": \"1.507,50\", \"vence\": \"18/09/2026\"}, {\"anexo\": 1010, \"numero\": \"51900000008\", \"mensaje\": \"Hola Titular de prueba 8\", \"deuda\": \"1.508,50\", \"vence\": \"18/09/2026\"}]",
+  "guardada_usar_por_defecto/descarga/json/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_por_defecto.json\"",
+   "content-type": "application/json; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_usar_por_defecto/descarga/xlsx/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_por_segmento_por_defecto.xlsx\"",
+   "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "guardada_usar_por_defecto/descarga/xlsx/celdas": [
+   [
+    "Carga",
+    1,
+    1,
+    "s",
+    "General",
+    "anexo"
+   ],
+   [
+    "Carga",
+    1,
+    2,
+    "s",
+    "General",
+    "numero"
+   ],
+   [
+    "Carga",
+    1,
+    3,
+    "s",
+    "General",
+    "mensaje"
+   ],
+   [
+    "Carga",
+    1,
+    4,
+    "s",
+    "General",
+    "deuda"
+   ],
+   [
+    "Carga",
+    1,
+    5,
+    "s",
+    "General",
+    "vence"
+   ],
+   [
+    "Carga",
+    2,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    2,
+    2,
+    "s",
+    "General",
+    "51"
+   ],
+   [
+    "Carga",
+    2,
+    3,
+    "s",
+    "General",
+    "Pronto "
+   ],
+   [
+    "Carga",
+    2,
+    4,
+    "s",
+    "General",
+    "1.500,50"
+   ],
+   [
+    "Carga",
+    2,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    3,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    3,
+    2,
+    "s",
+    "General",
+    "51900000001"
+   ],
+   [
+    "Carga",
+    3,
+    3,
+    "s",
+    "General",
+    "Pronto "
+   ],
+   [
+    "Carga",
+    3,
+    4,
+    "s",
+    "General",
+    "1.501,50"
+   ],
+   [
+    "Carga",
+    3,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    4,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    4,
+    2,
+    "s",
+    "General",
+    "51900000002"
+   ],
+   [
+    "Carga",
+    4,
+    3,
+    "s",
+    "General",
+    "Atencion "
+   ],
+   [
+    "Carga",
+    4,
+    4,
+    "s",
+    "General",
+    "1.502,50"
+   ],
+   [
+    "Carga",
+    4,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    5,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    5,
+    2,
+    "s",
+    "General",
+    "51900000003"
+   ],
+   [
+    "Carga",
+    5,
+    3,
+    "s",
+    "General",
+    "Atencion "
+   ],
+   [
+    "Carga",
+    5,
+    4,
+    "s",
+    "General",
+    "1.503,50"
+   ],
+   [
+    "Carga",
+    5,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    6,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    6,
+    2,
+    "s",
+    "General",
+    "51900000004"
+   ],
+   [
+    "Carga",
+    6,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 4"
+   ],
+   [
+    "Carga",
+    6,
+    4,
+    "s",
+    "General",
+    "1.504,50"
+   ],
+   [
+    "Carga",
+    6,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    7,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    7,
+    2,
+    "s",
+    "General",
+    "51900000005"
+   ],
+   [
+    "Carga",
+    7,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 5"
+   ],
+   [
+    "Carga",
+    7,
+    4,
+    "s",
+    "General",
+    "1.505,50"
+   ],
+   [
+    "Carga",
+    7,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    8,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    8,
+    2,
+    "s",
+    "General",
+    "51900000006"
+   ],
+   [
+    "Carga",
+    8,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 6"
+   ],
+   [
+    "Carga",
+    8,
+    4,
+    "s",
+    "General",
+    "1.506,50"
+   ],
+   [
+    "Carga",
+    8,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    9,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    9,
+    2,
+    "s",
+    "General",
+    "51900000007"
+   ],
+   [
+    "Carga",
+    9,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 7"
+   ],
+   [
+    "Carga",
+    9,
+    4,
+    "s",
+    "General",
+    "1.507,50"
+   ],
+   [
+    "Carga",
+    9,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    10,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    10,
+    2,
+    "s",
+    "General",
+    "51900000008"
+   ],
+   [
+    "Carga",
+    10,
+    3,
+    "s",
+    "General",
+    "Hola Titular de prueba 8"
+   ],
+   [
+    "Carga",
+    10,
+    4,
+    "s",
+    "General",
+    "1.508,50"
+   ],
+   [
+    "Carga",
+    10,
+    5,
+    "s",
+    "General",
+    "18/09/2026"
+   ]
+  ],
+  "guardada_usar_por_defecto/previsualizacion": {
+   "cabeceras": [
+    "anexo",
+    "numero",
+    "mensaje",
+    "deuda",
+    "vence"
+   ],
+   "completa": true,
+   "disponibles": 9,
+   "errores": [],
+   "excluidos": 0,
+   "exclusiones": [],
+   "fecha_envio": "2026-09-15",
+   "filas": [
+    {
+     "anexo": 1010,
+     "deuda": "1.500,50",
+     "mensaje": "Pronto ",
+     "numero": "51",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.501,50",
+     "mensaje": "Pronto ",
+     "numero": "51900000001",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.502,50",
+     "mensaje": "Atencion ",
+     "numero": "51900000002",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.503,50",
+     "mensaje": "Atencion ",
+     "numero": "51900000003",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.504,50",
+     "mensaje": "Hola Titular de prueba 4",
+     "numero": "51900000004",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.505,50",
+     "mensaje": "Hola Titular de prueba 5",
+     "numero": "51900000005",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.506,50",
+     "mensaje": "Hola Titular de prueba 6",
+     "numero": "51900000006",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.507,50",
+     "mensaje": "Hola Titular de prueba 7",
+     "numero": "51900000007",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.508,50",
+     "mensaje": "Hola Titular de prueba 8",
+     "numero": "51900000008",
+     "vence": "18/09/2026"
+    }
+   ],
+   "generados": 9,
+   "nombre_archivo": "SMS_por_segmento_por_defecto.xlsx",
+   "solicitados": 9,
+   "suficiente": true
+  },
+  "linea_plantillas/descarga/csv/bytes": "anexo,numero,deuda,vence,dias,nota\r\n1010,51,\"1.500,50\",18/09/2026,5,'=1+1\r\n1010,51900000001,\"1.501,50\",18/09/2026,8,'=1+1\r\n1010,51900000002,\"1.502,50\",18/09/2026,13,'=1+1\r\n1010,51900000003,\"1.503,50\",18/09/2026,14,'=1+1\r\n1010,51900000004,\"1.504,50\",18/09/2026,35,'=1+1\r\n1010,51900000005,\"1.505,50\",18/09/2026,36,'=1+1\r\n1010,51900000006,\"1.506,50\",18/09/2026,80,'=1+1\r\n1010,51900000007,\"1.507,50\",18/09/2026,125,'=1+1\r\n1010,51900000008,\"1.508,50\",18/09/2026,135,'=1+1\r\n",
+  "linea_plantillas/descarga/csv/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_en_linea.csv\"",
+   "content-type": "text/csv; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "linea_plantillas/descarga/json/bytes": "[{\"anexo\": 1010, \"numero\": \"51\", \"deuda\": \"1.500,50\", \"vence\": \"18/09/2026\", \"dias\": 5, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000001\", \"deuda\": \"1.501,50\", \"vence\": \"18/09/2026\", \"dias\": 8, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000002\", \"deuda\": \"1.502,50\", \"vence\": \"18/09/2026\", \"dias\": 13, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000003\", \"deuda\": \"1.503,50\", \"vence\": \"18/09/2026\", \"dias\": 14, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000004\", \"deuda\": \"1.504,50\", \"vence\": \"18/09/2026\", \"dias\": 35, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000005\", \"deuda\": \"1.505,50\", \"vence\": \"18/09/2026\", \"dias\": 36, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000006\", \"deuda\": \"1.506,50\", \"vence\": \"18/09/2026\", \"dias\": 80, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000007\", \"deuda\": \"1.507,50\", \"vence\": \"18/09/2026\", \"dias\": 125, \"nota\": \"=1+1\"}, {\"anexo\": 1010, \"numero\": \"51900000008\", \"deuda\": \"1.508,50\", \"vence\": \"18/09/2026\", \"dias\": 135, \"nota\": \"=1+1\"}]",
+  "linea_plantillas/descarga/json/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_en_linea.json\"",
+   "content-type": "application/json; charset=utf-8",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "linea_plantillas/descarga/xlsx/cabeceras": {
+   "content-disposition": "attachment; filename=\"SMS_en_linea.xlsx\"",
+   "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "x-carga-disponibles": "9",
+   "x-carga-errores": "0",
+   "x-carga-excluidos": "0",
+   "x-carga-generados": "9",
+   "x-carga-solicitados": "9",
+   "x-carga-suficiente": "1"
+  },
+  "linea_plantillas/descarga/xlsx/celdas": [
+   [
+    "Carga",
+    1,
+    1,
+    "s",
+    "General",
+    "anexo"
+   ],
+   [
+    "Carga",
+    1,
+    2,
+    "s",
+    "General",
+    "numero"
+   ],
+   [
+    "Carga",
+    1,
+    3,
+    "s",
+    "General",
+    "deuda"
+   ],
+   [
+    "Carga",
+    1,
+    4,
+    "s",
+    "General",
+    "vence"
+   ],
+   [
+    "Carga",
+    1,
+    5,
+    "s",
+    "General",
+    "dias"
+   ],
+   [
+    "Carga",
+    1,
+    6,
+    "s",
+    "General",
+    "nota"
+   ],
+   [
+    "Carga",
+    2,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    2,
+    2,
+    "s",
+    "General",
+    "51"
+   ],
+   [
+    "Carga",
+    2,
+    3,
+    "s",
+    "General",
+    "1.500,50"
+   ],
+   [
+    "Carga",
+    2,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    2,
+    5,
+    "n",
+    "General",
+    5
+   ],
+   [
+    "Carga",
+    2,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    3,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    3,
+    2,
+    "s",
+    "General",
+    "51900000001"
+   ],
+   [
+    "Carga",
+    3,
+    3,
+    "s",
+    "General",
+    "1.501,50"
+   ],
+   [
+    "Carga",
+    3,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    3,
+    5,
+    "n",
+    "General",
+    8
+   ],
+   [
+    "Carga",
+    3,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    4,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    4,
+    2,
+    "s",
+    "General",
+    "51900000002"
+   ],
+   [
+    "Carga",
+    4,
+    3,
+    "s",
+    "General",
+    "1.502,50"
+   ],
+   [
+    "Carga",
+    4,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    4,
+    5,
+    "n",
+    "General",
+    13
+   ],
+   [
+    "Carga",
+    4,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    5,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    5,
+    2,
+    "s",
+    "General",
+    "51900000003"
+   ],
+   [
+    "Carga",
+    5,
+    3,
+    "s",
+    "General",
+    "1.503,50"
+   ],
+   [
+    "Carga",
+    5,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    5,
+    5,
+    "n",
+    "General",
+    14
+   ],
+   [
+    "Carga",
+    5,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    6,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    6,
+    2,
+    "s",
+    "General",
+    "51900000004"
+   ],
+   [
+    "Carga",
+    6,
+    3,
+    "s",
+    "General",
+    "1.504,50"
+   ],
+   [
+    "Carga",
+    6,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    6,
+    5,
+    "n",
+    "General",
+    35
+   ],
+   [
+    "Carga",
+    6,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    7,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    7,
+    2,
+    "s",
+    "General",
+    "51900000005"
+   ],
+   [
+    "Carga",
+    7,
+    3,
+    "s",
+    "General",
+    "1.505,50"
+   ],
+   [
+    "Carga",
+    7,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    7,
+    5,
+    "n",
+    "General",
+    36
+   ],
+   [
+    "Carga",
+    7,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    8,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    8,
+    2,
+    "s",
+    "General",
+    "51900000006"
+   ],
+   [
+    "Carga",
+    8,
+    3,
+    "s",
+    "General",
+    "1.506,50"
+   ],
+   [
+    "Carga",
+    8,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    8,
+    5,
+    "n",
+    "General",
+    80
+   ],
+   [
+    "Carga",
+    8,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    9,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    9,
+    2,
+    "s",
+    "General",
+    "51900000007"
+   ],
+   [
+    "Carga",
+    9,
+    3,
+    "s",
+    "General",
+    "1.507,50"
+   ],
+   [
+    "Carga",
+    9,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    9,
+    5,
+    "n",
+    "General",
+    125
+   ],
+   [
+    "Carga",
+    9,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ],
+   [
+    "Carga",
+    10,
+    1,
+    "n",
+    "General",
+    1010
+   ],
+   [
+    "Carga",
+    10,
+    2,
+    "s",
+    "General",
+    "51900000008"
+   ],
+   [
+    "Carga",
+    10,
+    3,
+    "s",
+    "General",
+    "1.508,50"
+   ],
+   [
+    "Carga",
+    10,
+    4,
+    "s",
+    "General",
+    "18/09/2026"
+   ],
+   [
+    "Carga",
+    10,
+    5,
+    "n",
+    "General",
+    135
+   ],
+   [
+    "Carga",
+    10,
+    6,
+    "s",
+    "General",
+    "=1+1"
+   ]
+  ],
+  "linea_plantillas/previsualizacion": {
+   "cabeceras": [
+    "anexo",
+    "numero",
+    "deuda",
+    "vence",
+    "dias",
+    "nota"
+   ],
+   "completa": true,
+   "disponibles": 9,
+   "errores": [],
+   "excluidos": 0,
+   "exclusiones": [],
+   "fecha_envio": "2026-09-15",
+   "filas": [
+    {
+     "anexo": 1010,
+     "deuda": "1.500,50",
+     "dias": 5,
+     "nota": "=1+1",
+     "numero": "51",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.501,50",
+     "dias": 8,
+     "nota": "=1+1",
+     "numero": "51900000001",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.502,50",
+     "dias": 13,
+     "nota": "=1+1",
+     "numero": "51900000002",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.503,50",
+     "dias": 14,
+     "nota": "=1+1",
+     "numero": "51900000003",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.504,50",
+     "dias": 35,
+     "nota": "=1+1",
+     "numero": "51900000004",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.505,50",
+     "dias": 36,
+     "nota": "=1+1",
+     "numero": "51900000005",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.506,50",
+     "dias": 80,
+     "nota": "=1+1",
+     "numero": "51900000006",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.507,50",
+     "dias": 125,
+     "nota": "=1+1",
+     "numero": "51900000007",
+     "vence": "18/09/2026"
+    },
+    {
+     "anexo": 1010,
+     "deuda": "1.508,50",
+     "dias": 135,
+     "nota": "=1+1",
+     "numero": "51900000008",
+     "vence": "18/09/2026"
+    }
+   ],
+   "generados": 9,
+   "nombre_archivo": "SMS_en_linea.xlsx",
+   "solicitados": 9,
+   "suficiente": true
+  },
+  "rechazo/descarga_guardada_inexistente": {
+   "cuerpo": {
+    "codigo": "definicion_no_encontrada",
+    "detail": "No existe la definicion 99"
+   },
+   "status": 404
+  },
+  "rechazo/nombre_repetido": {
+   "cuerpo": {
+    "codigo": "nombre_repetido",
+    "detail": "Ya existe una definicion llamada 'sms SIN segmentar'"
+   },
+   "status": 409
+  },
+  "rechazo/previsualizacion_variable_desconocida": {
+   "cuerpo": {
+    "codigo": null,
+    "detail": "La plantilla '[@no_existe]' usa el campo 'no_existe', que no existe en el producto"
+   },
+   "status": 400
+  },
+  "rechazo/sin_columnas": {
+   "cuerpo": {
+    "codigo": "definicion_invalida",
+    "detail": "La definicion no se puede guardar. La definicion necesita al menos una columna; La definicion no tiene campos de salida",
+    "problemas": [
+     {
+      "campo": "columnas",
+      "codigo": "definicion_invalida",
+      "columna": null,
+      "detalle": "La definicion necesita al menos una columna",
+      "nombre": null,
+      "segmento": null,
+      "ubicacion": null
+     },
+     {
+      "campo": "definicion",
+      "codigo": "definicion_invalida",
+      "columna": null,
+      "detalle": "La definicion no tiene campos de salida",
+      "nombre": null,
+      "segmento": null,
+      "ubicacion": null
+     }
+    ]
+   },
+   "status": 400
+  },
+  "rechazo/variable_desconocida": {
+   "cuerpo": {
+    "codigo": "definicion_invalida",
+    "detail": "La definicion no se puede guardar. La variable 'no_existe' no existe",
+    "problemas": [
+     {
+      "campo": null,
+      "codigo": "variable_desconocida",
+      "columna": 0,
+      "detalle": "La variable 'no_existe' no existe",
+      "nombre": "no_existe",
+      "segmento": null,
+      "ubicacion": {
+       "funcion": null,
+       "nodo": 0,
+       "parametro": null
+      }
+     }
+    ]
+   },
+   "status": 400
+  },
+  "rechazo/whatsmkt_columna_fija_ausente": {
+   "cuerpo": {
+    "codigo": "definicion_invalida",
+    "detail": "La definicion no se puede guardar. Falta la columna fija «número» de WhatsMKT, que va en la posicion 1",
+    "problemas": [
+     {
+      "campo": "plataforma",
+      "codigo": "plataforma_columna_fija_ausente",
+      "columna": 0,
+      "detalle": "Falta la columna fija «número» de WhatsMKT, que va en la posicion 1",
+      "nombre": "número",
+      "segmento": null,
+      "ubicacion": null
+     }
+    ]
+   },
+   "status": 400
+  },
+  "rechazo/whatsmkt_columna_fija_de_otro_tipo": {
+   "cuerpo": {
+    "codigo": "definicion_invalida",
+    "detail": "La definicion no se puede guardar. La columna fija «número» de WhatsMKT es de tipo texto, no numero",
+    "problemas": [
+     {
+      "campo": "plataforma",
+      "codigo": "plataforma_tipo_de_columna_fija",
+      "columna": 0,
+      "detalle": "La columna fija «número» de WhatsMKT es de tipo texto, no numero",
+      "nombre": "número",
+      "segmento": null,
+      "ubicacion": null
+     }
+    ]
+   },
+   "status": 400
+  },
+  "rechazo/whatsmkt_columna_fija_movida": {
+   "cuerpo": {
+    "codigo": "definicion_invalida",
+    "detail": "La definicion no se puede guardar. La columna «número» es fija en WhatsMKT y va en la posicion 1, no en la 2",
+    "problemas": [
+     {
+      "campo": "plataforma",
+      "codigo": "plataforma_columna_fija_movida",
+      "columna": 1,
+      "detalle": "La columna «número» es fija en WhatsMKT y va en la posicion 1, no en la 2",
+      "nombre": "número",
+      "segmento": null,
+      "ubicacion": null
+     }
+    ]
+   },
+   "status": 400
+  }
+ },
+ "commit": "143582b"
+}

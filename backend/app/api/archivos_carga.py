@@ -16,13 +16,16 @@ asi que el frontend la envia completa en cada llamada (ver docs/mapeo-campos.md)
 La carga tiene una fecha de envio (RF-55): la que pide `fecha_envio` o, sin ella, hoy en Lima. Si
 es anterior a la fecha de corte se rechaza con `400` y las dos fechas; las respuestas dicen cual
 se uso.
+
+Con una definicion por bloques (T-HI-B15) la carga puede ser de varios archivos: la previsualizacion
+los muestra por separado en `archivos` y la descarga pide uno con `archivo`.
 """
 
 from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.adapters.output import exportadores
 from app.adapters.output.exportadores.exportador_xlsx import LARGO_MAXIMO_HOJA
@@ -45,6 +48,7 @@ from app.core.entities.exportacion import (
     ExportacionInvalida,
     FormatoArchivo,
     OpcionesArchivo,
+    Tabla,
 )
 from app.core.entities.mapeo import (
     CampoSalida,
@@ -62,6 +66,7 @@ from app.core.services.fecha_envio import FechaEnvioAnterior
 from app.core.services.generacion_cargas.servicio import (
     CANTIDAD_MAXIMA,
     CANTIDAD_POR_DEFECTO,
+    ArchivoNoValido,
     GeneracionCargasService,
     ResultadoGeneracion,
 )
@@ -80,6 +85,20 @@ RESPUESTAS_ERROR: dict[int | str, dict[str, Any]] = {
             "codigo fecha_envio_anterior trae ademas fecha_envio y fecha_corte"
         ),
     },
+}
+
+
+class DetalleErrorDescarga(DetalleErrorFechaEnvio):
+    """Un `400` de la descarga: ademas, con `codigo_contexto` `archivo_no_elegido` o
+    `archivo_inexistente` (`codigo` `definicion_invalida`), cuantos `archivos` tiene la carga."""
+
+    codigo_contexto: str | None = None
+    archivos: int | None = None
+
+
+RESPUESTAS_DESCARGA: dict[int | str, dict[str, Any]] = {
+    **RESPUESTAS_ERROR,
+    400: {**RESPUESTAS_ERROR[400], "model": DetalleErrorDescarga},
 }
 
 FILAS_DE_MUESTRA = 20
@@ -170,6 +189,13 @@ class PeticionGeneracion(BaseModel):
     orden: str | None = None
     cantidad: int = Field(default=CANTIDAD_POR_DEFECTO, ge=1, le=CANTIDAD_MAXIMA)
     opciones: OpcionesEntrada | None = None
+    archivo: int | None = Field(
+        default=None,
+        description=(
+            "El archivo a descargar, desde 1, cuando la carga tiene varios (T-HI-B15); la "
+            "previsualizacion lo ignora"
+        ),
+    )
 
 
 class ErrorGeneracionRespuesta(ModeloRespuesta):
@@ -190,6 +216,18 @@ class ExclusionCargaRespuesta(ModeloRespuesta):
     detalle: str
 
 
+class ArchivoCargaRespuesta(ModeloRespuesta):
+    """Un archivo de una carga de varios: sus segmentos (nulo es el bloque comun), las primeras
+    filas y cuantas tendra con toda la seleccion pedida."""
+
+    numero: int
+    segmentos: list[str | None]
+    nombre_archivo: str
+    cabeceras: list[str]
+    filas: list[dict[str, Any]]
+    generados: int
+
+
 class PrevisualizacionRespuesta(ModeloRespuesta):
     """`generados + excluidos` son los productos evaluados de la muestra: `min(disponibles,
     muestra)`, con `muestra = min(solicitados, 20)`. `suficiente` es de la seleccion completa
@@ -207,6 +245,12 @@ class PrevisualizacionRespuesta(ModeloRespuesta):
     fecha_envio: date  # la que se uso: la pedida o, sin ella, hoy en Lima (RF-55)
     errores: list[ErrorGeneracionRespuesta]
     exclusiones: list[ExclusionCargaRespuesta]
+    # Solo con varios archivos; `cabeceras` y `filas` de arriba van entonces vacias
+    archivos: list[ArchivoCargaRespuesta] | None = Field(
+        default=None, exclude_if=lambda valor: valor is None
+    )
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
 
 
 class OpcionFormatoRespuesta(ModeloRespuesta):
@@ -329,6 +373,8 @@ def _generar(
     peticion: PeticionGeneracion,
     cantidad: int,
     definicion: DefinicionCarga,
+    archivo: int | None = None,
+    muestra: int | None = None,
 ) -> ResultadoGeneracion:
     try:
         return servicio.generar(
@@ -338,7 +384,12 @@ def _generar(
             parsear_orden(peticion.orden),
             cantidad,
             peticion.fecha_envio,
+            archivo=archivo,
+            muestra=muestra,
         )
+    except ArchivoNoValido as exc:
+        extra = {"codigo_contexto": exc.codigo.value, "archivos": exc.archivos}
+        raise ErrorConCodigo(400, str(exc), CodigoTexto.DEFINICION_INVALIDA, extra) from exc
     except FechaEnvioAnterior as exc:
         raise error_de_fecha_envio(exc) from exc
     except (ConsultaInvalida, PlantillaInvalida, SinVersionVigente) as exc:
@@ -347,6 +398,10 @@ def _generar(
 
 def _valor_json(valor: Any) -> Any:
     return texto_si_es_monto(valor) if not isinstance(valor, date) else valor.isoformat()
+
+
+def _filas_json(tabla: Tabla) -> list[dict[str, Any]]:
+    return [{clave: _valor_json(valor) for clave, valor in fila.items()} for fila in tabla.filas]
 
 
 @router.get("/formatos", response_model=list[FormatoRespuesta])
@@ -377,16 +432,30 @@ def previsualizar(
 
     `disponibles` es el total de la seleccion completa, no el de la muestra: es
     lo que dice si alcanzan los productos para la cantidad pedida (RF-08).
+
+    Con varios archivos (T-HI-B15), `archivos` trae cada uno con su muestra y su cuenta.
     """
-    muestra = min(peticion.cantidad, FILAS_DE_MUESTRA)
     definicion, _ = _resolver_definicion(peticion, definiciones)
-    resultado = _generar(servicio, catalogo, peticion, muestra, definicion)
+    resultado = _generar(
+        servicio, catalogo, peticion, peticion.cantidad, definicion, muestra=FILAS_DE_MUESTRA
+    )
     tabla = resultado.tabla
     return PrevisualizacionRespuesta(
         nombre_archivo=exportadores.nombre_de_archivo(tabla.nombre, peticion.formato),
         cabeceras=list(tabla.cabeceras),
-        filas=[
-            {clave: _valor_json(valor) for clave, valor in fila.items()} for fila in tabla.filas
+        filas=_filas_json(tabla),
+        archivos=None
+        if resultado.archivos is None
+        else [
+            ArchivoCargaRespuesta(
+                numero=a.numero,
+                segmentos=list(a.segmentos),
+                nombre_archivo=exportadores.nombre_de_archivo(a.tabla.nombre, peticion.formato),
+                cabeceras=list(a.tabla.cabeceras),
+                filas=_filas_json(a.tabla),
+                generados=a.generados,
+            )
+            for a in resultado.archivos
         ],
         disponibles=resultado.disponibles,
         solicitados=peticion.cantidad,
@@ -403,7 +472,7 @@ def previsualizar(
             ExclusionCargaRespuesta(
                 fila=e.fila, pagare=e.pagare, codigo=CodigoTexto(e.codigo), detalle=e.detalle
             )
-            for e in resultado.exclusiones
+            for e in resultado.exclusiones[:FILAS_DE_MUESTRA]
         ],
     )
 
@@ -431,7 +500,7 @@ def _respuesta_de_descarga() -> dict[int | str, dict[str, Any]]:
                 },
             },
         },
-        **RESPUESTAS_ERROR,
+        **RESPUESTAS_DESCARGA,
     }
 
 
@@ -450,12 +519,14 @@ def generar_archivo(
     (`usada_en`): la previsualizacion no la marca.
     """
     definicion, guardada = _resolver_definicion(peticion, definiciones)
-    resultado = _generar(servicio, catalogo, peticion, peticion.cantidad, definicion)
+    resultado = _generar(
+        servicio, catalogo, peticion, peticion.cantidad, definicion, archivo=peticion.archivo
+    )
     try:
         archivo = exportadores.exportar(
             resultado.tabla,
             peticion.formato,
-            _opciones(peticion.opciones, definicion.proteger_formulas, definicion.columnas_texto),
+            _opciones(peticion.opciones, definicion.proteger_formulas, resultado.columnas_texto),
         )
     except ExportacionInvalida as exc:
         raise _error(exc) from exc

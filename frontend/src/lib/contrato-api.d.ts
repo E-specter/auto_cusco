@@ -556,6 +556,8 @@ export interface paths {
          *
          *     `disponibles` es el total de la seleccion completa, no el de la muestra: es
          *     lo que dice si alcanzan los productos para la cantidad pedida (RF-08).
+         *
+         *     Con varios archivos (T-HI-B15), `archivos` trae cada uno con su muestra y su cuenta.
          */
         post: operations["previsualizar_archivos_carga_previsualizacion_post"];
         delete?: never;
@@ -1253,6 +1255,27 @@ export interface paths {
         get: operations["listar_plataformas_definiciones_columnas_plataformas_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/definiciones-columnas/validacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revisar Definicion
+         * @description Revisa una definicion como la que se crearia, sin guardarla (T-HI-B15). Con problemas tambien
+         *     responde `200`; `archivos` va vacia solo si la definicion no se puede leer.
+         */
+        post: operations["revisar_definicion_definiciones_columnas_validacion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1994,6 +2017,37 @@ export interface components {
             filas: number;
         };
         /**
+         * ArchivoCargaRespuesta
+         * @description Un archivo de una carga de varios: sus segmentos (nulo es el bloque comun), las primeras
+         *     filas y cuantas tendra con toda la seleccion pedida.
+         */
+        ArchivoCargaRespuesta: {
+            /** Numero */
+            numero: number;
+            /** Segmentos */
+            segmentos: (string | null)[];
+            /** Nombre Archivo */
+            nombre_archivo: string;
+            /** Cabeceras */
+            cabeceras: string[];
+            /** Filas */
+            filas: {
+                [key: string]: unknown;
+            }[];
+            /** Generados */
+            generados: number;
+        };
+        /**
+         * ArchivoDefinicionRespuesta
+         * @description Un archivo de la carga y los segmentos que salen en el (nulo: el global o el comun).
+         */
+        ArchivoDefinicionRespuesta: {
+            /** Numero */
+            numero: number;
+            /** Segmentos */
+            segmentos: (string | null)[];
+        };
+        /**
          * ArchivoIdenticoRespuesta
          * @description 409 de registrar una carga (V-6): la fecha ya tiene este archivo. No se creo nada; reintentar
          *     con `confirmar_identico` lo registra. `versiones_identicas` va por version y de todo estado.
@@ -2058,6 +2112,32 @@ export interface components {
             tipo: components["schemas"]["TipoCodigo"];
             /** Detalle */
             detalle: string;
+        };
+        /**
+         * BloqueEntrada
+         * @description Las columnas de un segmento y su speech (T-HI-B15); sin `segmento`, el global o el comun.
+         */
+        BloqueEntrada: {
+            /** Segmento */
+            segmento?: string | null;
+            /** Speech */
+            speech?: string | null;
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaEntrada"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * BloqueGuardadoRespuesta
+         * @description Las columnas de un segmento (nulo: el bloque global o el comun) y su speech (T-HI-B15).
+         */
+        BloqueGuardadoRespuesta: {
+            /** Segmento */
+            segmento: string | null;
+            /** Speech */
+            speech: string | null;
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaGuardadaRespuesta"][];
         };
         /** BloqueRespuesta */
         BloqueRespuesta: {
@@ -2730,6 +2810,8 @@ export interface components {
             celda_texto: boolean;
             /** Contenido Editable */
             contenido_editable: boolean;
+            /** Admite Variantes */
+            admite_variantes?: boolean | null;
         };
         /** ColumnaGuardadaRespuesta */
         ColumnaGuardadaRespuesta: {
@@ -3101,6 +3183,8 @@ export interface components {
         /**
          * ContenidoGuardadoRespuesta
          * @description La definicion de una version, con la tabla de rangos resuelta y las columnas por `orden`.
+         *
+         *     Por bloques, `columnas` va vacia y estan en `bloques`, que sin bloques no viaja.
          */
         ContenidoGuardadoRespuesta: {
             /** Proteger Formulas */
@@ -3108,6 +3192,8 @@ export interface components {
             /** Columnas */
             columnas: components["schemas"]["ColumnaGuardadaRespuesta"][];
             segmentacion: components["schemas"]["SegmentacionGuardadaRespuesta"] | null;
+            /** Bloques */
+            bloques?: components["schemas"]["BloqueGuardadoRespuesta"][] | null;
         };
         /** ContextoDisponibleRespuesta */
         ContextoDisponibleRespuesta: {
@@ -3364,6 +3450,8 @@ export interface components {
             plataforma?: string | null;
             /** Columnas */
             columnas: components["schemas"]["ColumnaEntrada"][];
+            /** Bloques */
+            bloques?: components["schemas"]["BloqueEntrada"][] | null;
             segmentacion?: components["schemas"]["SegmentacionEntrada"] | null;
             /** Proteger Formulas */
             proteger_formulas?: boolean | null;
@@ -3450,6 +3538,8 @@ export interface components {
             plataforma?: string | null;
             /** Columnas */
             columnas: components["schemas"]["ColumnaVersionEntrada"][];
+            /** Bloques */
+            bloques?: components["schemas"]["BloqueEntrada"][] | null;
             segmentacion?: components["schemas"]["SegmentacionEntrada"] | null;
             /** Proteger Formulas */
             proteger_formulas?: boolean | null;
@@ -3582,6 +3672,24 @@ export interface components {
             codigo: components["schemas"]["CodigoTexto"];
             /** Problemas */
             problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+        };
+        /**
+         * DetalleErrorDescarga
+         * @description Un `400` de la descarga: ademas, con `codigo_contexto` `archivo_no_elegido` o
+         *     `archivo_inexistente` (`codigo` `definicion_invalida`), cuantos `archivos` tiene la carga.
+         */
+        DetalleErrorDescarga: {
+            /** Detail */
+            detail: string;
+            codigo: components["schemas"]["CodigoTexto"] | null;
+            /** Fecha Envio */
+            fecha_envio?: string | null;
+            /** Fecha Corte */
+            fecha_corte?: string | null;
+            /** Codigo Contexto */
+            codigo_contexto?: string | null;
+            /** Archivos */
+            archivos?: number | null;
         };
         /**
          * DetalleErrorFechaEnvio
@@ -4766,6 +4874,11 @@ export interface components {
              * @default 5
              */
             cantidad: number;
+            /**
+             * Segmento
+             * @description Solo las filas que se arman con el bloque de ese segmento (T-HI-B15); null es el comun o el global. Sin la clave, todas. Solo con una definicion por bloques
+             */
+            segmento?: string | null;
         };
         /** NodoEntrada */
         NodoEntrada: {
@@ -5157,6 +5270,11 @@ export interface components {
              */
             cantidad: number;
             opciones?: components["schemas"]["OpcionesEntrada"] | null;
+            /**
+             * Archivo
+             * @description El archivo a descargar, desde 1, cuando la carga tiene varios (T-HI-B15); la previsualizacion lo ignora
+             */
+            archivo?: number | null;
         };
         /**
          * PeticionGuardadoWhatsmkt
@@ -5572,6 +5690,9 @@ export interface components {
             tipo_resto: ("texto" | "numero" | "fecha" | "financiero") | null;
             /** Admite Mas Columnas */
             admite_mas_columnas: boolean;
+            speech?: components["schemas"]["SpeechRespuesta"] | null;
+            /** Admite Bloques */
+            admite_bloques?: boolean | null;
         };
         /**
          * RenombrarDefinicionEntrada
@@ -5723,6 +5844,19 @@ export interface components {
             deshabilitado_en: string | null;
             /** Eliminable */
             eliminable: boolean;
+        };
+        /**
+         * RevisionDefinicionRespuesta
+         * @description Lo que daria guardar (`problemas`, sin los del nombre), lo que conviene mirar y no impide
+         *     guardar (`avisos`) y que segmentos salen juntos.
+         */
+        RevisionDefinicionRespuesta: {
+            /** Problemas */
+            problemas: components["schemas"]["ProblemaTextoRespuesta"][];
+            /** Avisos */
+            avisos: components["schemas"]["ProblemaTextoRespuesta"][];
+            /** Archivos */
+            archivos: components["schemas"]["ArchivoDefinicionRespuesta"][];
         };
         /** RevisionRespuesta */
         RevisionRespuesta: {
@@ -5964,6 +6098,19 @@ export interface components {
             id: number;
             /** Nombre */
             nombre: string;
+        };
+        /**
+         * SpeechRespuesta
+         * @description El speech de una plataforma: como nombra una columna (`{n}` desde 1 tras las fijas), el
+         *     contexto de textos que lo valida y, si lo declara, cuantas columnas admite.
+         */
+        SpeechRespuesta: {
+            /** Marcador */
+            marcador: string;
+            /** Contexto */
+            contexto: string;
+            /** Maximo Columnas */
+            maximo_columnas?: number | null;
         };
         /** SupervisorAsignadoRespuesta */
         SupervisorAsignadoRespuesta: {
@@ -6439,6 +6586,8 @@ export interface components {
             errores: components["schemas"]["ErrorGeneracionRespuesta"][];
             /** Exclusiones */
             exclusiones: components["schemas"]["ExclusionCargaRespuesta"][];
+            /** Archivos */
+            archivos?: components["schemas"]["ArchivoCargaRespuesta"][] | null;
         };
         /** PrevisualizacionRespuesta */
         app__api__mowa_mes__PrevisualizacionRespuesta: {
@@ -7749,7 +7898,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalleErrorFechaEnvio"];
+                    "application/json": components["schemas"]["DetalleErrorDescarga"];
                 };
             };
             /** @description No existe lo pedido */
@@ -9541,6 +9690,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReglasPlataformaRespuesta"][];
+                };
+            };
+        };
+    };
+    revisar_definicion_definiciones_columnas_validacion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinicionColumnasEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionDefinicionRespuesta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

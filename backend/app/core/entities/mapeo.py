@@ -92,6 +92,19 @@ class CampoSalida:
 
 
 @dataclass(frozen=True)
+class BloqueCarga:
+    """Las columnas de un segmento y su speech (T-HI-B15).
+
+    `segmento` es la clave del segmento; None es el bloque global (sin segmentacion) o el comun
+    (con ella). `speech` es texto plano: el nucleo no sabe a que plataforma va.
+    """
+
+    segmento: str | None
+    campos: tuple[CampoSalida, ...]
+    speech: str | None = None
+
+
+@dataclass(frozen=True)
 class DefinicionCarga:
     """Reglas completas de una carga: que columnas tiene y como se llena cada una.
 
@@ -103,6 +116,15 @@ class DefinicionCarga:
     campos: tuple[CampoSalida, ...]
     segmentacion: Segmentacion | None = None
     proteger_formulas: bool = True  # RF-53: lo aplica el exportador, no el generador
+    bloques: tuple[BloqueCarga, ...] = ()  # T-HI-B15: si hay bloques, `campos` va vacio
+
+    @property
+    def guarda_bloques(self) -> bool:
+        """Un solo bloque global sin speech no es otra cosa que la forma de siempre."""
+        if len(self.bloques) != 1 or self.segmentacion is not None:
+            return bool(self.bloques)
+        unico = self.bloques[0]
+        return unico.segmento is not None or unico.speech is not None
 
     @property
     def columnas_texto(self) -> frozenset[str]:

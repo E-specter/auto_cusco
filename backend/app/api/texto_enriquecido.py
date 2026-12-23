@@ -243,6 +243,14 @@ class SegmentacionEntrada(_Entrada):
     politica: str | None = None
 
 
+class BloqueEntrada(_Entrada):
+    """Las columnas de un segmento y su speech (T-HI-B15); sin `segmento`, el global o el comun."""
+
+    segmento: str | None = None
+    speech: str | None = None
+    columnas: list[ColumnaEntrada]
+
+
 class DefinicionColumnasEntrada(_Entrada):
     """Las columnas van con `orden` explicito y se identifican por su posicion en la lista;
     `proteger_formulas` (por defecto verdadero) lo aplica el exportador (RF-53). La `plataforma`
@@ -251,6 +259,8 @@ class DefinicionColumnasEntrada(_Entrada):
     nombre: str | None = None
     plataforma: str | None = None
     columnas: list[ColumnaEntrada]
+    # T-HI-B15: en lugar de `columnas`, que entonces va vacia
+    bloques: list[BloqueEntrada] | None = None
     segmentacion: SegmentacionEntrada | None = None
     proteger_formulas: bool | None = None
 
@@ -278,6 +288,18 @@ class MuestraEntrada(BaseModel):
     orden: str | None = None
     seleccion_id: int | None = None
     cantidad: int = Field(default=MUESTRA_POR_DEFECTO, ge=1, le=MAXIMO_MUESTRA)
+    segmento: str | None = Field(
+        default=None,
+        description=(
+            "Solo las filas que se arman con el bloque de ese segmento (T-HI-B15); null es el "
+            "comun o el global. Sin la clave, todas. Solo con una definicion por bloques"
+        ),
+    )
+
+    @property
+    def solo_segmento(self) -> tuple[str | None, ...]:
+        """El segmento pedido, o nada: un null explicito no es lo mismo que no pedirlo."""
+        return (self.segmento,) if "segmento" in self.model_fields_set else ()
 
     @model_validator(mode="after")
     def _la_muestra_se_identifica(self) -> "MuestraEntrada":
@@ -333,6 +355,10 @@ class PeticionPrevisualizacion(BaseModel):
     def _una_de_las_dos(self) -> "PeticionPrevisualizacion":
         if (self.expresion is None) == (self.definicion is None):
             raise ValueError("Se pide la previsualizacion de una `expresion` o de una `definicion`")
+        if self.muestra.solo_segmento and (
+            self.definicion is None or self.definicion.bloques is None
+        ):
+            raise ValueError("Solo una definicion por bloques tiene filas de un segmento")
         return self
 
 
@@ -807,6 +833,7 @@ def previsualizar(
             peticion.muestra.a_muestra(),
             expresion=_a_json(peticion.expresion),
             definicion=_a_json(peticion.definicion),
+            solo_segmento=peticion.muestra.solo_segmento,
         )
     except ContextoDesconocido as error:
         return _no_existe(CodigoTexto.CONTEXTO_DESCONOCIDO, str(error))
