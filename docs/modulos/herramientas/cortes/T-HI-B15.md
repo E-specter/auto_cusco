@@ -267,4 +267,4 @@ El audit no lee esta sección.
 - **Pendiente aparte:** `scripts/medir_generacion.py` no corre desde que la ingesta usa `LectorTabla`: le pasa `LectorCalamine`.
 - **Definición sin columnas:** responde igual que en `143582b`, en línea (422) y guardada (400), comparado corriendo los dos códigos.
 - **Diseño:** sin pantalla.
-- **OK del dueño:** pendiente.
+- **OK del dueño:** 2026-12-23, para subirlo, abrir el PR y fusionarlo con el CI en verde. No cambia ninguna pantalla.
