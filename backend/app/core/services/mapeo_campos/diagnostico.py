@@ -10,7 +10,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any
 
+from app.core.entities.definiciones_columnas import CodigoBloques
 from app.core.entities.mapeo import DefinicionCarga, PlantillaInvalida
+from app.core.entities.segmentacion import CriterioCalculado, PoliticaSinSegmento
 from app.core.entities.texto_enriquecido import (
     LIMITES,
     CodigoTexto,
@@ -34,7 +36,11 @@ def diagnosticar_leida(
 
     El diagnostico cuenta las columnas ya ordenadas por `orden`; el pedido las identifica por su
     posicion en la lista (C-1), y `leida.posiciones` dice cual es cual.
+
+    Por bloques, cada uno se diagnostica solo y sus problemas dicen de que segmento son.
     """
+    if leida.bloques:
+        return _de_bloques(leida, variables)
     return tuple(
         p if p.columna is None else replace(p, columna=leida.posiciones[p.columna])
         for p in diagnosticar(leida.definicion, variables)
@@ -55,12 +61,61 @@ def diagnosticar(
             )
     if problemas:
         return tuple(problemas)
+    return _del_conjunto(definicion, variables)
+
+
+def _del_conjunto(
+    definicion: DefinicionCarga, variables: Iterable[str] | Mapping[str, Any]
+) -> tuple[ProblemaDeDefinicion, ...]:
+    """Lo que solo se ve con la definicion entera: la segmentacion, los nombres..."""
     try:
         GeneradorCargas(definicion, variables)
     except PlantillaInvalida as error:
         problema = Problema(CodigoTexto.DEFINICION_INVALIDA, str(error))
         return (ProblemaDeDefinicion(problema, campo="definicion"),)
     return ()
+
+
+def _de_bloques(
+    leida: DefinicionLeida, variables: Iterable[str] | Mapping[str, Any]
+) -> tuple[ProblemaDeDefinicion, ...]:
+    problemas: list[ProblemaDeDefinicion] = []
+    for bloque, vista in zip(leida.definicion.bloques, leida.bloques, strict=True):
+        if vista.definicion.campos:  # sin columnas tiene su propio codigo, abajo
+            problemas += (
+                replace(p, segmento=bloque.segmento, campo=p.campo or "expresion")
+                for p in diagnosticar_leida(vista, variables)
+            )
+    problemas += _bloques_sin_columnas(leida.definicion)
+    return tuple(problemas) or _del_conjunto(leida.definicion, variables)
+
+
+def _bloques_sin_columnas(definicion: DefinicionCarga) -> list[ProblemaDeDefinicion]:
+    """Los bloques vacios, y los que la segmentacion necesita y no estan."""
+    faltan = [b.segmento for b in definicion.bloques if not b.campos]
+    presentes = {b.segmento for b in definicion.bloques}
+    segmentacion = definicion.segmentacion
+    if segmentacion is not None:
+        if isinstance(segmentacion.criterio, CriterioCalculado):
+            faltan += [r.clave for r in segmentacion.criterio.tabla if r.clave not in presentes]
+        usa_comun = segmentacion.politica is PoliticaSinSegmento.USAR_POR_DEFECTO
+        if usa_comun and None not in presentes:
+            faltan.append(None)
+    return [
+        ProblemaDeDefinicion(
+            Problema(
+                CodigoTexto.DEFINICION_INVALIDA,
+                "El bloque comun no tiene columnas"
+                if segmento is None
+                else f"El bloque del segmento {segmento!r} no tiene columnas",
+                codigo_contexto=CodigoBloques.BLOQUE_SIN_COLUMNAS.value,
+            ),
+            None,
+            segmento,
+            "columnas",
+        )
+        for segmento in faltan
+    ]
 
 
 def _de_contenido(

@@ -158,11 +158,19 @@ def _esquemas_de_respuesta() -> set[str]:
     return vistos
 
 
-# Lo unico que puede ser opcional: un campo que de verdad "a veces no viene". Estos solo viajan
-# con `regla_del_contexto` (RF-69), para que el JSON de todo problema previo salga igual.
+# Lo unico que puede ser opcional: un campo que de verdad "a veces no viene", para que el JSON
+# de lo que ya existia salga igual.
 OPCIONALES_PORQUE_A_VECES_NO_VIENEN = {
+    # Solo con un `codigo_contexto` (RF-69 y los bloques)
     "ProblemaTextoRespuesta.codigo_contexto",
     "ProblemaTextoRespuesta.parametros",
+    # T-HI-B15: solo con bloques, con speech o con varios archivos
+    "ContenidoGuardadoRespuesta.bloques",
+    "ReglasPlataformaRespuesta.speech",
+    "ReglasPlataformaRespuesta.admite_bloques",
+    "ColumnaFijaRespuesta.admite_variantes",
+    "SpeechRespuesta.maximo_columnas",
+    "app__api__archivos_carga__PrevisualizacionRespuesta.archivos",
 }
 
 

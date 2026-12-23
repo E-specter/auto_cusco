@@ -7,3 +7,4 @@
 - [Casos de prueba de un corte de ganchos](corte_de_ganchos_casos_de_prueba.md) — casos parcial y de una sola pieza; grep del token antes de lanzar
 - [Token no es px](token_no_es_px.md) — --space-4 = 1.309rem (~21px), no 16; criterios con el token y pruebas que lo midan
 - [campo null no distingue](campo_null_no_distingue.md) — veto y contenido llegan con campo null; separar por codigo y probar con la forma real de la API
+- [Código nuevo sin tocar frontend](codigo_nuevo_sin_tocar_frontend.md) — un valor de CodigoTexto exige textos es/en; en un corte de backend va en codigo_contexto

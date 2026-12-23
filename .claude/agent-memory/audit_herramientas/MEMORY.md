@@ -68,3 +68,4 @@
 - [Esquina redondeada y a la vista](feedback_esquina_redondeada_inset.md) — una píldora tiene la esquina fuera de la forma a 2 px; medir a inset + radio·(1−√½)
 - [Mutación: leer todos los fallos](feedback_mutacion_leer_todos_los_fallos.md) — un head -N corta la lista de fallos y hace parecer que una prueba sobrevive; contar contra el «N failed»
 - [Hook ts-patterns tras Edit](feedback_hook_ts_patterns_en_edit.md) — bloquea tras cada Edit por números mágicos, parámetros mutados y regex; Write y node/sed no lo disparan
+- [Mutante sorted y or None](feedback_mutante_sorted_y_or_none_en_respuesta.md) — sorted() da lista y mata todo por motivo falso; `or None` vuelve ausente una lista vacía

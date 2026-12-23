@@ -5,7 +5,7 @@ de carga. El constructor de columnas no conoce ninguna plataforma: cada modulo r
 desde su propio paquete en un `RegistroPlataformas` (RF-14, RF-31), y tanto la validacion del
 backend como la pantalla leen estas mismas reglas (`GET /definiciones-columnas/plataformas`).
 
-La validacion exige solo cuatro cosas (`services/definiciones_columnas/plataformas.py`):
+La validacion exige cuatro cosas en cada columna (`services/definiciones_columnas/plataformas.py`):
 
 1. cada columna fija esta presente;
 2. en su posicion;
@@ -17,6 +17,10 @@ La validacion exige solo cuatro cosas (`services/definiciones_columnas/plataform
 nueva. `contenido_por_defecto`, `contenido_editable` y `celda_texto` los usa el constructor para
 armar la columna fija (su contenido de partida, si se puede editar y si va en celda de texto,
 RF-73); no se exigen al guardar.
+
+Con bloques (T-HI-B15) se suman: `admite_bloques`, `admite_variantes` de una columna fija (su
+contenido es el mismo en todos los segmentos) y, si la plataforma declara `speech`, las columnas que
+el speech nombra y lo que diga su contexto de textos.
 
 Las posiciones cuentan desde 1 (la 1.ª columna), como las dice la pantalla; los problemas, en
 cambio, ubican la columna por su posicion en el pedido desde 0, como todos los de una definicion
@@ -40,6 +44,25 @@ class ColumnaFija:
     tipo: TipoSalida
     celda_texto: bool = False
     contenido_editable: bool = True
+    admite_variantes: bool = True  # falso: el mismo contenido en todos los segmentos
+
+
+@dataclass(frozen=True)
+class ReglasSpeech:
+    """El speech que una plataforma lleva fuera del archivo (T-HI-B15).
+
+    `marcador`, con `{n}`, es como el speech nombra una columna; `n = 1` es la primera tras las
+    fijas. `contexto` es la clave del contexto de textos guardados, de texto plano, que valida
+    `{"texto": speech}`. `maximo_columnas` es solo informativo: el limite lo exige el contexto.
+    """
+
+    marcador: str
+    contexto: str
+    maximo_columnas: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.marcador.count("{n}") != 1:
+            raise ValueError("El `marcador` de un speech lleva `{n}` una vez")
 
 
 @dataclass(frozen=True)
@@ -53,6 +76,9 @@ class ReglasPlataforma:
       por defecto de las columnas que siguen a las fijas, desde `n = 1`. Solo un valor por defecto.
     - `tipo_resto`: el tipo que deben tener las demas columnas; `None` las deja libres.
     - `admite_mas_columnas`: falso si la definicion no puede tener mas columnas que las fijas.
+    - `speech`: el speech que la plataforma lleva aparte del archivo, o None si no lleva.
+    - `admite_bloques`: si la definicion puede llevar un bloque de columnas por segmento. Falso por
+      defecto: una plataforma los rechaza hasta que los declare.
     """
 
     clave: str
@@ -61,8 +87,12 @@ class ReglasPlataforma:
     encabezado_por_posicion: str | None = None
     tipo_resto: TipoSalida | None = None
     admite_mas_columnas: bool = True
+    speech: ReglasSpeech | None = None
+    admite_bloques: bool = False
 
     def __post_init__(self) -> None:
+        if self.speech is not None and not self.admite_bloques:
+            raise ValueError(f"{self.clave!r} lleva speech: necesita `admite_bloques`")
         posiciones = [fija.posicion for fija in self.columnas_fijas]
         if posiciones != list(range(1, len(posiciones) + 1)):
             raise ValueError(

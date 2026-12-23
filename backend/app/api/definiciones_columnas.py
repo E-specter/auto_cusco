@@ -3,6 +3,7 @@
     GET  /definiciones-columnas                        el listado (C-7)
     GET  /definiciones-columnas/plataformas            las reglas de cada plataforma (RF-72)
     POST /definiciones-columnas                        guarda una definicion nueva (version 1)
+    POST /definiciones-columnas/validacion             la revisa sin guardarla (T-HI-B15)
     GET  /definiciones-columnas/{id}?version=N         una definicion con su version vigente o la N
     POST /definiciones-columnas/{id}/versiones         guarda un cambio como una version nueva
     PATCH /definiciones-columnas/{id}                  cambia solo el nombre (RF-56)
@@ -21,6 +22,9 @@ las fijas (`encabezado_por_posicion`) es solo una sugerencia: no se valida.
 Al guardar se valida con el mismo motor (RF-46): si algo no vale, un `400` que extiende
 `DetalleError` con `codigo` y los `problemas`, cada uno con su ubicacion (columna, variante, campo,
 nodo, funcion y parametro; C-2). Lo que se devuelve es siempre expresion, con tipos cerrados.
+
+Por bloques (T-HI-B15) la definicion lleva `bloques` en lugar de `columnas`, con un speech si la
+plataforma lo declara. Las claves nuevas de las respuestas viajan solo si hay algo que decir.
 """
 
 from datetime import datetime
@@ -28,7 +32,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.adapters.persistence.db import get_engine
 from app.adapters.persistence.repositorio_definiciones_postgres import (
@@ -65,11 +69,13 @@ from app.core.services.definiciones_columnas.plataformas import RegistroPlatafor
 from app.core.services.definiciones_columnas.servicio import (
     DefinicionesColumnasService,
     DefinicionInvalida,
+    RevisionDefinicion,
     VistaDefinicion,
 )
 from app.core.services.mapeo_campos.serializacion import ProblemaDeDefinicion
 from app.core.services.plataformas.whatsmkt.macros_en_uso import revisor_de_macros
 from app.core.services.plataformas.whatsmkt.plataforma import REGLAS_WHATSMKT
+from app.core.services.textos_guardados.contextos import RegistroContextosGuardados
 
 router = APIRouter(prefix="/definiciones-columnas", tags=["definiciones de columnas"])
 
@@ -94,13 +100,17 @@ def obtener_registro_plataformas() -> RegistroPlataformas:
 def obtener_servicio_definiciones(
     contextos: RegistroContextos = Depends(obtener_registro_contextos),
     plataformas: RegistroPlataformas = Depends(obtener_registro_plataformas),
+    contextos_guardados: RegistroContextosGuardados = Depends(obtener_registro_contextos_guardados),
 ) -> DefinicionesColumnasService:
     """Dependencia de FastAPI; los tests la sustituyen por un doble de prueba.
 
     Las definiciones guardadas se validan contra el contexto `cartera`: alimentan `/archivos-carga`.
     """
     return DefinicionesColumnasService(
-        RepositorioDefinicionesPostgres(get_engine()), contextos.obtener("cartera"), plataformas
+        RepositorioDefinicionesPostgres(get_engine()),
+        contextos.obtener("cartera"),
+        plataformas,
+        contextos_guardados,
     )
 
 
@@ -232,12 +242,27 @@ class SegmentacionGuardadaRespuesta(ModeloRespuesta):
     politica: Literal["excluir", "usar_por_defecto"]
 
 
+class BloqueGuardadoRespuesta(ModeloRespuesta):
+    """Las columnas de un segmento (nulo: el bloque global o el comun) y su speech (T-HI-B15)."""
+
+    segmento: str | None
+    speech: str | None
+    columnas: list[ColumnaGuardadaRespuesta]
+
+
 class ContenidoGuardadoRespuesta(ModeloRespuesta):
-    """La definicion de una version, con la tabla de rangos resuelta y las columnas por `orden`."""
+    """La definicion de una version, con la tabla de rangos resuelta y las columnas por `orden`.
+
+    Por bloques, `columnas` va vacia y estan en `bloques`, que sin bloques no viaja."""
 
     proteger_formulas: bool
     columnas: list[ColumnaGuardadaRespuesta]
     segmentacion: SegmentacionGuardadaRespuesta | None
+    bloques: list[BloqueGuardadoRespuesta] | None = Field(
+        default=None, exclude_if=lambda valor: valor is None
+    )
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
 
 
 class VersionDefinicionResumenRespuesta(ModeloRespuesta):
@@ -284,6 +309,22 @@ class ColumnaFijaRespuesta(ModeloRespuesta):
     tipo: Literal["texto", "numero", "fecha", "financiero"]
     celda_texto: bool
     contenido_editable: bool
+    # Viaja solo si es falso: el mismo contenido en todos los segmentos (T-HI-B15). Con defecto
+    # `true` el generador de tipos la volveria obligatoria; con nulo queda opcional
+    admite_variantes: bool | None = Field(default=None, exclude_if=lambda valor: valor is None)
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
+
+class SpeechRespuesta(ModeloRespuesta):
+    """El speech de una plataforma: como nombra una columna (`{n}` desde 1 tras las fijas), el
+    contexto de textos que lo valida y, si lo declara, cuantas columnas admite."""
+
+    marcador: str
+    contexto: str
+    maximo_columnas: int | None = Field(default=None, exclude_if=lambda valor: valor is None)
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
 
 
 class ReglasPlataformaRespuesta(ModeloRespuesta):
@@ -296,6 +337,27 @@ class ReglasPlataformaRespuesta(ModeloRespuesta):
     encabezado_por_posicion: str | None
     tipo_resto: Literal["texto", "numero", "fecha", "financiero"] | None
     admite_mas_columnas: bool
+    # Los dos viajan solo si la plataforma los declara (T-HI-B15); `admite_bloques`, solo `true`
+    speech: SpeechRespuesta | None = Field(default=None, exclude_if=lambda valor: valor is None)
+    admite_bloques: bool | None = Field(default=None, exclude_if=lambda valor: valor is None)
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
+
+class ArchivoDefinicionRespuesta(ModeloRespuesta):
+    """Un archivo de la carga y los segmentos que salen en el (nulo: el global o el comun)."""
+
+    numero: int
+    segmentos: list[str | None]
+
+
+class RevisionDefinicionRespuesta(ModeloRespuesta):
+    """Lo que daria guardar (`problemas`, sin los del nombre), lo que conviene mirar y no impide
+    guardar (`avisos`) y que segmentos salen juntos."""
+
+    problemas: list[ProblemaTextoRespuesta]
+    avisos: list[ProblemaTextoRespuesta]
+    archivos: list[ArchivoDefinicionRespuesta]
 
 
 def _reglas(reglas: ReglasPlataforma) -> ReglasPlataformaRespuesta:
@@ -310,12 +372,36 @@ def _reglas(reglas: ReglasPlataforma) -> ReglasPlataformaRespuesta:
                 tipo=f.tipo.value,
                 celda_texto=f.celda_texto,
                 contenido_editable=f.contenido_editable,
+                admite_variantes=None if f.admite_variantes else False,
             )
             for f in reglas.columnas_fijas
         ],
         encabezado_por_posicion=reglas.encabezado_por_posicion,
         tipo_resto=reglas.tipo_resto.value if reglas.tipo_resto is not None else None,
         admite_mas_columnas=reglas.admite_mas_columnas,
+        speech=None
+        if reglas.speech is None
+        else SpeechRespuesta(
+            marcador=reglas.speech.marcador,
+            contexto=reglas.speech.contexto,
+            maximo_columnas=reglas.speech.maximo_columnas,
+        ),
+        admite_bloques=reglas.admite_bloques or None,
+    )
+
+
+def _problemas(problemas: tuple[ProblemaDeDefinicion, ...]) -> list[ProblemaTextoRespuesta]:
+    return [problema_respuesta(p.problema, p) for p in problemas]
+
+
+def _revision(revision: RevisionDefinicion) -> RevisionDefinicionRespuesta:
+    return RevisionDefinicionRespuesta(
+        problemas=_problemas(revision.problemas),
+        avisos=_problemas(revision.avisos),
+        archivos=[
+            ArchivoDefinicionRespuesta(numero=a.numero, segmentos=list(a.segmentos))
+            for a in revision.archivos
+        ],
     )
 
 
@@ -349,7 +435,7 @@ def _definicion(
         versiones=[_resumen_de_version(v) for v in definicion.versiones],
         version=_version(version),
         plataforma=definicion.plataforma,
-        problemas=[problema_respuesta(p.problema, p) for p in problemas],
+        problemas=_problemas(problemas),
     )
 
 
@@ -435,6 +521,16 @@ def crear_definicion(
         return _invalida(error)
     except NombreDeDefinicionRepetido as error:
         return _repetido(error)
+
+
+@router.post("/validacion", response_model=RevisionDefinicionRespuesta)
+def revisar_definicion(
+    entrada: DefinicionColumnasEntrada,
+    servicio: DefinicionesColumnasService = Depends(obtener_servicio_definiciones),
+) -> Any:
+    """Revisa una definicion como la que se crearia, sin guardarla (T-HI-B15). Con problemas tambien
+    responde `200`; `archivos` va vacia solo si la definicion no se puede leer."""
+    return _revision(servicio.revisar(_a_json(entrada)))
 
 
 @router.get("/{definicion_id}", response_model=DefinicionRespuesta, responses=RESPUESTAS_LECTURA)

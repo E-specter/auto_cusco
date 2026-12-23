@@ -13,6 +13,7 @@ El diseno esta en docs/motor-texto-enriquecido.md (secciones 8, 10 y 22).
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 LARGO_MAXIMO_NOMBRE = 120
@@ -20,6 +21,26 @@ LARGO_MAXIMO_ETIQUETA = 120  # la etiqueta de una columna (RF-49)
 # Limites que la interfaz recibe en el catalogo para no ofrecer lo que se rechazaria (C-9).
 MAXIMO_COLUMNAS = 100
 MAXIMO_VARIANTES = 50
+
+
+class CodigoBloques(StrEnum):
+    """Los `codigo_contexto` de una definicion por bloques y de sus archivos (T-HI-B15).
+
+    No son `CodigoTexto`: viajan con `codigo = definicion_invalida`.
+    """
+
+    BLOQUE_SIN_COLUMNAS = "bloque_sin_columnas"
+    PLATAFORMA_SIN_BLOQUES = "plataforma_sin_bloques"
+    PLATAFORMA_SIN_SPEECH = "plataforma_sin_speech"
+    SPEECH_COLUMNA_INEXISTENTE = "speech_columna_inexistente"
+    SPEECH_COLUMNAS_DESORDENADAS = "speech_columnas_desordenadas"
+    PLATAFORMA_COLUMNA_FIJA_VARIA = "plataforma_columna_fija_varia"
+    # Avisos: no impiden guardar
+    BLOQUE_SIN_SPEECH = "bloque_sin_speech"
+    SPEECH_COLUMNA_VACIA = "speech_columna_vacia"
+    # Solo al descargar un archivo
+    ARCHIVO_NO_ELEGIDO = "archivo_no_elegido"
+    ARCHIVO_INEXISTENTE = "archivo_inexistente"
 
 
 @dataclass(frozen=True)

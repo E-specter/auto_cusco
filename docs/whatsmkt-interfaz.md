@@ -54,6 +54,8 @@ Al crear, la página reemplaza la previsualización por las fichas «Para subir 
 
 ### 3.3 Archivo de carga (RF-WM-09 a RF-WM-12)
 
+> **La reemplaza [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §10,** desde T-WM-F18 (2026-12-22).
+
 - **«Definición de columnas»:** un `select` con las definiciones de plataforma WhatsMKT, por su nombre. Por defecto, la de la configuración. La línea de versión va debajo: «Versión 3 · WhatsMKT».
 - **Las columnas de un vistazo,** en una tabla de solo lectura, apilable (`.table--apilable`):
 
@@ -70,6 +72,8 @@ Al crear, la página reemplaza la previsualización por las fichas «Para subir 
 - **La tabla sigue igual** (T-WM-F12): muestra la definición entera, con su numeración, que es la del mensaje de la configuración y la del bloque de solo lectura de «Mensaje» (§3.4). La numeración del archivo de cada campaña se ve en la previsualización y en la ficha (§14).
 
 ### 3.4 Mensaje (RF-WM-17 a RF-WM-27)
+
+> **La reemplaza [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §10,** desde T-WM-F18 (2026-12-22): el modo y el speech salen de la definición.
 
 - **Modo:** un `.segmented` con «Por segmento» (por defecto) y «Global». El texto de ayuda cambia con el modo:
   - Por segmento: «Un mensaje por segmento: se crea una campaña de WhatsMKT por cada segmento con productos».
@@ -216,6 +220,8 @@ Es el seguimiento de MOWA ([mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.2 y 
 - **Descartar, restaurar y eliminar:** las confirmaciones de [mowa-mes-interfaz.md](mowa-mes-interfaz.md) §4.6, con los textos de WhatsMKT (§8) y la casilla obligatoria para eliminar. Si al descartar llega `campana_descartada` (otro la descartó entretanto), va `whatsmkt.seguimiento.yaDescartada`, no el texto común del código, y la lista se recarga. Eliminar dice además que la biblioteca y los mensajes no cambian (RF-WM-42).
 
 ## 5. Configuración (`/whatsmkt/configuracion`)
+
+> **Cambia con T-WM-F18 (2026-12-22):** los paneles 1, 2 y 6, el editor de §5.1 y las llegadas `?ir=segmento` e `?ir=globales` pasan a [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §11.
 
 Arriba, un `.notice--info`: «Columnas de carga, Supervisores y Calendario laboral tienen su propia pantalla:», con los tres enlaces. No nombra la sección «Herramientas»: en la barra ese nombre no se ve (es el `aria-label` de la lista), y un texto no manda a un lugar que no se lee.
 
@@ -838,6 +844,8 @@ Hay dos numeraciones, y cada pantalla muestra una sola:
 
 ### 14.2 El aviso de renumeración
 
+> **Desde T-WM-F18 (2026-12-22)** solo sale en campañas creadas antes: [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §10.3.
+
 Una campaña está **renumerada** cuando el número de alguna macro de su archivo no es el de la definición: porque deja fuera una macro o, desde el 2026-12-15, porque el mensaje las nombra en otro orden.
 
 - **El dato lo manda el backend** como un booleano por campaña: en la previsualización, en la ficha al crear y en el detalle del seguimiento. El nombre lo elige el coordinator, por ejemplo `macros_renumeradas`. El frontend no lo calcula comparando con la definición, porque en el seguimiento no tiene la definición con que se creó.
@@ -1147,6 +1155,8 @@ Las claves que se agreguen en este corte y que digan «campaña» o «lote» sig
 - el diálogo «Descartar la carga …» en es.
 
 ## 17. Fase B: el mensaje con variables y funciones (T-WM-D2, RF-WM-45 a RF-WM-52)
+
+> **La reemplaza [macros-por-speech-interfaz.md](macros-por-speech-interfaz.md), §4 y §5,** desde T-HI-F36 y T-WM-F18 (2026-12-22): el speech se escribe en Columnas de carga, junto a sus macros.
 
 El editor del mensaje (§5.1, en el editor común desde A3, §13.7 del motor) suma las variables de la cartera con sus funciones. Insertar una variable crea una columna de macro en la definición por defecto, o reusa la que ya lleva lo mismo, y el mensaje sigue guardando `[$MACROn$]` en texto plano (RF-WM-17). Lo construyen:
 
